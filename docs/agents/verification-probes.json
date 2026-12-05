@@ -4397,6 +4397,36 @@
       "notes": "Package 2 of the November 2026 immersion batch (issue #195, branch feature/cruise-small-talk over feature/fo-roster). Speech SmallTalkCore (pure gates, ceiling = min(option, chattiness), sequence without repeats, one follow-up), SmallTalkBank (floor lines + prompt families), CruiseSmallTalkService (30 s tick, StreamingNarrator with the bank section as the takeover floor, StyledSpeechService otherwise, Low priority smalltalk.{kind}), Core SmallTalkOfferStore + SmallTalkOfferPhrases (the coffee question), SolarPosition (the sun for the view line), ISimLocalTime.ZuluTimeOfDay. Unverified live."
     },
     {
+      "id": "smalltalk-sentence-cap",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "signature",
+        "signature": {
+          "source": "session",
+          "type": "smalltalk.spoken",
+          "contains": "? ",
+          "where": {
+            "kind": "layover"
+          },
+          "minCount": 1
+        }
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with smallTalk.enabled = true and persona chattiness ≥ 1 (the cruise-small-talk trigger). assert-absent (machine): a 'smalltalk.spoken' with kind layover whose text goes on after its question — a '?' followed by a space and more words (e.g. \"Heading to Lisbon, have you been? I hear the old town is lovely.\"). The microphone opens for the Captain's answer right after the line, so the question must be the last thing said. Read the hit before judging: the signature is matched on the whole event line.",
+        "A layover hit with source bank is a different path: the bank line restyled by the persona step with the model down — it is not streamed and the cap does not apply to it. Report it apart (the fix of 2026-12-06 does not cover it); a hit with source llm is the regression.",
+        "assert-absent: a 'smalltalk.spoken' with kind view or crew and source llm whose text has more than two sentences (count the sentence ends: '.', '!' or '?' followed by a space and a capital, plus the last one). kind layover with source llm: at most two sentences, and a question, when there is one, is the last.",
+        "watch: the Debug log line '<tag>: the plan ended the narration after a released sentence — the model is stopped' with tag smalltalk.view, smalltalk.layover or smalltalk.crew — one per streamed line that reached its cap (a two-sentence View line and a one-sentence layover question always reach it; the line cannot tell whether the model wanted to say more). A source-llm line of exactly one View/Crew sentence has no such line.",
+        "watch (kind layover, source llm): a text with no '?' at all (two statements) — the cap allows it, the prompt does not ask for it; the microphone then listens after a statement. Count them."
+      ],
+      "notes": "Hardening 2026-12-06 (branch fo-chat-letmecheck, no issue number; not seen in a session log — same class of fault as fo-refusal-trim and fo-chat-letmecheck). CruiseSmallTalkService.SpeakLineAsync sets NarrationPlan.StopAfter = SmallTalkBank.SentenceCap(kind): a fresh counting predicate per line — Layover stops after the first sentence that ends in '?' or after the second sentence, every other kind after the second. The cap numbers sit beside SmallTalkBank.SystemPrompt and must agree with its wording. The follow-up and the coffee offer were already limited to one sentence (CompleteAsync + FirstSentence) and are unchanged. Unverified live."
+    },
+    {
       "id": "fo-walkaround",
       "issue": 196,
       "state": "open",

@@ -219,6 +219,56 @@ public sealed class SmallTalkCoreTests
         Assert.Contains("RECORD", SmallTalkBank.UserPrompt(SmallTalkKind.Crew, SmallTalkContext.Empty, "x", ""), StringComparison.Ordinal);
     }
 
+    /// <summary>The 1-based number of the sentence the cap stops after; 0 = it never stopped.</summary>
+    private static int StopsAt(SmallTalkKind kind, params string[] sentences)
+    {
+        var cap = SmallTalkBank.SentenceCap(kind);
+        for (var i = 0; i < sentences.Length; i++)
+        {
+            if (cap(sentences[i]))
+            {
+                return i + 1;
+            }
+        }
+
+        return 0;
+    }
+
+    [Fact]
+    public void SentenceCap_Layover_StopsAtTheQuestion_OrAfterTwoSentences()
+    {
+        Assert.Equal(1, StopsAt(SmallTalkKind.Layover, "Heading to Lisbon, have you been?", "I hear the old town is lovely."));
+        Assert.Equal(2, StopsAt(SmallTalkKind.Layover, "Lisbon next.", "Have you been, captain?", "Lovely city."));
+        Assert.Equal(2, StopsAt(SmallTalkKind.Layover, "Lisbon next.", "Lovely city.", "Have you been?"));
+        // A closing quote (or a space) after the mark is still a question.
+        Assert.Equal(1, StopsAt(SmallTalkKind.Layover, "Have you been?\"", "Lovely city."));
+        Assert.Equal(1, StopsAt(SmallTalkKind.Layover, "Have you been? ", "Lovely city."));
+    }
+
+    [Theory]
+    [InlineData(SmallTalkKind.View)]
+    [InlineData(SmallTalkKind.Crew)]
+    [InlineData(SmallTalkKind.Offer)]      // not streamed today; any other kind gets the two-sentence cap
+    public void SentenceCap_OtherKinds_StopAfterTheSecondSentence_QuestionOrNot(SmallTalkKind kind)
+    {
+        var cap = SmallTalkBank.SentenceCap(kind);
+
+        Assert.False(cap("Is that the Alps off the left?"));
+        Assert.True(cap("Lovely light on them today."));
+    }
+
+    [Fact]
+    public void SentenceCap_EachCallCountsForItself()
+    {
+        var first = SmallTalkBank.SentenceCap(SmallTalkKind.View);
+        var second = SmallTalkBank.SentenceCap(SmallTalkKind.View);
+
+        Assert.False(first("Nice view today."));
+        Assert.False(second("Nice view today."));      // its own sentence 1, not the shared sentence 2
+        Assert.True(first("That is the coast."));
+        Assert.True(second("That is the coast."));
+    }
+
     [Fact]
     public void FirstSentence_TrimsTheModelReply()
     {

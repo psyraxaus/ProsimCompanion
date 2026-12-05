@@ -4,6 +4,7 @@
 
 - Fixed: **The FO stops after "I don't have that."** - when the facts do not answer a question, the First Officer no longer adds a second sentence about its facts list.
 - Fixed: **A flight question asked as small talk is answered** - when the FO says "Let me check." it now stops there and answers from the flight data, even if the model wanted to say more.
+- Fixed: **Cruise small talk keeps to its length** - the FO's remark or question in the cruise stops after the sentences it was asked for, so a layover question is the last thing said before the FO listens.
 
 ## 1.0.0-rc.11
 

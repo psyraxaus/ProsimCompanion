@@ -386,6 +386,9 @@ public sealed class CruiseSmallTalkService : Core.Hosting.IStartupModule, IDispo
                 [])
             {
                 Guard = FoQuestionCore.ChatSentenceAllowed,
+                // No more sentences than the prompt asks for; a layover question is the last
+                // thing said before the microphone opens for the answer.
+                StopAfter = SmallTalkBank.SentenceCap(kind),
                 OnFirstSpeech = () =>
                 {
                     try

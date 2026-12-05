@@ -150,6 +150,35 @@ public static class SmallTalkBank
             + "or route unless it is in the FACTS. Never tell the Captain to do anything.";
     }
 
+    /// <summary>How many sentences the streamed line of a kind may have, and whether a question
+    /// ends it at once. THE CAP AND THE WORDING OF <see cref="SystemPrompt"/> MUST AGREE: View
+    /// and Crew are asked for "One or two short sentences"; Layover for one sentence, a
+    /// question — one lead-in before it is tolerated, nothing after it (the microphone opens
+    /// for the Captain's answer right after the line). Change one, change the other.</summary>
+    private static (int MaxSentences, bool QuestionEndsIt) Cap(SmallTalkKind kind) => kind switch
+    {
+        SmallTalkKind.Layover => (2, true),
+        _ => (2, false),
+    };
+
+    private static readonly char[] AfterTheQuestionMark = ['"', '\'', '”', '’', ')', '!', ' '];
+
+    /// <summary>The <see cref="Llm.NarrationPlan.StopAfter"/> of a streamed small-talk line: a
+    /// NEW counting predicate per call (one per narration, never shared), true on the sentence
+    /// that is the last one allowed by <see cref="Cap"/>. The model is asked for that length
+    /// and does not always keep to it (the same fault as the FO's fixed lines, 2026-12-05).</summary>
+    public static Func<string, bool> SentenceCap(SmallTalkKind kind)
+    {
+        var (max, questionEndsIt) = Cap(kind);
+        var released = 0;
+        return sentence =>
+        {
+            released++;
+            return released >= max
+                || (questionEndsIt && (sentence ?? "").TrimEnd(AfterTheQuestionMark).EndsWith('?'));
+        };
+    }
+
     /// <summary>The user turn: the notes for the kind and the bank line as the shape to keep.</summary>
     public static string UserPrompt(SmallTalkKind kind, SmallTalkContext context, string bankLine, string facts)
     {
