@@ -1,302 +1,706 @@
 {
-  "_comment": "Curated cruise region facts (ProsimCompanion issue #122). The First Officer picks one at random for the country or sea below, once per region per flight, when Settings > Voice First Officer > Briefings & LLM > Region facts is on. Keys are ISO 3166-1 alpha-2 country codes (FR, GB, US ...) or 'sea:<name>' with the sea named as the atlas names it (sea:North Sea, sea:Mediterranean Sea, sea:Bay of Biscay). Two sentences at most, aviation-passenger tone, nothing about the flight itself. Edit freely: this copy lives in %LOCALAPPDATA%\\ProsimCompanion\\config and survives updates; keys starting with an underscore are ignored.",
-
+  "_comment": "Curated cruise region facts (ProsimCompanion issue #122). The First Officer picks one at random for the country or sea below, once per region per flight, when Settings > Voice First Officer > Briefings & LLM > Region facts is on. Keys are ISO 3166-1 alpha-2 country codes (FR, GB, US ...) or 'sea:<name>' with the sea named as the atlas names it. Two sentences at most, aviation-passenger tone, nothing about the flight itself. Edit freely: this copy lives in %LOCALAPPDATA%\\ProsimCompanion\\config and survives updates; keys starting with an underscore are ignored. Built by build-region-facts.py from sourced packs (every fact checked against English Wikipedia); sources are listed in region-facts.sources.json.",
   "GB": [
-    "We're over the United Kingdom. Down there is the home of the world's first public railway and the oldest underground network, both still running.",
-    "The United Kingdom below us has more than six thousand islands, though only about a hundred and forty are lived on.",
-    "Somewhere beneath us is Greenwich, where the prime meridian begins — every longitude on our charts is measured from a line in a London park."
+    "We're over the United Kingdom. Down there is the London Underground, which began in eighteen sixty-three as the world's first underground railway, and is still running today.",
+    "Only about a hundred and thirty-six of the islands in the British Isles below us are lived on all year, the largest two being Great Britain and Ireland.",
+    "Somewhere beneath us is Greenwich, whose meridian through the Royal Observatory was the world's standard prime meridian from eighteen eighty-four to nineteen seventy-four.",
+    "We're over Britain, where England and Scotland united in seventeen-oh-seven to form the Kingdom of Great Britain.",
+    "Britain below us became the first industrialised country in the world, during the eighteenth century.",
+    "Down there, the UK's southeast coast comes within twenty-two miles of northern France, just across the English Channel.",
+    "Somewhere below, the Roman conquest of Britain began in AD forty-three.",
+    "England below us was conquered by the Normans in ten sixty-six."
   ],
   "IE": [
-    "We're over Ireland. Shannon, on the west coast, built the world's first duty-free shop back when transatlantic flights had to stop there for fuel.",
-    "Ireland's countryside looks that green from up here for a reason — it rarely freezes and it rarely dries out, thanks to the Gulf Stream."
+    "We're over Ireland. Shannon became the world's first duty-free airport in nineteen forty-seven, and by the nineteen-sixties it was a busy stop for many transatlantic carriers.",
+    "Ireland below us has a temperate oceanic climate, with its weather shaped by the Atlantic and the warming influence of the Gulf Stream.",
+    "We're over Ireland, whose state covers about five-sixths of the island, with Northern Ireland making up the rest.",
+    "Ireland's highest point is Carrauntoohil, in the MacGillycuddy's Reeks, at three thousand four hundred and seven feet.",
+    "Down there, the River Shannon winds two hundred and forty miles through the central lowlands, the longest river in Ireland.",
+    "Ireland's west coast is the rugged side, with numerous islands, peninsulas, headlands and bays.",
+    "Somewhere below, the Irish Free State was created in nineteen twenty-two, following the Anglo-Irish Treaty."
   ],
   "FR": [
-    "We're over France, the most visited country on Earth — more people arrive here each year than actually live here.",
-    "France below us still has more than a thousand different cheeses, which is why de Gaulle once asked how anyone could govern such a country.",
-    "Somewhere down there is Le Bourget, where Lindbergh landed after the first solo crossing of the Atlantic in nineteen twenty-seven."
+    "We're over France, the world's leading tourist destination.",
+    "France below us has, by some estimates, more than a thousand distinct cheeses — de Gaulle once asked how anyone could govern a country with two hundred and forty-six.",
+    "Somewhere down there is Le Bourget, where Lindbergh landed after his historic solo crossing of the Atlantic in nineteen twenty-seven.",
+    "We're over France, whose name comes from the Latin Francia, meaning the realm of the Franks.",
+    "France below us was settled in the Iron Age by Celtic tribes known as the Gauls, before Rome took over in fifty-one BC.",
+    "Down there, the Treaty of Verdun in eight forty-three split the Carolingian Empire, and its western part grew into the Kingdom of France.",
+    "Mainland France stretches from the Rhine to the Atlantic, and from the Mediterranean all the way up to the English Channel.",
+    "Somewhere below, the turn of the century brought France's Belle Époque, a time of optimism, economic prosperity and scientific and cultural innovation."
   ],
   "DE": [
-    "We're over Germany. The motorways down there are famous for stretches with no speed limit at all, and they date back to the nineteen-thirties.",
-    "Germany has more castles than any other country — well over twenty thousand, from Rhine fortresses to the fairy-tale Neuschwanstein.",
-    "Frankfurt below us is one of Europe's busiest hubs, and the city is nicknamed Mainhattan for its skyline on the river Main."
+    "We're over Germany. The motorways down there are famous for being among the few public roads in the world with no blanket speed limit for cars.",
+    "Frankfurt below us is nicknamed Mainhattan, for a skyline shaped by some of Europe's tallest skyscrapers.",
+    "We're over Germany, which runs from the North Sea and Baltic coasts in the north all the way to the Alps in the south.",
+    "Germany's highest point is the Zugspitze, up in the Alps, at nine thousand seven hundred and twenty-one feet.",
+    "Down there in the Swabian Jura, archaeologists found flutes forty-two thousand years old, the oldest musical instruments ever found.",
+    "Somewhere below is the Neander Valley, where the first Neanderthal fossil was discovered.",
+    "In nine AD, in the Teutoburg Forest, Arminius defeated three Roman legions."
   ],
   "NL": [
-    "We're over the Netherlands, and a good quarter of what you see down there sits below sea level, held back by dykes and pumps.",
-    "The Netherlands has more bicycles than people, and Schiphol itself is built on the bed of a lake that was drained in the eighteen-fifties."
+    "We're over the Netherlands, and a good quarter of what you see down there sits below sea level.",
+    "The Netherlands' Schiphol airport sits partly on land reclaimed from the Haarlemmermeer, a lake dredged in the mid-eighteen-hundreds.",
+    "We're over the Netherlands, whose name literally means the lower countries — about a quarter of the land below us lies below sea level.",
+    "Most of the Netherlands' land below sea level is polder, won back from the water in work that began in the fourteenth century.",
+    "Down there, the Netherlands became the first country to legalise same-sex marriage, back in two thousand and one.",
+    "During the Dutch Golden Age, trading companies from down there, like the Dutch East India Company, set up colonies and trading posts.",
+    "Amsterdam is the nominal capital down there, though the main national political institutions sit in The Hague."
   ],
   "BE": [
-    "We're over Belgium. Brussels below is home to the European institutions and to more comic-strip heroes per square mile than anywhere else.",
-    "Belgium's motorways are famously lit at night — for years the whole network glowed so brightly it could be picked out from orbit."
+    "We're over Belgium. Brussels below, with its long tradition of Belgian comics, is hailed as a capital of the comic strip.",
+    "We're over Belgium, once nicknamed the Battlefield of Europe after centuries of being fought over by European powers.",
+    "Belgium below us became an independent country in eighteen thirty, after the Belgian Revolution.",
+    "Down there, Belgium was the first country in continental Europe to become industrialised, back in the nineteenth century.",
+    "Belgium's highest point is the Signal de Botrange, on the High Fens plateau, at two thousand two hundred and seventy-seven feet.",
+    "Long ago, Julius Caesar described the Belgae who lived down there as the bravest of the Gauls."
   ],
   "LU": [
-    "We're over Luxembourg, one of Europe's smallest countries and the home of Cargolux, one of the biggest all-cargo airlines in the world.",
-    "Luxembourg below us is a grand duchy — the only one left — and most of its people speak three languages every day."
+    "We're over Luxembourg, home of Cargolux, one of the largest scheduled all-cargo airlines in the world.",
+    "Luxembourg below us is a grand duchy — the only sovereign one left in the world.",
+    "We're over Luxembourg, the world's only remaining sovereign grand duchy.",
+    "Luxembourg below us began as a county in nine sixty-three, a state within the Holy Roman Empire.",
+    "Down there, the old city of Luxembourg is a UNESCO World Heritage Site, prized for its vast, remarkably preserved fortifications.",
+    "In the east of the country lies a region called Little Switzerland, full of craggy terrain and thick forests.",
+    "Somewhere below is Echternach, where the missionary Willibrord founded an abbey in six ninety-eight; he's still celebrated with a yearly dancing procession."
   ],
   "CH": [
-    "We're over Switzerland. The country has four official languages, and the train network below is so punctual the clocks are set by it, not the other way round.",
-    "Switzerland's Alps below us hold the Jungfraujoch, the highest railway station in Europe, tucked into the mountain at over eleven thousand feet."
+    "We're over Switzerland, a country of four language regions — German, French, Italian and Romansh.",
+    "Switzerland's Jungfraujoch railway station, at over eleven thousand feet, is the highest in Europe.",
+    "We're over Switzerland, whose founding document is the Federal Charter of twelve ninety-one.",
+    "Switzerland below us is the birthplace of the Red Cross.",
+    "Down there, the Swiss have kept a policy of armed neutrality since the sixteenth century, and haven't fought an international war since eighteen fifteen.",
+    "Switzerland's country code, CH, comes from the Latin Confoederatio Helvetica, the Helvetic Confederation.",
+    "Somewhere below, four language regions meet: German, French, Italian and Romansh."
   ],
   "AT": [
-    "We're over Austria, the birthplace of Mozart, Haydn and Strauss — Vienna below us still runs a concert every single night of the year.",
-    "Austria's Alps below cover more than half the country, and the Grossglockner road over them is one of the great mountain drives in Europe."
+    "We're over Austria. Vienna, renowned for its rich musical heritage, was home to Mozart, Haydn and both Johann Strausses.",
+    "Austria's Grossglockner High Alpine Road below us is the highest surfaced mountain pass road in the country.",
+    "We're over Austria, whose name first appears in writing in nine ninety-six, as Ostarrîchi.",
+    "Austria below us was the heartland of the Habsburg monarchy from the late thirteenth century, and a major imperial power in Central Europe for centuries.",
+    "Down there, the town of Hallstatt holds the oldest archaeological evidence of the Celts in Europe.",
+    "Somewhere below is Vienna, successfully defended against the Turks in sixteen eighty-three under the command of the Polish king John the Third Sobieski.",
+    "Austria regained its sovereignty in nineteen fifty-five, and declared its perpetual neutrality that same year."
   ],
   "IT": [
-    "We're over Italy. The country has more UNESCO World Heritage sites than anywhere else on Earth — Rome alone would fill a list.",
-    "Italy's Vesuvius, down near Naples, is the only active volcano on the European mainland, and three million people live in its shadow.",
-    "Italy's shape is famous from the air — the boot — and the heel you may see later points towards Greece across the Adriatic."
+    "We're over Italy. The country has more UNESCO World Heritage sites than anywhere else on Earth.",
+    "Italy's Vesuvius is the only volcano on the European mainland to have erupted in the last hundred years, and three million people live close enough to be affected.",
+    "Italy's peninsula is nicknamed the Boot for its shape — with Calabria as the toe, the Salento as the heel and the Gargano as the spur.",
+    "We're over Italy, a peninsula reaching into the Mediterranean with the Alps along its northern border and nearly eight hundred islands, including Sicily and Sardinia.",
+    "Italy below us is where the Renaissance flourished in the fifteenth and sixteenth centuries, before spreading to the rest of Europe.",
+    "Down there, after centuries of division, the Kingdom of Italy was established in eighteen sixty-one.",
+    "Several ancient writers said Italy was named after a local ruler called Italus.",
+    "Somewhere below us, Il Canto degli Italiani had its first public performance in eighteen forty-seven. It became Italy's national anthem in nineteen forty-six."
   ],
   "ES": [
-    "We're over Spain. It's the second most mountainous country in Europe after Switzerland, which is why the plains look so high from here.",
-    "Spain below us is the world's biggest producer of olive oil — most of the trees you'd see in Andalusia are older than the aircraft by centuries.",
-    "Madrid, roughly in the middle of Spain, is the highest capital city in the European Union, sitting on a plateau two thousand feet up."
+    "We're over Spain, where most of the land below is the Meseta Central, a high plateau rimmed and cut through by mountain ranges.",
+    "Spain below us is the world's biggest producer of olive oil, with roughly a quarter of the world's output.",
+    "Madrid is the second-highest capital in Europe after Andorra la Vella, sitting over two thousand feet up.",
+    "We're over Spain, which takes its name from Hispania, the Roman name for the Iberian Peninsula.",
+    "Spain below us holds the southernmost point of continental Europe.",
+    "Down there in Cantabria are the Altamira cave paintings, created by Cro-Magnon artists as far back as thirty-five thousand six hundred BC.",
+    "Somewhere below, digs at Atapuerca show hominids lived on the Iberian Peninsula one point three million years ago.",
+    "The Roman emperors Hadrian and Trajan, and the philosopher Seneca, were all born in Roman Hispania."
   ],
   "PT": [
-    "We're over Portugal, the oldest nation state in Europe with the same borders since the twelve-hundreds.",
-    "Portugal's navigators set out from the coast below us to map most of the world's sea routes — Lisbon was the departure point for the Age of Discovery."
+    "We're over Portugal, whose borders have hardly changed since a treaty with Castile in twelve ninety-seven.",
+    "Portugal below us was among the first to start the Age of Discovery, and its scientific advances influenced other European countries' overseas expansions.",
+    "We're over Portugal, named after the Roman Portus Cale, the port of Cale, which also gave the city of Porto its name.",
+    "Portugal below us became a county in eight sixty-eight, and formally a kingdom in eleven seventy-nine.",
+    "Portugal's highest point isn't on the mainland at all; it's Mount Pico in the Azores, at seven thousand seven hundred and thirteen feet.",
+    "Down there, during the Age of Discovery, Portugal pushed nautical science forward to find new lands and sea routes.",
+    "Somewhere below, more than two-thirds of Portugal is wilderness, and almost a quarter is farmland."
   ],
   "DK": [
-    "We're over Denmark. No point in the country is more than about thirty miles from the sea, and the bridge to Sweden carries both road and rail across the Øresund.",
-    "Denmark below us is the home of Lego — the name comes from the Danish for play well, and the first bricks were made in a carpenter's shop in Jutland."
+    "We're over Denmark, where some of the larger islands are connected by bridges — and a bridge-tunnel across the Øresund links Zealand with Sweden.",
+    "Denmark below us is the home of Lego — the name comes from the Danish for play well, and the company began in the workshop of a carpenter from Billund.",
+    "We're over Denmark, made up of the Jutland peninsula and an archipelago of four hundred and six islands.",
+    "Denmark's highest natural point, Møllehøj, is only about five hundred and sixty feet high.",
+    "Down there, Denmark's constitution of eighteen forty-nine brought an end to absolute monarchy.",
+    "Somewhere below, the land is still slowly rising after the ice age, by a bit less than a centimetre a year in the north and east."
   ],
   "NO": [
-    "We're over Norway. The fjords down there were carved by glaciers, and the coastline with all its inlets is one of the longest in the world.",
-    "Norway's Bergen below us is one of the rainiest cities in Europe — the locals say there's no bad weather, only bad clothing."
+    "We're over Norway, whose much-indented coastline is one of the longest and most rugged in the world.",
+    "Norway's Bergen below us is considered the rainiest city in Europe, sometimes with more than two months of rainy days in a row.",
+    "We're over Norway, a kingdom first united in eight seventy-two and continuous for more than a thousand years since.",
+    "Norway's English name comes from the Old English for the northern way, how the Anglo-Saxons described this Atlantic coastline.",
+    "Down there near Stavanger, tradition says Harald Fairhair won the Battle of Hafrsfjord and became the first king of a united Norway.",
+    "Norwegian Vikings discovered Iceland by accident in the ninth century, and eventually came across Vinland, known today as Newfoundland.",
+    "Somewhere below, Norway's long coastline faces the Skagerrak, the North Sea, the Norwegian Sea and the Barents Sea."
   ],
   "SE": [
-    "We're over Sweden, a country with nearly a hundred thousand lakes — about a tenth of what you see down there is water.",
-    "Stockholm, Sweden's capital, is spread across fourteen islands, and the city's metro stations are famous for being decorated like art galleries."
+    "We're over Sweden, a country of nearly a hundred thousand lakes — and close to seventy percent of it is forest and woodland.",
+    "Stockholm's metro is well known for the decor of its stations — it has been called the longest art gallery in the world.",
+    "We're over Sweden, the largest of the Nordic countries and the fifth-largest country in Europe.",
+    "Somewhere below, near where Stockholm now stands, the Viking trading centre of Birka grew up on the island of Björkö.",
+    "Sweden's Vikings are believed to have travelled mainly east and south, reaching the Black Sea and even as far as Baghdad.",
+    "Down there, Sweden joined Norway and Denmark in the Kalmar Union in thirteen ninety-seven, and left it in fifteen twenty-three.",
+    "Sweden below us last fought directly in a war back in eighteen fourteen."
   ],
   "FI": [
-    "We're over Finland, the land of a thousand lakes — in fact there are closer to two hundred thousand of them down there.",
-    "Finland has more saunas than cars, and it is regularly ranked the happiest country in the world."
+    "We're over Finland, a land of forest and water — more than a hundred and eighty thousand lakes have been recorded down there.",
+    "Down there in Finland, even the word sauna itself is Finnish.",
+    "We're over Finland, a land mostly covered in boreal forest, with more than a hundred and eighty thousand recorded lakes.",
+    "Off Finland's coast lies the world's largest archipelago, with more than fifty thousand islands.",
+    "Down there, Finland became the first country in Europe to grant universal suffrage, in nineteen-oh-six.",
+    "Somewhere below is Helsinki; of all the world's capitals, only Reykjavík lies further north.",
+    "Finland's biggest lake, Saimaa, is the fourth largest in all of Europe."
   ],
   "IS": [
-    "We're over Iceland, which sits right on the seam between the European and American plates — the island is literally being pulled apart.",
-    "Iceland heats most of its homes with hot water straight out of the ground, and the capital Reykjavik is the most northerly in the world."
+    "We're over Iceland, which sits right on the seam between the Eurasian and North American plates — and they are moving apart beneath it.",
+    "Iceland heats roughly ninety percent of its buildings with geothermal hot water, and every building in Reykjavík is heated that way.",
+    "We're over Iceland, Europe's westernmost and most sparsely populated country, sitting right on the Mid-Atlantic Ridge.",
+    "Iceland's parliament, the Althing, is one of the oldest functioning legislative assemblies in the world.",
+    "Down there, settlement began in eight seventy-four, when the Norwegian chieftain Ingólfr Arnarson became the island's first permanent settler.",
+    "Iceland's main island lies entirely south of the Arctic Circle, which passes through the little island of Grímsey off the north coast.",
+    "Somewhere below is Jökulsárlón, Iceland's deepest lake, at eight hundred and fourteen feet."
   ],
   "PL": [
-    "We're over Poland. Warsaw below us was rebuilt brick by brick after the war, so carefully that the old town is now a World Heritage site.",
-    "Poland's Białowieża forest, on the eastern border, is the last piece of the primeval woodland that once covered all of Europe."
+    "We're over Poland. Warsaw's old town below us was rebuilt after the war — the world's first attempt to resurrect an entire historic city core — and is now a World Heritage site.",
+    "Poland's Białowieża forest, straddling the border with Belarus, is one of the last remnants of the primeval woodland that once stretched across the European Plain.",
+    "We're over Poland, which stretches from the Baltic Sea in the north to the Sudetes and Carpathian Mountains in the south.",
+    "Poland below us is thought to take its name from the Polans, a West Slavic tribe of the Warta River basin.",
+    "Down there, the Polish-Lithuanian Commonwealth adopted Europe's first modern constitution in seventeen ninety-one.",
+    "The University of Kraków, opened by Casimir the Great in thirteen sixty-four, is one of the oldest institutions of higher learning in Europe.",
+    "Somewhere below us, Europe's first government education authority, the Commission of National Education, was set up in seventeen seventy-three."
   ],
   "CZ": [
-    "We're over the Czech Republic. Prague below us has a six-hundred-year-old astronomical clock that still puts on a show every hour.",
-    "The Czech Republic drinks more beer per person than any other country, and the original Pilsner was brewed in the town of Plzeň."
+    "We're over the Czech Republic. Prague below us has an astronomical clock whose oldest part dates back to fourteen-ten.",
+    "The Czech town of Plzeň gave the world Pilsner — the first pale lager was brewed there in eighteen forty-two.",
+    "We're over the Czech Republic, whose rivers flow to three different seas: the North Sea, the Baltic and the Black Sea.",
+    "Down there in the Giant Mountains, around the Bohemian basin, stands Sněžka, the country's highest point at just over five thousand two hundred feet.",
+    "The traditional English name Bohemia comes from the Latin Boiohaemum, meaning home of the Boii, a Gallic tribe.",
+    "The Czech Republic below us is where the Venus of Dolní Věstonice was found, considered the oldest known ceramic figurine in the world.",
+    "Somewhere below us, in the seventh century, the Frankish merchant Samo ruled the first documented Slavic state in Central Europe."
   ],
   "SK": [
-    "We're over Slovakia. The Tatra mountains on its northern border are the smallest high mountain range in the world.",
-    "Slovakia's capital Bratislava is the only capital that borders two other countries — Austria and Hungary are both a short drive away."
+    "We're over Slovakia. The Tatra mountains down there look like a miniature Alps.",
+    "Slovakia's capital Bratislava is the only national capital that borders two other countries — Austria and Hungary.",
+    "We're over Slovakia, whose mostly mountainous territory covers about nineteen thousand square miles.",
+    "Slovakia below us gave the world the Venus of Moravany, the oldest female statue made of mammoth bone, from about twenty-two thousand eight hundred BC.",
+    "Down there, silver coins called biatecs, inscribed in the Latin alphabet, are the first known use of writing in Slovakia.",
+    "By eight twenty-eight, Pribina, ruler of the Principality of Nitra, had the first known Christian church in today's Slovakia consecrated.",
+    "Somewhere below us, in fourteen sixty-five, King Matthias Corvinus founded a university in Bratislava, then called Pressburg."
   ],
   "HU": [
-    "We're over Hungary. Budapest below us has more thermal springs than any other capital, and people have bathed in them since Roman times.",
-    "Hungary's Lake Balaton, west of Budapest, is the largest lake in central Europe and the country's unofficial seaside."
+    "We're over Hungary. Budapest below us is called the spa capital of Europe, with more than a hundred thermal springs, and people have bathed there since Roman times.",
+    "Hungary's Lake Balaton is the largest lake in central Europe and one of the region's foremost tourist destinations.",
+    "We're over Hungary, a landlocked country in the Danube's drainage basin, dominated by great lowland plains.",
+    "Hungarian, the language spoken below us, is one of the few in Europe outside the Indo-European family.",
+    "Down there, Hungary became a Christian kingdom under King Stephen the First in the year one thousand.",
+    "Hungary's Golden Bull of twelve twenty-two was the first constitution in continental Europe.",
+    "Somewhere below us, the first Hungarian translation of the Bible was completed in fourteen thirty-nine."
   ],
   "HR": [
-    "We're over Croatia, with more than a thousand islands along its Adriatic coast — the dark ones on the water are mostly covered in pine.",
-    "Croatia gave the world the necktie: Croatian soldiers in Paris wore knotted scarves, and the French called them cravates."
+    "We're over Croatia, with more than a thousand islands and islets — only forty-eight of them permanently inhabited.",
+    "Croatia gave the world the necktie: Croatian mercenaries in France wore small knotted neckerchiefs, and the French called them cravates.",
+    "We're over Croatia, whose coast holds more than a thousand islands and islets scattered along the Adriatic.",
+    "Croatia below us became a kingdom under King Tomislav in nine twenty-five.",
+    "Down there, the Dinaric Alps top out at Dinara peak, just over six thousand feet, near the border with Bosnia and Herzegovina.",
+    "Long ago, the first Greek colonies in Croatia were founded on the islands of Hvar, Korčula and Vis.",
+    "Croatia's largest islands, Cres and Krk, are almost twins in size, each around a hundred and fifty-six square miles."
   ],
   "SI": [
-    "We're over Slovenia, one of the few countries that has Alps, Mediterranean coast and vineyards all within an hour's drive.",
-    "Slovenia's Postojna cave system has its own underground railway and a species of pale salamander the locals once took for baby dragons."
+    "We're over Slovenia, where the Alps, the Dinarides, the Pannonian Plain and the Mediterranean all meet.",
+    "Slovenia's Postojna Cave is home to the olm, the largest cave-dwelling amphibian in the world.",
+    "We're over Slovenia, a mostly mountainous and forested country with only about twenty-nine miles of coastline on the Adriatic.",
+    "Slovenia below us gave up a pierced cave bear bone from Divje Babe cave, over forty thousand years old and possibly the oldest musical instrument ever found.",
+    "Down there in the Ljubljana Marshes, archaeologists found the world's oldest wooden wheel, along with pile dwellings over four and a half thousand years old.",
+    "Triglav, Slovenia's highest peak at nearly nine thousand four hundred feet, is a national symbol that appears on the flag and coat of arms.",
+    "Somewhere below us is the Karst Plateau, the limestone land of underground rivers, gorges and caves that the term karst topography refers to."
   ],
   "RO": [
-    "We're over Romania. Bucharest's parliament building below is the heaviest building in the world and the second largest after the Pentagon.",
-    "Romania's Transfăgărășan road winds over the Carpathians below us — built as a military route, now one of the most spectacular drives in Europe."
+    "We're over Romania. Bucharest's Palace of the Parliament below is the heaviest building in the world and the largest civilian administrative building anywhere.",
+    "Romania's Transfăgărășan road runs between the country's highest peaks — it was built in the early nineteen-seventies as a strategic military route.",
+    "We're over Romania, whose name goes back to the Latin romanus, meaning citizen of Rome.",
+    "Romania below us holds the Cave with Bones, where remains about forty thousand years old are the oldest known Homo sapiens in Europe.",
+    "Down there, Neacșu's letter of fifteen twenty-one is the oldest surviving document written in Romanian.",
+    "In antiquity this land belonged to the Dacians, and part of it became the Roman province of Dacia after Trajan's wars.",
+    "Somewhere below us, the modern Romanian state was born in eighteen fifty-nine, when Moldavia and Wallachia united."
   ],
   "BG": [
-    "We're over Bulgaria, the home of the rose valley — most of the rose oil in the world's perfumes comes from the fields around Kazanlak.",
-    "Bulgaria is the oldest country in Europe to keep its original name, unchanged since the seventh century."
+    "We're over Bulgaria, home of the Rose Valley — it produces close to half of the world's rose oil, and the centre of the industry is Kazanlak.",
+    "Bulgaria below us takes its name from the Bulgars, who founded the First Bulgarian Empire.",
+    "We're over Bulgaria, where Musala, at nearly ninety-six hundred feet, is the highest point in all of Southeastern Europe.",
+    "Bulgaria below us is where the Varna culture made the oldest golden jewellery in the world, over six thousand years ago.",
+    "Down there, the Balkan Mountains run right across the middle of the country from west to east.",
+    "Around three eighty-one, the Gothic bishop Ulfilas created the Gothic Bible, the first book in a Germanic language, in what's now northern Bulgaria.",
+    "Somewhere below us rose the First Bulgarian Empire, recognised by Byzantium in six eighty-one, which greatly influenced Slavic cultures through the Cyrillic script."
   ],
   "GR": [
-    "We're over Greece. There are more than two hundred inhabited islands down there, and the country has one of the longest coastlines in the world.",
-    "Greece below us is where the marathon began — the distance is the run from the plain of Marathon to Athens in four-ninety BC."
+    "We're over Greece, with up to two hundred and twenty-seven inhabited islands and the longest coastline in the Mediterranean.",
+    "Greece below us is home to the marathon legend: a man fighting at the Battle of Marathon in four-ninety BC was said to have run the entire distance to Athens.",
+    "Down in Greece, the end of the Dark Ages is traditionally dated to seven seventy-six BC, the year of the first Olympic Games.",
+    "It was in Athens that Cleisthenes set up the world's first democratic system of government, back in five-oh-eight BC.",
+    "Down there, Neolithic villages from the seventh millennium BC are the oldest in Europe, because farming reached Europe through Greece from the Near East.",
+    "The English name Greece comes, via Latin, from the Graeci, one of the first ancient Greek tribes to settle in southern Italy."
   ],
   "TR": [
-    "We're over Turkey, the only country that sits in both Europe and Asia — Istanbul straddles the Bosphorus with a foot on each continent.",
-    "Istanbul's new airport, on the Black Sea coast, was built to become one of the largest in the world, with room for six runways."
+    "We're over Turkey, which spans two continents — mostly Anatolia in Asia, with a smaller part, East Thrace, in Europe.",
+    "Istanbul Airport was designed to become the world's largest airport by capacity once all its stages are complete.",
+    "We're over Turkey, which bridges Asia and Europe, though ninety-seven percent of it lies on the Asian side, often called Anatolia.",
+    "Turkey below us is home to Göbekli Tepe, an ancient site close to twelve thousand years old.",
+    "Down there, the earliest layers of Troy go back to around forty-five hundred BC.",
+    "The Hittite, Palaic and Luwian languages of ancient Anatolia are the oldest written Indo-European languages.",
+    "Somewhere below us, the ancient Urartians had their capital around Lake Van."
   ],
   "UA": [
-    "We're over Ukraine, the largest country entirely within Europe, with some of the richest farmland on the planet — the black earth.",
-    "Ukraine built the Antonov two-two-five, the heaviest aircraft ever to fly, in Kyiv — it carried the Soviet space shuttle on its back."
+    "We're over Ukraine, whose extensive fertile land makes it an important exporter of grain.",
+    "The Antonov two-two-five, named Mriya — Ukrainian for dream — was originally developed in the nineteen-eighties to carry the Buran orbiters.",
+    "We're over Ukraine, a land mostly of fertile steppes and plateaus, crossed by rivers like the Dnieper flowing south to the Black Sea.",
+    "Ukraine below us is the second-largest country in Europe.",
+    "Down there in the west, the Carpathians hold Ukraine's highest peak, Hoverla, at nearly six thousand eight hundred feet.",
+    "Somewhere below us lies Ukraine's black earth, rich in humus and in places about five feet thick.",
+    "People have lived in the land below us since at least thirty-two thousand BC."
   ],
   "RU": [
-    "We're over Russia, a country that spans eleven time zones — it's possible to have breakfast and dinner on the same day in two different days.",
-    "Russia's Lake Baikal holds about a fifth of all the fresh water on the planet in a single, mile-deep lake."
+    "We're over Russia, the largest country in the world, spanning eleven time zones.",
+    "Russia's Lake Baikal, the deepest lake in the world at over five thousand feet, holds over a fifth of the world's fresh surface water.",
+    "Russia's oldest native names were Rus' and Russkaya zemlya, meaning the Russian land.",
+    "Down there, in Denisova Cave in the Altai Mountains, the oldest Denisovan remains date back more than a hundred and twenty thousand years.",
+    "Ancient steppe sites in Russia such as Sintashta and Arkaim bear the earliest known traces of horses in warfare.",
+    "Somewhere below us is the country whose Soviet era produced the first human-made satellite and the first human expedition into outer space."
   ],
   "EE": [
-    "We're over Estonia, one of the most digital countries in the world — almost everything from voting to tax is done online.",
-    "Estonia's capital Tallinn has one of the best-preserved medieval old towns in Europe, and Skype was written there."
+    "We're over Estonia, which ranks very high in the world for online public services and its many technology companies.",
+    "Estonia's Tallinn has one of the best-preserved medieval old towns in Europe, and it is the birthplace of Skype.",
+    "We're over Estonia, which counts more than two thousand three hundred islands and islets besides big Saaremaa and Hiiumaa.",
+    "Estonia below us restored its full independence in nineteen ninety-one, after the Singing Revolution against Soviet rule.",
+    "Down there, Estonia's four largest towns all joined the Hanseatic League, which controlled trade on the Baltic Sea.",
+    "Estonia's name has been linked to the Aesti, a people first mentioned by the Roman historian Tacitus around AD ninety-eight.",
+    "Somewhere below, people have lived in what's now Estonia since at least nine thousand BC."
   ],
   "LV": [
-    "We're over Latvia. Riga below us has the largest collection of Art Nouveau buildings anywhere, a whole district of them.",
-    "Latvia is more than half forest, and its Baltic coast is one long sandy beach for nearly three hundred miles."
+    "We're over Latvia. Riga's historic centre below us is a World Heritage site, noted for its Art Nouveau architecture.",
+    "Latvia's Baltic coastline runs for about three hundred miles.",
+    "We're over Latvia, whose name comes from the ancient Latgalians, one of four Baltic tribes.",
+    "Latvia below us is low-lying; most of it sits less than three hundred and thirty feet above sea level.",
+    "Down there, Latvia's highest point, Gaiziņkalns, reaches just one thousand and twenty-two feet.",
+    "The Daugava river runs six hundred and twenty-four miles in all, and about two hundred and nineteen of them are in Latvia.",
+    "Somewhere below, the independent Republic of Latvia was first established in November nineteen eighteen."
   ],
   "LT": [
-    "We're over Lithuania, which contains the geographical centre of Europe, a few miles north of Vilnius.",
-    "Lithuania's Curonian Spit, on the coast, is a sixty-mile ribbon of sand dunes shared with Russia and planted with forest to stop it moving."
+    "We're over Lithuania, which contains the geographical centre of Europe, about sixteen miles north of Vilnius.",
+    "Lithuania's Curonian Spit is a thin ribbon of sand dunes about sixty miles long, separating a lagoon from the Baltic, and shared with Russia.",
+    "We're over Lithuania, where a scientist at France's National Geographic Institute placed the geographic centre of Europe, sixteen miles north of Vilnius.",
+    "By the fourteenth century, the Grand Duchy of Lithuania below us was the largest country in Europe.",
+    "Down there, Mindaugas first united the Lithuanian lands and formed the Kingdom of Lithuania in twelve fifty-three.",
+    "In nineteen ninety, Lithuania became the first Soviet republic to break away, proclaiming the restoration of its independence.",
+    "Somewhere below, most of Lithuania's sandy coast is sheltered by the Curonian sand peninsula."
   ],
   "US": [
-    "We're over the United States. The air traffic system down there handles more flights in a day than most countries see in a month.",
-    "The United States below us invented powered flight at Kitty Hawk, and today has more airports than any other nation by a wide margin."
+    "The United States below us is where the Wright brothers made the first controlled, powered flight, near Kitty Hawk in nineteen-oh-three."
   ],
   "CA": [
-    "We're over Canada, the second-largest country on Earth with more lakes than the rest of the world put together.",
-    "Canada's Gander airport in Newfoundland was once the busiest in the world — every transatlantic flight stopped there for fuel."
+    "We're over Canada, with over two million lakes holding much of the world's fresh water.",
+    "Canada's Gander airport was once the largest airport in the world."
   ],
   "MX": [
-    "We're over Mexico. Mexico City below us was built on a lake by the Aztecs, and the city is still sinking a little every year.",
-    "Mexico gave the world chocolate, vanilla and the tomato — none of them existed in Europe before the fifteen-hundreds."
+    "We're over Mexico. Mexico City below us began as Tenochtitlan, a Mexica city built on islands in Lake Texcoco.",
+    "Mexico below us is where maize, the tomato and beans were first domesticated."
   ],
   "BR": [
-    "We're over Brazil, which holds more than half of the Amazon rainforest and more species of plant and animal than any other country.",
-    "Brazil's Embraer, in São José dos Campos, builds more regional jets than anyone, and Santos-Dumont made Europe's first public flight in nineteen-oh-six."
+    "We're over Brazil, which holds most of the Amazon basin and its vast virgin forest, and ranks first among seventeen megadiverse countries.",
+    "Brazil's Embraer, in São José dos Campos, is the third-largest maker of civil aircraft in the world, after Boeing and Airbus."
   ],
   "AR": [
-    "We're over Argentina. Buenos Aires below has more bookshops per person than any other city in the world.",
-    "Argentina stretches from the tropics to Antarctica, and Ushuaia at its tip is the southernmost city on Earth."
+    "Down in Argentina, Ushuaia has long been described as the southernmost city in the world."
   ],
   "AU": [
-    "We're over Australia, where Qantas began in nineteen-twenty as an outback mail service — the name stands for Queensland and Northern Territory Aerial Services.",
-    "Australia is the only country that is also a continent, and more than eighty percent of its people live within a short drive of the coast."
+    "We're over Australia, where Qantas was founded in Winton, Queensland, in nineteen-twenty — the name stands for Queensland and Northern Territory Aerial Services.",
+    "About ninety-five percent of Australia's people live within about sixty miles of the coast.",
+    "We're over Australia, the sixth-largest country in the world and the flattest and driest inhabited continent.",
+    "By the time of British settlement, Aboriginal Australians spoke more than two hundred and fifty distinct languages and had one of the oldest living cultures on Earth.",
+    "Down there, aviation in Australia began in nineteen-twenty with the founding of Qantas, which became the national flag carrier.",
+    "Before the Second World War, Australia was one of the world's leading centres of aviation, home to pioneers like Bert Hinkler and Charles Kingsford Smith.",
+    "While Canberra was being built, Melbourne served as Australia's temporary capital, from nineteen-oh-one all the way to nineteen twenty-seven.",
+    "Somewhere out west, in Western Australia, scientists found the oldest zircon crystals on Earth — about four point four billion years old."
   ],
   "NZ": [
-    "We're over New Zealand, with more sheep than people and the first country in the world to see each new day.",
-    "New Zealand's Wellington is the southernmost capital in the world and famously the windiest."
+    "We're over New Zealand, where sheep have outnumbered people — at one count, about ten for every person.",
+    "New Zealand's Wellington is the southernmost capital in the world, and the windiest city by average wind speed.",
+    "We're over New Zealand, the first nation in the world to give all women the right to vote, back in eighteen ninety-three.",
+    "New Zealand below us was the last large habitable land on Earth to be settled by people, when Polynesians arrived around thirteen hundred.",
+    "New Zealand has more penguin species than any other country — thirteen of the world's eighteen.",
+    "Down there, Dutch mapmakers renamed Tasman's discovery Nova Zeelandia, after the Dutch province of Zeeland — later anglicised to New Zealand.",
+    "The Southern Alps run the length of the South Island, and there are eighteen peaks over nine thousand eight hundred feet, the highest Aoraki Mount Cook.",
+    "New Zealand sits on Zealandia, a microcontinent nearly half the size of Australia that gradually sank after breaking away from Gondwana."
   ],
   "JP": [
-    "We're over Japan, a chain of many thousands of islands — the four big ones are home to almost everyone.",
-    "Japan's bullet trains below us have run for sixty years without a single passenger fatality in an accident, and the average delay is under a minute."
+    "We're over Japan, an archipelago of four major islands and more than fourteen thousand smaller ones.",
+    "Japan's bullet trains below us have been running since nineteen sixty-four, when the first line opened just before the Tokyo Olympics."
   ],
   "CN": [
-    "We're over China. The Great Wall down there is not a single wall but a network of them built over two thousand years.",
-    "China is building more new airports than any other country, and its high-speed rail network is longer than the rest of the world's combined."
+    "We're over China. The Great Wall down there is not a single wall but a series of fortifications — the first walls date back to the seventh century BC.",
+    "China's high-speed rail network is the longest in the world — roughly two-thirds of the world's total."
   ],
   "IN": [
-    "We're over India, home to more than a sixth of all the people on Earth and more than twenty officially recognised languages.",
-    "India's Taj Mahal below is a tomb built by an emperor for his wife, and it changes colour with the light through the day."
+    "We're over India, the world's seventh-largest country by area and its most populous.",
+    "India's Taj Mahal was commissioned by the emperor Shah Jahan to house the tomb of his late wife, Mumtaz Mahal."
   ],
   "AE": [
-    "We're over the United Arab Emirates. Dubai below is home to the tallest building in the world and one of the busiest international airports.",
-    "The United Arab Emirates was a string of pearl-fishing villages within living memory — the oil came in the nineteen-sixties."
+    "We're over the United Arab Emirates, home to the Burj Khalifa, the tallest building in the world.",
+    "In the United Arab Emirates, the first commercial oil was struck from a rig over a pearl bed in Abu Dhabi waters — exports followed in nineteen sixty-two."
   ],
   "SA": [
-    "We're over Saudi Arabia. The Empty Quarter down there is the largest sand desert in the world, dunes the size of hills for hundreds of miles.",
-    "Saudi Arabia has no rivers at all — not one that runs all year — and gets most of its drinking water from the sea."
+    "We're over Saudi Arabia. The Empty Quarter down there is the largest continuous sand desert on Earth, with dunes up to eight hundred and twenty feet high.",
+    "Saudi Arabia has no permanent rivers at all — groundwater and desalinated seawater have to supply the country's needs."
   ],
   "EG": [
-    "We're over Egypt. Almost everyone lives along the Nile below — the green ribbon in the desert is where the whole country is.",
-    "Egypt's pyramids at Giza were the tallest structures on Earth for nearly four thousand years."
+    "We're over Egypt. The Nile Valley and Delta below are the country's only cultivable regions, supporting about ninety-nine percent of its people.",
+    "Egypt's Great Pyramid of Giza was the tallest structure built by people anywhere on Earth for more than three thousand seven hundred years."
   ],
   "MA": [
-    "We're over Morocco, where the Atlas mountains below separate the Mediterranean coast from the Sahara.",
-    "Morocco's Casablanca is one of Africa's biggest ports, and Marrakech's main square has been a market since the eleventh century."
+    "We're over Morocco, where the Atlas mountains below separate the Sahara from the Mediterranean and the Atlantic.",
+    "In Morocco's Marrakesh, the Jemaa el-Fnaa began as a large open space for weekly markets beside the city's fortress, first known as the place of the fortress."
   ],
   "ZA": [
     "We're over South Africa, which has three capital cities — one each for parliament, the government and the courts.",
-    "South Africa's Table Mountain, down by Cape Town, has more plant species on it than the whole of the British Isles."
+    "South Africa's Table Mountain has at least as many plant species as the whole of the United Kingdom."
   ],
   "KE": [
-    "We're over Kenya. The Great Rift Valley below us runs the length of the country, and the Masai Mara hosts the biggest animal migration on Earth.",
-    "Kenya's Nairobi is the only capital with a national park inside the city limits — giraffes against the skyline."
-  ],
-  "SG": [
-    "We're over Singapore, a city, an island and a country all at once, with one of the busiest ports and best-known airports in the world.",
-    "Singapore's Changi airport has a waterfall inside it — the tallest indoor one in the world."
+    "We're over Kenya. The Maasai Mara down there hosts the great migration, which made it one of the Seven Natural Wonders of Africa.",
+    "Kenya's Nairobi National Park was set up in nineteen forty-six, only about four miles south of the city."
   ],
   "TH": [
-    "We're over Thailand, the only country in South-East Asia that was never colonised by a European power.",
-    "Bangkok's full ceremonial name is the longest place name in the world, over a hundred and sixty letters."
+    "We're over Thailand, the only country in South-East Asia that was never colonised by a Western power.",
+    "Bangkok's full name is listed by Guinness World Records as the world's longest place name, at a hundred and sixty-eight letters."
   ],
   "MY": [
     "We're over Malaysia. Kuala Lumpur's Petronas towers below were the tallest buildings in the world at the turn of the century.",
-    "Malaysia's rainforests are among the oldest on Earth, older than the Amazon by tens of millions of years."
+    "Malaysia's Taman Negara rainforest is one of the oldest on Earth, estimated at more than a hundred and thirty million years old."
   ],
   "ID": [
-    "We're over Indonesia, the biggest island nation in the world with more than seventeen thousand islands across three time zones.",
-    "Indonesia has more active volcanoes than any other country — Krakatoa's eruption in eighteen eighty-three was heard three thousand miles away."
+    "We're over Indonesia, the world's largest country made up only of islands, stretching across three time zones.",
+    "Indonesia's Krakatoa erupted in eighteen eighty-three with an explosion heard nearly three thousand miles away."
   ],
-
   "sea:North Sea": [
-    "We're over the North Sea, one of the busiest stretches of water in the world — the oil platforms you may see have been pumping since the seventies.",
-    "The North Sea below us was dry land ten thousand years ago — Doggerland, where people hunted on what is now the seabed."
+    "We're over the North Sea, which carries key north European shipping lanes and is a major fishery.",
+    "Below us lies Doggerland, which may once have been Europe's most prosperous hunting, fowling and fishing ground.",
+    "We're over the North Sea, which English speakers called the German Sea or German Ocean right up until the First World War.",
+    "During the ice ages this sea ran almost completely dry, leaving a land we now call Doggerland.",
+    "Below us, the Dogger Bank, a vast mound of glacial debris, rises to just fifty to a hundred feet below the surface.",
+    "In nineteen ninety-five, the eighty-four foot Draupner wave struck here, the first rogue wave ever recorded by scientific instruments.",
+    "The Viking Age began in seven ninety-three with the raid on Lindisfarne, and for some two hundred and fifty years the Vikings ruled these waters."
   ],
   "sea:English Channel": [
-    "We're over the English Channel, the busiest shipping lane in the world — several hundred ships cross it every day.",
-    "The Channel below us was first flown by Blériot in nineteen-oh-nine, and the tunnel beneath it is the longest undersea rail tunnel anywhere."
+    "We're over the English Channel, the busiest shipping area in the world.",
+    "The Channel below us was first crossed by aeroplane by Louis Blériot in nineteen-oh-nine, from Calais to Dover.",
+    "We're over the English Channel, about three hundred and fifty miles long and just twenty-one miles wide at the Strait of Dover.",
+    "On the twenty-fifth of July, nineteen-oh-nine, Louis Blériot made the first Channel crossing by aeroplane, from Calais to Dover.",
+    "The French call it La Manche, the sleeve, usually said to describe its shape.",
+    "In nineteen forty-four these waters carried the Normandy Landings, the largest amphibious invasion in history.",
+    "Long ago, Britain was still joined to mainland Europe by a ridge of land running between Dover and Calais."
   ],
   "sea:Irish Sea": [
-    "We're over the Irish Sea. The Isle of Man in the middle of it has the oldest continuous parliament in the world, the Tynwald.",
-    "The Irish Sea below has some of the biggest tides in Europe — the water level can change by thirty feet in a few hours."
+    "We're over the Irish Sea. The Isle of Man's parliament, Tynwald, is the oldest continuous legislature in the world.",
+    "We're over the Irish Sea, which the Romans knew as Mare Hibernicus.",
+    "Anglesey, off North Wales, is the largest island in the Irish Sea, followed by the Isle of Man.",
+    "At the height of the last ice age, the middle of this sea was probably a long freshwater lake.",
+    "Down there, both common seals and grey seals live in the Irish Sea all year round.",
+    "In the late twelfth century, the Norman invasion of Ireland crossed this sea from near St Davids in Wales to Wexford Harbour."
   ],
   "sea:Bay of Biscay": [
-    "We're over the Bay of Biscay, famous among sailors for its storms — the Atlantic swell piles up on the shallow shelf here.",
-    "The Bay of Biscay below us is one of the best places in Europe to see whales and dolphins from the ferries that cross it."
+    "We're over the Bay of Biscay, known for heavy winter storms and rough seas — the continental shelf reaches far into the bay, leaving fairly shallow water.",
+    "The ferries crossing the Bay of Biscay below us are one of the most convenient ways to see whales and dolphins in European waters.",
+    "We're over the Bay of Biscay, home to some of the Atlantic's fiercest weather and unusually high waves.",
+    "The French know these waters as the Gulf of Gascony.",
+    "Below us, the bay plunges to about fifteen and a half thousand feet at its deepest.",
+    "This bay is one of the few places in the world where beaked whales, like Cuvier's beaked whale, are seen relatively often.",
+    "In late spring and early summer, a great triangle of fog fills the southwestern half of the bay."
   ],
   "sea:Mediterranean Sea": [
-    "We're over the Mediterranean, a sea that was once completely dry — it refilled through the Strait of Gibraltar in a flood that lasted a couple of years.",
-    "The Mediterranean below us is almost an inland sea, with only the narrow gap at Gibraltar to the Atlantic, which is why it's saltier than the open ocean."
+    "We're over the Mediterranean, which was once cut off from the Atlantic and partly or completely dried out — until a flood refilled it.",
+    "The Mediterranean below us is almost completely enclosed by land, joined to the Atlantic in the west by the Strait of Gibraltar, just nine miles wide.",
+    "We're over the Mediterranean, whose name comes from Latin for in the middle of the land.",
+    "Almost six million years ago this sea was cut off from the Atlantic and partly or completely dried out, before the Zanclean flood refilled it.",
+    "The Roman Empire is the only state ever to have controlled every coast of the Mediterranean below us.",
+    "Down there, the Mediterranean stretches about two and a half thousand miles from the Strait of Gibraltar to the southeastern coast of Turkey.",
+    "Down there the water is mild in winter and warm in summer, and the Mediterranean climate, with most rain in the cooler months, is named after this sea."
   ],
   "sea:Adriatic Sea": [
-    "We're over the Adriatic, the long arm of the Mediterranean between Italy and the Balkans — Venice sits at its very top.",
-    "The Adriatic below us has more than a thousand Croatian islands on its eastern side and almost none on the Italian side."
+    "We're over the Adriatic, the northernmost arm of the Mediterranean, separating the Italian Peninsula from the Balkan Peninsula.",
+    "The Adriatic below us has more than a thousand Croatian islands and islets along its eastern side.",
+    "We're over the Adriatic, the northernmost arm of the Mediterranean — it has more than thirteen hundred islands, most of them along the eastern shore.",
+    "Along the Adriatic's Italian coast, the best-known islands are the hundred and seventeen that Venice is built on.",
+    "The Adriatic takes its name from the old Etruscan settlement of Adria, whose own name probably comes from an Illyrian word for water or sea.",
+    "In the late eighteen hundreds, Austria-Hungary measured heights from the average level of the Adriatic at a pier in Trieste.",
+    "Down there, the whole Adriatic was once also known as the Gulf of Venice, a name now used informally only for its northern part."
   ],
   "sea:Tyrrhenian Sea": [
-    "We're over the Tyrrhenian Sea, between the Italian mainland, Sardinia and Sicily — Stromboli down there has been erupting continuously for two thousand years.",
-    "The Tyrrhenian Sea below us is named after the Etruscans, whom the Greeks called Tyrrhenians."
+    "We're over the Tyrrhenian Sea. Stromboli down there has been erupting almost continuously for at least two thousand years.",
+    "The Tyrrhenian Sea below us takes its name from the Greek name for the Etruscans.",
+    "We're over the Tyrrhenian Sea, named from the Greek name for the Etruscans, who called these waters the Sea of the Etruscans.",
+    "In the south of this sea, north of Sicily, lie the eight Aeolian Islands.",
+    "Deep below us there are active undersea volcanoes, such as Mount Marsili, where the African and Eurasian plates meet.",
+    "Greek myth placed the four winds kept by Aeolus in the cliffs above the Tyrrhenian Sea.",
+    "Rome itself has no seaport — the so-called port of Rome is Civitavecchia, some forty-two miles to the northwest."
   ],
   "sea:Aegean Sea": [
-    "We're over the Aegean, dotted with the Greek islands — Santorini down there is the rim of a volcano that blew itself apart in the Bronze Age.",
-    "The Aegean below us is where much of Greek mythology is set — the sea is named after King Aegeus, who threw himself into it."
+    "We're over the Aegean — the island of Santorini down there was devastated by a catastrophic volcanic eruption around sixteen hundred BC.",
+    "The Aegean below us may take its name from Aegeus, who in legend leapt into it believing his son Theseus was dead.",
+    "We're over the Aegean, which gave rise to the word archipelago — in many European languages it originally meant this very sea.",
+    "One ancient theory links the Aegean's name to Aegeus, father of Theseus, who is said to have drowned himself in this sea.",
+    "Down there, the Turks call this sea Ege Denizi, and also Adalar Denizi — the Sea of Islands.",
+    "The Aegean below us reaches about eight thousand six hundred and fifty feet at its deepest, to the west of the island of Karpathos.",
+    "Somewhere below, the Ottomans took the whole Aegean coast except Crete, which stayed a Venetian colony until sixteen sixty-nine."
   ],
   "sea:Ionian Sea": [
-    "We're over the Ionian Sea, the deepest part of the Mediterranean — the floor is more than three miles down.",
-    "The Ionian islands below, Corfu among them, were Venetian, French and British before they joined Greece."
+    "We're over the Ionian Sea, home to the deepest point in the Mediterranean — more than three miles down.",
+    "The Ionian Islands below were governed by Venice until seventeen ninety-seven, then passed to French and later British control.",
+    "We're over the Ionian Sea, home of the Calypso Deep — at about sixteen thousand seven hundred feet, the deepest point in the Mediterranean.",
+    "These are the waters of Odysseus, the hero of Greek legend and warrior-king of the island of Ithaca.",
+    "Ancient Greek writers linked the Ionian's name to the myth of Io, who was said to have swum across it.",
+    "Somewhere below, the Battle of Actium was fought between Octavian and Mark Antony in thirty-one BC.",
+    "Down there, all the major islands belong to Greece: the Ionian Islands, chiefly Corfu, Kefalonia, Zakynthos, Lefkada and Ithaca."
   ],
   "sea:Baltic Sea": [
-    "We're over the Baltic, one of the least salty seas in the world — in a hard winter much of it freezes over.",
-    "The Baltic below us was the trading highway of the Hanseatic League, the medieval merchant network that ran from London to Novgorod."
+    "We're over the Baltic — in a typical winter, ice covers almost half of it.",
+    "The Hanseatic League once dominated trade on the Baltic below us, with trading posts as far apart as London and Novgorod.",
+    "We're over the Baltic Sea, the largest body of brackish water in the world.",
+    "The name Baltic was first used by the eleventh-century chronicler Adam of Bremen, who said the sea stretches through the land like a belt.",
+    "The Baltic's southern shores yield amber, especially around today's Poland, Russia and Lithuania.",
+    "From the thirteenth to the sixteenth century, the Hanseatic League of merchant cities around this sea was northern Europe's strongest economic force.",
+    "In the severe winters of seventeen-oh-three and seventeen-oh-eight, ice reached all the way to the Danish Straits."
   ],
   "sea:Black Sea": [
-    "We're over the Black Sea. Below a few hundred feet its water has no oxygen at all, so ancient shipwrecks on the bottom are perfectly preserved.",
-    "The Black Sea below us is connected to the Mediterranean only by the narrow Bosphorus, which Istanbul is built around."
+    "We're over the Black Sea. Its deep water never mixes and has no oxygen, so ancient shipwrecks down there have been preserved.",
+    "The Black Sea below us connects to the Aegean through the Bosporus, the small Sea of Marmara and the Dardanelles.",
+    "We're over the Black Sea, which the ancient Greeks called the Inhospitable Sea, then renamed the Hospitable Sea to avoid the ill omen.",
+    "More than ninety percent of the Black Sea's deep water holds no oxygen at all.",
+    "That oxygen-free deep water has preserved ancient shipwrecks remarkably well, including a Byzantine wreck off Sinop in Turkey.",
+    "Only six countries touch the Black Sea, but the rivers feeding it drain parts of twenty-four European countries.",
+    "Along the seabed below runs an undersea river of extra-salty water from the Bosporus, the first of its kind ever discovered."
   ],
   "sea:Norwegian Sea": [
-    "We're over the Norwegian Sea, kept ice-free this far north by the last of the Gulf Stream.",
-    "The Norwegian Sea below us is where the Atlantic's deep water forms — cold, salty water sinking here drives currents all round the world."
+    "We're over the Norwegian Sea, kept ice-free all year this far north by the warm North Atlantic Current.",
+    "The Norwegian Sea below us helps form the North Atlantic Deep Water, one of the two great deep-sea currents that carry oxygen to the deep ocean.",
+    "Between two of the Lofoten Islands lies the Moskenstraumen maelstrom, described in the Old Norse Poetic Edda and a favourite of writers like Edgar Allan Poe and Jules Verne.",
+    "About eight thousand years ago, the Storegga Slide, a landslide here, set off a major tsunami.",
+    "Unlike many seas, most of the Norwegian Sea's floor is not continental shelf, lying on average about two kilometres down.",
+    "Down there, extensive coral reefs along the Norwegian slopes give shelter to many kinds of fish."
   ],
   "sea:North Atlantic Ocean": [
-    "We're over the North Atlantic. The tracks across it are redrawn every day to follow the jet stream — the organised track system dates from the nineteen-sixties.",
-    "The North Atlantic below us was first flown non-stop by Alcock and Brown in nineteen-nineteen, in an open cockpit, from Newfoundland to a bog in Ireland."
+    "We're over the North Atlantic. The air routes across it are created twice a day to take account of the shifting winds.",
+    "The North Atlantic below us was first flown non-stop by Alcock and Brown in nineteen-nineteen, from Newfoundland to Clifden in Ireland.",
+    "We're over the North Atlantic, whose North Atlantic Drift keeps the British Isles and northwestern Europe mild in winter for such a high latitude.",
+    "Deep below runs an undersea rift valley marking the boundary where the North American and Eurasian plates pull apart.",
+    "The Norse were the first known people to cross the Atlantic, though Columbus's voyage of fourteen ninety-two proved the most consequential.",
+    "European eels are born in the southern Sargasso Sea, and migrate more than three thousand miles.",
+    "Out to the west, icebergs drift across the shipping lanes off Newfoundland's Grand Banks from February to the end of July."
   ],
   "sea:Red Sea": [
-    "We're over the Red Sea, one of the saltiest and warmest seas in the world, with coral reefs along almost its whole length.",
-    "The Red Sea below us is slowly widening — Africa and Arabia are drifting apart, and in a few million years it will be an ocean."
+    "We're over the Red Sea, one of the warmest and saltiest bodies of seawater in the world.",
+    "The Red Sea below us is still widening — Arabia split from the Horn of Africa to form it, and in time it is expected to become an ocean."
   ],
   "sea:Persian Gulf": [
-    "We're over the Persian Gulf, shallow and warm — its average depth is only around a hundred and fifty feet.",
-    "The Gulf below us holds the world's biggest oil fields, and the ports along it grew from pearl-diving villages within a single lifetime."
+    "We're over the Persian Gulf, and it's shallow — its average depth is only around a hundred and sixty feet.",
+    "The Gulf below us holds the world's largest offshore oilfield, Safaniya."
   ],
   "sea:Caribbean Sea": [
-    "We're over the Caribbean, home to the second-largest barrier reef in the world, off Belize.",
-    "The Caribbean below us is where hurricanes get their name — from Huracán, the storm god of the Taíno people."
+    "We're over the Caribbean, home to the world's second-largest barrier reef, running along the coasts of Mexico, Belize, Guatemala and Honduras.",
+    "The Caribbean below us is where hurricanes got their name — from juracán, the storms the Taíno weather goddess Guabancex was said to conjure."
   ],
   "sea:Gulf of Mexico": [
-    "We're over the Gulf of Mexico, where the Gulf Stream begins its long run to Europe.",
-    "The Gulf of Mexico below us was made by an asteroid — the Chicxulub crater on its rim is the one that ended the dinosaurs."
+    "We're over the Gulf of Mexico, whose waters flow out through the Florida Straits to become the Gulf Stream.",
+    "Down there lies the Chicxulub crater, left by the impact widely accepted to have wiped out the non-avian dinosaurs."
   ],
   "sea:Tasman Sea": [
-    "We're over the Tasman Sea, which the locals on both sides call the Ditch — the first crossing by air was Kingsford Smith in nineteen twenty-eight.",
-    "The Tasman below us is named after Abel Tasman, the Dutch navigator who sighted both Tasmania and New Zealand in sixteen forty-two."
+    "We're over the Tasman Sea — the first successful flight across it was made by Charles Kingsford Smith and Charles Ulm in nineteen twenty-eight.",
+    "The Tasman below us is named after Abel Tasman, the Dutch explorer who in sixteen forty-two became the first known European to cross it.",
+    "Australians and New Zealanders have long called this stretch of water the Ditch, though nobody is quite sure where the nickname came from.",
+    "Māori call the sea below us Te Moana-a-Rehua, the sea of Rehua, which meets the waters named for Rehua's lover Whitirea at Cape Reinga.",
+    "Down there, the first telegraph cable linking Australia and New Zealand was laid across the seabed in eighteen seventy-six."
   ],
   "sea:Coral Sea": [
-    "We're over the Coral Sea, home to the Great Barrier Reef — the largest living structure on Earth, visible from space.",
-    "The Coral Sea below us saw the first naval battle in history fought entirely by aircraft, in nineteen forty-two."
+    "We're over the Coral Sea, home to the Great Barrier Reef — the world's biggest single structure made by living organisms, and visible from space.",
+    "The Coral Sea below us saw the first battle between aircraft carriers, in nineteen forty-two — the opposing fleets never even sighted each other.",
+    "We're over the Coral Sea, named for its many reefs and islands — including the Great Barrier Reef, the world's largest reef system.",
+    "In May nineteen forty-two, the Battle of the Coral Sea was fought down there, stopping a Japanese sea-borne invasion of Port Moresby.",
+    "The Great Barrier Reef stretches about two thousand kilometres along the coast, with roughly twenty-nine hundred individual reefs and a thousand islands.",
+    "Somewhere below, corals of the inner Great Barrier Reef spawn en masse in the week after the October full moon.",
+    "The water down there is mostly very clear, with visibility of about thirty metres near the reefs."
   ],
   "sea:South China Sea": [
-    "We're over the South China Sea, one of the busiest sea lanes in the world — a third of global shipping passes through it.",
-    "The South China Sea below us is shallow across much of its area and scattered with reefs and islets that several countries claim."
+    "We're over the South China Sea — in twenty-sixteen, over a fifth of the world's maritime shipping by value passed through it.",
+    "The South China Sea below us is scattered with hundreds of small islands, reefs and shoals — and several countries claim them."
   ],
   "sea:Sea of Japan": [
-    "We're over the Sea of Japan, which barely connects to the Pacific — its straits are so shallow that its deep water is its own.",
-    "The Sea of Japan below us gives the coast of Honshu some of the heaviest snowfall of any populated place on Earth."
+    "We're over the Sea of Japan, connected to the Pacific by shallow straits — which is why it has no deep-ocean wildlife of its own.",
+    "Moisture evaporating from the Sea of Japan below us is blown south, bringing snow to the mountainous western coasts of Japan."
+  ],
+  "AL": [
+    "We're over Albania, where snow-capped peaks like the Albanian Alps give way to fertile plains along the Adriatic and Ionian coasts.",
+    "Albania below us was a centre of resistance in the fifteenth century, when Skanderbeg's campaigns held off Ottoman advances for over two decades.",
+    "Down there, ancient Greeks founded several colonies along the coast, the best known being Apollonia.",
+    "Albania's name can be traced back through medieval Latin to an Illyrian tribe called the Albani.",
+    "Somewhere below us lay the Principality of Arbanon, dissolved in the thirteenth century and considered the first sketch of an Albanian state."
+  ],
+  "BA": [
+    "We're over Bosnia and Herzegovina, which reaches the Adriatic Sea with a coastline only about twelve miles long.",
+    "Bosnia below us is thought to take its name from the river Bosna, which runs through the Bosnian heartland.",
+    "Down there, the name Herzegovina means the duke's land, from herzog, the German word for duke.",
+    "Badanj Cave near Stolac holds one of the oldest known cave engravings, an animal thought to be a horse, from around thirteen thousand BC.",
+    "Somewhere below us, Ottoman sultans financed landmarks like the Stari Most bridge and the country's first library, in Sarajevo."
+  ],
+  "RS": [
+    "We're over Serbia, where some historians count eighteen Roman emperors born, the second-highest number of any modern country after Italy.",
+    "The most famous Roman emperor born in what's now Serbia was Constantine the Great, the first Christian emperor.",
+    "Down there, around sixty-five hundred BC, the Neolithic Starčevo and Vinča cultures lived in the area of today's Belgrade.",
+    "Along the banks of the Danube below us lie important archaeological sites such as Lepenski Vir.",
+    "Serbia became a kingdom in twelve seventeen and reached its greatest extent as the Serbian Empire in thirteen forty-six."
+  ],
+  "ME": [
+    "We're over Montenegro, whose name means Black Mountain, after the look of Mount Lovćen, once covered in dense evergreen forest.",
+    "Montenegro below us has a narrow coastal plain only one to four miles wide.",
+    "Down there, Mount Lovćen and Mount Orjen plunge into the inlet of the Bay of Kotor.",
+    "Back in fifteen fifteen, Montenegro became a theocracy, which flourished once the Petrović-Njegoš of Cetinje became prince-bishop.",
+    "Somewhere below us is Cetinje, where Montenegrin clans held an assembly every twelfth of July that any adult clansman could join."
+  ],
+  "MK": [
+    "We're over North Macedonia, a landlocked country covering roughly the northern third of the wider region of Macedonia.",
+    "North Macedonia's Lake Ohrid is one of the oldest lakes in the world and, at nine hundred and forty-five feet deep, the deepest in the Balkans.",
+    "Down there in Ohrid, Saint Clement founded a literary school in eight eighty-six that helped spread the Cyrillic script.",
+    "In early times the Paeonian kings ruled from Bylazora on the Vardar, and later moved their seat to Stobi.",
+    "Somewhere below us, Lake Ohrid shelters more than two hundred species found nowhere else on Earth."
+  ],
+  "XK": [
+    "We're over Kosovo, whose varied terrain includes mountains reaching above eight thousand feet in places.",
+    "Kosovo below us was the core territory of the Dardani, an Illyrian people mentioned in classical sources from the fourth century BC.",
+    "Down there at Neolithic Runik, archaeologists found a baked-clay ocarina, the first musical instrument recorded in Kosovo.",
+    "Below us, the city of Ulpiana was rebuilt by Emperor Justinian after an earthquake and renamed Justiniana Secunda.",
+    "Somewhere below us, rock paintings at Mrrizi i Kobajës near Vlashnjë were the first prehistoric art found in Kosovo."
+  ],
+  "MD": [
+    "We're over Moldova, a hilly country where even the highest point, Bălănești Hill, is only about fourteen hundred feet.",
+    "Moldova below us is landlocked, but a short stretch of Danube riverbank at Giurgiulești gives it a river port with access to the Black Sea.",
+    "Down there, the Prut river forms Moldova's western edge with Romania, and the Dniester runs along the east.",
+    "Legend says the Moldova River was named after Molda, a prince's hound that drowned there after an aurochs hunt, and the name spread to the principality.",
+    "In two thousand five, European bison returned to Moldova when three of them arrived from Białowieża Forest in Poland."
+  ],
+  "BY": [
+    "We're over Belarus, a flat land dotted with lakes, both shaped by glaciers scouring the ground long ago.",
+    "Belarus shares the Białowieża Forest with Poland, the oldest and grandest of its forests, sheltering animals and birds that vanished elsewhere long ago.",
+    "Down there, nearly a third of the country is covered by pushchas, large unpopulated tracts of forest.",
+    "In the south, about a third of Belarus around the Pripiac River is the low, swampy plain of Palyessye.",
+    "Somewhere below us is Minsk, whose founding date is taken from a battle on the Nemiga River in ten sixty-seven."
+  ],
+  "CY": [
+    "We're over Cyprus, an island first settled by hunter-gatherers around thirteen thousand years ago.",
+    "Cyprus below us gave its name to copper: the Latin cuprum comes from aes Cyprium, the metal of Cyprus.",
+    "In Greek mythology, Cyprus is the birthplace of Aphrodite and Adonis.",
+    "Down there, the remarkably well-preserved Neolithic village of Khirokitia, from around sixty-eight hundred BC, is a UNESCO World Heritage Site.",
+    "The island was once home to a pygmy hippo and a dwarf elephant, its only native large mammals, which died out as the first people arrived."
+  ],
+  "sea:Great Australian Bight": [
+    "We're over the Great Australian Bight, whose cliffs and rocky capes make it an ideal place for whale-watching.",
+    "The Bight below us was charted accurately by Matthew Flinders in eighteen-oh-two.",
+    "Down there, the Bunda Cliffs, also called the Nullarbor Cliffs, run for two hundred and twenty kilometres from near Eucla to the Head of the Bight.",
+    "Southern right whales come up from the Antarctic to the Head of Bight to calve and breed, and they don't feed until they head back south.",
+    "The Bight was born about fifty million years ago, when Gondwana broke apart and Antarctica separated from Australia."
+  ],
+  "sea:Gulf of Carpentaria": [
+    "We're over the Gulf of Carpentaria, named in sixteen twenty-three after Pieter de Carpentier, then Governor-General of the Dutch East Indies.",
+    "About eighteen thousand years ago, the Gulf below us was dry land, with a large, shallow lake right in the middle.",
+    "Each September and October, the Morning Glory cloud appears over the southern Gulf — best seen from around Burketown just after dawn.",
+    "Hidden in the southern Gulf are submerged coral reefs that satellites and aerial photos never spotted — they were only found by sonar surveys.",
+    "Burke and Wills were the first overland expedition to reach the Gulf, in February eighteen sixty-one, though both men died on the return journey."
+  ],
+  "sea:Arafura Sea": [
+    "We're over the Arafura Sea, which is just fifty to eighty metres deep in most places.",
+    "In the last ice age, the seabed below us was a land bridge joining Australia and New Guinea into a single continent called Sahul.",
+    "Down there, the Arafura most likely takes its name from the Harrafora, a Moluccan name for the people of the mountains.",
+    "Somewhere below, the Arafura counts among the richest marine fisheries on Earth, known for barramundi, grouper and prawns.",
+    "The name Arafura Sea goes back at least to sixteen sixty-three, when Joan Blaeu wrote about the people of the Moluccas on his wall map."
+  ],
+  "sea:Timor Sea": [
+    "We're over the Timor Sea, named after the island of Timor — and Timor itself comes from timur, the Malay word for east.",
+    "In Tetum, this is tasi mane, the male sea, while the strait with smaller waves on Timor's northern shore is tasi feto, the female sea.",
+    "Somewhere down there, Australia's first inhabitants may have crossed from the Malay Archipelago, back when sea levels were lower.",
+    "In February nineteen forty-two, the Japanese carrier Kaga and other ships launched air strikes on Darwin from these waters, sinking nine ships.",
+    "Much of the Timor Sea is less than two hundred metres deep, but the Timor Trough in the north plunges to about three thousand three hundred metres."
+  ],
+  "sea:Bay of Plenty": [
+    "We're over the Bay of Plenty, named by James Cook in seventeen sixty-nine for the abundant food he saw at Māori villages — quite unlike Poverty Bay.",
+    "In Māori the bay is Te Moana-a-Toitehuatahi, the Ocean of Toitehuatahi, named for an early ancestor of the Mātaatua tribes.",
+    "Māori tradition says several migration canoes, including Arawa and Tainui, made landfall along the bay below us.",
+    "Out in the bay sits Whakaari, or White Island, New Zealand's most active cone volcano, built up over the past hundred and fifty thousand years.",
+    "Down there, Whakaari erupted continually from December nineteen seventy-five to September two thousand — the world's longest historic eruption episode, according to GeoNet."
+  ],
+  "sea:Southern Ocean": [
+    "We're over the Southern Ocean — Australian mapmakers count all the water between Antarctica and the south coasts of Australia and New Zealand as part of it.",
+    "The Southern Ocean is the second-smallest of the five great oceans, bigger only than the Arctic.",
+    "On the seventeenth of January seventeen seventy-three, James Cook's two ships crossed the Antarctic Circle for the first time in history.",
+    "Britain's South Australia Act of eighteen thirty-four named the Southern Ocean as the new province's southern boundary."
+  ],
+  "sea:Golfe du Lion": [
+    "We're over the Gulf of Lion, a name at least as old as the thirteenth century — perhaps because its violent, sudden winds made it as dangerous as a lion.",
+    "Below us is the Gulf of Lion, home of the cold, blustery Mistral and Tramontane winds.",
+    "In Roman times this bay was called sinus Gallicus, the Gallic gulf.",
+    "Much of the gulf's coastline down there is made up of lagoons and salt marsh.",
+    "Down there, the Mistral, long cold spells and evaporation make surface water sink, forming the Levantine Intermediate Water of the Mediterranean."
+  ],
+  "sea:Balearic Sea": [
+    "We're over the Balearic Sea, between mainland Spain and the Balearic Islands, with the Ebro River flowing into it.",
+    "The Balearic Islands below come in two main groups: Mallorca and Menorca in the east, Ibiza and Formentera in the west.",
+    "In ancient times these islanders were famous slingers, serving as mercenaries first for Carthage and later for Rome.",
+    "Legend has it Balearic mothers only let their children eat bread once they had knocked it off a post with a sling.",
+    "The Romans conquered these islands in one twenty-three BC under Metellus, who went on to found the city of Palma."
+  ],
+  "sea:Strait of Gibraltar": [
+    "We're over the Strait of Gibraltar, where Europe and Africa are just under nine miles apart at the narrowest point.",
+    "Gibraltar's name comes from the Arabic Jabal Tariq, Tariq's Mount, after Tariq ibn Ziyad.",
+    "In antiquity the mountains flanking this strait, like Gibraltar, were called the Pillars of Hercules.",
+    "Down there, a resident pod of some thirty-six orcas lives around the strait, one of the few left in Western European waters.",
+    "Every year hundreds of thousands of seabirds funnel through the strait below, migrating between the Mediterranean and the Atlantic."
+  ],
+  "sea:Bristol Channel": [
+    "We're over the Bristol Channel, where a tidal range of around forty-three feet turns large parts of it into mud flats at low tide.",
+    "Until Tudor times this was called the Severn Sea, and in Welsh it still is.",
+    "The first person to swim across the Bristol Channel was Kathleen Thomas, from Penarth to Weston-super-Mare in nineteen twenty-seven.",
+    "On the Exmoor shore are the Hangman cliffs, the highest in mainland Britain, topped by the Great Hangman at one thousand and forty-three feet.",
+    "In sixteen-oh-seven, a flood hit the shores of this channel, drowning thousands of people and sweeping away houses and villages."
+  ],
+  "sea:Inner Seas": [
+    "We're over the Inner Seas off western Scotland, between the mainland, the Outer Hebrides and Ireland, taking in the Minch, the Firth of Clyde and the North Channel.",
+    "Off Scotland's west coast below us lie the Hebrides, the largest archipelago in Scotland and the British Isles.",
+    "Down there, Scotland's King Edgar formally signed the Hebrides over to Magnus the Third of Norway in ten ninety-eight.",
+    "Down there is Iona, where Columba's monastery made the kingdom of Dál Riata important in spreading Christianity in northern Britain.",
+    "Mendelssohn wrote his famous overture The Hebrides, also called Fingal's Cave, while staying in these islands."
+  ],
+  "sea:Gulf of Bothnia": [
+    "We're over the Gulf of Bothnia, whose name comes from the Swedish botten, meaning bay.",
+    "The land around this gulf is still rising after being pressed down by ice in the last ice age, by about eighty centimetres every hundred years.",
+    "Within about two thousand years, the northern Bothnian Bay is expected to separate and become a freshwater lake.",
+    "In the north of the gulf the water is so low in salt that freshwater fish like pike and perch thrive in it.",
+    "Being nearly fresh, the gulf below freezes over for about five months every year."
+  ],
+  "sea:Gulf of Finland": [
+    "We're over the Gulf of Finland, the easternmost arm of the Baltic, with Finland to the north and Estonia to the south.",
+    "At the mouth of the Neva River below, Saint Petersburg was founded in seventeen-oh-three, becoming Russia's capital in seventeen twelve.",
+    "Starting in seventeen hundred, Russia built nineteen artificial islands with fortresses in this gulf.",
+    "Down there, near the Hanko Peninsula, the Russian Navy beat the Swedish fleet at the Battle of Gangut in seventeen fourteen.",
+    "The gulf's southern shores are smooth and shallow, and along the coast runs the Baltic Klint, a limestone escarpment up to a hundred and eighty feet high."
+  ],
+  "sea:Barents Sea": [
+    "We're over the Barents Sea, named in honour of the Dutch navigator and explorer Willem Barentsz.",
+    "Sailors have nicknamed this sea the Devil's Dance Floor, for its unpredictability.",
+    "Thanks to the warm North Atlantic drift, the southern Barents, with the ports of Murmansk and Vardø, stays ice-free all year round.",
+    "The seabed below was fully mapped by nineteen thirty-three, the first full map drawn by Russian marine geologist Maria Klenova.",
+    "From nineteen twenty to nineteen forty-four, Finland's territory also reached the Barents Sea."
+  ],
+  "sea:White Sea": [
+    "We're over the White Sea, one of four seas named after a colour, along with the Black, Red and Yellow seas.",
+    "In fifteen fifty-three the English ship Edward Bonaventure, under Richard Chancellor, became the first foreign ship to reach Kholmogory.",
+    "The port of Arkhangelsk began in fifteen eighty-four as a new harbour founded by Ivan the Fourth, first called New Kholmogory.",
+    "The White Sea opens to the Barents Sea through a narrow strait called the Gorlo, Russian for throat.",
+    "Down there, belugas, harbour porpoises and orcas are among the marine mammals found in the White Sea."
+  ],
+  "sea:Greenland Sea": [
+    "We're over the Greenland Sea, an Arctic sea of regular northerly winds where temperatures rarely climb above freezing.",
+    "For three hundred years, until nineteen eleven, the Greenland Sea was a popular whaling ground.",
+    "The Greenland Sea's bowhead whales once formed the world's largest bowhead population, an estimated fifty-two thousand animals.",
+    "The first complete crossing of the Greenland Sea by human power was made in twenty seventeen, by a rowing expedition.",
+    "Fridtjof Nansen described the complex currents of the sea below us in nineteen-oh-nine."
   ]
 }
