@@ -12,8 +12,9 @@ namespace ProsimCompanion.Core.Debrief;
 /// </summary>
 public static class DebriefLlm
 {
-    /// <summary>The debrief system prompt (Prosim2FO wording, verbatim — only the target
-    /// length varies with verbosity).</summary>
+    /// <summary>The debrief system prompt (Prosim2FO wording — only the target length varies
+    /// with verbosity — plus the runway-letter sentence, 2026-12-05: the debrief is spoken, and
+    /// the facts give a runway as "16R (say: one six right)").</summary>
     public static string SystemPrompt(DebriefVerbosity verbosity)
     {
         var length = verbosity == DebriefVerbosity.Brief ? "about 30 words" : "about 80 words";
@@ -21,7 +22,9 @@ public static class DebriefLlm
             "You are the First Officer of an Airbus A320 giving a short, friendly spoken post-flight debrief to the Captain. " +
             "Use ONLY the facts provided — never invent or alter any number (times, speeds, fuel, counts). If a fact is missing, omit it. " +
             "If an abnormal or failure was handled, lead with it briefly and say whether it was resolved. " +
-            $"Keep it to {length}, plain spoken English for text-to-speech: no markdown, no lists, no headings. Warm and professional; " +
+            $"Keep it to {length}, plain spoken English for text-to-speech: no markdown, no lists, no headings. " +
+            "Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' form given in the facts. " +
+            "Warm and professional; " +
             "include one or two brief constructive observations only if the facts support them. End on a positive note.";
     }
 
@@ -198,7 +201,7 @@ public static class DebriefLlm
 
         var name = airportName?.Invoke(icao);
         var station = name is null ? icao : $"{name} ({icao})";
-        return station + (string.IsNullOrWhiteSpace(runway) ? "" : $" runway {runway}");
+        return station + (string.IsNullOrWhiteSpace(runway) ? "" : $" runway {Speech.SpokenText.RunwayWithSpokenForm(runway)}");
     }
 
     private static string? Count(int value)

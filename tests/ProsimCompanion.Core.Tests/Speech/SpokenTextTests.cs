@@ -33,6 +33,29 @@ public sealed class SpokenTextTests
         // Absence wording is the caller's (settled #81) — the module never invents it.
         => Assert.Null(SpokenText.RunwayOrNull(designator));
 
+    /// <summary>For facts handed to a language model: the designator stays, the words to say
+    /// sit beside it (the model read 16R as "one six Romeo", lab test 2026-12-05).</summary>
+    [Theory]
+    [InlineData("16R", "16R (say: one six right)")]
+    [InlineData("27L", "27L (say: two seven left)")]
+    [InlineData("09", "09 (say: zero niner)")]
+    [InlineData("RW34C", "RW34C (say: three four center)")]
+    public void RunwayWithSpokenForm_OnePlainDesignator_GetsTheWords(string designator, string expected)
+        => Assert.Equal(expected, SpokenText.RunwayWithSpokenForm(designator));
+
+    /// <summary>More than one runway, a letter that is not a side, no digits, blank: unchanged.</summary>
+    [Theory]
+    [InlineData("27L, 27R")]
+    [InlineData("16L/16R")]
+    [InlineData("16X")]
+    [InlineData("123")]
+    [InlineData("XX")]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public void RunwayWithSpokenForm_AnythingElse_IsReturnedUnchanged(string? designator)
+        => Assert.Equal(designator, SpokenText.RunwayWithSpokenForm(designator));
+
     [Fact]
     public void Airport_UsesTheFriendlyName_WhenTheResolverKnowsIt()
         => Assert.Equal("Heathrow", new SpokenText(new FakeNames()).Airport("EGLL"));

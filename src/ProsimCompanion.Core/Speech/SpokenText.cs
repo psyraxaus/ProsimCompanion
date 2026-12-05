@@ -90,6 +90,31 @@ public sealed class SpokenText : ISpokenText
         return string.Join(" ", digits.Select(d => NatoPhonetics.DigitWords[d - '0'])) + side;
     }
 
+    /// <summary>The designator with the words to say beside it, for facts handed to a language
+    /// model: "16R (say: one six right)". A model told to spell single letters as NATO words
+    /// read 16R as "one six Romeo" (owner's server, Qwen 3.6, 2026-12-05).
+    /// Only one plain designator gets the words — optional "RW", one or two digits, then
+    /// nothing or one of L/R/C. <see cref="RunwayOrNull"/> reads the first runway only, so
+    /// "27L, 27R", "16X" or anything else is returned exactly as it came.</summary>
+    public static string? RunwayWithSpokenForm(string? designator)
+    {
+        if (string.IsNullOrWhiteSpace(designator))
+        {
+            return designator;
+        }
+
+        var s = designator.Trim().ToUpperInvariant();
+        if (s.StartsWith("RW", StringComparison.Ordinal))
+        {
+            s = s[2..];
+        }
+
+        var digits = s.TakeWhile(char.IsAsciiDigit).Count();
+        var rest = s[digits..];
+        var plain = digits is 1 or 2 && rest is "" or "L" or "R" or "C";
+        return plain && RunwayOrNull(designator) is { } spoken ? $"{designator} (say: {spoken})" : designator;
+    }
+
     /// <inheritdoc />
     public string Airport(string? icao)
         => string.IsNullOrWhiteSpace(icao)

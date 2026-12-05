@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Changed: **the FO says it is not sure instead of guessing** a name, date or number in small talk, in "what are we flying over" without Wikipedia, and in cruise region facts.
-- Fixed: **the FO says runway letters as words** - "one six right", not "one six Romeo" - when it answers a question about the runway.
+- Fixed: **the FO says runway letters as words** - "one six right", not "one six Romeo" - when it answers a question about the runway, and in the departure and arrival briefings and the debrief.
 
 ## 1.0.0-rc.10
 

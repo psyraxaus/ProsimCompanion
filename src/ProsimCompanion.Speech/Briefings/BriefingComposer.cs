@@ -564,7 +564,9 @@ public static class BriefingComposer
             + "wind direction and runway numbers digit by digit (e.g. 'heading one six three', 'one "
             + "one eight decimal one zero', 'runway one six right'); read altitudes, distances and "
             + "speeds normally. Speak single letters as their NATO phonetic words: 'information "
-            + "Mike' (never 'information M'), 'VOLA three Victor' (never 'VOLA3V')."
+            + "Mike' (never 'information M'), 'VOLA three Victor' (never 'VOLA3V'). "
+            + "Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' "
+            + "form given in the facts."
             + (timeOfDay is { Length: > 0 } word
                 ? $" It is {word} at the aircraft. Your first words must be exactly '{Core.Aircraft.TimeOfDayGreeting.Phrase(word)}, Captain.'"
                   + " — no other time-of-day word."
@@ -634,7 +636,9 @@ public static class BriefingComposer
         // to read it out, and the narrator's number lock would then reject the sentence.
         Line("Time of day at the aircraft", f.TimeOfDay);
         Line("Airport", f.AirportName is { } name ? $"{name} ({f.Airport})" : f.Airport);
-        Line("Runway", f.Runway);
+        // A runway carries its words ("16R (say: one six right)"): the single-letter NATO rule
+        // in the prompt would otherwise allow "one six Romeo" (lab test 2026-12-05).
+        Line("Runway", Core.Speech.SpokenText.RunwayWithSpokenForm(f.Runway));
         Line("SID", f.SidSpoken is { Length: > 0 } sidName ? sidName : Core.Speech.NatoPhonetics.SpeakIdentifier(f.Sid));
         Line("STAR", f.StarSpoken is { Length: > 0 } starName ? starName : Core.Speech.NatoPhonetics.SpeakIdentifier(f.Star));
         Line("Approach", f.Approach is { } approach ? SpokenApproach(approach, f.Runway) : null);
@@ -672,7 +676,7 @@ public static class BriefingComposer
         Line("Temperature (C)", f.TemperatureC);
         Line("QNH (hPa)", f.QnhHpa);
         Line("ATIS information", Core.Speech.NatoPhonetics.Letter(f.AtisLetter)); // "M" → "Mike"
-        Line("Active runway (per ATC)", f.ActiveRunway);
+        Line("Active runway (per ATC)", Core.Speech.SpokenText.RunwayWithSpokenForm(f.ActiveRunway));
         if (!f.IsDeparture)
         {
             Line("Minimums", f.Minima is { } m ? MinimaCallout(m) : "NOT BRIEFED");
@@ -699,7 +703,7 @@ public static class BriefingComposer
             Line(e.AltitudesAboveAirport ? "Acceleration altitude (ft above airport)" : "Acceleration altitude (ft)", e.AccelerationAltitudeFt);
             Line(e.AltitudesAboveAirport ? "Thrust reduction altitude (ft above airport)" : "Thrust reduction altitude (ft)", e.ThrustReductionAltitudeFt);
             Line("MSA (ft)", e.MsaFt?.ToString("0", CultureInfo.InvariantCulture));
-            Line("Return runway", e.ReturnRunway);
+            Line("Return runway", Core.Speech.SpokenText.RunwayWithSpokenForm(e.ReturnRunway));
             Line("Thrust", e.ThrustMode);
             Line("Runway surface (from METAR)", e.Surface == Core.Weather.RunwaySurfaceState.Unknown ? null : e.Surface.ToString().ToUpperInvariant());
             Line("Ceiling (ft)", e.CeilingFt);

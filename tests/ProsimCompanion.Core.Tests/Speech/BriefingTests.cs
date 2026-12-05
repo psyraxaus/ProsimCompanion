@@ -52,6 +52,45 @@ public sealed class BriefingTests
         Assert.Contains("- ATIS information: Mike", block, StringComparison.Ordinal); // issue #68
     }
 
+    /// <summary>The model gets a runway with its words, so the NATO single-letter rule cannot
+    /// turn 16R into "one six Romeo" (lab test 2026-12-05). The template the TTS speaks keeps
+    /// the plain designator.</summary>
+    [Fact]
+    public void FactBlock_Runways_CarryTheSpokenForm_TheTemplateDoesNot()
+    {
+        var facts = Departure() with { ActiveRunway = "16R", Emergency = Emergency() with { ReturnRunway = "16R" } };
+
+        var block = BriefingComposer.FactBlock(facts);
+
+        Assert.Contains("- Runway: 16R (say: one six right)", block, StringComparison.Ordinal);
+        Assert.Contains("- Active runway (per ATC): 16R (say: one six right)", block, StringComparison.Ordinal);
+        Assert.Contains("- Return runway: 16R (say: one six right)", block, StringComparison.Ordinal);
+        Assert.Contains(16, BriefingComposer.AllowedNumbers(facts));
+
+        var template = BriefingComposer.Template(facts);
+        Assert.Contains("Runway 16R.", template, StringComparison.Ordinal);
+        Assert.DoesNotContain("say:", template, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FactBlock_ActiveRunway_WithTwoRunways_IsUnchanged()
+        => Assert.Contains("- Active runway (per ATC): 16L, 16R" + Environment.NewLine,
+            BriefingComposer.FactBlock(Departure() with { ActiveRunway = "16L, 16R" }), StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData(true, "morning", "Your first words must be exactly 'Good morning, Captain.'")]
+    [InlineData(false, null, "Open with 'Captain,' and use no time-of-day greeting at all")]
+    public void SystemPrompt_SaysRunwayLettersAsWords_AndKeepsTheNatoAndGreetingRules(bool departure, string? timeOfDay, string greetingRule)
+    {
+        var prompt = BriefingComposer.SystemPrompt(departure, timeOfDay);
+
+        Assert.Contains("Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' form given in the facts. ", prompt, StringComparison.Ordinal);
+        Assert.Contains("Speak single letters as their NATO phonetic words: 'information Mike' (never 'information M'), 'VOLA three Victor' (never 'VOLA3V'). ", prompt, StringComparison.Ordinal);
+        Assert.Contains("'runway one six right'", prompt, StringComparison.Ordinal);
+        Assert.Contains(greetingRule, prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("  ", prompt, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void SpokenApproach_DfdIdentifierDecodes_ManualEntryRendersPhonetically()
     {

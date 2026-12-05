@@ -111,6 +111,20 @@ public sealed class DebriefLlmTests
         Assert.DoesNotContain("Tech log", block, StringComparison.Ordinal);
     }
 
+    /// <summary>The debrief is spoken, so its runway carries the words to say and its prompt
+    /// says a side letter is a word ("one six right", never "one six Romeo").</summary>
+    [Fact]
+    public void Runway_CarriesTheSpokenForm_AndThePromptSaysLettersAreWords()
+    {
+        var block = DebriefLlm.FactBlock(Facts() with { ArrivalRunway = "34" });
+
+        Assert.Contains("- Origin: YSSY runway 16R (say: one six right)", block, StringComparison.Ordinal);
+        Assert.Contains("- Destination: YMML runway 34 (say: three four)", block, StringComparison.Ordinal);
+        Assert.Contains(
+            "Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' form given in the facts. ",
+            DebriefLlm.SystemPrompt(DebriefVerbosity.Full), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FactBlock_AirportNameResolver_PresentsNameWithIcao()
     {
