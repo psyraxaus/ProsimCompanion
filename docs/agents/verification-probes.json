@@ -2502,6 +2502,35 @@
       "notes": "Fix 2026-12-06 (branch fo-refusal-trim, no issue number; reviewer's lab test on Qwen, 2026-12-05). NarrationPlan.StopAfter ends a streamed narration cleanly after a named sentence; FoQuestionCore.IsDontHaveThat names the fixed refusal line (whole sentence only, quotes and case ignored, with or without the full stop, typographic apostrophe accepted); FoQuestionService sets it on the fo.answer plan and applies the same rule to the strict re-ask before the number check. Not covered: the chat path's \"Let me check.\" hand-over, which has the same fault (a second sentence is spoken and the flight question is never answered). Unverified live."
     },
     {
+      "id": "fo-chat-letmecheck",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "signature",
+        "signature": {
+          "source": "session",
+          "type": "fo.answer",
+          "contains": "check. ",
+          "where": {
+            "mode": "chat"
+          },
+          "minCount": 1
+        }
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only when speech.foQuestions.smallTalk was true. assert-absent (machine): a mode-chat 'fo.answer' whose text goes on after the fixed line — \"Let me check.\" followed by a space and more words (e.g. \"Let me check. The fuel on board is six tonnes.\"). A reply that goes on gets no hand-over, so it is recorded as mode chat, never chat→flight. A hit on another sentence that happens to contain 'check. ' (\"I'd have to check. Anyway, …\") is not a failure — read the text before judging.",
+        "assert-present (when the hand-over happened): every 'fo.answer' with mode chat→flight (the session event's mode field has three values on this path: chat, chat→flight, flight) has a text that ENDS with \"Let me check.\" (a lead-in such as \"Good question. Let me check.\" is allowed) and is followed by one 'fo.answer' with mode flight for the same question — the flight question was answered. A chat→flight answer with no mode-flight answer after it is the failure: quote the question. Untested when no chat question turned out to be about the flight.",
+        "watch: the Debug log line 'fo.chat: the plan ended the narration after a released sentence — the model is stopped' — once per hand-over (the stop fires on every \"Let me check.\", whether or not the model wanted to say more; the log cannot tell the two apart).",
+        "assert-absent: a 'speech.segment' or 'speech.spoken' with tag fo.answer between the chat→flight 'fo.answer' and the mode-flight one that is not the flight answer itself (and not 'Stand by.', tag fo.standby) — nothing of the chat reply is heard after the fixed line."
+      ],
+      "notes": "Fix 2026-12-06 (branch fo-chat-letmecheck, no issue number; found as the out-of-scope item of fo-refusal-trim, confirmed on review). The fo.chat plan sets NarrationPlan.StopAfter = FoQuestionCore.IsLetMeCheck (whole sentence only, quotes and case ignored, any run of final '.' / '!' accepted), and FoQuestionService.AnswerChatAsync decides the hand-over by the LAST spoken sentence (SentenceChunker) instead of the whole text. Unverified live."
+    },
+    {
       "id": "fo-where-are-we",
       "issue": 153,
       "state": "closed-regression-watch",

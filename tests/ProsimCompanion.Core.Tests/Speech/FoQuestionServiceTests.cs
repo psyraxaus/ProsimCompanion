@@ -581,6 +581,78 @@ public sealed class FoQuestionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SmallTalk_LetMeCheck_WithASecondSentence_IsCutThere_AndStillHandsOver()
+    {
+        // Before 2026-12-06 the second sentence was spoken, the whole-text comparison failed
+        // and the flight question was never answered.
+        _speech.FoQuestions.SmallTalk = true;
+        var handler = new SequenceHandler(
+            Streamed("Let me check. The fuel on ", "board is six tonnes."),
+            Streamed("Fuel on board is six point two tonnes."));
+        using var service = Service(handler);
+
+        Assert.True(service.TryAsk("can you give me the number please"));
+        await Settle(service);
+
+        Assert.Equal(["Let me check.", "Fuel on board is six point two tonnes."], Spoken);
+        Assert.Equal(2, handler.RequestBodies.Count);
+        Assert.Contains("FACTS:", handler.RequestBodies[1], StringComparison.Ordinal);
+        var answers = Events("fo.answer").Select(e => e.GetProperty("payload")).ToList();
+        Assert.Equal(2, answers.Count);
+        Assert.Equal("chat→flight", answers[0].GetProperty("mode").GetString());
+        Assert.Equal("Let me check.", answers[0].GetProperty("text").GetString());
+        Assert.Equal("flight", answers[1].GetProperty("mode").GetString());
+        Assert.Equal("answered", answers[1].GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task SmallTalk_LetMeCheck_AfterALeadIn_HandsOver()
+    {
+        _speech.FoQuestions.SmallTalk = true;
+        var handler = new SequenceHandler(
+            Streamed("Good question. Let me check."),
+            Streamed("Fuel on board is six point two tonnes."));
+        using var service = Service(handler);
+
+        Assert.True(service.TryAsk("can you give me the number please"));
+        await Settle(service);
+
+        Assert.Equal(["Good question.", "Let me check.", "Fuel on board is six point two tonnes."], Spoken);
+        var answers = Events("fo.answer").Select(e => e.GetProperty("payload")).ToList();
+        Assert.Equal(2, answers.Count);
+        Assert.Equal("chat→flight", answers[0].GetProperty("mode").GetString());
+        Assert.Equal("flight", answers[1].GetProperty("mode").GetString());
+    }
+
+    [Fact]
+    public async Task SmallTalk_ASentenceThatOnlyStartsLikeTheFixedLine_IsSpokenInFull_AndDoesNotHandOver()
+    {
+        _speech.FoQuestions.SmallTalk = true;
+        var handler = new SequenceHandler(Streamed("Let me check the weather for you, it looks lovely."));
+        using var service = Service(handler);
+
+        Assert.True(service.TryAsk("can you give me the number please"));
+        await Settle(service);
+
+        Assert.Equal(["Let me check the weather for you, it looks lovely."], Spoken);
+        Assert.Single(handler.RequestBodies);
+        Assert.Equal("chat", Assert.Single(Events("fo.answer")).GetProperty("payload").GetProperty("mode").GetString());
+    }
+
+    [Theory]
+    [InlineData("Let me check.", true)]
+    [InlineData("Let me check", true)]
+    [InlineData("\"Let me check.\"", true)]
+    [InlineData(" let me check. ", true)]
+    [InlineData("Let me check!", true)]
+    [InlineData("Let me check...", true)]                               // the old comparison trimmed every final stop
+    [InlineData("Let me check the weather for you.", false)]
+    [InlineData("Let me think.", false)]
+    [InlineData("", false)]
+    public void IsLetMeCheck_MatchesOnlyTheWholeFixedLine(string sentence, bool expected)
+        => Assert.Equal(expected, FoQuestionCore.IsLetMeCheck(sentence));
+
+    [Fact]
     public async Task SmallTalk_AFlightQuestion_StillTakesTheStrictPath()
     {
         _speech.FoQuestions.SmallTalk = true;

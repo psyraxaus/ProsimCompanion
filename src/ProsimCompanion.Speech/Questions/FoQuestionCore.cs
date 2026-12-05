@@ -23,20 +23,32 @@ public static class FoQuestionCore
     /// answer path holds it to that.</summary>
     public static bool IsDontHaveThat(string sentence)
     {
-        if (string.IsNullOrWhiteSpace(sentence))
-        {
-            return false;
-        }
-
-        // Models write the typographic apostrophe as often as the plain one.
-        var text = sentence.Replace('’', '\'').Replace('‘', '\'').Trim().Trim(QuoteChars).Trim();
+        var text = FixedLineBody(sentence);
         if (text.EndsWith('.'))
         {
-            text = text[..^1].TrimEnd().TrimEnd(QuoteChars).TrimEnd();
+            text = FixedLineBody(text[..^1]);
         }
 
-        return string.Equals(text, DontHaveThat.TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
+        return IsBodyOf(text, DontHaveThat);
     }
+
+    /// <summary>True when the sentence IS the fixed <see cref="LetMeCheck"/> line, by the rules
+    /// of <see cref="IsDontHaveThat"/> — and any run of final full stops and exclamation marks
+    /// is accepted ("Let me check!", "Let me check..."), as the hand-over comparison always
+    /// did. "Let me check the weather for you." is not the line.</summary>
+    public static bool IsLetMeCheck(string sentence)
+        => IsBodyOf(FixedLineBody(FixedLineBody(sentence).TrimEnd('.', '!')), LetMeCheck);
+
+    /// <summary>A model sentence without what a fixed line may be wrapped in: outer blank space
+    /// and quotes, and the typographic apostrophe as the plain one (models write both).
+    /// Empty for a blank sentence.</summary>
+    private static string FixedLineBody(string? sentence)
+        => string.IsNullOrWhiteSpace(sentence)
+            ? ""
+            : sentence.Replace('’', '\'').Replace('‘', '\'').Trim().Trim(QuoteChars).Trim();
+
+    private static bool IsBodyOf(string body, string fixedLine)
+        => string.Equals(body, fixedLine.TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Spoken when the model's answer could not be verified, or did not arrive in time.</summary>
     public const string NoVerifiedAnswer = "I don't have a verified answer for that.";

@@ -269,6 +269,10 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
             Guard = FoQuestionCore.ChatSentenceAllowed,
             OnFirstSpeech = () => StandDown(budget),
             OnFirstAudio = () => latch.Mark(audio),
+            // "Let me check." hands the question to the strict path: nothing may follow it. The
+            // model is told "and nothing more" and does not always stop (lab test 2026-12-05,
+            // same server: 5 of 20 runs went on after a fixed line).
+            StopAfter = FoQuestionCore.IsLetMeCheck,
         };
 
         NarrationResult? result = null;
@@ -302,7 +306,14 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
 
         if (result.LlmSentences > 0 && result.Takeover == TakeoverReason.None)
         {
-            var escaped = result.Text.Trim().TrimEnd('.', '!').Equals(FoQuestionCore.LetMeCheck.TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
+            // The hand-over is decided by the LAST spoken sentence: the plan stops after the
+            // fixed line, so a lead-in ("Good question. Let me check.") hands over too. Before
+            // 2026-12-06 the WHOLE text had to be the line — one extra sentence and the flight
+            // question was never answered.
+            var chunker = new SentenceChunker();
+            var last = chunker.Push(result.Text.Trim()).LastOrDefault();
+            last = chunker.Flush() ?? last;
+            var escaped = last is not null && FoQuestionCore.IsLetMeCheck(last);
             Record(question, FoAnswerOutcome.Answered, result.Text, result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, escaped ? "chat→flight" : "chat");
             return escaped;
         }
