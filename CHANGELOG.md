@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.11
+
+Pre-release build, 2026-12-05, over 1.0.0-rc.10. Not flown yet: the changes are tested by the unit tests and by model tests on the owner's LLM server, not in the simulator.
 
 - New: **region facts from sources** — Settings → Flight Deck → Briefings & LLM → Region Facts → *Curated facts first* and *Ground model facts in Wikipedia* (both off). With the first on, the curated file speaks first and the model only where the file has no fact for the region. With the second on, the model gets the region's Wikipedia summary as its only source, and the FO never speaks a region fact from the model's own memory. The model is held to the summary more strictly — every name, number, date and claim must be in it, with no added explanation, comparison, ranking or name origin, and numbers said as words — and the same stricter rule applies to "what are we flying over" with Wikipedia on. Georgia and Ireland now get the summary of the country.
 - New: **extra region-fact packs** — every `.json` file in a folder `region-facts.d` beside `region-facts.json` (in `%LOCALAPPDATA%\ProsimCompanion\config`) is added after it, in file-name order, with repeated facts dropped. Your own packs go there, and the unedited `region-facts.json` keeps getting the app's updates.
