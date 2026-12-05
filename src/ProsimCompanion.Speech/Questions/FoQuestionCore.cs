@@ -175,6 +175,21 @@ public static class FoQuestionCore
     public const string HedgeInstruction =
         "If you are not certain of a specific name, date or number, say you're not sure rather than guess. ";
 
+    /// <summary>The rule of every prompt that hands the model a SOURCE text (the place answer
+    /// and the cruise region facts with a Wikipedia summary). The earlier one-clause rule
+    /// ("Use ONLY the SOURCE text for facts;") let the model add to the source: on the owner's
+    /// server (Qwen 4, real summaries, 2026-12-05) it invented a name origin for the Gulf of
+    /// Lion, an attribution for the Bay of Biscay and rankings for France and the North Sea.
+    /// With this wording 0 of 24 answers added one. Followed by the caller's own "nothing
+    /// interesting" sentence and <see cref="NumbersAsWordsInstruction"/>.</summary>
+    public const string SourceOnlyInstruction =
+        "Use ONLY the SOURCE text for facts: every name, number, date and claim you say must be stated in the "
+        + "SOURCE. Do not add explanations, comparisons, rankings, name origins or anything about what we can see. ";
+
+    /// <summary>For the sourced prompts: the model wrote "570,000" and "9 million" from a
+    /// summary (2026-12-05); the curated facts are all words, which is what the TTS reads best.</summary>
+    public const string NumbersAsWordsInstruction = "Say numbers as words. ";
+
     /// <summary>Phrases that make a question about the place below (issue #153). Checked
     /// before the flight words — "where are we" contains "are we", a flight word — and
     /// matched inside the normalized text, so "what are we flying over right now" and
@@ -221,7 +236,7 @@ public static class FoQuestionCore
             + "any distance, direction, position or coordinate. Add one or two short spoken sentences with "
             + "something interesting about the PLACES named: history, a landmark, what the place is known for. "
             + (hasSource
-                ? "Use ONLY the SOURCE text for facts; if it has nothing interesting, say one sentence about the place from the source. "
+                ? SourceOnlyInstruction + "If it has nothing interesting, say one sentence about the place from the source. " + NumbersAsWordsInstruction
                 : "Use general knowledge; prefer well-known facts over precise figures. " + HedgeInstruction)
             + "Friendly, in character, plain English for text-to-speech: no markdown, no lists, no emoji. "
             + "Never say anything about this flight's fuel, weights, speeds, altitudes, times, weather or route, "

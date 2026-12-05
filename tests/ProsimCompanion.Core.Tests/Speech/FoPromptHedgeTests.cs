@@ -30,6 +30,29 @@ public class FoPromptHedgeTests
     public void StrictSystemPrompt_HasNoHedge()
         => Assert.DoesNotContain(FoQuestionCore.HedgeInstruction.Trim(), FoQuestionCore.SystemPrompt(Persona), StringComparison.Ordinal);
 
+    /// <summary>The sourced place answer has the strict rule (live test 2026-12-05: the model
+    /// added a name origin, an attribution and rankings to a Wikipedia summary) and says
+    /// numbers as words; the answer with no source has neither.</summary>
+    [Fact]
+    public void PlaceSystemPrompt_WithSource_HasTheStrictSourceRule_WithoutSource_HasNot()
+    {
+        var sourced = FoQuestionCore.PlaceSystemPrompt(Persona, hasSource: true);
+
+        Assert.Contains(
+            "Use ONLY the SOURCE text for facts: every name, number, date and claim you say must be stated in the SOURCE. "
+            + "Do not add explanations, comparisons, rankings, name origins or anything about what we can see. "
+            + "If it has nothing interesting, say one sentence about the place from the source. "
+            + "Say numbers as words. ",
+            sourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("general knowledge", sourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("  ", sourced, StringComparison.Ordinal);
+
+        var unsourced = FoQuestionCore.PlaceSystemPrompt(Persona, hasSource: false);
+        Assert.DoesNotContain("SOURCE text", unsourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("Say numbers as words", unsourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("  ", unsourced, StringComparison.Ordinal);
+    }
+
     /// <summary>The strict path: a runway's side letter is a word ("right"), and the NATO rule
     /// is still there for ATIS letters ("information Bravo").</summary>
     [Fact]

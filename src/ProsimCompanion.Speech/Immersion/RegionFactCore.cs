@@ -202,7 +202,7 @@ public sealed class RegionFactCore
             + "aside — the kind of thing a well-travelled crew member mentions to passengers. Keep it to two "
             + "sentences, aviation-passenger tone. You may open with the region's name ('We're over France now'). "
             + (hasSource
-                ? "Use ONLY the SOURCE text for facts; if it has nothing interesting, say one sentence about the region from the source. "
+                ? FoQuestionCore.SourceOnlyInstruction + "If it has nothing interesting, say one sentence about the region from the source. " + FoQuestionCore.NumbersAsWordsInstruction
                 : "Use general knowledge; prefer well-known facts over precise figures. " + FoQuestionCore.HedgeInstruction)
             + "Plain English for text-to-speech: no markdown, no lists, no emoji, no preamble. Do not give any distance, direction, "
             + "position or coordinate, and never say anything about this flight's fuel, weights, speeds, "
@@ -221,12 +221,38 @@ public sealed class RegionFactCore
             + "\n\nOffer the fact now.";
     }
 
+    /// <summary>Atlas country names whose English Wikipedia page of the same name is not the
+    /// country's article (atlas name → article title). Without an entry the summary is missing
+    /// or about the wrong thing:
+    /// <list type="bullet">
+    /// <item>"Georgia" is a disambiguation page (checked live 2026-12-05) — the country never
+    /// got a summary, so with the Wikipedia switch on it never got a model fact;</item>
+    /// <item>"Ireland" is the article about the island; the state the atlas means (IE) is
+    /// "Republic of Ireland" — the title the shipped facts' own sources use.</item>
+    /// </list>
+    /// The other atlas names were read through offline on 2026-12-05 and need no entry: a
+    /// redirect ("United States of America", "People's Republic of China", "East Timor") is
+    /// followed by the summary endpoint. Add a name here when a flight's session log shows
+    /// outcome <c>no-source</c> for a country that has an article.</summary>
+    private static readonly Dictionary<string, string> SourceTitles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Georgia"] = "Georgia (country)",
+        ["Ireland"] = "Republic of Ireland",
+    };
+
     /// <summary>The encyclopaedia title for the region <see cref="RegionOf"/> resolves: the
     /// atlas's own country name ("United States of America", not the spoken "the United
-    /// States"), else the sea's name with no "sea:" prefix and no article ("North Sea").</summary>
+    /// States") — through <see cref="SourceTitles"/> where that name is not the country's
+    /// article — else the sea's name with no "sea:" prefix and no article ("North Sea").</summary>
     public static string? SourceTitle(PlaceFix? fix)
     {
-        var name = fix?.Country is { } country ? country.Name : fix?.Sea?.Name;
-        return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        if (fix?.Country is { } country)
+        {
+            var name = country.Name?.Trim();
+            return string.IsNullOrEmpty(name) ? null : SourceTitles.GetValueOrDefault(name, name);
+        }
+
+        var sea = fix?.Sea?.Name?.Trim();
+        return string.IsNullOrEmpty(sea) ? null : sea;
     }
 }

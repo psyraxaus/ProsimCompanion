@@ -191,14 +191,25 @@ public sealed class RegionFactCoreTests
     public void SourcedPrompt_UsesOnlyTheSource_AndHasNoHedgeLine()
     {
         var sourced = RegionFactCore.SystemPrompt("PERSONA ", hasSource: true);
-        Assert.Contains("Use ONLY the SOURCE text for facts; ", sourced, StringComparison.Ordinal);
+        // The strict wording (live test 2026-12-05: the one-clause rule let the model add a
+        // name origin, an attribution and rankings that were not in the summary).
+        Assert.Contains(
+            "Use ONLY the SOURCE text for facts: every name, number, date and claim you say must be stated in the SOURCE. "
+            + "Do not add explanations, comparisons, rankings, name origins or anything about what we can see. "
+            + "If it has nothing interesting, say one sentence about the region from the source. "
+            + "Say numbers as words. ",
+            sourced, StringComparison.Ordinal);
         Assert.DoesNotContain(ProsimCompanion.Speech.Questions.FoQuestionCore.HedgeInstruction.Trim(), sourced, StringComparison.Ordinal);
         Assert.DoesNotContain("general knowledge", sourced, StringComparison.Ordinal);
         Assert.Contains("never say anything about this flight's fuel", sourced, StringComparison.Ordinal);
         Assert.DoesNotContain("  ", sourced, StringComparison.Ordinal);
 
         Assert.Equal(RegionFactCore.SystemPrompt("PERSONA "), RegionFactCore.SystemPrompt("PERSONA ", hasSource: false));
-        Assert.Contains("Use general knowledge; ", RegionFactCore.SystemPrompt("PERSONA "), StringComparison.Ordinal);
+        var unsourced = RegionFactCore.SystemPrompt("PERSONA ");
+        Assert.Contains("Use general knowledge; ", unsourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("SOURCE", unsourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("Say numbers as words", unsourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("  ", unsourced, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -225,6 +236,23 @@ public sealed class RegionFactCoreTests
         Assert.Null(RegionFactCore.SourceTitle(new PlaceFix(at, null, null, null, null, null, null)));
         Assert.Null(RegionFactCore.SourceTitle(null));
     }
+
+    /// <summary>Two atlas names are not the country's article on English Wikipedia: "Georgia"
+    /// is a disambiguation page, "Ireland" is the island. Every other name goes through as it is.</summary>
+    [Theory]
+    [InlineData("Georgia", "GE", "Georgia (country)")]
+    [InlineData("Ireland", "IE", "Republic of Ireland")]
+    [InlineData("France", "FR", "France")]
+    [InlineData("United States of America", "US", "United States of America")]
+    [InlineData("Northern Ireland", "", "Northern Ireland")]     // only the whole name maps
+    public void SourceTitle_MapsTheAmbiguousCountryNames_AndLeavesTheOthers(string atlasName, string iso2, string expected)
+        => Assert.Equal(expected, RegionFactCore.SourceTitle(
+            new PlaceFix(new GeoPoint(42, 43), new AtlasCountry(atlasName, iso2, "", []), null, null, null, null, null)));
+
+    [Fact]
+    public void SourceTitle_ASeaNamedLikeAMappedCountry_IsNotMapped()
+        => Assert.Equal("Georgia", RegionFactCore.SourceTitle(
+            new PlaceFix(new GeoPoint(42, 43), null, null, null, new AtlasArea("Georgia", "Sea", []), null, null)));
 }
 
 /// <summary>region-facts.json: the flat-object format, underscore comments, hot reload.</summary>
@@ -439,6 +467,28 @@ public sealed class RegionFactBankTests
 
         // Two sentences, passenger tone: no entry runs to an essay.
         Assert.All(facts.Values.SelectMany(f => f), fact => Assert.InRange(fact.Length, 20, 260));
+    }
+
+    /// <summary>The attribution record (docs/region-facts): every shipped fact has its English
+    /// Wikipedia article on file, and nothing is on file for a fact that no longer ships.</summary>
+    [Fact]
+    public void ShippedFacts_EachHaveAWikipediaSource()
+    {
+        var root = RepoRoot();
+        using var shipped = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "ProsimCompanion.App", "config", RegionFactBank.FileName)));
+        var facts = RegionFactBank.Parse(shipped.RootElement).Values.SelectMany(f => f).ToArray();
+
+        using var record = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "docs", "region-facts", "region-facts.sources.json")));
+        var sources = record.RootElement.EnumerateObject().ToDictionary(p => p.Name.Trim(), p => p.Value.GetString() ?? "", StringComparer.Ordinal);
+
+        Assert.NotEmpty(facts);
+        Assert.Empty(facts.Where(fact => !sources.ContainsKey(fact)));
+        Assert.Empty(sources.Keys.Except(facts, StringComparer.Ordinal));
+        Assert.All(sources.Values, url =>
+        {
+            Assert.StartsWith("https://en.wikipedia.org/wiki/", url, StringComparison.Ordinal);
+            Assert.True(url.Length > "https://en.wikipedia.org/wiki/".Length, "the URL names no article");
+        });
     }
 
     private static string RepoRoot()
