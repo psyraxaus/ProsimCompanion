@@ -169,6 +169,12 @@ public static class FoQuestionCore
     /// flight after all; the service then re-runs it on the strict path.</summary>
     public const string LetMeCheck = "Let me check.";
 
+    /// <summary>Appended to every prompt that lets the model use general knowledge: on the owner's
+    /// server (Qwen 4, 2026-12-05) it turned most invented niche names/dates into an honest "not sure".
+    /// Not used on grounded paths, where the fixed refusal lines already cover a missing fact.</summary>
+    public const string HedgeInstruction =
+        "If you are not certain of a specific name, date or number, say you're not sure rather than guess. ";
+
     /// <summary>Phrases that make a question about the place below (issue #153). Checked
     /// before the flight words — "where are we" contains "are we", a flight word — and
     /// matched inside the normalized text, so "what are we flying over right now" and
@@ -216,7 +222,7 @@ public static class FoQuestionCore
             + "something interesting about the PLACES named: history, a landmark, what the place is known for. "
             + (hasSource
                 ? "Use ONLY the SOURCE text for facts; if it has nothing interesting, say one sentence about the place from the source. "
-                : "Use general knowledge; prefer well-known facts over precise figures. ")
+                : "Use general knowledge; prefer well-known facts over precise figures. " + HedgeInstruction)
             + "Friendly, in character, plain English for text-to-speech: no markdown, no lists, no emoji. "
             + "Never say anything about this flight's fuel, weights, speeds, altitudes, times, weather or route, "
             + "and never tell the Captain to do anything.";
@@ -305,8 +311,9 @@ public static class FoQuestionCore
             + "You are the First Officer of an Airbus A320, making conversation with the Captain on the "
             + "flight deck. The Captain asked something that is NOT about this flight: small talk, trivia, "
             + "a fun fact, a joke, an opinion. Answer in one or two short spoken sentences — friendly, a "
-            + "little dry humour is fine, stay in character. You may use general knowledge. Plain English "
-            + "for text-to-speech: no markdown, no lists, no emoji. Never say anything about this flight's "
+            + "little dry humour is fine, stay in character. You may use general knowledge. "
+            + HedgeInstruction
+            + "Plain English for text-to-speech: no markdown, no lists, no emoji. Never say anything about this flight's "
             + "fuel, weights, speeds, altitudes, times, weather, route or passengers, and never tell the "
             + "Captain to do anything. If the question turns out to be about this flight or the aircraft "
             + $"state, reply with exactly: \"{LetMeCheck}\" and nothing more.";

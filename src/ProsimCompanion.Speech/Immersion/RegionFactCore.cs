@@ -1,6 +1,7 @@
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.Geo;
+using ProsimCompanion.Speech.Questions;
 
 namespace ProsimCompanion.Speech.Immersion;
 
@@ -196,8 +197,9 @@ public sealed class RegionFactCore
             + "Captain. Offer ONE short, interesting fact about the REGION we are flying over, as a friendly "
             + "aside — the kind of thing a well-travelled crew member mentions to passengers. Keep it to two "
             + "sentences, aviation-passenger tone. You may open with the region's name ('We're over France now'). "
-            + "Use general knowledge; prefer well-known facts over precise figures. Plain English for "
-            + "text-to-speech: no markdown, no lists, no emoji, no preamble. Do not give any distance, direction, "
+            + "Use general knowledge; prefer well-known facts over precise figures. "
+            + FoQuestionCore.HedgeInstruction
+            + "Plain English for text-to-speech: no markdown, no lists, no emoji, no preamble. Do not give any distance, direction, "
             + "position or coordinate, and never say anything about this flight's fuel, weights, speeds, "
             + "altitudes, times, weather or route. Never tell the Captain to do anything.";
 

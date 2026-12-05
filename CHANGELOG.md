@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed: **the FO says it is not sure instead of guessing** a name, date or number in small talk, in "what are we flying over" without Wikipedia, and in cruise region facts.
+
 ## 1.0.0-rc.10
 
 Pre-release build, 2026-11-16, over 1.0.0-rc.9. Flown the same day by the owner, EGLL–LPPT, on the builds that led to it; the three small text corrections at the end were made after the flight.

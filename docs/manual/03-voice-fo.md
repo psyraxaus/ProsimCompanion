@@ -81,7 +81,8 @@ question mark) goes to the FO; a plain remark is not sent. A question that menti
 altitude, runway, weather, times, passengers…) still takes the strict path above. On the
 small-talk path the FO answers from general knowledge, in character, one or two light
 sentences; numbers there are trivia and are not verified, but a sentence about *this* flight
-with a figure in it is thrown away and you hear the fixed line instead. If the FO says *"Let
+with a figure in it is thrown away and you hear the fixed line instead. The FO is told to say
+it is not sure rather than guess a name, date or number, but it can still be wrong. If the FO says *"Let
 me check."* the question turned out to be about the flight and the strict answer follows.
 
 **"What are we flying over?"** (the fourth switch on the card, off by default) answers the
