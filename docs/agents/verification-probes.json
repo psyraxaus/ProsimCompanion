@@ -2472,6 +2472,36 @@
       "notes": "Shipped 2026-10-03 (October batch package 5). Off by default. Sterile cockpit drops the question without a word by owner decision (a 'stand by, after ten thousand' would itself be the chatter the SOP forbids). The strict re-ask happens only when verification failed BEFORE any speech; a half-spoken answer that then fails ends with the fixed line and no re-ask. 'busy' = a second question while one was being answered. 2026-10-03: small talk (#152) added — chat path = no fact sheet, no number verification, per-sentence flight-figure guard, \"Let me check.\" hand-over to the strict path. 2026-10-11 (#176): NarrationPlan.OnFirstAudio (StreamedUtterance.FirstAudio) cancels the stand-by timer; the 'Stand by.' is a separate Low-priority request (tag fo.standby, TTL = time budget, IsStillValid = no audio yet), never a segment of the answer; FoQuestionCore.HasQuestionShape gates small talk; FoQuestionCore.IsAcknowledgement + speech.foQuestions.acknowledgeSmallTalk (off) own the acknowledgements. Residual gap: a 'Stand by.' enqueued after the streamed answer item was already dequeued (synthesis still running) is dropped at its turn, so a pure TTS-latency gap shorter than the model's first sentence still has no filler. Unverified live."
     },
     {
+      "id": "fo-refusal-trim",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "signature",
+        "signature": {
+          "source": "session",
+          "type": "fo.answer",
+          "contains": "have that. ",
+          "where": {
+            "mode": "flight"
+          },
+          "minCount": 1
+        }
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "assert-absent (machine): a mode-flight 'fo.answer' whose text goes on after the fixed line — \"I don't have that.\" followed by a space and more words. The lab signatures of 2026-12-05 (5 of 20 runs): \"I don't have that. The facts list does not include a trip fuel figure or landing fuel estimate.\" and \"I don't have that. The fuel on board is six thousand two hundred kilos at departure, but I ...\". The machine signature is the apostrophe-free tail 'have that. ' because the session log may write the apostrophe as \\u0027; a hit on any other sentence that happens to contain those words is not a failure — read the text before judging.",
+        "assert-absent: a 'speech.segment' or 'speech.spoken' with tag fo.answer that names the prompt's own parts ('the facts list', 'the FACTS', 'the list does not include') — the FO must never read prompt internals aloud.",
+        "assert-present (when a question outside the facts was asked, e.g. 'how much fuel will we land with' with no landing-fuel fact): the 'fo.answer' text is exactly \"I don't have that.\", outcome answered (or answered-on-retry), and the 'llm.stream' event of kind fo.answer just before it reads sentencesSpoken 1, templateTookOver false. Untested when no such question was asked.",
+        "assert-absent: \"I don't have a verified answer for that.\" spoken right after \"I don't have that.\" for the same question — the stop is a clean end, not a failed answer (fo.answer outcome unverified with a text that starts with the fixed line is this failure).",
+        "watch: the Debug log line 'fo.answer: the plan ended the narration after a released sentence — the model is stopped' — one per trimmed refusal; it is the only record that the model wanted to say more. Count them against the number of \"I don't have that.\" answers to see how often the model still breaks the rule."
+      ],
+      "notes": "Fix 2026-12-06 (branch fo-refusal-trim, no issue number; reviewer's lab test on Qwen, 2026-12-05). NarrationPlan.StopAfter ends a streamed narration cleanly after a named sentence; FoQuestionCore.IsDontHaveThat names the fixed refusal line (whole sentence only, quotes and case ignored, with or without the full stop, typographic apostrophe accepted); FoQuestionService sets it on the fo.answer plan and applies the same rule to the strict re-ask before the number check. Not covered: the chat path's \"Let me check.\" hand-over, which has the same fault (a second sentence is spoken and the flight question is never answered). Unverified live."
+    },
+    {
       "id": "fo-where-are-we",
       "issue": 153,
       "state": "closed-regression-watch",
