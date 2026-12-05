@@ -1364,7 +1364,7 @@
         "hint": "순항 중 FO가 가끔 아래 국가나 바다에 관한 짧은 사실을 들려줍니다. 자발적, 말로만",
         "enabled": {
           "hint": "순항 중 15~30분마다(당신의 간격) FO가 지나는 지역에 관해 한 마디 합니다: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' 한 비행에서 같은 지역을 두 번 말하지 않습니다.",
-          "more": "지역은 'what are we flying over?'와 같은 내장 지도책에서 옵니다(인터넷 불필요). 사실은 언어 모델이 켜져 있고 정상일 때 그곳에서(두 문장, 장소 사실과 같은 가드 — 이 비행에 관한 것은 없음), 아니면 %LOCALAPPDATA%\\ProsimCompanion\\config의 선별 파일 region-facts.json에서 — 국가 코드(FR, GB) 또는 'sea:North Sea'를 키로 편집해 직접 추가할 수 있습니다. 순항 밖, 비행이 라이브가 아닐 때, FO의 귀가 일시정지 중, 스테라일 콕핏, 'quiet please' 이후, 지도책이 이름을 모르는 곳 위에서는 조용합니다. FO 페르소나가 켜져 있으면 선별된 사실은 모든 수치를 고정한 채 페르소나의 목소리로 말합니다. '선별된 사실 먼저'가 켜져 있으면 파일이 먼저 말하고 모델은 파일에 그 지역의 사실이 없을 때만 말합니다. '모델 사실을 Wikipedia에 근거'가 켜져 있으면 모델은 그 지역의 Wikipedia 요약만 사용할 수 있습니다."
+          "more": "지역은 'what are we flying over?'와 같은 내장 지도책에서 옵니다(인터넷 불필요). 사실은 언어 모델이 켜져 있고 정상일 때 그곳에서(두 문장, 장소 사실과 같은 가드 — 이 비행에 관한 것은 없음), 아니면 %LOCALAPPDATA%\\ProsimCompanion\\config의 선별 파일 region-facts.json에서 — 국가 코드(FR, GB) 또는 'sea:North Sea'를 키로 편집해 직접 추가할 수 있습니다. 순항 밖, 비행이 라이브가 아닐 때, FO의 귀가 일시정지 중, 스테라일 콕핏, 'quiet please' 이후, 지도책이 이름을 모르는 곳 위에서는 조용합니다. FO 페르소나가 켜져 있으면 선별된 사실은 모든 수치를 고정한 채 페르소나의 목소리로 말합니다. '선별된 사실 먼저'가 켜져 있으면 파일이 먼저 말하고 모델은 파일에 그 지역의 사실이 없을 때만 말합니다. '모델 사실을 Wikipedia에 근거'가 켜져 있으면 모델은 그 지역의 Wikipedia 요약만 사용할 수 있습니다. 추가 팩: region-facts.json 옆의 region-facts.d 폴더에 있는 모든 .json 파일(같은 형식)은 파일 이름 순서로 그 뒤에 추가되고, 중복된 사실은 빠집니다 — 자신의 팩을 거기에 두면 region-facts.json은 앱의 업데이트를 계속 받습니다."
         },
         "shortest": {
           "label": "최소 간격",

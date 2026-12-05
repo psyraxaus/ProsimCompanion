@@ -242,6 +242,7 @@ you edited the wrong copy.
 | `abnormals\*.json` | ECAM abnormal definitions | on start |
 | `phrases.json` | acknowledgement phrase pools | yes |
 | `region-facts.json` | curated cruise region facts, keyed by country code or `sea:<name>` | yes |
+| `region-facts.d\*.json` | your own extra region-fact packs, same format; added after `region-facts.json` in file-name order, repeated facts dropped. The folder is optional — make it yourself; the app never writes to it | yours only (never shipped) |
 | `fo-roster.json` | the First Officer roster: id, name, experience, formality, chattiness, confidence, hours on type, base, optional `provider:id` voice | yes |
 | `walkaround-findings.json` | what the FO may bring back from the walkaround: id, spoken, severity cosmetic / deferrable / noGo, tech-log title + MEL category, conditions (icing, precipitation, night, afterLanding), weight, `deice` | yes |
 | `scenarios.json` | the scenario catalogue: id, title, abnormalId (a shipped abnormal), failureName (ProSim's own name), `verified`, phases, weight, severity, takeoff, afterEvent (`takeoff` or `v1`, for a takeoff entry), clearAfterSeconds, techLogAfter, decision, wearTitle | yes |

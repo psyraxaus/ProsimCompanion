@@ -116,7 +116,10 @@ place facts — nothing about this flight; **Facts from the language model** tur
 off) and otherwise from the curated file
 `%LOCALAPPDATA%\ProsimCompanion\config\region-facts.json` — edit it to add your own, keyed
 by country code (`"FR"`, `"GB"`) or `"sea:North Sea"`, one array of sentences per key; your
-edits survive updates. Two switches (both off) make the facts more reliable: **Curated
+edits survive updates. To add facts without editing that file, make a folder
+`region-facts.d` beside it and put your own `.json` packs there (same format): they are added
+after the main file in file-name order, a fact that is already there is dropped, and the
+unedited `region-facts.json` keeps getting the app's updates. Two switches (both off) make the facts more reliable: **Curated
 facts first** lets the file speak first and asks the model only where the file has no fact
 for the region; **Ground model facts in Wikipedia** gives the model the region's Wikipedia
 summary as its only source (it needs internet, and sends the country or sea name only). With

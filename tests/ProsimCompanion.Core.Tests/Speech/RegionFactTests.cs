@@ -272,6 +272,158 @@ public sealed class RegionFactBankTests
         Assert.DoesNotContain(problems.Snapshot(), p => p.Area == ConfigAreas.RegionFacts);
     }
 
+    // ---- region-facts.d: extra packs merged after the main file (2026-12-05) ----
+
+    private static (string Directory, string Packs, ConfigProblemStore Problems, RegionFactBank Bank) BankWithPacks(string? mainJson)
+    {
+        var directory = Directory.CreateTempSubdirectory("pc-tests-regionpacks-").FullName;
+        if (mainJson is not null)
+        {
+            File.WriteAllText(Path.Combine(directory, RegionFactBank.FileName), mainJson);
+        }
+
+        var problems = new ConfigProblemStore();
+        return (directory, Path.Combine(directory, RegionFactBank.PacksFolderName), problems,
+            new RegionFactBank(directory, NullLogger<RegionFactBank>.Instance, problems));
+    }
+
+    private static int _clock;
+
+    /// <summary>Writes a pack with a write time of its own, so a rewrite always moves the stamp.</summary>
+    private static void WritePack(string packs, string name, string json)
+    {
+        Directory.CreateDirectory(packs);
+        var path = Path.Combine(packs, name);
+        File.WriteAllText(path, json);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(Interlocked.Increment(ref _clock) * 5));
+    }
+
+    [Fact]
+    public void AbsentPackFolder_IsSilent_TheMainFileSpeaksAlone()
+    {
+        var (_, packs, problems, bank) = BankWithPacks("""{ "FR": ["Un."] }""");
+
+        Assert.Equal(["Un."], bank.FactsFor("FR"));
+        Assert.Equal(1, bank.RegionCount);
+        Assert.False(Directory.Exists(packs));                    // never created by the app
+        Assert.Empty(problems.Snapshot());
+    }
+
+    [Fact]
+    public void Packs_AreMergedAfterTheMainFile_InFileNameOrder_DuplicatesDropped_CommentsIgnored()
+    {
+        var (_, packs, problems, bank) = BankWithPacks("""{ "FR": ["Un.", "Deux."], "GB": ["One."] }""");
+        WritePack(packs, "20-second.json", """{ "FR": ["Quatre."], "sea:North Sea": ["Water."] }""");
+        WritePack(packs, "10-first.json", """
+            {
+              "_comment": "ignored",
+              "_source": ["also ignored"],
+              "fr": ["Trois.", "  un.  ", "DEUX.", "Trois."],
+              "DE": ["Eins."]
+            }
+            """);
+        WritePack(packs, "notes.txt", "not a pack");
+        WritePack(packs, "old.jsonx", """{ "FR": ["Never read."] }""");
+
+        // Main first, then 10-first, then 20-second; "un." and "DEUX." are already there
+        // (trimmed, case ignored) and the pack's own repeat of "Trois." is dropped too.
+        Assert.Equal(["Un.", "Deux.", "Trois.", "Quatre."], bank.FactsFor("FR"));
+        Assert.Equal(["One."], bank.FactsFor("GB"));
+        Assert.Equal(["Eins."], bank.FactsFor("DE"));
+        Assert.Equal(["Water."], bank.FactsFor("sea:North Sea"));
+        Assert.Empty(bank.FactsFor("_comment"));
+        Assert.Empty(bank.FactsFor("_source"));
+        Assert.Equal(4, bank.RegionCount);
+        Assert.Empty(problems.Snapshot());
+    }
+
+    [Fact]
+    public void PacksAlone_Speak_WhenThereIsNoMainFile()
+    {
+        var (_, packs, _, bank) = BankWithPacks(null);
+        WritePack(packs, "extra.json", """{ "FR": ["Un."] }""");
+
+        Assert.Equal(["Un."], bank.FactsFor("FR"));
+    }
+
+    [Fact]
+    public void ABadPack_IsReportedWithItsFileName_TheOthersStillLoad_AndTheFixClearsIt()
+    {
+        var (_, packs, problems, bank) = BankWithPacks("""{ "FR": ["Un."] }""");
+        WritePack(packs, "a-good.json", """{ "FR": ["Deux."] }""");
+        WritePack(packs, "b-bad.json", "{ not json");
+        WritePack(packs, "c-array.json", """["not", "an", "object"]""");
+        WritePack(packs, "d-good.json", """{ "FR": ["Trois."] }""");
+
+        Assert.Equal(["Un.", "Deux.", "Trois."], bank.FactsFor("FR"));
+        var reported = problems.Snapshot().Where(p => p.Area == ConfigAreas.RegionFacts).Select(p => Path.GetFileName(p.SourceFile)).Order().ToArray();
+        Assert.Equal(["b-bad.json", "c-array.json"], reported);
+
+        WritePack(packs, "b-bad.json", """{ "FR": ["Quatre."] }""");
+        File.Delete(Path.Combine(packs, "c-array.json"));
+
+        Assert.Equal(["Un.", "Deux.", "Quatre.", "Trois."], bank.FactsFor("FR"));
+        Assert.Empty(problems.Snapshot());
+    }
+
+    [Fact]
+    public void ABadPack_StaysReported_WhenTheMainFileReloadsClean_AndABadMainFile_WhenAPackIsFixed()
+    {
+        var (directory, packs, problems, bank) = BankWithPacks("""{ "FR": ["Un."] }""");
+        var main = Path.Combine(directory, RegionFactBank.FileName);
+        WritePack(packs, "bad.json", "{ not json");
+        Assert.Equal(["Un."], bank.FactsFor("FR"));
+        Assert.Single(problems.Snapshot());
+
+        // A clean main reload clears the area in the base class: the pack's problem comes back.
+        File.WriteAllText(main, """{ "FR": ["Un.", "Deux."] }""");
+        File.SetLastWriteTimeUtc(main, DateTime.UtcNow.AddMinutes(10));
+        Assert.Equal(["Un.", "Deux."], bank.FactsFor("FR"));
+        Assert.Equal("bad.json", Path.GetFileName(Assert.Single(problems.Snapshot()).SourceFile));
+
+        // Now the main file breaks and the pack is fixed: the main file's problem must stay.
+        File.WriteAllText(main, "{ not json");
+        File.SetLastWriteTimeUtc(main, DateTime.UtcNow.AddMinutes(20));
+        Assert.Empty(bank.FactsFor("FR"));
+        Assert.Equal(2, problems.Snapshot().Count);
+
+        WritePack(packs, "bad.json", """{ "FR": ["Trois."] }""");
+        Assert.Equal(["Trois."], bank.FactsFor("FR"));
+        Assert.Equal(RegionFactBank.FileName, Path.GetFileName(Assert.Single(problems.Snapshot()).SourceFile));
+    }
+
+    [Fact]
+    public void APackAdded_Changed_OrRemoved_IsPickedUpOnTheNextAccess()
+    {
+        var (_, packs, _, bank) = BankWithPacks("""{ "FR": ["Un."] }""");
+        Assert.Equal(["Un."], bank.FactsFor("FR"));
+
+        WritePack(packs, "extra.json", """{ "FR": ["Deux."] }""");
+        Assert.Equal(["Un.", "Deux."], bank.FactsFor("FR"));
+
+        WritePack(packs, "extra.json", """{ "FR": ["Trois."], "DE": ["Eins."] }""");
+        Assert.Equal(["Un.", "Trois."], bank.FactsFor("FR"));
+        Assert.Equal(2, bank.RegionCount);
+
+        File.Delete(Path.Combine(packs, "extra.json"));
+        Assert.Equal(["Un."], bank.FactsFor("FR"));
+        Assert.Equal(1, bank.RegionCount);
+    }
+
+    [Fact]
+    public void TheMainFileChanging_KeepsThePacksMergedIn()
+    {
+        var (directory, packs, _, bank) = BankWithPacks("""{ "FR": ["Un."] }""");
+        WritePack(packs, "extra.json", """{ "FR": ["Deux."] }""");
+        Assert.Equal(["Un.", "Deux."], bank.FactsFor("FR"));
+
+        var main = Path.Combine(directory, RegionFactBank.FileName);
+        File.WriteAllText(main, """{ "FR": ["Zéro."] }""");
+        File.SetLastWriteTimeUtc(main, DateTime.UtcNow.AddMinutes(10));
+
+        Assert.Equal(["Zéro.", "Deux."], bank.FactsFor("FR"));
+    }
+
     [Fact]
     public void ShippedSeed_ParsesAndCoversTheUsualSuspects()
     {
