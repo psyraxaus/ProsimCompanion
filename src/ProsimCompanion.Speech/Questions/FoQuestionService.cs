@@ -431,6 +431,10 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
             OnFirstSpeech = () => StandDown(budget),
             // The first word is actually heard: the "stand by" timer stands down.
             OnFirstAudio = () => latch.Mark(audio),
+            // "I don't have that." is the whole answer: the model is told "and nothing more"
+            // and does not always stop (lab test 2026-12-05: 5 of 20 runs went on about "the
+            // facts list").
+            StopAfter = FoQuestionCore.IsDontHaveThat,
         };
 
         NarrationResult? result = null;
@@ -504,6 +508,15 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
             if (string.IsNullOrWhiteSpace(text))
             {
                 return null;
+            }
+
+            // The same rule as the streamed path: the fixed line is the whole answer, whatever
+            // the model added after it. Cut like the narrator cuts, so both paths agree.
+            var chunker = new SentenceChunker();
+            var first = chunker.Push(text.Trim()).FirstOrDefault() ?? chunker.Flush();
+            if (first is not null && FoQuestionCore.IsDontHaveThat(first))
+            {
+                return FoQuestionCore.DontHaveThat;
             }
 
             var check = NumberVerifier.Check(SpokenNumberText.ToDigits(text), sheet.AllowedNumbers);

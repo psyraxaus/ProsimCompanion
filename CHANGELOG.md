@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: **The FO stops after "I don't have that."** - when the facts do not answer a question, the First Officer no longer adds a second sentence about its facts list.
+
 ## 1.0.0-rc.11
 
 Pre-release build, 2026-12-05, over 1.0.0-rc.10. Not flown yet: the changes are tested by the unit tests and by model tests on the owner's LLM server, not in the simulator.

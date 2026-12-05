@@ -14,6 +14,30 @@ public static class FoQuestionCore
     /// <summary>Spoken when the facts do not cover the question (the model is told to say exactly this).</summary>
     public const string DontHaveThat = "I don't have that.";
 
+    private static readonly char[] QuoteChars = ['"', '\'', '“', '”'];
+
+    /// <summary>True when the sentence IS the fixed <see cref="DontHaveThat"/> line: trimmed,
+    /// without surrounding quotes, letter case ignored, with or without the final full stop.
+    /// A longer sentence that only starts with the words ("I don't have that figure, but …")
+    /// is not the line. The model is told to say the line "and nothing more"; this is how the
+    /// answer path holds it to that.</summary>
+    public static bool IsDontHaveThat(string sentence)
+    {
+        if (string.IsNullOrWhiteSpace(sentence))
+        {
+            return false;
+        }
+
+        // Models write the typographic apostrophe as often as the plain one.
+        var text = sentence.Replace('’', '\'').Replace('‘', '\'').Trim().Trim(QuoteChars).Trim();
+        if (text.EndsWith('.'))
+        {
+            text = text[..^1].TrimEnd().TrimEnd(QuoteChars).TrimEnd();
+        }
+
+        return string.Equals(text, DontHaveThat.TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Spoken when the model's answer could not be verified, or did not arrive in time.</summary>
     public const string NoVerifiedAnswer = "I don't have a verified answer for that.";
 

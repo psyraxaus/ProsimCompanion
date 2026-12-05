@@ -209,6 +209,52 @@ public sealed class FoQuestionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ARefusalWithASecondSentence_IsCutAfterTheFixedLine()
+    {
+        // Lab test 2026-12-05 (5 of 20 runs): the model said the fixed line and then went on
+        // about "the facts list". Only the fixed line is the answer — and it is a full answer,
+        // so no "no verified answer" line follows it.
+        var handler = new SequenceHandler(Streamed(
+            "I don't have that. The facts list does not ", "include a trip fuel figure or landing fuel estimate."));
+        using var service = Service(handler);
+
+        Assert.True(service.TryAsk("how much fuel will we land with"));
+        await Settle(service);
+
+        Assert.Equal([FoQuestionCore.DontHaveThat], Spoken);
+        Assert.DoesNotContain(FoQuestionCore.NoVerifiedAnswer, Spoken);
+        Assert.Single(handler.RequestBodies);
+        Assert.Equal("answered", Assert.Single(Events("fo.answer")).GetProperty("payload").GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task AStrictReaskRefusalWithASecondSentence_SpeaksOnlyTheFixedLine()
+    {
+        var handler = new SequenceHandler(
+            Streamed("Fuel on board is seven point five tonnes."),
+            Completion("I don't have that. The facts list does not include it."));
+        using var service = Service(handler);
+
+        Assert.True(service.TryAsk("how much fuel will we land with"));
+        await Settle(service);
+
+        Assert.Equal([FoQuestionCore.DontHaveThat], Spoken);
+        Assert.Equal("answered-on-retry", Assert.Single(Events("fo.answer")).GetProperty("payload").GetProperty("outcome").GetString());
+    }
+
+    [Theory]
+    [InlineData("I don't have that.", true)]
+    [InlineData("I don't have that", true)]
+    [InlineData("\"I don't have that.\"", true)]
+    [InlineData(" i don't have that. ", true)]
+    [InlineData("I don’t have that.", true)]                                            // typographic apostrophe
+    [InlineData("I don't have that figure, but fuel on board is 6200 kg.", false)]
+    [InlineData("I have that.", false)]
+    [InlineData("", false)]
+    public void IsDontHaveThat_MatchesOnlyTheWholeFixedLine(string sentence, bool expected)
+        => Assert.Equal(expected, FoQuestionCore.IsDontHaveThat(sentence));
+
+    [Fact]
     public async Task NoAnswerInsideTheBudget_SaysStandBy_ThenTheFixedLine()
     {
         _speech.FoQuestions.TimeBudgetSeconds = 1;

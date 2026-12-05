@@ -5,6 +5,7 @@ using ProsimCompanion.Core.Speech;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Speech.Arbiter;
 using ProsimCompanion.Speech.Llm;
+using ProsimCompanion.Speech.Questions;
 using Xunit;
 
 namespace ProsimCompanion.Core.Tests.Speech;
@@ -279,6 +280,96 @@ public sealed class StreamingNarratorTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Narrator(handler).RunAsync(Plan(), cts.Token));
 
         Assert.DoesNotContain(SegmentTexts, s => s.Contains("163", StringComparison.Ordinal));
+    }
+
+    private const string Refusal = "I don't have that.";
+
+    /// <summary>A plan like the FO answer's: no template, no epilogue.</summary>
+    private static NarrationPlan AnswerPlan(Func<string, bool>? stopAfter = null) => new(
+        "fo.answer", "system", "facts", [], [],
+        new SpeechRequest("FO answer", SpeechPriority.Normal, Tag: "fo.answer"), [])
+    {
+        StopAfter = stopAfter,
+    };
+
+    [Fact]
+    public async Task StopAfter_EndsTheNarrationCleanly_AfterTheSentenceItNames()
+    {
+        var narrator = Narrator(Sse("I don't have that. The facts list does not include a trip fuel figure."));
+
+        var result = await narrator.RunAsync(AnswerPlan(FoQuestionCore.IsDontHaveThat));
+
+        Assert.Equal([Refusal], SegmentTexts);
+        Assert.Single(_arbiter.Requests);
+        Assert.Equal(1, result.LlmSentences);
+        Assert.Equal(TakeoverReason.None, result.Takeover);
+        Assert.Equal(0, result.TemplateSections);
+        Assert.False(result.Preempted);
+        Assert.Equal(SpeechOutcome.Spoken, result.Outcome);
+        Assert.Equal(Refusal, result.Text);
+    }
+
+    [Fact]
+    public async Task WithoutStopAfter_EverySentenceIsSpoken()
+    {
+        var narrator = Narrator(Sse("I don't have that. The facts list does not include a trip fuel figure."));
+
+        var result = await narrator.RunAsync(AnswerPlan());
+
+        Assert.Equal([Refusal, "The facts list does not include a trip fuel figure."], SegmentTexts);
+        Assert.Equal(2, result.LlmSentences);
+        Assert.Equal(TakeoverReason.None, result.Takeover);
+    }
+
+    [Fact]
+    public async Task StopAfter_ThatNeverSaysStop_ChangesNothing()
+    {
+        const string body = "I don't have that. The facts list does not include a trip fuel figure.";
+        var plain = await Narrator(Sse(body)).RunAsync(AnswerPlan());
+        var plainSegments = SegmentTexts;
+        var other = new StreamingNarratorTests();
+
+        var hooked = await other.Narrator(Sse(body)).RunAsync(AnswerPlan(_ => false));
+
+        Assert.Equal(plainSegments, other.SegmentTexts);
+        Assert.Equal(plain.Text, hooked.Text);
+        Assert.Equal(plain.LlmSentences, hooked.LlmSentences);
+        Assert.Equal(plain.Takeover, hooked.Takeover);
+        Assert.Equal(plain.TemplateSections, hooked.TemplateSections);
+        Assert.Equal(plain.Preempted, hooked.Preempted);
+        Assert.Equal(plain.Outcome, hooked.Outcome);
+    }
+
+    [Fact]
+    public async Task StopAfter_OnTheFirstOfThreeSentences_SplitAcrossDeltas_SpeaksOnlyTheFirst()
+    {
+        var narrator = Narrator(Sse(
+            "I don't ha", "ve that. The fu", "el figure is not in the facts list. The plan does not give it either."));
+
+        var result = await narrator.RunAsync(AnswerPlan(FoQuestionCore.IsDontHaveThat));
+
+        Assert.Equal([Refusal], SegmentTexts);
+        Assert.Equal(1, result.LlmSentences);
+        Assert.Equal(TakeoverReason.None, result.Takeover);
+        Assert.Equal(Refusal, result.Text);
+    }
+
+    [Fact]
+    public async Task StopAfter_StopsAModelThatWouldGoOnForEver()
+    {
+        // The model never closes the stream: the stop must end the narration at once, by the
+        // stop itself — not by the stall rule (4 s) and not by the idle timeout (5 s).
+        var head = Encoding.UTF8.GetBytes(LlmWire.Sse("I don't have that. The facts list does not incl")
+            .Replace("data: [DONE]\n\n", "", StringComparison.Ordinal));
+        var handler = new StreamHandler(() => new ScriptedStream([head], ScriptedStream.Ending.Hang));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = await Narrator(handler).RunAsync(AnswerPlan(FoQuestionCore.IsDontHaveThat));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(3), "the stop, not a timeout, must end the wait");
+        Assert.Equal([Refusal], SegmentTexts);
+        Assert.Equal(TakeoverReason.None, result.Takeover);
+        Assert.False(result.Preempted);
     }
 
     [Fact]

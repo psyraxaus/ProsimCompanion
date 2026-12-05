@@ -60,6 +60,13 @@ public sealed record NarrationPlan(
     /// greeting to the sim's clock (2026-10-29: the model copied the prompt's example word).
     /// Must be pure and must never add a number the plan did not allow.</summary>
     public Func<string, string>? Rewrite { get; init; }
+
+    /// <summary>Called with each sentence AFTER it was released for speech; true = that
+    /// sentence ends the narration: the model stream is stopped and nothing more is read or
+    /// spoken. A clean end, not a takeover. The FO answer uses it to stop after its fixed
+    /// "I don't have that." (lab test 2026-12-05: 5 of 20 runs added a second sentence about
+    /// "the facts list").</summary>
+    public Func<string, bool>? StopAfter { get; init; }
 }
 
 /// <summary>What a streamed narration came to.</summary>
@@ -152,6 +159,7 @@ public sealed class StreamingNarrator
         double? firstTokenMs = null;
         var takeover = TakeoverReason.None;
         var preempted = false;
+        var stopped = false;
 
         try
         {
@@ -198,6 +206,13 @@ public sealed class StreamingNarrator
                 if (core.Accept(sentence, plan.VerifyNumbers))
                 {
                     Release(sentence);
+                    if (plan.StopAfter is { } stopAfter && stopAfter(sentence))
+                    {
+                        // The plan's last word: the loop ends as if the model had finished.
+                        stopped = true;
+                        _logger.LogDebug("{Kind}: the plan ended the narration after a released sentence — the model is stopped", plan.Kind);
+                    }
+
                     return true;
                 }
 
@@ -254,6 +269,16 @@ public sealed class StreamingNarrator
                             takeover = TakeoverReason.VerifyFailed;
                             break;
                         }
+
+                        if (stopped)
+                        {
+                            break; // Later sentences of this delta are never offered.
+                        }
+                    }
+
+                    if (stopped)
+                    {
+                        break; // A clean end: the finally below stops the model.
                     }
                 }
             }
