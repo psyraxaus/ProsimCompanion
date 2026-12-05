@@ -110,6 +110,77 @@ public sealed class FoFactSheetTests
         Assert.Contains(37000, allowed);
     }
 
+    private static FoFactInputs WithRunways(string plannedOut, string? activeRunway)
+        => Full() with
+        {
+            Ofp = new OfpData { PlannedRunwayOut = plannedOut },
+            Weather = new HeroWeatherSnapshot(
+                WeatherCard.Empty(WeatherCardRole.Local),
+                WeatherCard.From(WeatherCardRole.Destination, "LIRF", "Rome Fiumicino",
+                    WxProbe.Found(new WxFacts("METAR LIRF …", 270, 12, 9999, 1013.2, 24, "B", activeRunway, 2500))),
+                Now, false),
+        };
+
+    private static string Value(FoFactSheet sheet, string label)
+        => Assert.Single(sheet.Facts, f => f.Label.StartsWith(label, StringComparison.Ordinal)).Value;
+
+    /// <summary>The raw designator stays and the words to say sit beside it, so the model does
+    /// not read the side letter as a NATO word ("one six Romeo", lab test 2026-12-05).</summary>
+    [Theory]
+    [InlineData("16R", "16R (say: one six right)")]
+    [InlineData("27L", "27L (say: two seven left)")]
+    [InlineData("09", "09 (say: zero niner)")]     // the app's digit table says "niner"
+    [InlineData("RW34C", "RW34C (say: three four center)")]
+    public void Build_PlannedRunway_ShowsTheSpokenForm(string runway, string expected)
+    {
+        var sheet = FoFactSheetBuilder.Build(WithRunways(runway, null));
+
+        Assert.Equal(expected, Value(sheet, "Planned departure runway"));
+    }
+
+    [Fact]
+    public void Build_AtisRunwayInUse_ShowsTheSpokenForm()
+    {
+        var sheet = FoFactSheetBuilder.Build(WithRunways("27R", "16R"));
+
+        Assert.EndsWith("ATIS information B, runway in use 16R (say: one six right)", Value(sheet, "Destination weather"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Build_RunwayNumber_IsStillAllowed()
+    {
+        var sheet = FoFactSheetBuilder.Build(WithRunways("16R", "34C"));
+
+        Assert.Contains(16, sheet.AllowedNumbers);
+        Assert.Contains(34, sheet.AllowedNumbers);
+    }
+
+    /// <summary>No digits, a letter that is not a side, or more than one runway: the value is
+    /// what it was before — the spoken form would be wrong or would name the first runway only.</summary>
+    [Theory]
+    [InlineData("XX")]
+    [InlineData("16X")]
+    [InlineData("123")]
+    [InlineData("27L, 27R")]
+    [InlineData("16L/16R")]
+    public void Build_RunwayThatIsNotOnePlainDesignator_IsUnchanged(string runway)
+    {
+        var sheet = FoFactSheetBuilder.Build(WithRunways(runway, runway));
+
+        Assert.Equal(runway, Value(sheet, "Planned departure runway"));
+        Assert.EndsWith("runway in use " + runway, Value(sheet, "Destination weather"), StringComparison.Ordinal);
+        Assert.DoesNotContain("say:", sheet.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Build_EmptyRunway_AddsNoFact()
+    {
+        var sheet = FoFactSheetBuilder.Build(WithRunways("", ""));
+
+        Assert.DoesNotContain(sheet.Facts, f => f.Label.StartsWith("Planned departure runway", StringComparison.Ordinal));
+        Assert.DoesNotContain("runway in use", sheet.Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Build_WithNothing_IsAlmostEmpty_AndNeverGuesses()
     {

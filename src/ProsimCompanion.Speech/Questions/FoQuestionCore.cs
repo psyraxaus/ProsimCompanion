@@ -329,7 +329,9 @@ public static class FoQuestionCore
             + "English for text-to-speech: no markdown, no lists, no headings, no preamble. Read "
             + "flight levels, headings, frequencies, runway numbers and QNH digit by digit; read "
             + "weights, distances, times and speeds normally ('six point two tonnes', 'one hundred "
-            + "and forty knots'). Spell single letters as NATO words ('information Bravo'). Never "
+            + "and forty knots'). Spell single letters as NATO words ('information Bravo'). "
+            + "Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' "
+            + "form given in the facts. Never "
             + "tell the Captain to do anything and never give an instruction to any system.";
 
     public static string UserPrompt(FoFactSheet sheet, string question)

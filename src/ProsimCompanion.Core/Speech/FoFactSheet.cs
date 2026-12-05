@@ -187,8 +187,8 @@ public static class FoFactSheetBuilder
             Add("Origin", Airport(plan.OriginIcao, plan.OriginName));
             Add("Destination", Airport(plan.DestinationIcao, plan.DestinationName));
             Add("Alternate", Airport(plan.AlternateIcao, plan.AlternateName));
-            Add("Planned departure runway", plan.PlannedRunwayOut, RunwayNumber(plan.PlannedRunwayOut));
-            Add("Planned arrival runway", plan.PlannedRunwayIn, RunwayNumber(plan.PlannedRunwayIn));
+            Add("Planned departure runway", RunwayWithSpokenForm(plan.PlannedRunwayOut), RunwayNumber(plan.PlannedRunwayOut));
+            Add("Planned arrival runway", RunwayWithSpokenForm(plan.PlannedRunwayIn), RunwayNumber(plan.PlannedRunwayIn));
             if (plan.CruiseFlightLevel > 0)
             {
                 Add("Planned cruise level", $"flight level {Int(plan.CruiseFlightLevel)}", plan.CruiseFlightLevel, plan.CruiseFlightLevel * 100.0);
@@ -387,6 +387,30 @@ public static class FoFactSheetBuilder
         => string.IsNullOrWhiteSpace(icao) ? null
             : string.IsNullOrWhiteSpace(name) ? icao : $"{name} ({icao})";
 
+    /// <summary>The designator with the words to say beside it: "16R (say: one six right)".
+    /// A model told to spell single letters as NATO words read 16R as "one six Romeo"
+    /// (owner's server, Qwen 3.6, 2026-12-05); the deterministic speech already says "right".
+    /// Only one plain designator gets the words — <see cref="SpokenText.RunwayOrNull"/> reads the
+    /// first runway only, so "27L, 27R" or anything else is returned exactly as it came.</summary>
+    private static string? RunwayWithSpokenForm(string? runway)
+    {
+        if (string.IsNullOrWhiteSpace(runway))
+        {
+            return runway;
+        }
+
+        var s = runway.Trim().ToUpperInvariant();
+        if (s.StartsWith("RW", StringComparison.Ordinal))
+        {
+            s = s[2..];
+        }
+
+        var digits = s.TakeWhile(char.IsAsciiDigit).Count();
+        var rest = s[digits..];
+        var plain = digits is 1 or 2 && rest is "" or "L" or "R" or "C";
+        return plain && SpokenText.RunwayOrNull(runway) is { } spoken ? $"{runway} (say: {spoken})" : runway;
+    }
+
     private static double[] RunwayNumber(string runway)
     {
         var digits = new string((runway ?? "").Trim().TrimStart('R', 'W', 'r', 'w').TakeWhile(char.IsAsciiDigit).ToArray());
@@ -465,7 +489,7 @@ public static class FoFactSheetBuilder
 
         if (!string.IsNullOrWhiteSpace(f.ActiveRunway))
         {
-            parts.Add($"runway in use {f.ActiveRunway}");
+            parts.Add($"runway in use {RunwayWithSpokenForm(f.ActiveRunway)}");
             numbers.AddRange(RunwayNumber(f.ActiveRunway));
         }
 

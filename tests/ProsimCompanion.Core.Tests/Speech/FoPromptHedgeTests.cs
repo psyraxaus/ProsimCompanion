@@ -30,6 +30,18 @@ public class FoPromptHedgeTests
     public void StrictSystemPrompt_HasNoHedge()
         => Assert.DoesNotContain(FoQuestionCore.HedgeInstruction.Trim(), FoQuestionCore.SystemPrompt(Persona), StringComparison.Ordinal);
 
+    /// <summary>The strict path: a runway's side letter is a word ("right"), and the NATO rule
+    /// is still there for ATIS letters ("information Bravo").</summary>
+    [Fact]
+    public void StrictSystemPrompt_SaysRunwayLettersAsWords_AndKeepsTheNatoRule()
+    {
+        var prompt = FoQuestionCore.SystemPrompt(Persona);
+
+        Assert.Contains("Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' form given in the facts. ", prompt, StringComparison.Ordinal);
+        Assert.Contains("Spell single letters as NATO words ('information Bravo'). ", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("  ", prompt, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void HedgeInstruction_EndsWithFullStopAndSpace()
         => Assert.EndsWith(". ", FoQuestionCore.HedgeInstruction, StringComparison.Ordinal);
