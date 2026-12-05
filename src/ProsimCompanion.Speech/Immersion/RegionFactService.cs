@@ -23,10 +23,14 @@ namespace ProsimCompanion.Speech.Immersion;
 /// <item>the model, when <see cref="RegionFactsOptions.LlmFacts"/> is on and the LLM is
 /// configured, enabled and healthy — streamed through <see cref="StreamingNarrator"/> under
 /// the place-facts guard (a sentence about this flight with a figure in it is refused), the
-/// number verifier off as for every trivia path (#152/#153);</item>
+/// number verifier off as for every trivia path (#152/#153). With
+/// <see cref="RegionFactsOptions.WikipediaSource"/> on the model gets the region's Wikipedia
+/// summary as its only source, and is not asked at all when there is no summary;</item>
 /// <item>else the curated <c>region-facts.json</c> (user-editable, ADR-0007), one random
 /// entry for the region, restyled by the persona pipeline with every number locked.</item>
 /// </list>
+/// <see cref="RegionFactsOptions.CuratedFirst"/> turns the order round: the file first, the
+/// model only where the file has no fact for the region.
 /// The fact is Low-priority speech tagged <c>fo.region-fact</c> — "quiet please" drops it, a
 /// callout pre-empts it — valid only while still in the cruise. Every attempt leaves one
 /// <c>fo.region-fact</c> session event; disabled, the service logs one line at startup and
@@ -55,6 +59,7 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
     private readonly ILogger<RegionFactService> _logger;
     private readonly IPlaceLookup? _places;
     private readonly PersonaService? _persona;
+    private readonly IPlaceSummarySource? _summaries;
     private readonly RegionFactCore _core = new();
     private readonly object _gate = new();
     private readonly CancellationTokenSource _shutdown = new();
@@ -80,7 +85,8 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
         JsonlEventLog eventLog,
         ILogger<RegionFactService> logger,
         IPlaceLookup? places = null,
-        PersonaService? persona = null)
+        PersonaService? persona = null,
+        IPlaceSummarySource? summaries = null)
     {
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(briefing);
@@ -113,6 +119,7 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
         _logger = logger;
         _places = places;
         _persona = persona;
+        _summaries = summaries;
     }
 
     private RegionFactsOptions Options => _speech.CurrentValue.RegionFacts;
@@ -259,30 +266,49 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
             var options = Options;
             var llmUp = options.LlmFacts && _llm.IsConfigured && _briefing.CurrentValue.LlmEnabled && !_llmHealth.Snapshot().IsUnhealthy;
             string? spoken = null;
-            var source = "model";
-            var outcome = "spoken";
+            var source = "curated";
+            var curatedTried = false;
+            string? modelSource = null;   // "model" / "wikipedia" once the model was asked
+            var noSource = false;         // grounding wanted, no summary: the model was not asked
 
-            if (llmUp)
+            if (options.CuratedFirst)
             {
-                var result = await ModelFactAsync(name, fix).ConfigureAwait(false);
-                if (result.Preempted)
-                {
-                    Record(key, name, position, "model", "preempted", result.Text);
-                    return;
-                }
-
-                spoken = result.Text;
+                curatedTried = true;
+                spoken = await CuratedFactAsync(key).ConfigureAwait(false);
             }
 
-            if (string.IsNullOrWhiteSpace(spoken))
+            if (spoken is null && llmUp)
             {
-                source = "curated";
-                spoken = await CuratedFactAsync(key).ConfigureAwait(false);
-                if (spoken is null)
+                string? sourceText = null;
+                if (options.WikipediaSource)
                 {
-                    outcome = llmUp ? "no-fact" : "no-curated-fact";
-                    source = llmUp ? "model" : "curated";
+                    sourceText = await SourceTextAsync(fix).ConfigureAwait(false);
+                    noSource = sourceText is null;
                 }
+
+                // Grounding on with no summary: never the ungrounded model (2026-12-05 —
+                // region facts from general knowledge were often wrong in the lab test).
+                if (!noSource)
+                {
+                    modelSource = sourceText is null ? "model" : "wikipedia";
+                    var result = await ModelFactAsync(name, fix, sourceText).ConfigureAwait(false);
+                    if (result.Preempted)
+                    {
+                        Record(key, name, position, modelSource, "preempted", result.Text);
+                        return;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(result.Text))
+                    {
+                        spoken = result.Text;
+                        source = modelSource;
+                    }
+                }
+            }
+
+            if (spoken is null && !curatedTried)
+            {
+                spoken = await CuratedFactAsync(key).ConfigureAwait(false);
             }
 
             if (spoken is null)
@@ -292,9 +318,14 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
                     _core.Release(key);
                 }
 
-                Record(key, name, position, source, outcome, null);
+                var (missSource, missOutcome) = modelSource is not null ? (modelSource, "no-fact")
+                    : noSource ? ("wikipedia", "no-source")
+                    : ("curated", "no-curated-fact");
+                Record(key, name, position, missSource, missOutcome, null);
                 return;
             }
+
+            const string outcome = "spoken";
 
             lock (_gate)
             {
@@ -320,7 +351,7 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
     /// <summary>The model tier: streamed, every sentence through the place-facts guard,
     /// nothing said when the budget runs out before the first word (the curated tier then
     /// speaks instead). The text spoken comes back for the event and the no-repeat list.</summary>
-    private async Task<(string Text, bool Preempted)> ModelFactAsync(string name, PlaceFix fix)
+    private async Task<(string Text, bool Preempted)> ModelFactAsync(string name, PlaceFix fix, string? sourceText)
     {
         var personaFragment = _persona?.SystemPromptFragment(PersonaStyleCategory.Advisory) ?? "";
         IReadOnlyList<string> told;
@@ -332,8 +363,8 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
         budget.CancelAfter(ModelBudget);
         var plan = new NarrationPlan(
-            "fo.region-fact", RegionFactCore.SystemPrompt(personaFragment),
-            RegionFactCore.UserPrompt(name, PlaceFixText.PlaceNames(fix), told), [], [],
+            "fo.region-fact", RegionFactCore.SystemPrompt(personaFragment, sourceText is not null),
+            RegionFactCore.UserPrompt(name, PlaceFixText.PlaceNames(fix), told, sourceText), [], [],
             Header(), [])
         {
             VerifyNumbers = false,
@@ -364,6 +395,20 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
             _logger.LogInformation("Region fact: the model gave nothing within {Budget} s — curated tier", (int)ModelBudget.TotalSeconds);
             return ("", false);
         }
+    }
+
+    /// <summary>The region's encyclopaedia summary for the grounded model tier, or null when
+    /// there is no source client, no title, no article, no network or no answer in time (the
+    /// client's own three-second ceiling; it never throws).</summary>
+    private async Task<string?> SourceTextAsync(PlaceFix fix)
+    {
+        if (_summaries is null || RegionFactCore.SourceTitle(fix) is not { } title)
+        {
+            return null;
+        }
+
+        var summary = await _summaries.SummaryAsync(title, null, _shutdown.Token).ConfigureAwait(false);
+        return string.IsNullOrWhiteSpace(summary?.Extract) ? null : summary.Extract;
     }
 
     /// <summary>The curated tier: a random entry for the region from region-facts.json,

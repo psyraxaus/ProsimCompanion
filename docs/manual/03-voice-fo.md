@@ -116,7 +116,13 @@ place facts — nothing about this flight; **Facts from the language model** tur
 off) and otherwise from the curated file
 `%LOCALAPPDATA%\ProsimCompanion\config\region-facts.json` — edit it to add your own, keyed
 by country code (`"FR"`, `"GB"`) or `"sea:North Sea"`, one array of sentences per key; your
-edits survive updates. Never the same region twice in a flight, at most **Facts per flight**
+edits survive updates. Two switches (both off) make the facts more reliable: **Curated
+facts first** lets the file speak first and asks the model only where the file has no fact
+for the region; **Ground model facts in Wikipedia** gives the model the region's Wikipedia
+summary as its only source (it needs internet, and sends the country or sea name only). With
+the second switch on and no summary to be had, the model is not asked at all — the file
+speaks, or the FO says nothing — so the FO never speaks a region fact from the model's own
+memory. Never the same region twice in a flight, at most **Facts per flight**
 (four) per leg, and silent outside the cruise, while the flight is not live, in the sterile
 cockpit, after *"quiet please"*, and over water the atlas
 does not name. With the FO persona on, a curated fact is spoken in the persona's voice with

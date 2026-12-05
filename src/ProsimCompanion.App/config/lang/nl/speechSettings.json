@@ -1364,7 +1364,7 @@
         "hint": "In de cruise biedt de FO af en toe een kort feit over het land of de zee beneden aan. Ongevraagd, alleen gesproken",
         "enabled": {
           "hint": "Elke vijftien tot dertig minuten in de cruise (jouw interval) noemt de FO iets over de regio waar je boven bent: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Nooit dezelfde regio twee keer in een vlucht.",
-          "more": "De regio komt uit dezelfde ingebouwde atlas als 'what are we flying over?' (geen internet nodig). Het feit komt van het taalmodel wanneer het aan en gezond is (twee zinnen, dezelfde bewaking als de plaatsfeiten — niets over deze vlucht), anders uit het gecureerde bestand region-facts.json in %LOCALAPPDATA%\\ProsimCompanion\\config — bewerk het om je eigen toe te voegen, per landcode (FR, GB) of 'sea:North Sea'. Stil buiten de cruise, zolang de vlucht niet live is, zolang het oor van de FO gepauzeerd is, in de sterile cockpit, na 'quiet please', en boven plaatsen die de atlas niet benoemt. Met de FO-persona aan wordt een gecureerd feit in de stem van de persona uitgesproken met elk cijfer vastgezet."
+          "more": "De regio komt uit dezelfde ingebouwde atlas als 'what are we flying over?' (geen internet nodig). Het feit komt van het taalmodel wanneer het aan en gezond is (twee zinnen, dezelfde bewaking als de plaatsfeiten — niets over deze vlucht), anders uit het gecureerde bestand region-facts.json in %LOCALAPPDATA%\\ProsimCompanion\\config — bewerk het om je eigen toe te voegen, per landcode (FR, GB) of 'sea:North Sea'. Stil buiten de cruise, zolang de vlucht niet live is, zolang het oor van de FO gepauzeerd is, in de sterile cockpit, na 'quiet please', en boven plaatsen die de atlas niet benoemt. Met de FO-persona aan wordt een gecureerd feit in de stem van de persona uitgesproken met elk cijfer vastgezet. Met 'Gecureerde feiten eerst' aan spreekt eerst het bestand en het model alleen waar het bestand geen feit over de regio heeft; met 'Modelfeiten op Wikipedia baseren' aan mag het model alleen de Wikipedia-samenvatting van de regio gebruiken."
         },
         "shortest": {
           "label": "Kortste tussenruimte",
@@ -1382,6 +1382,15 @@
           "label": "Feiten van het taalmodel",
           "hint": "Vraag de LLM hierboven om het feit wanneer die is ingesteld en gezond; uit, of met het model down, spreekt alleen het gecureerde bestand.",
           "more": "Modelfeiten stromen zin voor zin zoals de plaatsfeiten; een zin over deze vlucht met een cijfer erin wordt geweigerd, en als het model binnen twintig seconden niets zegt spreekt het gecureerde bestand in plaats daarvan. Getallen in een modelfeit zijn weetjes en worden niet geverifieerd."
+        },
+        "wikipediaSource": {
+          "label": "Modelfeiten op Wikipedia baseren",
+          "hint": "Haal, voordat het model wordt gevraagd, de Wikipedia-samenvatting van de regio op; het model mag alleen die tekst gebruiken. Geen samenvatting (geen internet, geen artikel): het model wordt niet gevraagd en het gecureerde bestand spreekt, of niets.",
+          "more": "Heeft internet nodig: één klein verzoek aan en.wikipedia.org per regio, met alleen de naam van het land of de zee — nooit je positie. Met dit aan spreekt de FO nooit een regiofeit uit het eigen geheugen van het model. De samenvatting is het begin van het artikel, dat voor een land saai kan zijn; 'Gecureerde feiten eerst' geeft betere feiten waar het bestand ze heeft."
+        },
+        "curatedFirst": {
+          "label": "Gecureerde feiten eerst",
+          "hint": "Het gecureerde bestand spreekt eerst; het taalmodel wordt alleen gevraagd wanneer het bestand geen feit over de regio heeft. Uit: eerst het model, het bestand wanneer het model niets zegt."
         }
       },
       "wol": {

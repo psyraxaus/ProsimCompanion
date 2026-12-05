@@ -191,26 +191,42 @@ public sealed class RegionFactCore
     /// named, two sentences, the tone a crew member uses with passengers — and the same
     /// fences as the place facts (#153): nothing about this flight, no position or distance,
     /// no instruction to the Captain.</summary>
-    public static string SystemPrompt(string personaFragment)
+    /// <param name="hasSource">True when the user turn carries a SOURCE text (the region's
+    /// Wikipedia summary): the model may then use only that text, as on the sourced place
+    /// answer (<see cref="FoQuestionCore.PlaceSystemPrompt"/>), and the "not sure" line is
+    /// left out — a grounded prompt has nothing to guess.</param>
+    public static string SystemPrompt(string personaFragment, bool hasSource = false)
         => (personaFragment ?? "")
             + "You are the First Officer of an Airbus A320 in the cruise, making light conversation with the "
             + "Captain. Offer ONE short, interesting fact about the REGION we are flying over, as a friendly "
             + "aside — the kind of thing a well-travelled crew member mentions to passengers. Keep it to two "
             + "sentences, aviation-passenger tone. You may open with the region's name ('We're over France now'). "
-            + "Use general knowledge; prefer well-known facts over precise figures. "
-            + FoQuestionCore.HedgeInstruction
+            + (hasSource
+                ? "Use ONLY the SOURCE text for facts; if it has nothing interesting, say one sentence about the region from the source. "
+                : "Use general knowledge; prefer well-known facts over precise figures. " + FoQuestionCore.HedgeInstruction)
             + "Plain English for text-to-speech: no markdown, no lists, no emoji, no preamble. Do not give any distance, direction, "
             + "position or coordinate, and never say anything about this flight's fuel, weights, speeds, "
             + "altitudes, times, weather or route. Never tell the Captain to do anything.";
 
-    /// <summary>The user turn: the region, the atlas's nearby names for colour, and the facts
-    /// already given this flight so the model does not circle back to them.</summary>
-    public static string UserPrompt(string regionName, string placeNames, IEnumerable<string> alreadyTold)
+    /// <summary>The user turn: the region, the atlas's nearby names for colour, the SOURCE
+    /// text when the fact is grounded, and the facts already given this flight so the model
+    /// does not circle back to them.</summary>
+    public static string UserPrompt(string regionName, string placeNames, IEnumerable<string> alreadyTold, string? source = null)
     {
         var told = string.Join(" | ", alreadyTold ?? []);
         return "REGION: " + regionName
             + "\nNEARBY: " + (string.IsNullOrWhiteSpace(placeNames) ? "(nothing named)" : placeNames)
+            + (string.IsNullOrWhiteSpace(source) ? "" : "\nSOURCE: " + source.Trim())
             + (told.Length > 0 ? "\nALREADY MENTIONED THIS FLIGHT: " + told : "")
             + "\n\nOffer the fact now.";
+    }
+
+    /// <summary>The encyclopaedia title for the region <see cref="RegionOf"/> resolves: the
+    /// atlas's own country name ("United States of America", not the spoken "the United
+    /// States"), else the sea's name with no "sea:" prefix and no article ("North Sea").</summary>
+    public static string? SourceTitle(PlaceFix? fix)
+    {
+        var name = fix?.Country is { } country ? country.Name : fix?.Sea?.Name;
+        return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
     }
 }

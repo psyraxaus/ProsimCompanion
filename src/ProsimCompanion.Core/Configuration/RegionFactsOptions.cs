@@ -36,4 +36,19 @@ public sealed class RegionFactsOptions
     /// the model down: the curated file only.</summary>
     [OptionField(FieldKind.Bool, "speechSettings.briefing.regionFacts.llmFacts", DependsOn = "Enabled")]
     public bool LlmFacts { get; set; } = true;
+
+    /// <summary>The curated file speaks first; the model tier is asked only when the file has
+    /// no fact for the region. Off (the default): the model first, the file as the fallback.
+    /// Why: a lab test (owner's server, 2026-12-05) found model facts from general knowledge
+    /// often wrong; a sourced, audited file is the more reliable voice.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.briefing.regionFacts.curatedFirst", DependsOn = "Enabled")]
+    public bool CuratedFirst { get; set; }
+
+    /// <summary>Ground the model tier: fetch the region's Wikipedia summary first and let the
+    /// model use only that text. No summary (network down, timeout, no article) means the
+    /// model is NOT asked — the curated file speaks, or nothing — so with this on the FO never
+    /// speaks a region fact from the model's own memory. Needs internet; separate from
+    /// <see cref="FoQuestionOptions.WikipediaFacts"/> (the "what are we flying over" switch).</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.briefing.regionFacts.wikipediaSource", DependsOn = "LlmFacts")]
+    public bool WikipediaSource { get; set; }
 }

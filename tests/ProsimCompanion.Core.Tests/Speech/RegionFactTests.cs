@@ -184,6 +184,47 @@ public sealed class RegionFactCoreTests
         Assert.Contains("ALREADY MENTIONED THIS FLIGHT: One fact. | Two.", user, StringComparison.Ordinal);
         Assert.DoesNotContain("ALREADY", RegionFactCore.UserPrompt("France", "", []), StringComparison.Ordinal);
     }
+
+    /// <summary>The grounded model tier (2026-12-05): with a SOURCE the model may use only
+    /// that text and is not told to hedge; the ungrounded prompt is what it was.</summary>
+    [Fact]
+    public void SourcedPrompt_UsesOnlyTheSource_AndHasNoHedgeLine()
+    {
+        var sourced = RegionFactCore.SystemPrompt("PERSONA ", hasSource: true);
+        Assert.Contains("Use ONLY the SOURCE text for facts; ", sourced, StringComparison.Ordinal);
+        Assert.DoesNotContain(ProsimCompanion.Speech.Questions.FoQuestionCore.HedgeInstruction.Trim(), sourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("general knowledge", sourced, StringComparison.Ordinal);
+        Assert.Contains("never say anything about this flight's fuel", sourced, StringComparison.Ordinal);
+        Assert.DoesNotContain("  ", sourced, StringComparison.Ordinal);
+
+        Assert.Equal(RegionFactCore.SystemPrompt("PERSONA "), RegionFactCore.SystemPrompt("PERSONA ", hasSource: false));
+        Assert.Contains("Use general knowledge; ", RegionFactCore.SystemPrompt("PERSONA "), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UserPrompt_CarriesTheSource_OnlyWhenGiven()
+    {
+        var with = RegionFactCore.UserPrompt("France", "Paris", ["One fact."], " France is a country in Western Europe. ");
+        Assert.Contains("\nSOURCE: France is a country in Western Europe.\n", with, StringComparison.Ordinal);
+        Assert.Contains("ALREADY MENTIONED THIS FLIGHT: One fact.", with, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("SOURCE", RegionFactCore.UserPrompt("France", "Paris", []), StringComparison.Ordinal);
+        Assert.DoesNotContain("SOURCE", RegionFactCore.UserPrompt("France", "Paris", [], "  "), StringComparison.Ordinal);
+    }
+
+    /// <summary>The encyclopaedia title: the atlas's country name, else the bare sea name —
+    /// never the spoken form with its article, never the "sea:" prefix of the region key.</summary>
+    [Fact]
+    public void SourceTitle_IsTheCountryName_ElseTheSeaNameWithoutArticle()
+    {
+        var at = new GeoPoint(52, 2);
+        var sea = new AtlasArea("North Sea", "Sea", []);
+
+        Assert.Equal("United Kingdom", RegionFactCore.SourceTitle(new PlaceFix(at, new AtlasCountry("United Kingdom", "GB", "Northern Europe", []), "southern", null, sea, null, null)));
+        Assert.Equal("North Sea", RegionFactCore.SourceTitle(new PlaceFix(at, null, null, null, sea, null, null)));
+        Assert.Null(RegionFactCore.SourceTitle(new PlaceFix(at, null, null, null, null, null, null)));
+        Assert.Null(RegionFactCore.SourceTitle(null));
+    }
 }
 
 /// <summary>region-facts.json: the flat-object format, underscore comments, hot reload.</summary>
@@ -315,7 +356,34 @@ public sealed class RegionFactServiceTests : IDisposable
         [],
         [new AtlasTown("Testville", "TL", new GeoPoint(45.0, 2.0), 1_500_000, TownRank.Capital)]));
 
-    private RegionFactService Service(HttpMessageHandler? handler = null, bool withLlm = false)
+    /// <summary>Answers each model request with the next body and keeps what was sent.</summary>
+    private sealed class RecordingHandler(params Func<Stream>[] bodies) : HttpMessageHandler
+    {
+        private int _index;
+
+        public List<string> Sent { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Sent.Add(request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken));
+            var body = _index < bodies.Length ? bodies[_index++] : () => new MemoryStream();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(body()) };
+        }
+    }
+
+    /// <summary>A summary source that answers every title with <paramref name="extract"/>
+    /// (null = no article / no network) and keeps the titles it was asked for.</summary>
+    private static (IPlaceSummarySource Source, List<string> Titles) Summaries(string? extract)
+    {
+        var titles = new List<string>();
+        var mock = new Mock<IPlaceSummarySource>();
+        mock.Setup(m => m.SummaryAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string?, CancellationToken>((title, _, _) => titles.Add(title))
+            .ReturnsAsync((string title, string? _, CancellationToken _) => extract is null ? null : new PlaceSummary(title, extract));
+        return (mock.Object, titles);
+    }
+
+    private RegionFactService Service(HttpMessageHandler? handler = null, bool withLlm = false, IPlaceSummarySource? summaries = null)
     {
         if (withLlm)
         {
@@ -337,7 +405,7 @@ public sealed class RegionFactServiceTests : IDisposable
         var bank = new RegionFactBank(_configDir, NullLogger<RegionFactBank>.Instance);
         return new RegionFactService(
             SpeechTestSupport.SpeechMonitor(_speech), briefing, _phases, _progress, bank, client, narrator, _health,
-            _arbiter, styled, _status, _quiet, _eventLog, NullLogger<RegionFactService>.Instance, Places())
+            _arbiter, styled, _status, _quiet, _eventLog, NullLogger<RegionFactService>.Instance, Places(), summaries: summaries)
         {
             Roll = () => 0.5,
             ModelBudget = TimeSpan.FromSeconds(5),
@@ -507,5 +575,141 @@ public sealed class RegionFactServiceTests : IDisposable
 
         Assert.Equal(["Testland has forty-two castles."], Spoken);
         Assert.Equal("curated", Assert.Single(Events()).GetProperty("source").GetString());
+    }
+
+    // ---- sourced tiers (2026-12-05): curated first, and the model grounded in Wikipedia ----
+
+    private async Task<RegionFactService> RunOneFact(HttpMessageHandler handler, IPlaceSummarySource? summaries = null)
+    {
+        var service = Service(handler, withLlm: true, summaries);
+        service.ProcessTick(T0);
+        service.ProcessTick(T0.AddMinutes(10));
+        await Settle(service);
+        return service;
+    }
+
+    [Fact]
+    public async Task CuratedFirst_WithACuratedFact_SpeaksIt_AndNeverCallsTheModel()
+    {
+        _speech.RegionFacts.CuratedFirst = true;
+        var handler = new RecordingHandler(Streamed("We're over Testland now. The river lords built the castles."));
+
+        await RunOneFact(handler);
+
+        Assert.Equal(["Testland has forty-two castles."], Spoken);
+        Assert.Empty(handler.Sent);
+        var fact = Assert.Single(Events());
+        Assert.Equal("curated", fact.GetProperty("source").GetString());
+        Assert.Equal("spoken", fact.GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task CuratedFirst_WithoutACuratedFact_AsksTheModel()
+    {
+        _speech.RegionFacts.CuratedFirst = true;
+        File.WriteAllText(Path.Combine(_configDir, RegionFactBank.FileName), """{ "FR": ["Not this region."] }""");
+        var handler = new RecordingHandler(Streamed("We're over Testland now. ", "The river lords built the castles."));
+
+        await RunOneFact(handler);
+
+        Assert.Equal(["We're over Testland now.", "The river lords built the castles."], Spoken);
+        Assert.Single(handler.Sent);
+        Assert.Equal("model", Assert.Single(Events()).GetProperty("source").GetString());
+    }
+
+    [Fact]
+    public async Task WikipediaSource_WithASummary_GivesTheModelTheSource_AndRecordsWikipedia()
+    {
+        _speech.RegionFacts.WikipediaSource = true;
+        var (summaries, titles) = Summaries("Testland is a country of river valleys and castles.");
+        var handler = new RecordingHandler(Streamed("We're over Testland now. ", "It is a country of river valleys and castles."));
+
+        await RunOneFact(handler, summaries);
+
+        Assert.Equal(["Testland"], titles);                        // the atlas name, no article
+        var sent = Assert.Single(handler.Sent);
+        Assert.Contains("SOURCE: Testland is a country of river valleys and castles.", sent, StringComparison.Ordinal);
+        Assert.Contains("Use ONLY the SOURCE text for facts", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("general knowledge", sent, StringComparison.Ordinal);
+        Assert.Equal(["We're over Testland now.", "It is a country of river valleys and castles."], Spoken);
+        var fact = Assert.Single(Events());
+        Assert.Equal("wikipedia", fact.GetProperty("source").GetString());
+        Assert.Equal("spoken", fact.GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task WikipediaSource_WithoutASummary_NeverAsksTheModel_TheCuratedFactSpeaks()
+    {
+        _speech.RegionFacts.WikipediaSource = true;
+        var (summaries, titles) = Summaries(null);
+        var handler = new RecordingHandler(Streamed("We're over Testland now. The river lords built the castles."));
+
+        await RunOneFact(handler, summaries);
+
+        Assert.Single(titles);
+        Assert.Empty(handler.Sent);
+        Assert.Equal(["Testland has forty-two castles."], Spoken);
+        Assert.Equal("curated", Assert.Single(Events()).GetProperty("source").GetString());
+    }
+
+    [Fact]
+    public async Task WikipediaSource_WithoutASummary_AndNothingCurated_SaysNothing_AndGivesTheRegionBack()
+    {
+        _speech.RegionFacts.WikipediaSource = true;
+        File.WriteAllText(Path.Combine(_configDir, RegionFactBank.FileName), """{ "FR": ["Not this region."] }""");
+        var handler = new RecordingHandler(Streamed("We're over Testland now. The river lords built the castles."));
+
+        var service = await RunOneFact(handler, Summaries(null).Source);
+
+        Assert.Empty(handler.Sent);
+        Assert.Empty(Spoken);
+        // Given back: a later tick may try the region again (the summary may be there then).
+        Assert.Equal("TL", service.ProcessTick(T0.AddMinutes(20)));
+        await Settle(service);
+        var miss = Events()[0];
+        Assert.Equal("no-source", miss.GetProperty("outcome").GetString());
+        Assert.Equal("wikipedia", miss.GetProperty("source").GetString());
+        Assert.Equal(0, miss.GetProperty("countThisFlight").GetInt32());
+    }
+
+    [Fact]
+    public async Task WikipediaSource_WithNoSourceClientAtAll_NeverAsksTheModel()
+    {
+        // The switch promises "never from the model's own memory": no client is no summary.
+        _speech.RegionFacts.WikipediaSource = true;
+        var handler = new RecordingHandler(Streamed("We're over Testland now. The river lords built the castles."));
+
+        await RunOneFact(handler, summaries: null);
+
+        Assert.Empty(handler.Sent);
+        Assert.Equal(["Testland has forty-two castles."], Spoken);
+    }
+
+    [Fact]
+    public async Task BothSwitchesOn_TheFileSpeaksFirst_AndNoSummaryIsFetched()
+    {
+        _speech.RegionFacts.CuratedFirst = true;
+        _speech.RegionFacts.WikipediaSource = true;
+        var (summaries, titles) = Summaries("Testland is a country of river valleys and castles.");
+        var handler = new RecordingHandler();
+
+        await RunOneFact(handler, summaries);
+
+        Assert.Equal(["Testland has forty-two castles."], Spoken);
+        Assert.Empty(titles);
+        Assert.Empty(handler.Sent);
+    }
+
+    [Fact]
+    public async Task BothSwitchesOff_TheSummarySourceIsNeverAsked()
+    {
+        var (summaries, titles) = Summaries("Testland is a country of river valleys and castles.");
+        var handler = new RecordingHandler(Streamed("We're over Testland now. ", "The river lords built the castles."));
+
+        await RunOneFact(handler, summaries);
+
+        Assert.Empty(titles);
+        Assert.DoesNotContain("SOURCE", Assert.Single(handler.Sent), StringComparison.Ordinal);
+        Assert.Equal("model", Assert.Single(Events()).GetProperty("source").GetString());
     }
 }

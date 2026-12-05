@@ -1364,7 +1364,7 @@
         "hint": "Im Reiseflug bietet der FO ab und zu einen kurzen Fakt über das Land oder Meer unter euch an. Unaufgefordert, nur gesprochen",
         "enabled": {
           "hint": "Alle fünfzehn bis dreißig Minuten im Reiseflug (dein Intervall) erwähnt der FO etwas über die Region, über der ihr seid: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Nie dieselbe Region zweimal auf einem Flug.",
-          "more": "Die Region kommt aus demselben eingebauten Atlas wie 'what are we flying over?' (kein Internet nötig). Der Fakt kommt vom Sprachmodell, wenn es an und gesund ist (zwei Sätze, dieselbe Absicherung wie die Ortsfakten — nichts über diesen Flug), sonst aus der kuratierten Datei region-facts.json in %LOCALAPPDATA%\\ProsimCompanion\\config — bearbeite sie, um eigene zu ergänzen, nach Ländercode (FR, GB) oder 'sea:North Sea'. Still außerhalb des Reiseflugs, solange der Flug nicht live ist, solange das Ohr des FO pausiert ist, im Sterile Cockpit, nach 'quiet please' und über Orten, die der Atlas nicht benennt. Mit FO-Persona an wird ein kuratierter Fakt in der Stimme der Persona gesprochen, jede Zahl festgehalten."
+          "more": "Die Region kommt aus demselben eingebauten Atlas wie 'what are we flying over?' (kein Internet nötig). Der Fakt kommt vom Sprachmodell, wenn es an und gesund ist (zwei Sätze, dieselbe Absicherung wie die Ortsfakten — nichts über diesen Flug), sonst aus der kuratierten Datei region-facts.json in %LOCALAPPDATA%\\ProsimCompanion\\config — bearbeite sie, um eigene zu ergänzen, nach Ländercode (FR, GB) oder 'sea:North Sea'. Still außerhalb des Reiseflugs, solange der Flug nicht live ist, solange das Ohr des FO pausiert ist, im Sterile Cockpit, nach 'quiet please' und über Orten, die der Atlas nicht benennt. Mit FO-Persona an wird ein kuratierter Fakt in der Stimme der Persona gesprochen, jede Zahl festgehalten. Mit 'Kuratierte Fakten zuerst' an spricht zuerst die Datei und das Modell nur, wo die Datei keinen Fakt zur Region hat; mit 'Modellfakten auf Wikipedia stützen' an darf das Modell nur die Wikipedia-Zusammenfassung der Region verwenden."
         },
         "shortest": {
           "label": "Kürzester Abstand",
@@ -1382,6 +1382,15 @@
           "label": "Fakten vom Sprachmodell",
           "hint": "Das LLM oben nach dem Fakt fragen, wenn es konfiguriert und gesund ist; aus, oder mit dem Modell down, spricht nur die kuratierte Datei.",
           "more": "Modellfakten strömen Satz für Satz wie die Ortsfakten; ein Satz über diesen Flug mit einer Zahl darin wird abgelehnt, und sagt das Modell binnen zwanzig Sekunden nichts, spricht stattdessen die kuratierte Datei. Zahlen in einem Modellfakt sind Trivia und werden nicht geprüft."
+        },
+        "wikipediaSource": {
+          "label": "Modellfakten auf Wikipedia stützen",
+          "hint": "Bevor das Modell gefragt wird, die Wikipedia-Zusammenfassung der Region holen; das Modell darf nur diesen Text verwenden. Keine Zusammenfassung (kein Internet, kein Artikel): das Modell wird nicht gefragt und die kuratierte Datei spricht, oder nichts.",
+          "more": "Braucht Internet: eine kleine Anfrage an en.wikipedia.org pro Region, nur mit dem Namen des Landes oder Meeres — nie mit deiner Position. Ist das an, spricht der FO nie einen Regionsfakt aus dem eigenen Gedächtnis des Modells. Die Zusammenfassung sind die ersten Zeilen des Artikels, die bei einem Land schlicht sein können; 'Kuratierte Fakten zuerst' liefert bessere Fakten, wo die Datei welche hat."
+        },
+        "curatedFirst": {
+          "label": "Kuratierte Fakten zuerst",
+          "hint": "Die kuratierte Datei spricht zuerst; das Sprachmodell wird nur gefragt, wenn die Datei keinen Fakt zur Region hat. Aus: zuerst das Modell, die Datei, wenn das Modell nichts sagt."
         }
       },
       "wol": {

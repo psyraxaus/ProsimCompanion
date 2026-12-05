@@ -1364,7 +1364,7 @@
         "hint": "En croisière le copilote propose de temps en temps un court fait sur le pays ou la mer en dessous. Spontané, parlé seulement",
         "enabled": {
           "hint": "Toutes les quinze à trente minutes en croisière (ton intervalle), le copilote mentionne quelque chose sur la région survolée : 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Jamais la même région deux fois sur un vol.",
-          "more": "La région vient du même atlas intégré que 'what are we flying over?' (sans internet). Le fait vient du modèle de langage quand il est activé et sain (deux phrases, la même garde que les faits de lieu — rien sur ce vol), sinon du fichier curaté region-facts.json dans %LOCALAPPDATA%\\ProsimCompanion\\config — modifie-le pour ajouter les tiens, par code pays (FR, GB) ou 'sea:North Sea'. Silencieux hors croisière, tant que le vol n'est pas en direct, tant que l'oreille du copilote est en pause, en cockpit stérile, après 'quiet please', et au-dessus des lieux que l'atlas ne nomme pas. Avec la persona du copilote activée, un fait curaté est dit avec la voix de la persona, chaque chiffre verrouillé."
+          "more": "La région vient du même atlas intégré que 'what are we flying over?' (sans internet). Le fait vient du modèle de langage quand il est activé et sain (deux phrases, la même garde que les faits de lieu — rien sur ce vol), sinon du fichier curaté region-facts.json dans %LOCALAPPDATA%\\ProsimCompanion\\config — modifie-le pour ajouter les tiens, par code pays (FR, GB) ou 'sea:North Sea'. Silencieux hors croisière, tant que le vol n'est pas en direct, tant que l'oreille du copilote est en pause, en cockpit stérile, après 'quiet please', et au-dessus des lieux que l'atlas ne nomme pas. Avec la persona du copilote activée, un fait curaté est dit avec la voix de la persona, chaque chiffre verrouillé. Avec 'Faits curatés d'abord' activé, le fichier parle d'abord et le modèle seulement là où le fichier n'a aucun fait pour la région ; avec 'Fonder les faits du modèle sur Wikipédia' activé, le modèle ne peut utiliser que le résumé Wikipédia de la région."
         },
         "shortest": {
           "label": "Écart le plus court",
@@ -1382,6 +1382,15 @@
           "label": "Faits du modèle de langage",
           "hint": "Demander le fait au LLM ci-dessus quand il est configuré et sain ; désactivé, ou avec le modèle en panne, seul le fichier curaté parle.",
           "more": "Les faits du modèle arrivent phrase par phrase comme les faits de lieu ; une phrase sur ce vol avec un chiffre est refusée, et si le modèle ne dit rien en vingt secondes le fichier curaté parle à la place. Les chiffres d'un fait du modèle sont des anecdotes et ne sont pas vérifiés."
+        },
+        "wikipediaSource": {
+          "label": "Fonder les faits du modèle sur Wikipédia",
+          "hint": "Avant d'interroger le modèle, récupérer le résumé Wikipédia de la région ; le modèle ne peut utiliser que ce texte. Pas de résumé (pas d'internet, pas d'article) : le modèle n'est pas interrogé et le fichier curaté parle, ou rien.",
+          "more": "Nécessite internet : une petite requête à en.wikipedia.org par région, avec seulement le nom du pays ou de la mer — jamais ta position. Avec ceci activé, le copilote ne dit jamais un fait de région tiré de la mémoire propre du modèle. Le résumé, ce sont les premières lignes de l'article, qui peuvent être plates pour un pays ; 'Faits curatés d'abord' donne de meilleurs faits là où le fichier en a."
+        },
+        "curatedFirst": {
+          "label": "Faits curatés d'abord",
+          "hint": "Le fichier curaté parle d'abord ; le modèle de langage n'est interrogé que si le fichier n'a aucun fait pour la région. Désactivé : le modèle d'abord, le fichier quand le modèle ne dit rien."
         }
       },
       "wol": {

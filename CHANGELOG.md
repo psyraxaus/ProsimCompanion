@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: **region facts from sources** — Settings → Flight Deck → Briefings & LLM → Region Facts → *Curated facts first* and *Ground model facts in Wikipedia* (both off). With the first on, the curated file speaks first and the model only where the file has no fact for the region. With the second on, the model gets the region's Wikipedia summary as its only source, and the FO never speaks a region fact from the model's own memory.
 - Changed: **the FO says it is not sure instead of guessing** a name, date or number in small talk, in "what are we flying over" without Wikipedia, and in cruise region facts.
 - Fixed: **the FO says runway letters as words** - "one six right", not "one six Romeo" - when it answers a question about the runway, and in the departure and arrival briefings and the debrief.
 

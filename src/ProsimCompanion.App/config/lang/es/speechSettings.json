@@ -1364,7 +1364,7 @@
         "hint": "En crucero el FO ofrece de vez en cuando un dato corto sobre el país o el mar de abajo. Sin que se lo pidan, solo hablado",
         "enabled": {
           "hint": "Cada quince a treinta minutos en crucero (tu intervalo), el FO comenta algo sobre la región que sobrevuelas: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Nunca la misma región dos veces en un vuelo.",
-          "more": "La región sale del mismo atlas incorporado que 'what are we flying over?' (sin internet). El dato viene del modelo de lenguaje cuando está activo y sano (dos frases, la misma salvaguarda que los datos de lugar — nada sobre este vuelo), si no del archivo curado region-facts.json en %LOCALAPPDATA%\\ProsimCompanion\\config — edítalo para añadir los tuyos, por código de país (FR, GB) o 'sea:North Sea'. Calla fuera del crucero, mientras el vuelo no está en vivo, mientras el oído del FO está en pausa, en cabina estéril, tras 'quiet please' y sobre lugares que el atlas no nombra. Con la personalidad del FO activa, un dato curado se dice con la voz de la personalidad y cada cifra bloqueada."
+          "more": "La región sale del mismo atlas incorporado que 'what are we flying over?' (sin internet). El dato viene del modelo de lenguaje cuando está activo y sano (dos frases, la misma salvaguarda que los datos de lugar — nada sobre este vuelo), si no del archivo curado region-facts.json en %LOCALAPPDATA%\\ProsimCompanion\\config — edítalo para añadir los tuyos, por código de país (FR, GB) o 'sea:North Sea'. Calla fuera del crucero, mientras el vuelo no está en vivo, mientras el oído del FO está en pausa, en cabina estéril, tras 'quiet please' y sobre lugares que el atlas no nombra. Con la personalidad del FO activa, un dato curado se dice con la voz de la personalidad y cada cifra bloqueada. Con 'Datos curados primero' activo habla primero el archivo y el modelo solo donde el archivo no tiene dato de la región; con 'Basar los datos del modelo en Wikipedia' activo el modelo solo puede usar el resumen de Wikipedia de la región."
         },
         "shortest": {
           "label": "Intervalo más corto",
@@ -1382,6 +1382,15 @@
           "label": "Datos del modelo de lenguaje",
           "hint": "Pedir el dato al LLM de arriba cuando está configurado y sano; apagado, o con el modelo caído, solo habla el archivo curado.",
           "more": "Los datos del modelo llegan frase a frase como los de lugar; una frase sobre este vuelo con una cifra se rechaza, y si el modelo no dice nada en veinte segundos habla en su lugar el archivo curado. Los números de un dato del modelo son curiosidades y no se verifican."
+        },
+        "wikipediaSource": {
+          "label": "Basar los datos del modelo en Wikipedia",
+          "hint": "Antes de preguntar al modelo, obtener el resumen de Wikipedia de la región; el modelo solo puede usar ese texto. Sin resumen (sin internet, sin artículo): no se pregunta al modelo y habla el archivo curado, o nada.",
+          "more": "Necesita internet: una petición pequeña a en.wikipedia.org por región, solo con el nombre del país o del mar — nunca tu posición. Con esto activo, el FO nunca dice un dato de región de la memoria propia del modelo. El resumen son las primeras líneas del artículo, que para un país pueden ser sosas; 'Datos curados primero' da mejores datos donde el archivo los tiene."
+        },
+        "curatedFirst": {
+          "label": "Datos curados primero",
+          "hint": "El archivo curado habla primero; solo se pregunta al modelo de lenguaje cuando el archivo no tiene dato de la región. Apagado: primero el modelo, el archivo cuando el modelo no dice nada."
         }
       },
       "wol": {

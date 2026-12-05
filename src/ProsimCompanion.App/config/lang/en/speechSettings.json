@@ -1364,7 +1364,7 @@
         "hint": "In the cruise the FO now and then offers a short fact about the country or sea below. Unprompted, spoken only",
         "enabled": {
           "hint": "Every fifteen to thirty minutes in the cruise (your interval), the FO mentions something about the region you are over: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Never the same region twice in a flight.",
-          "more": "The region comes from the same built-in atlas as 'what are we flying over?' (no internet needed). The fact comes from the language model when it is on and healthy (two sentences, the same guard as the place facts — nothing about this flight), otherwise from the curated file region-facts.json in %LOCALAPPDATA%\\ProsimCompanion\\config — edit it to add your own, keyed by country code (FR, GB) or 'sea:North Sea'. Silent outside the cruise, while the flight is not live, while the FO's ear is paused, in the sterile cockpit, after 'quiet please', and over places the atlas does not name. With the FO persona on, a curated fact is spoken in the persona's voice with every figure locked."
+          "more": "The region comes from the same built-in atlas as 'what are we flying over?' (no internet needed). The fact comes from the language model when it is on and healthy (two sentences, the same guard as the place facts — nothing about this flight), otherwise from the curated file region-facts.json in %LOCALAPPDATA%\\ProsimCompanion\\config — edit it to add your own, keyed by country code (FR, GB) or 'sea:North Sea'. Silent outside the cruise, while the flight is not live, while the FO's ear is paused, in the sterile cockpit, after 'quiet please', and over places the atlas does not name. With the FO persona on, a curated fact is spoken in the persona's voice with every figure locked. With 'Curated facts first' on, the file speaks first and the model only where the file has no fact for the region; with 'Ground model facts in Wikipedia' on, the model may use only the region's Wikipedia summary."
         },
         "shortest": {
           "label": "Shortest gap",
@@ -1382,6 +1382,15 @@
           "label": "Facts from the language model",
           "hint": "Ask the LLM above for the fact when it is configured and healthy; off, or with the model down, only the curated file speaks.",
           "more": "Model facts stream sentence by sentence like the place facts; a sentence about this flight with a figure in it is refused, and if the model says nothing within twenty seconds the curated file speaks instead. Numbers in a model fact are trivia and are not verified."
+        },
+        "wikipediaSource": {
+          "label": "Ground model facts in Wikipedia",
+          "hint": "Before the model is asked, fetch the region's Wikipedia summary; the model may use only that text. No summary (no internet, no article): the model is not asked and the curated file speaks, or nothing.",
+          "more": "Needs internet: one small request to en.wikipedia.org per region, with the country or sea name only — never your position. With this on, the FO never speaks a region fact from the model's own memory. The summary is the article's opening lines, which can be plain for a country; 'Curated facts first' gives better facts where the file has them."
+        },
+        "curatedFirst": {
+          "label": "Curated facts first",
+          "hint": "The curated file speaks first; the language model is asked only when the file has no fact for the region. Off: the model first, the file when the model says nothing."
         }
       },
       "wol": {
