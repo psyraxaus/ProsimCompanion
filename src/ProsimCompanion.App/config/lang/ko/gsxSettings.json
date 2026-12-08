@@ -70,6 +70,11 @@
         "hint": "메뉴에서 SimBrief 줄을 찾는 대신 GSX 자체의 다시 불러오기 명령을 사용합니다. GSX 4.0.9 이상이 필요합니다.",
         "more": "위의 자동 다시 불러오기와 상태 섹션의 버튼 및 gsx.reloadSimbrief에 적용됩니다. 앱은 GSX에 RELOAD_SIMBRIEF 명령을 보내고 GSX가 다시 불러오기 완료를 알릴 때까지 최대 10초 기다립니다. 기본값은 꺼짐: 기록된 비행에서 이 명령을 사용한 적이 아직 없습니다. GSX가 명령을 거부하면 GSX가 다시 시작될 때까지 앱은 메뉴 검색으로 돌아갑니다."
       },
+      "warnPlanMismatch": {
+        "label": "GSX의 비행 계획이 다르면 경고",
+        "hint": "GSX가 불러온 계획이 우리 계획과 다를 때 GSX 상태 카드에 경고를 표시하고 옆에 다시 불러오기 버튼을 둡니다.",
+        "more": "상태 섹션은 GSX가 어떤 계획을 갖고 있는지(편명, 출발지 → 목적지, 승객 수) 항상 표시합니다. 이 옵션을 켜면 출발지, 목적지, 편명, 승객 수 중 다른 것이 있을 때 무엇이 다른지 알려 주는 경고 줄과 'GSX의 SimBrief 다시 불러오기'를 표시합니다. 음성 안내는 없으며 자동으로 하는 일도 없습니다. 기본값은 꺼짐: 기록된 비행에서 GSX가 보고하는 내용을 확인한 적이 아직 없습니다."
+      },
       "pages": {
         "label": "검색할 Additional Services 페이지 수",
         "hint": "'Reload Simbrief' 줄을 찾기 위해 다시 불러오기가 GSX의 Additional Services 메뉴에서 'Next Page'를 몇 번 넘길지.",
@@ -350,7 +355,11 @@
       "capabilities": "기능",
       "airport": "공항",
       "gateContext": "게이트 컨텍스트",
-      "session": "세션"
+      "session": "세션",
+      "gsxPlan": "GSX 계획",
+      "planCheck": "계획 확인",
+      "planMismatch": "GSX의 비행 계획이 다릅니다: {0} 불일치",
+      "planField": { "origin": "출발지", "destination": "목적지", "flight": "편명", "passengers": "승객 수" }
     },
     "arrivalGate": {
       "title": "도착 게이트",

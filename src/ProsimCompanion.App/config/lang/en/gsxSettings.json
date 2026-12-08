@@ -70,6 +70,11 @@
         "hint": "Use GSX's own reload command instead of searching its menus for a SimBrief line. Needs GSX 4.0.9 or later.",
         "more": "Applies to the automatic reload above and to the Status button and gsx.reloadSimbrief. The app sends GSX the command RELOAD_SIMBRIEF and waits up to 10 seconds for GSX to report that the reload finished. Off by default: no recorded flight has used the command yet. If GSX refuses the command, the app goes back to the menu search until GSX restarts."
       },
+      "warnPlanMismatch": {
+        "label": "Warn when GSX has another flight plan",
+        "hint": "Show a warning on the GSX status card when the plan GSX has loaded is not ours, with the reload button next to it.",
+        "more": "The Status section always shows which plan GSX has (flight, origin → destination, passengers). With this on, a difference in origin, destination, flight or passenger count adds a warning line that names what differs and offers 'Reload SimBrief in GSX'. Nothing is spoken and nothing is done by itself. Off by default: no recorded flight has shown what GSX reports yet."
+      },
       "pages": {
         "label": "Additional Services pages to search",
         "hint": "How many 'Next Page' turns of GSX's Additional Services menu the reload walks looking for the 'Reload Simbrief' row.",
@@ -350,7 +355,11 @@
       "capabilities": "Capabilities",
       "airport": "Airport",
       "gateContext": "Gate context",
-      "session": "Session"
+      "session": "Session",
+      "gsxPlan": "GSX plan",
+      "planCheck": "Plan check",
+      "planMismatch": "GSX has another flight plan: {0} differ",
+      "planField": { "origin": "origin", "destination": "destination", "flight": "flight", "passengers": "passengers" }
     },
     "arrivalGate": {
       "title": "Arrival Gate",

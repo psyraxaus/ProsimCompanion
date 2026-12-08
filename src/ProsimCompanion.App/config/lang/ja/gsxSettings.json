@@ -70,6 +70,11 @@
         "hint": "メニューから SimBrief の行を探す代わりに、GSX 自身の再読み込みコマンドを使います。GSX 4.0.9 以降が必要です。",
         "more": "上の自動再読み込みと、ステータス欄のボタンおよび gsx.reloadSimbrief に適用されます。アプリは GSX にコマンド RELOAD_SIMBRIEF を送り、GSX が再読み込みの完了を知らせるまで最大 10 秒待ちます。既定ではオフ: 記録されたフライトでこのコマンドを使った例はまだありません。GSX がコマンドを拒否した場合、GSX が再起動するまでアプリはメニュー検索に戻ります。"
       },
+      "warnPlanMismatch": {
+        "label": "GSX のフライトプランが異なるとき警告する",
+        "hint": "GSX が読み込んだプランがこちらのものと違うとき、GSX ステータスカードに警告を表示し、再読み込みボタンを横に置きます。",
+        "more": "ステータス欄には GSX がどのプランを持っているか (便名、出発地 → 目的地、乗客数) を常に表示します。これをオンにすると、出発地、目的地、便名、乗客数のいずれかが違う場合に、違う項目を示す警告行と「GSX の SimBrief を再読み込み」を表示します。音声は出さず、自動では何もしません。既定ではオフ: 記録されたフライトで GSX の報告内容を確認した例はまだありません。"
+      },
       "pages": {
         "label": "検索する Additional Services のページ数",
         "hint": "'Reload Simbrief' 行を探して、再読み込みが GSX の Additional Services メニューの 'Next Page' を何回めくるか。",
@@ -350,7 +355,11 @@
       "capabilities": "機能",
       "airport": "空港",
       "gateContext": "ゲートコンテキスト",
-      "session": "セッション"
+      "session": "セッション",
+      "gsxPlan": "GSX のプラン",
+      "planCheck": "プラン確認",
+      "planMismatch": "GSX のフライトプランが異なります: {0} が不一致",
+      "planField": { "origin": "出発地", "destination": "目的地", "flight": "便名", "passengers": "乗客数" }
     },
     "arrivalGate": {
       "title": "到着ゲート",

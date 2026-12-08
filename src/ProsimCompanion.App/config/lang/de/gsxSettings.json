@@ -70,6 +70,11 @@
         "hint": "GSXs eigenen Neuladebefehl verwenden, statt in den Menüs nach einer SimBrief-Zeile zu suchen. Benötigt GSX 4.0.9 oder neuer.",
         "more": "Gilt für das automatische Neuladen oben sowie für die Schaltfläche im Status-Bereich und gsx.reloadSimbrief. Die App sendet GSX den Befehl RELOAD_SIMBRIEF und wartet bis zu 10 Sekunden darauf, dass GSX das Ende des Neuladens meldet. Standardmäßig aus: Noch kein aufgezeichneter Flug hat den Befehl benutzt. Lehnt GSX den Befehl ab, sucht die App wieder im Menü, bis GSX neu startet."
       },
+      "warnPlanMismatch": {
+        "label": "Warnen, wenn GSX einen anderen Flugplan hat",
+        "hint": "Auf der GSX-Statuskarte eine Warnung zeigen, wenn der von GSX geladene Plan nicht unserer ist, mit der Neuladen-Schaltfläche daneben.",
+        "more": "Der Status-Bereich zeigt immer, welchen Plan GSX hat (Flug, Start → Ziel, Passagiere). Ist dies an, fügt ein Unterschied bei Startflughafen, Ziel, Flug oder Passagierzahl eine Warnzeile hinzu, die nennt, was abweicht, und 'SimBrief in GSX neu laden' anbietet. Es wird nichts gesprochen und nichts von selbst getan. Standardmäßig aus: Noch kein aufgezeichneter Flug hat gezeigt, was GSX meldet."
+      },
       "pages": {
         "label": "Zu durchsuchende Seiten von Additional Services",
         "hint": "Wie viele 'Next Page'-Schritte des GSX-Menüs Additional Services das Neuladen auf der Suche nach der Zeile 'Reload Simbrief' geht.",
@@ -350,7 +355,11 @@
       "capabilities": "Fähigkeiten",
       "airport": "Flughafen",
       "gateContext": "Gate-Kontext",
-      "session": "Sitzung"
+      "session": "Sitzung",
+      "gsxPlan": "GSX-Plan",
+      "planCheck": "Planprüfung",
+      "planMismatch": "GSX hat einen anderen Flugplan: {0} weichen ab",
+      "planField": { "origin": "Startflughafen", "destination": "Ziel", "flight": "Flug", "passengers": "Passagiere" }
     },
     "arrivalGate": {
       "title": "Ankunftsgate",

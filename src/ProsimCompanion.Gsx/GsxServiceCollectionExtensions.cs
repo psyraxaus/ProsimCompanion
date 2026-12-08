@@ -107,6 +107,9 @@ public static class GsxServiceCollectionExtensions
         // for the diagnostics page until a flight settles its values).
         services.AddStartupModule<Automation.GsxDeiceRequestService>();
         services.AddStartupModule<Sync.GsxDeiceStateMonitor>();
+        // GSX's own flight plan against ours (2026-12-08): a row on the GSX status card, and
+        // a warning with gsx.warnOnPlanMismatch. Display only.
+        services.AddStartupModule<Sync.GsxPlanCheckMonitor>();
         // The de-icing crew's lifecycle edges onto the Core activity seam (issue #166): the
         // pack-fault hold and the FO's packs/ditching procedure read it from Speech.
         services.AddStartupModule<Sync.GsxDeiceActivityRelay>();

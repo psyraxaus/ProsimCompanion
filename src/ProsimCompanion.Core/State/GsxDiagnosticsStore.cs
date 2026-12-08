@@ -176,6 +176,10 @@ public sealed record GsxDiagnosticsSnapshot(
     /// means this GSX shows no SimBrief row at all — the Status card says so once per app
     /// session instead of re-raising the menu on every OFP.</summary>
     public GsxSimbriefReloadView? SimbriefReload { get; init; }
+
+    /// <summary>GSX's own flight plan and how it compares with ours (2026-12-08): pushed by
+    /// the plan-check monitor when it changes; null until the first evaluation.</summary>
+    public GsxPlanCheckView? PlanCheck { get; init; }
 }
 
 /// <summary>One SimBrief reload verdict for the Status card (issue #174).</summary>
@@ -266,6 +270,10 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
     public void UpdateDeiceLvars(GsxDeiceLvarView? view)
         => Update(snapshot => snapshot with { DeiceLvars = view });
 
+    /// <summary>Replaces the GSX plan view (the plan-check monitor, on change).</summary>
+    public void UpdatePlanCheck(GsxPlanCheckView? view)
+        => Update(snapshot => snapshot with { PlanCheck = view });
+
     /// <summary>Records the most recent service lifecycle edge for the Flight Status row.</summary>
     public void RecordHandlerEvent(GsxHandlerEventView handlerEvent)
     {
@@ -291,6 +299,7 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
             ParkingConflict = current.ParkingConflict,
             DroppedCall = current.DroppedCall,
             DeiceLvars = current.DeiceLvars,
+            PlanCheck = current.PlanCheck,
         });
     }
 

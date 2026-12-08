@@ -70,6 +70,11 @@
         "hint": "GSX's eigen herlaadopdracht gebruiken in plaats van in de menu's naar een SimBrief-regel te zoeken. Vereist GSX 4.0.9 of nieuwer.",
         "more": "Geldt voor het automatisch herladen hierboven en voor de knop in de sectie Status en gsx.reloadSimbrief. De app stuurt GSX de opdracht RELOAD_SIMBRIEF en wacht tot 10 seconden tot GSX meldt dat het herladen klaar is. Standaard uit: nog geen opgenomen vlucht heeft de opdracht gebruikt. Weigert GSX de opdracht, dan zoekt de app weer in het menu totdat GSX opnieuw start."
       },
+      "warnPlanMismatch": {
+        "label": "Waarschuwen wanneer GSX een ander vliegplan heeft",
+        "hint": "Een waarschuwing tonen op de GSX-statuskaart wanneer het plan dat GSX heeft geladen niet het onze is, met de herlaadknop ernaast.",
+        "more": "De sectie Status toont altijd welk plan GSX heeft (vlucht, vertrek → bestemming, passagiers). Staat dit aan, dan voegt een verschil in vertrek, bestemming, vlucht of aantal passagiers een waarschuwingsregel toe die zegt wat afwijkt en 'SimBrief in GSX herladen' aanbiedt. Er wordt niets gesproken en niets vanzelf gedaan. Standaard uit: nog geen opgenomen vlucht heeft getoond wat GSX meldt."
+      },
       "pages": {
         "label": "Te doorzoeken pagina's van Additional Services",
         "hint": "Hoeveel 'Next Page'-stappen van GSX's menu Additional Services het herladen doorloopt op zoek naar de regel 'Reload Simbrief'.",
@@ -350,7 +355,11 @@
       "capabilities": "Mogelijkheden",
       "airport": "Luchthaven",
       "gateContext": "Gate-context",
-      "session": "Sessie"
+      "session": "Sessie",
+      "gsxPlan": "GSX-plan",
+      "planCheck": "Plancontrole",
+      "planMismatch": "GSX heeft een ander vliegplan: {0} wijken af",
+      "planField": { "origin": "vertrek", "destination": "bestemming", "flight": "vlucht", "passengers": "passagiers" }
     },
     "arrivalGate": {
       "title": "Aankomstgate",

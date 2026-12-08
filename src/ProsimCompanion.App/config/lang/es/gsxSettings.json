@@ -70,6 +70,11 @@
         "hint": "Usar el comando de recarga propio de GSX en lugar de buscar una línea SimBrief en sus menús. Requiere GSX 4.0.9 o posterior.",
         "more": "Se aplica a la recarga automática de arriba y al botón de la sección Estado y a gsx.reloadSimbrief. La aplicación envía a GSX el comando RELOAD_SIMBRIEF y espera hasta 10 segundos a que GSX informe de que la recarga terminó. Apagado por defecto: ningún vuelo registrado ha usado todavía el comando. Si GSX rechaza el comando, la aplicación vuelve a la búsqueda en el menú hasta que GSX se reinicie."
       },
+      "warnPlanMismatch": {
+        "label": "Avisar cuando GSX tenga otro plan de vuelo",
+        "hint": "Mostrar un aviso en la tarjeta de estado de GSX cuando el plan que GSX ha cargado no sea el nuestro, con el botón de recarga al lado.",
+        "more": "La sección Estado muestra siempre qué plan tiene GSX (vuelo, origen → destino, pasajeros). Con esto activado, una diferencia en origen, destino, vuelo o número de pasajeros añade una línea de aviso que dice qué difiere y ofrece 'Recargar SimBrief en GSX'. No se dice nada por voz ni se hace nada automáticamente. Apagado por defecto: ningún vuelo registrado ha mostrado todavía lo que informa GSX."
+      },
       "pages": {
         "label": "Páginas de Additional Services a buscar",
         "hint": "Cuántos pasos de 'Next Page' del menú Additional Services de GSX recorre la recarga buscando la fila 'Reload Simbrief'.",
@@ -350,7 +355,11 @@
       "capabilities": "Capacidades",
       "airport": "Aeropuerto",
       "gateContext": "Contexto de puerta",
-      "session": "Sesión"
+      "session": "Sesión",
+      "gsxPlan": "Plan de GSX",
+      "planCheck": "Comprobación del plan",
+      "planMismatch": "GSX tiene otro plan de vuelo: difieren {0}",
+      "planField": { "origin": "origen", "destination": "destino", "flight": "vuelo", "passengers": "pasajeros" }
     },
     "arrivalGate": {
       "title": "Puerta de llegada",

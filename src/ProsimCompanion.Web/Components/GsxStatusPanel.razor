@@ -29,6 +29,19 @@
             </div>
         }
     }
+    @* GSX holds another flight plan than ours (gsx.warnOnPlanMismatch): say which fields, and
+       offer the same reload the departure board has. Display only — nothing is done by itself. *@
+    @if (GsxPresentation.PlanMismatchFieldTextIds(_view) is { } mismatch)
+    {
+        <div class="row">
+            <span class="row-label">@T["gsxSettings.status.planCheck"]</span>
+            <span class="pill tone-warn">@T["gsxSettings.status.planMismatch", string.Join(", ", mismatch.Select(id => T[id].Value))]</span>
+            <button type="button" class="btn secondary" @onclick="ReloadSimbrief" disabled="@_reloading"
+                    title="@T["gsxSettings.departureBoard.reloadSimbriefTitle"]">
+                @(_reloading ? T["gsxSettings.departureBoard.reloadingSimbrief"].Value : T["gsxSettings.departureBoard.reloadSimbrief"].Value)
+            </button>
+        </div>
+    }
 </Section>
 
 @* Every open captain's question — de-icing, the turnaround start, the gate suffix, the

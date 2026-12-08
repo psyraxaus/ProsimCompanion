@@ -295,6 +295,15 @@ public sealed class GsxOptions : IOptionSection, IOptionNormalize
     [OptionField(FieldKind.Bool, "gsxSettings.simbrief.viaCommand")]
     public bool SimbriefReloadViaCommand { get; set; }
 
+    /// <summary>Warn on the GSX status card when the flight plan GSX has loaded is not ours
+    /// (2026-12-08): origin, destination, flight or passenger count differ — typically GSX
+    /// still holding the previous leg. The card always shows which plan GSX has; this adds the
+    /// warning line with the "Reload SimBrief in GSX" button. Display only, nothing is spoken
+    /// and nothing is done by itself. Off by default until a flight has shown what GSX reports
+    /// (<c>handlerData.simbrief</c>, GSX manual 4.1.2 p.275 §8.13).</summary>
+    [OptionField(FieldKind.Bool, "gsxSettings.simbrief.warnPlanMismatch")]
+    public bool WarnOnPlanMismatch { get; set; }
+
     /// <summary>How many "Next Page" turns of GSX's "Additional Services" menu the SimBrief
     /// reload walks looking for the "Reload Simbrief" row (issue #174, 2026-10-11: the row is
     /// on neither the gate menu nor page 1 of Additional Services on the recorded flights;

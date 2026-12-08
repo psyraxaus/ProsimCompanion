@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx.Protocol;
 
 namespace ProsimCompanion.Gsx.Mirror;
@@ -66,6 +67,12 @@ public sealed class GsxStateMirror
     public bool HasHandlerGate { get; private set; }
 
     public string? StartupSid { get; private set; }
+
+    /// <summary>The SimBrief plan GSX has loaded, from <c>handlerData.simbrief</c> (GSX manual
+    /// 4.1.2 p.275-276 §8.13; fields as on p.210); null when GSX reports none — no plan, or no
+    /// handlerData yet. Not the top-level <c>simBrief</c> summary, nor the lowercase
+    /// <c>simbrief</c> reload status above: neither touches this.</summary>
+    public GsxPlanSummary? Plan { get; private set; }
 
     /// <summary>GSX's SimBrief reload status from the <c>simbrief</c> key (GSX manual 4.1.2
     /// p.273 §8.4): "loaded" or "error"; null until GSX sends the key.</summary>
@@ -211,6 +218,7 @@ public sealed class GsxStateMirror
             Parkings = [];
             _handlerGateKey = null;
             HasHandlerGate = false;
+            Plan = null;
             return;
         }
 
@@ -238,6 +246,19 @@ public sealed class GsxStateMirror
             }
         }
         Parkings = parkings;
+
+        // Field names exactly as the handler proxy's (p.210); every one optional, and a
+        // number where a string is expected (flight_number, passengers) is read as its text.
+        Plan = handlerData["simbrief"] is JsonObject plan
+            ? new GsxPlanSummary(
+                GsxFrame.ReadString(plan["callsign"]),
+                GsxFrame.ReadString(plan["icao_airline"]),
+                GsxFrame.ReadScalarText(plan["flight_number"]),
+                GsxFrame.ReadString(plan["originICAO"]),
+                GsxFrame.ReadString(plan["destinationICAO"]),
+                GsxFrame.ReadInt(plan["passengers"])
+                    ?? (int.TryParse(GsxFrame.ReadString(plan["passengers"]), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var pax) ? pax : null))
+            : null;
 
         var gate = handlerData["gate"] as JsonObject;
         HasHandlerGate = gate is not null;

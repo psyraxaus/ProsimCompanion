@@ -120,7 +120,53 @@ public static class GsxPresentation
             StatusRow.Mono("airport", "gsxSettings.status.airport", view.AirportIcao),
             StatusRow.Mono("gateContext", "gsxSettings.status.gateContext", view.GateContextKey),
             StatusRow.Mono("session", "gsxSettings.status.session", view.StartupSid),
+            StatusRow.Mono("gsxPlan", "gsxSettings.status.gsxPlan", PlanLine(view.PlanCheck?.Gsx)),
         ];
+    }
+
+    /// <summary>GSX's own flight plan on one line — "DLH4AB EDDF → EGLL, 168 pax" — from
+    /// whatever GSX states; null (the dash) when it reports no plan or an empty one.</summary>
+    public static string? PlanLine(GsxPlanSummary? plan)
+    {
+        if (plan is null || plan.IsEmpty)
+        {
+            return null;
+        }
+
+        var parts = new List<string>();
+        if (plan.FlightIdent is { } flight)
+        {
+            parts.Add(flight.ToUpperInvariant());
+        }
+
+        var origin = string.IsNullOrWhiteSpace(plan.OriginIcao) ? null : plan.OriginIcao.Trim().ToUpperInvariant();
+        var destination = string.IsNullOrWhiteSpace(plan.DestinationIcao) ? null : plan.DestinationIcao.Trim().ToUpperInvariant();
+        if (origin is not null || destination is not null)
+        {
+            parts.Add($"{origin ?? "----"} → {destination ?? "----"}");
+        }
+
+        var line = string.Join(" ", parts);
+        if (plan.Passengers is { } pax)
+        {
+            line = line.Length == 0
+                ? string.Create(CultureInfo.InvariantCulture, $"{pax} pax")
+                : string.Create(CultureInfo.InvariantCulture, $"{line}, {pax} pax");
+        }
+
+        return line.Length == 0 ? null : line;
+    }
+
+    /// <summary>The plan-mismatch warning: the text ids of the fields that differ, in order —
+    /// only with <c>gsx.warnOnPlanMismatch</c> on and a Mismatch; null = no warning row. The
+    /// panel joins the field names into <c>gsxSettings.status.planMismatch</c> and puts the
+    /// existing "Reload SimBrief in GSX" button beside it.</summary>
+    public static IReadOnlyList<string>? PlanMismatchFieldTextIds(GsxDiagnosticsSnapshot view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return view.PlanCheck is { WarnOnMismatch: true, Result: GsxPlanCheckResult.Mismatch } check
+            ? [.. check.Fields.Select(field => $"gsxSettings.status.planField.{field}")]
+            : null;
     }
 
     // ── Arrival gate ──────────────────────────────────────────────────────────────────

@@ -65,7 +65,8 @@ why. It is the first item, **Settings → Ground Services → Status**
 (`http://localhost:5320/settings/gsx`).
 
 - **Status** card: **Readiness** must read `Ready`. **Airport** and **Gate context** show
-  where GSX thinks you are.
+  where GSX thinks you are. **GSX plan** shows the flight plan GSX itself has loaded
+  (flight, origin → destination, passengers), or a dash when GSX reports none.
 - **Captain's Questions**: open questions from the First Officer, with buttons to answer.
   **Arrival Gate**: type a gate and press **Arm gate**.
 - **Departure Status Board**: one row per service with its stage (**Waiting**, **Holding**,
@@ -159,6 +160,7 @@ You find these settings under **Settings → Ground Services → Departure Servi
 |---|---|---|
 | **Reload SimBrief in GSX on a new OFP** | off | On: the app clicks GSX's SimBrief line once per new flight plan. Only while you are parked at the gate with the engines off and GSX ready, never in flight. A plan fetched in the air is reloaded at the next gate. |
 | **Reload SimBrief with GSX's own command** | off | On: the app does not search GSX's menus. It sends GSX its own reload command and waits up to 10 seconds for GSX to say that the reload is finished. This is also used by the button below. Needs GSX 4.0.9 or later. If your GSX refuses the command, the app searches the menus again until GSX restarts. |
+| **Warn when GSX has another flight plan** | off | The Status page always shows the plan GSX has loaded, in the row **GSX plan** (for example `DLH4AB EDDF → EGLL, 168 pax`). On: when its origin, destination, flight or passenger count is not the same as in your plan, a warning row says what differs and has the button **Reload SimBrief in GSX**. The app shows it only. It does not speak and it does not reload by itself. |
 | **Additional Services pages to search** | `4` | The line is not on GSX's first menu page. The app looks at the gate menu, then at Additional Services and up to this many further pages. |
 
 - The button **Reload SimBrief in GSX** on the Status page (card **Departure Status Board**)
@@ -170,7 +172,8 @@ You find these settings under **Settings → Ground Services → Departure Servi
 **Check it:** press **Reload SimBrief in GSX** at the gate. Under the buttons a line that
 starts with **SimBrief reload:** tells you the result: "Reloaded", "Sent" or "Not performed",
 with the reason. With **Reload SimBrief with GSX's own command** on, a good result reads
-"GSX re-read the SimBrief plan" and no GSX menu appears.
+"GSX re-read the SimBrief plan" and no GSX menu appears. Then look at the row **GSX plan**
+in the Status section: it must show your flight, not the last one.
 
 ### Cold & Dark Check
 

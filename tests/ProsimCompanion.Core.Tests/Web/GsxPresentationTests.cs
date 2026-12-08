@@ -58,8 +58,8 @@ public sealed class GsxPresentationTests
 
         var rows = GsxPresentation.StatusRows(view);
 
-        Assert.Equal(["readiness", "automationPhase", "capabilities", "airport", "gateContext", "session"], rows.Select(r => r.Id));
-        Assert.Equal(["gsxSettings.status.readiness", "gsxSettings.status.automationPhase", "gsxSettings.status.capabilities", "gsxSettings.status.airport", "gsxSettings.status.gateContext", "gsxSettings.status.session"],
+        Assert.Equal(["readiness", "automationPhase", "capabilities", "airport", "gateContext", "session", "gsxPlan"], rows.Select(r => r.Id));
+        Assert.Equal(["gsxSettings.status.readiness", "gsxSettings.status.automationPhase", "gsxSettings.status.capabilities", "gsxSettings.status.airport", "gsxSettings.status.gateContext", "gsxSettings.status.session", "gsxSettings.status.gsxPlan"],
             rows.Select(r => r.LabelTextId));
         Assert.Equal(StatusRowKind.Pill, rows[0].Kind);
         Assert.Equal("tone-ok", rows[0].Tone);
@@ -70,6 +70,67 @@ public sealed class GsxPresentationTests
         Assert.Equal("EGLL", rows[3].Value.Literal);
         Assert.Equal("EGLL/B12", rows[4].Value.Literal);
         Assert.Equal("sid-7", rows[5].Value.Literal);
+        Assert.Equal("—", rows[6].Value.Resolve(T)); // no GSX plan reported
+    }
+
+    // ---- GSX plan (2026-12-08, F02) ----
+
+    private static readonly GsxPlanSummary GsxPlan = new("dlh4ab", "DLH", "400", "eddf", "EGLL", 168);
+
+    [Fact]
+    public void StatusRows_GsxPlanRow_ReadsGsxsOwnPlan()
+    {
+        var view = GsxDiagnosticsSnapshot.Empty with { PlanCheck = new GsxPlanCheckView(GsxPlan, GsxPlanCheckResult.Match, [], false) };
+
+        var row = GsxPresentation.StatusRows(view).Single(r => r.Id == "gsxPlan");
+
+        Assert.Equal(StatusRowKind.Value, row.Kind);
+        Assert.Equal("DLH4AB EDDF → EGLL, 168 pax", row.Value.Literal);
+    }
+
+    [Theory]
+    [InlineData(null, "DLH", "400", "EDDF", "EGLL", 168, "DLH400 EDDF → EGLL, 168 pax")] // the manual's callsign fallback
+    [InlineData("DLH4AB", null, null, "EDDF", "EGLL", null, "DLH4AB EDDF → EGLL")]
+    [InlineData("DLH4AB", null, null, null, "EGLL", null, "DLH4AB ---- → EGLL")]
+    [InlineData(null, null, null, "EDDF", null, 168, "EDDF → ----, 168 pax")]
+    [InlineData(null, null, null, null, null, 168, "168 pax")]
+    [InlineData(null, null, null, null, null, null, null)]                              // an empty object: the dash
+    public void PlanLine_UsesWhateverGsxStates(string? callsign, string? airline, string? number, string? origin, string? destination, int? pax, string? expected)
+        => Assert.Equal(expected, GsxPresentation.PlanLine(new GsxPlanSummary(callsign, airline, number, origin, destination, pax)));
+
+    [Fact]
+    public void PlanLine_NoPlan_IsNull()
+        => Assert.Null(GsxPresentation.PlanLine(null));
+
+    [Fact]
+    public void PlanMismatchWarning_OnlyWithTheOptionOn_AndOnlyForAMismatch()
+    {
+        GsxDiagnosticsSnapshot With(GsxPlanCheckResult result, string[] fields, bool warn)
+            => GsxDiagnosticsSnapshot.Empty with { PlanCheck = new GsxPlanCheckView(GsxPlan, result, fields, warn) };
+
+        Assert.Equal(
+            ["gsxSettings.status.planField.destination", "gsxSettings.status.planField.passengers"],
+            GsxPresentation.PlanMismatchFieldTextIds(With(GsxPlanCheckResult.Mismatch, ["destination", "passengers"], warn: true)));
+
+        Assert.Null(GsxPresentation.PlanMismatchFieldTextIds(With(GsxPlanCheckResult.Mismatch, ["destination"], warn: false))); // option off
+        Assert.Null(GsxPresentation.PlanMismatchFieldTextIds(With(GsxPlanCheckResult.Match, [], warn: true)));
+        Assert.Null(GsxPresentation.PlanMismatchFieldTextIds(With(GsxPlanCheckResult.Unknown, [], warn: true)));
+        Assert.Null(GsxPresentation.PlanMismatchFieldTextIds(GsxDiagnosticsSnapshot.Empty));
+
+        // The row itself is there either way: the plan is always shown.
+        Assert.Equal("DLH4AB EDDF → EGLL, 168 pax",
+            GsxPresentation.StatusRows(With(GsxPlanCheckResult.Mismatch, ["destination"], warn: false)).Single(r => r.Id == "gsxPlan").Value.Literal);
+    }
+
+    [Theory]
+    [InlineData(GsxPlanCheck.FieldOrigin)]
+    [InlineData(GsxPlanCheck.FieldDestination)]
+    [InlineData(GsxPlanCheck.FieldFlight)]
+    [InlineData(GsxPlanCheck.FieldPassengers)]
+    public void EveryMismatchField_HasItsText_AndTheWarningTextTakesThem(string field)
+    {
+        Assert.NotEqual($"gsxSettings.status.planField.{field}", T[$"gsxSettings.status.planField.{field}"].Value);
+        Assert.Contains("origin, flight", T["gsxSettings.status.planMismatch", "origin, flight"].Value, StringComparison.Ordinal);
     }
 
     [Fact]

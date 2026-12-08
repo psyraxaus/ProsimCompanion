@@ -181,6 +181,51 @@ public sealed class GsxStateMirrorTests
     }
 
     [Fact]
+    public void HandlerDataSimbrief_SetsThePlan_WithoutOneClearsIt_AndTheTopLevelSummaryDoesNotTouchIt()
+    {
+        // GSX manual 4.1.2 p.275 §8.13: handlerData.simbrief is the handler proxy's plan; its
+        // field names are getSimbrief()'s (p.210).
+        Assert.Null(_mirror.Plan);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse(
+            """
+            { "airport": { "icao": "EDDF" },
+              "simbrief": { "callsign": "DLH4AB", "flight_number": "400", "icao_airline": "DLH", "icao_airline_name": "Lufthansa",
+                            "originICAO": "EDDF", "destinationICAO": "EGLL", "passengers": 168, "plan_ramp": 18230.0, "route": "ANEKI Y163 ..." } }
+            """));
+        Assert.Equal(new ProsimCompanion.Core.State.GsxPlanSummary("DLH4AB", "DLH", "400", "EDDF", "EGLL", 168), _mirror.Plan);
+
+        // The top-level summary (camelCase) and the reload status (lowercase) are other objects.
+        _mirror.ApplyState("simBrief", JsonNode.Parse("""{ "origin": "XXXX", "destination": "YYYY", "passengers": 1 }"""));
+        _mirror.ApplyState("simbrief", JsonNode.Parse("""{ "status": "loaded", "error": "", "gen": 4 }"""));
+        Assert.Equal("EGLL", _mirror.Plan!.DestinationIcao);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "airport": { "icao": "EDDF" }, "simbrief": null }"""));
+        Assert.Null(_mirror.Plan);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "simbrief": { "callsign": "DLH4AB" } }"""));
+        Assert.NotNull(_mirror.Plan);
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "airport": { "icao": "EDDF" } }""")); // no simbrief member
+        Assert.Null(_mirror.Plan);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "simbrief": { "callsign": "DLH4AB" } }"""));
+        _mirror.ApplyState("handlerData", null); // the whole entry removed
+        Assert.Null(_mirror.Plan);
+    }
+
+    [Fact]
+    public void HandlerDataSimbrief_IsReadLeniently()
+    {
+        // Every field optional; a number where text is expected (and the reverse) is taken.
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "simbrief": { "flight_number": 400, "passengers": "168", "originICAO": 5 } }"""));
+
+        Assert.Equal(new ProsimCompanion.Core.State.GsxPlanSummary(null, null, "400", null, null, 168), _mirror.Plan);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "simbrief": {} }"""));
+        Assert.True(_mirror.Plan!.IsEmpty);
+    }
+
+    [Fact]
     public void ApplyAirport_TopLevelKey_SetsIcaoAndName()
     {
         // Live GSX 4 pushes /airport top-level (smoke-test verified), not under handlerData.

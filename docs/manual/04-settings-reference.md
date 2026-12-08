@@ -134,7 +134,11 @@ the bold names are the cards on that page. What each setting does, step by step,
     (`simbriefReloadViaCommand`, off): the reload — automatic or by the button — sends GSX
     its own reload command instead of searching the menus, and waits up to 10 seconds for GSX
     to report the reload finished; needs GSX 4.0.9 or later, and a GSX that refuses the
-    command gets the menu search again until it restarts. *Additional Services pages to search*
+    command gets the menu search again until it restarts. *Warn when GSX has another flight
+    plan* (`warnOnPlanMismatch`, off): the Status section always shows the plan GSX itself
+    has loaded (row **GSX plan**); with this on, a different origin, destination, flight or
+    passenger count adds a warning row that names what differs, with the *Reload SimBrief in
+    GSX* button beside it — display only. *Additional Services pages to search*
     (`simbriefReloadMenuPages`, 4): how many further pages of GSX's Additional Services menu
     the reload turns to find the row; when no page has it, the Status section says so once
     and the plan is not retried — GSX only offers the row with a SimBrief username set in

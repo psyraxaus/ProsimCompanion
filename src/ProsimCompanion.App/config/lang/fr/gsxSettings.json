@@ -70,6 +70,11 @@
         "hint": "Utiliser la commande de rechargement propre à GSX au lieu de chercher une ligne SimBrief dans ses menus. Nécessite GSX 4.0.9 ou plus récent.",
         "more": "S'applique au rechargement automatique ci-dessus ainsi qu'au bouton de la section État et à gsx.reloadSimbrief. L'application envoie à GSX la commande RELOAD_SIMBRIEF et attend jusqu'à 10 secondes que GSX signale la fin du rechargement. Désactivé par défaut : aucun vol enregistré n'a encore utilisé la commande. Si GSX refuse la commande, l'application revient à la recherche dans le menu jusqu'au redémarrage de GSX."
       },
+      "warnPlanMismatch": {
+        "label": "Avertir quand GSX a un autre plan de vol",
+        "hint": "Afficher un avertissement sur la carte d'état GSX quand le plan chargé par GSX n'est pas le nôtre, avec le bouton de rechargement à côté.",
+        "more": "La section État montre toujours quel plan GSX a chargé (vol, origine → destination, passagers). Activé, une différence d'origine, de destination, de vol ou de nombre de passagers ajoute une ligne d'avertissement qui nomme ce qui diffère et propose « Recharger SimBrief dans GSX ». Rien n'est dit à la voix et rien n'est fait automatiquement. Désactivé par défaut : aucun vol enregistré n'a encore montré ce que GSX rapporte."
+      },
       "pages": {
         "label": "Pages d'Additional Services à parcourir",
         "hint": "Combien de passages 'Next Page' du menu Additional Services de GSX le rechargement parcourt à la recherche de la ligne 'Reload Simbrief'.",
@@ -350,7 +355,11 @@
       "capabilities": "Capacités",
       "airport": "Aéroport",
       "gateContext": "Contexte de porte",
-      "session": "Session"
+      "session": "Session",
+      "gsxPlan": "Plan de GSX",
+      "planCheck": "Vérification du plan",
+      "planMismatch": "GSX a un autre plan de vol : {0} diffèrent",
+      "planField": { "origin": "origine", "destination": "destination", "flight": "vol", "passengers": "passagers" }
     },
     "arrivalGate": {
       "title": "Porte d'arrivée",
