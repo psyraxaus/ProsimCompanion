@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.0-rc.12
+
+Pre-release build, 2026-12-09, over 1.0.0-rc.11, from the branch `gsx-manual-fixes` (not merged). Not flown yet: tested by the unit tests and a fake GSX server, not in the simulator.
+
 - Fixed: **The "SimBrief reload" result stays on the GSX card** - the line under the reload button, and the note that this GSX shows no SimBrief row, were wiped by the next update from GSX (since 2026-10-11). They now stay until the next reload.
 - New: **GSX plan check** - the GSX card shows which flight plan GSX has loaded, and an option warns when it differs from ours, with the reload button next to it (warning off by default). Settings → Ground Services → Status, row *GSX plan*; the option is under Departure Services → SimBrief / VDGS → *Warn when GSX has another flight plan*.
 - New: **Cargo doors close hold by hold on arrival** - an option to close each cargo door when GSX has finished unloading that hold, as after boarding (off by default). Settings → Ground Services → Doors & Jetway → *Close each cargo door when its hold is unloaded*.
