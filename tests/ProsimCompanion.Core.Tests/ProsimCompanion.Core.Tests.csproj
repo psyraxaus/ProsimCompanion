@@ -41,4 +41,12 @@
     <ProjectReference Include="..\..\tools\ProsimCompanion.Reduce\ProsimCompanion.Reduce.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- tools/GsxProbe is not in the solution (it needs the SimConnect library and is run by
+         hand on the sim PC). Its capture logic lives in two files with no SimConnect in them,
+         compiled here as well so the read-only rule and the redaction are tested. -->
+    <Compile Include="..\..\tools\GsxProbe\GsxProbeCore.cs" Link="GsxProbe\Linked\GsxProbeCore.cs" />
+    <Compile Include="..\..\tools\GsxProbe\GsxProbeSession.cs" Link="GsxProbe\Linked\GsxProbeSession.cs" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- GSX probe (2026-12-08): a READ-ONLY capture of what GSX really sends, run once on the sim
+       PC so the next GSX features (setup check, plan check shapes, billing) are built from real
+       shapes and not from the manual alone. Over the Couatl Remote API it sends "subscribe" and,
+       when asked, "state.get" — nothing else (GsxProbeWire.AllowedSends); over SimConnect it
+       reads LVARs and writes none. It keeps shapes (names and JSON types), and values only for
+       switches, numbers and choices — never a text setting, never a token.
+       NOT part of the solution build; never shipped. GsxProbeCore.cs and GsxProbeSession.cs are
+       also compiled into tests/ProsimCompanion.Core.Tests (linked), which is where they are tested.
+       Run on the sim PC with MSFS, GSX and the aircraft loaded at a stand:
+         GsxProbe.exe                      (60 s; writes gsxprobe.log and gsxprobe.json beside the exe)
+         GsxProbe.exe - -seconds 120 - -state-get   (without the spaces in the dashes) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ProsimCompanion.GsxProbe</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.FlightSimulator.SimConnect">
+      <HintPath>..\..\libs\SimConnect\Microsoft.FlightSimulator.SimConnect.dll</HintPath>
+    </Reference>
+    <None Include="..\..\libs\SimConnect\SimConnect.dll" Link="SimConnect.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

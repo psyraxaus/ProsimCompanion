@@ -34,6 +34,37 @@ like the telemetry API (`telemetryApi.enabled`; bearer token or the web-UI cooki
 page links to it directly with no token in the URL. The "Copy version" button beside it puts
 the banner on the clipboard for the issue text.
 
+## GSX capture (`tools/GsxProbe`)
+
+Not part of a bundle: a separate, **read-only** console the owner runs on the sim PC for about a
+minute, with MSFS, GSX and the aircraft loaded at a stand (see `tools/README.md` for the publish
+and run lines). It answers "what does this GSX really send?" before a feature is built on it.
+It writes two files beside the exe, `gsxprobe.log` (the timeline) and `gsxprobe.json`:
+
+`{ tool, readOnly: true, sends: ["subscribe","state.get"], startedUtc, endedUtc, seconds, port, gsx, lvars }`
+
+- `gsx` (the Couatl Remote API; `{ connected: false, uri }` when GSX was not reachable):
+  - `hello`: `protocol`, `engine`, `sim`, `gsxRunning`, `authRequired`, `capabilities` — these six and nothing else from the hello.
+  - `snapshot`: `{ "<entry>": { type, shape? } }` for every top-level state entry. `shape` is the member tree two levels deep with JSON types (`"string"`, `"number"`, `"object{n}"`, `{ "$array": n, "$of": <shape of the first element> }`). Only `simbrief`, `startup`, `billing`, `operators` and `airline` keep their numbers and booleans; no entry keeps text. `simbrief` (reload status) and `simBrief` (plan summary) are two entries.
+  - `settings[]`: one row per GSX settings field — `tab`, `subtab`, `field` (GSX's key), `type`, `label`, the numeric bounds, `choices` for a choice, and `value` **only** for `toggle`, `range` and `choice`. Any other field that has a value says `valueKept: false` and its JSON type.
+  - `handlerData`: per member (`aircraft`, `handler`, `airport`, `gate`, `simbrief`, …) the field names with their types, and `values` only for `aircraft.icaoType / handlerName / refueling / maxPassengers / isCargo`, `simbrief.callsign / icao_airline / flight_number / originICAO / destinationICAO / passengers` and the gate's identity (`uiName`, `uiGateName`, `bglName`, `number`).
+  - `startupSids[]`: `{ value, jsonType, source }` — the JSON type of `startup.sid` (audit finding GSX-A01).
+  - `patchCounts`: `{ "<entry>": n }` for the listening time; `firstPatches`: the first patch of each entry, in full with every data URI written `data:<mime>(<n> bytes)` — except `settings` and `handlerData`, which are described as above.
+  - `engineEvents[]`, `otherEvents` (count per topic).
+  - `stateGet` (with `--state-get`): `{ answered, equalsSnapshotPlusPatches, differingEntries[] }` — names only.
+  - `summary`: `documentedButMissing[]`, `notInTheManual[]`, `sidJsonType`, `settingsFields`, `settingsFieldsByType`.
+- `lvars` (SimConnect; `simConnect: false` when MSFS was not running): `first` and `last` `{ "<LVAR>": value }`, `changes[]` `{ atUtc, lvar, from, to }`, `notDelivered[]`. The list is GSX's `SETTINGS_*` read-backs (manual p.108), every LVAR in `GsxLvarNames`, both de-ice state names and the cargo exit pairs. An LVAR GSX never wrote reads 0. The `SET_*` LVARs are inputs and are not read.
+
+**Safe to share.** The tool cannot change GSX: its send path knows two frames (`subscribe`,
+`state.get` — GSX manual 4.1.2 p.270 §7, p.280 §10) and refuses any other, and its SimConnect
+side only requests values. The capture holds no text-type setting value (so no SimBrief
+username and no path), no free text from the flight plan or the aircraft (route, titles, names),
+no token and nothing about pairing. It does hold: GSX's setting names, labels, switch / number /
+choice values and option lists (the audio device choosers are choices, so device names are in
+it), the callsign, airline, flight number, origin, destination and passenger count GSX has
+loaded, the gate's name, and menu / message text that was on screen while it listened. Tests:
+`tests/ProsimCompanion.Core.Tests/GsxProbe/GsxProbeTests.cs`.
+
 ## Running the reducer
 
 ```
