@@ -143,7 +143,10 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
     /// deliberately does not consume — logged at Debug, not Warning.</summary>
     private static readonly HashSet<string> KnownIgnoredKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "state", "stateText", "airline", "commandIcons", "commandIconsSvg", "simbrief",
+        // "simBrief" (camelCase) is the inherited flight-plan summary. Its lowercase twin
+        // "simbrief" — the reload status {status, error, gen} — is mirrored since 2026-12-08
+        // (GsxStateMirror, exact case) and never reaches this list.
+        "state", "stateText", "airline", "commandIcons", "commandIconsSvg", "simBrief",
         "statusHtml", "settings", "search", "gateProperties", "operators", "receipt",
         // "prompts" (plural) is a channel and a capability in the manual (4.1.2 p.270 §6-§7),
         // not a state key — it stays here only so a build that does send it logs at Debug.

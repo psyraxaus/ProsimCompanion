@@ -64,6 +64,11 @@
         "hint": "Click GSX's own 'SimBrief' menu line once per new flight plan, so the VDGS shows the right flight number, destination and departure time.",
         "more": "Only while parked at the gate with engines off and GSX ready — never in flight; a plan fetched airborne is reloaded at the next gate. Off by default: the line is picked by its text on a GSX menu this app has not yet driven on a recorded flight, and a miss leaves the menu open for you. The Status section has a button and the API the command gsx.reloadSimbrief whatever this is set to."
       },
+      "viaCommand": {
+        "label": "Reload SimBrief with GSX's own command",
+        "hint": "Use GSX's own reload command instead of searching its menus for a SimBrief line. Needs GSX 4.0.9 or later.",
+        "more": "Applies to the automatic reload above and to the Status button and gsx.reloadSimbrief. The app sends GSX the command RELOAD_SIMBRIEF and waits up to 10 seconds for GSX to report that the reload finished. Off by default: no recorded flight has used the command yet. If GSX refuses the command, the app goes back to the menu search until GSX restarts."
+      },
       "pages": {
         "label": "Additional Services pages to search",
         "hint": "How many 'Next Page' turns of GSX's Additional Services menu the reload walks looking for the 'Reload Simbrief' row.",

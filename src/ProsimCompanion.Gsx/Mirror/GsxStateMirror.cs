@@ -67,11 +67,38 @@ public sealed class GsxStateMirror
 
     public string? StartupSid { get; private set; }
 
+    /// <summary>GSX's SimBrief reload status from the <c>simbrief</c> key (GSX manual 4.1.2
+    /// p.273 §8.4): "loaded" or "error"; null until GSX sends the key.</summary>
+    public string? SimbriefStatus { get; private set; }
+
+    /// <summary>The error text when <see cref="SimbriefStatus"/> is "error", else empty.</summary>
+    public string? SimbriefError { get; private set; }
+
+    /// <summary>The reload generation counter: it goes up each time a SimBrief reload
+    /// completes — the confirmation of <c>command.run RELOAD_SIMBRIEF</c>. Null until GSX
+    /// sends the key. Not to be confused with the camelCase <c>simBrief</c> key, the
+    /// flight-plan summary (p.273 §8.7), which this mirror does not read.</summary>
+    public int? SimbriefGen { get; private set; }
+
     /// <summary>Applies one top-level state key (from a snapshot entry or a coarse patch).
     /// Null value removes the key.</summary>
     public void ApplyState(string key, JsonNode? value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        // EXACT case, before the case-insensitive switch: GSX has two keys that differ only in
+        // case (manual 4.1.2 p.273 §8.7) — "simbrief" is the reload status {status, error, gen},
+        // "simBrief" the flight-plan summary. Read case-insensitively, the summary would wipe
+        // the generation counter the reload confirmation waits on.
+        if (string.Equals(key, "simbrief", StringComparison.Ordinal))
+        {
+            var simbrief = value as JsonObject;
+            SimbriefStatus = GsxFrame.ReadString(simbrief?["status"]);
+            SimbriefError = GsxFrame.ReadString(simbrief?["error"]);
+            SimbriefGen = GsxFrame.ReadInt(simbrief?["gen"]);
+            Updated?.Invoke(key);
+            return;
+        }
 
         switch (key.ToLowerInvariant())
         {

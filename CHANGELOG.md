@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: **GSX SimBrief reload by command** - an option to have GSX reload the SimBrief plan with its own reload command instead of searching its menus (off by default; needs GSX 4.0.9 or later). Settings → Ground Services → Departure Services → SimBrief / VDGS → *Reload SimBrief with GSX's own command*.
 - Fixed: **GSX restarts are noticed again** - the app reads GSX's session id whether it arrives as a number or as text, so a Couatl restart resets the cached gate and menu state.
 - Fixed: **GSX operator auto-select is retried** - if GSX was not ready for it when the gate loaded, the app now tries again once GSX has the gate, instead of leaving the operator menu to the fallback.
 - Fixed: **The arrival gate is confirmed more often** - the app now understands GSX's gate readback for every kind of parking (stands, docks, a letter after the number), and a gate you asked for by its number is confirmed when GSX names it with a letter ("29" and "Gate C 29"). When the gate is not confirmed, the log says what GSX reported.

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -29,7 +30,11 @@ namespace ProsimCompanion.Gsx.Sync;
 /// or the menu closing/moving — is the success signal; a pick GSX acknowledged without either
 /// is reported "sent, unconfirmed", as the predecessor had no clean signal at all. A menu this
 /// service opened is closed again afterwards, pages walked or not. When no page has the row
-/// the Status card says so once per app session and the OFP is not retried. Startup module:
+/// the Status card says so once per app session and the OFP is not retried. With
+/// <c>gsx.simbriefReloadViaCommand</c> (2026-12-08, off by default) the menu walk is replaced by
+/// GSX's own <c>command.run RELOAD_SIMBRIEF</c>, confirmed on the <c>simbrief.gen</c> counter
+/// (GSX manual 4.1.2 p.280 §10, p.273 §8.4); a GSX that refuses the command gets the walk for
+/// the rest of its session. Startup module:
 /// construction wires the events; the host calls <see cref="Start"/>.
 /// </summary>
 public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsxSimbriefReloadControl, IDisposable
@@ -51,6 +56,19 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
 
     private static readonly TimeSpan VerifyBudget = TimeSpan.FromSeconds(10);
 
+    /// <summary>GSX's static command id for the SimBrief reload (manual 4.1.2 p.291 App. C).</summary>
+    internal const string ReloadCommandId = "RELOAD_SIMBRIEF";
+
+    /// <summary>The <c>method</c> values of the <c>gsx-simbrief-reload</c> event.</summary>
+    internal const string MethodCommand = "command";
+    internal const string MethodMenu = "menu";
+
+    private static readonly TimeSpan CommandConfirmPoll = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>How long the command path waits for <c>simbrief.gen</c> to go up — the same
+    /// budget as the menu pick's verification. Settable for tests only.</summary>
+    internal TimeSpan CommandConfirmWindow { get; set; } = VerifyBudget;
+
     private readonly IGsxRemoteApi _api;
     private readonly GsxMenuIntentExecutor _executor;
     private readonly OfpStore _ofpStore;
@@ -65,6 +83,10 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     private string? _pendingRequestId;
     private string? _doneRequestId;
     private bool _rowMissingReported;
+
+    // GSX answered command.run RELOAD_SIMBRIEF with unknown_verb / bad_args: the menu walk is
+    // used until the GSX session ends (a new connection or a Couatl restart may be a newer GSX).
+    private bool _commandUnsupported;
 
     public GsxSimbriefReloadService(
         IGsxRemoteApi api,
@@ -158,7 +180,16 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             || Automation.DeparturePumpGatherer.NextLegOfpLoaded(latches.ArrivalOfpKnown, latches.ArrivalOfp, ofp);
     }
 
-    private void OnReadinessChanged(GsxReadiness readiness) => TryAutoReload();
+    private void OnReadinessChanged(GsxReadiness readiness)
+    {
+        // Disconnected = the GSX session is over; the next connection starts with a new hello.
+        if (readiness == GsxReadiness.Disconnected)
+        {
+            Volatile.Write(ref _commandUnsupported, false);
+        }
+
+        TryAutoReload();
+    }
 
     private void OnPhaseChanged(object? sender, FlightPhaseChangedEventArgs e) => TryAutoReload();
 
@@ -173,6 +204,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             _pendingRequestId = current is not null && IsNextLegPlan(current) ? current.RequestId : null;
         }
 
+        Volatile.Write(ref _commandUnsupported, false);
         TryAutoReload();
     }
 
@@ -219,14 +251,23 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     {
         if (!await _runLock.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
-            return Report(source, requestId, new(GsxSimbriefReloadStatus.NotPerformed, "a SimBrief reload is already running"), rowMissing: false, pagesSeen: []);
+            return Report(source, requestId, new(GsxSimbriefReloadStatus.NotPerformed, "a SimBrief reload is already running"), rowMissing: false, pagesSeen: [], method: UseCommand() ? MethodCommand : MethodMenu);
         }
 
         try
         {
             if (!AtGateAndReady(out var why))
             {
-                return Report(source, requestId, new(GsxSimbriefReloadStatus.NotPerformed, why), rowMissing: false, pagesSeen: []);
+                return Report(source, requestId, new(GsxSimbriefReloadStatus.NotPerformed, why), rowMissing: false, pagesSeen: [], method: UseCommand() ? MethodCommand : MethodMenu);
+            }
+
+            // gsx.simbriefReloadViaCommand: GSX's own reload command instead of the menu walk.
+            // Only the mechanism differs — the triggers, the once-per-OFP latch and the #223
+            // rule above are the same. Null = GSX does not know the command: walk the menus.
+            if (UseCommand()
+                && await ReloadByCommandAsync(source, requestId, cancellationToken).ConfigureAwait(false) is { } byCommand)
+            {
+                return byCommand;
             }
 
             var mirror = _api.Mirror;
@@ -288,6 +329,101 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             _runLock.Release();
         }
     }
+
+    private bool UseCommand()
+        => _options.CurrentValue.SimbriefReloadViaCommand && !Volatile.Read(ref _commandUnsupported);
+
+    /// <summary>
+    /// The reload through GSX's own command (GSX manual 4.1.2 p.280 §10, p.291 App. C):
+    /// <c>command.run {"command":"RELOAD_SIMBRIEF"}</c>, confirmed by the <c>simbrief.gen</c>
+    /// counter going up (p.273 §8.4: it increments each time a reload completes). Returns null
+    /// when GSX answers <c>unknown_verb</c> or <c>bad_args</c> — this GSX does not have the
+    /// command, and the menu walk takes over for the rest of the GSX session.
+    /// </summary>
+    private async Task<GsxSimbriefReloadOutcome?> ReloadByCommandAsync(string source, string? requestId, CancellationToken cancellationToken)
+    {
+        var mirror = _api.Mirror;
+        var genBefore = mirror.SimbriefGen;
+        var result = await _api.SendCommandAsync(
+            "command.run",
+            new JsonObject { ["command"] = ReloadCommandId },
+            cancellationToken).ConfigureAwait(false);
+
+        if (!result.Ok)
+        {
+            if (GsxProtocolRefusalLatch.IsProtocolRefusal(result.Code))
+            {
+                if (!Interlocked.Exchange(ref _commandUnsupported, true))
+                {
+                    _logger.LogWarning(
+                        "GSX refused command.run {Command} ({Code}) — this GSX does not offer the SimBrief reload command; using the menu search until GSX restarts",
+                        ReloadCommandId,
+                        result.Code);
+                }
+
+                return null;
+            }
+
+            // Not ready, not connected, timed out, refused in this context: nothing was done
+            // and the OFP stays pending for the next readiness / phase / OFP edge.
+            return Report(
+                source,
+                requestId,
+                new(GsxSimbriefReloadStatus.NotPerformed, $"GSX did not take the reload command (command.run {ReloadCommandId}: {result.Code})"),
+                rowMissing: false,
+                pagesSeen: [],
+                method: MethodCommand,
+                genBefore: genBefore);
+        }
+
+        var deadline = DateTimeOffset.UtcNow + CommandConfirmWindow;
+        while (!GenIncreased(genBefore, mirror.SimbriefGen) && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(CommandConfirmPoll, cancellationToken).ConfigureAwait(false);
+        }
+
+        var genAfter = mirror.SimbriefGen;
+        GsxSimbriefReloadOutcome outcome;
+        if (!GenIncreased(genBefore, genAfter))
+        {
+            outcome = new(GsxSimbriefReloadStatus.SentUnconfirmed,
+                $"GSX took the reload command but did not report a finished reload within {CommandConfirmWindow.TotalSeconds:0} s (simbrief.gen {Describe(genBefore)} → {Describe(genAfter)}) — check the VDGS");
+        }
+        else if (string.Equals(mirror.SimbriefStatus, "error", StringComparison.OrdinalIgnoreCase))
+        {
+            // The reload ran and GSX could not load the plan. Not a success, and worth the
+            // pilot's eye: the OFP stays pending, so the next edge tries again.
+            outcome = new(GsxSimbriefReloadStatus.NotPerformed,
+                $"GSX ran the reload and reports a SimBrief error: {(string.IsNullOrWhiteSpace(mirror.SimbriefError) ? "no detail" : mirror.SimbriefError)} (simbrief.gen {Describe(genBefore)} → {Describe(genAfter)})");
+        }
+        else
+        {
+            outcome = new(GsxSimbriefReloadStatus.Reloaded,
+                $"GSX re-read the SimBrief plan (command.run {ReloadCommandId}; simbrief.gen {Describe(genBefore)} → {Describe(genAfter)})");
+        }
+
+        if (outcome.Status != GsxSimbriefReloadStatus.NotPerformed)
+        {
+            lock (_gate)
+            {
+                _doneRequestId = requestId;
+                if (string.Equals(_pendingRequestId, requestId, StringComparison.Ordinal))
+                {
+                    _pendingRequestId = null;
+                }
+            }
+        }
+
+        return Report(source, requestId, outcome, rowMissing: false, pagesSeen: [], method: MethodCommand, genBefore: genBefore, genAfter: genAfter);
+    }
+
+    /// <summary>True when the counter went up; a counter that appears where there was none
+    /// counts too (GSX had not sent the <c>simbrief</c> key before its first reload).</summary>
+    internal static bool GenIncreased(int? before, int? after)
+        => after is { } now && (before is not { } then || now > then);
+
+    private static string Describe(int? gen)
+        => gen?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "none";
 
     private sealed record WalkResult(
         GsxIntentResult Result,
@@ -458,7 +594,15 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         return true;
     }
 
-    private GsxSimbriefReloadOutcome Report(string source, string? requestId, GsxSimbriefReloadOutcome outcome, bool rowMissing, IReadOnlyList<string> pagesSeen)
+    private GsxSimbriefReloadOutcome Report(
+        string source,
+        string? requestId,
+        GsxSimbriefReloadOutcome outcome,
+        bool rowMissing,
+        IReadOnlyList<string> pagesSeen,
+        string method = MethodMenu,
+        int? genBefore = null,
+        int? genAfter = null)
     {
         _logger.LogInformation("GSX SimBrief reload ({Source}): {Status} — {Detail}", source, outcome.Status, outcome.Detail);
         _diagnostics.RecordDecision(new GsxDecisionView(DateTimeOffset.UtcNow, "SimBrief reload", $"{source}: {outcome.Status} — {outcome.Detail}"));
@@ -471,6 +615,12 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             ofpRequestId = requestId,
             pagesSeen,
             rowMissing,
+            // How the reload was done: "command" (command.run RELOAD_SIMBRIEF) or "menu" (the
+            // walk). genBefore / genAfter are simbrief.gen around a command; left out when GSX
+            // sent no counter, and always for the menu walk.
+            method,
+            genBefore,
+            genAfter,
         });
 
         // The Status card note (issue #174): once per app session for a missing row — the

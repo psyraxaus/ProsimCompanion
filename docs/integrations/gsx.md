@@ -220,6 +220,19 @@ closed/moved; a pick acknowledged with no signal in 10 s is reported "sent, unco
 walked or not; one the pilot had open stays where the walk left it. Events:
 `gsx-simbrief-reload` {trigger, outcome, detail, ofpRequestId, pagesSeen, rowMissing}.
 
+**By command instead of by menu (2026-12-08, `gsx.simbriefReloadViaCommand`, off by default;
+GSX manual audit finding GSX-A04).** The manual documents a direct way: `command.run
+{"command":"RELOAD_SIMBRIEF"}` (GSX manual 4.1.2 p.280 §10, p.291 App. C) and a state key
+`simbrief` = `{status, error, gen}` whose `gen` goes up when a reload completes (p.273 §8.4).
+With the option on, the service sends that command in place of the menu walk — same triggers,
+same once-per-OFP latch, same #223 rule, same Status button and `gsx.reloadSimbrief` — and
+reports Reloaded when `gen` rose within 10 s, "sent, unconfirmed" when it did not, and GSX's
+own text when `status` is `error`. `unknown_verb` / `bad_args` (a GSX without the command)
+switches that GSX session back to the menu walk, logged once. Event `gsx-simbrief-reload` gains
+`method` (`command` | `menu`) and, for a command, `genBefore` / `genAfter`; probe
+`gsx-simbrief-reload-command`. **Unverified live** — the first flight with both options on
+settles whether this closes #174. In both manual editions we hold (4.0.9, 4.1.2).
+
 **Where the row is (issue #174, 2026-10-11 EGCC/EFHK, 0.7.0-rc.3/rc.4).** Two reloads failed
 `ItemNotAvailable: no entry matches sim-?brief on 'Activate Services at …'` (19:35:19Z EFHK,
 23:25:22Z EGCC). The recorded gate menu: Request Deboarding, Request Catering service, Request

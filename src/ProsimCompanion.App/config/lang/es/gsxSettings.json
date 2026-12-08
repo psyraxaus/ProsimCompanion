@@ -64,6 +64,11 @@
         "hint": "Pulsar la línea de menú 'SimBrief' propia de GSX una vez por plan de vuelo nuevo, para que el VDGS muestre el número de vuelo, el destino y la hora de salida correctos.",
         "more": "Solo aparcado en la puerta con los motores apagados y GSX listo — nunca en vuelo; un plan obtenido en el aire se recarga en la siguiente puerta. Apagado por defecto: la línea se elige por su texto en un menú de GSX que esta app aún no ha manejado en un vuelo grabado, y un fallo deja el menú abierto para ti. La sección Estado tiene un botón y la API el comando gsx.reloadSimbrief, sea cual sea este ajuste."
       },
+      "viaCommand": {
+        "label": "Recargar SimBrief con el comando propio de GSX",
+        "hint": "Usar el comando de recarga propio de GSX en lugar de buscar una línea SimBrief en sus menús. Requiere GSX 4.0.9 o posterior.",
+        "more": "Se aplica a la recarga automática de arriba y al botón de la sección Estado y a gsx.reloadSimbrief. La aplicación envía a GSX el comando RELOAD_SIMBRIEF y espera hasta 10 segundos a que GSX informe de que la recarga terminó. Apagado por defecto: ningún vuelo registrado ha usado todavía el comando. Si GSX rechaza el comando, la aplicación vuelve a la búsqueda en el menú hasta que GSX se reinicie."
+      },
       "pages": {
         "label": "Páginas de Additional Services a buscar",
         "hint": "Cuántos pasos de 'Next Page' del menú Additional Services de GSX recorre la recarga buscando la fila 'Reload Simbrief'.",

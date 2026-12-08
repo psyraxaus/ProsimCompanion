@@ -5962,6 +5962,28 @@
         "not-exercised: no de-icing in the session (no 'gsx-deice-state' with state 4 / 5 / 6)."
       ],
       "notes": "Added 2026-12-08 (GSX manual audit, finding GSX-B06, rig check preparation; no issue number). The manual lists L:FSDT_GSX_DEICE_STATE with values 1–6; the rig logged real transitions on L:FSDT_GSX_DEICING_STATE (docs/integrations/gsx.md §2). GsxLvarNames.DeiceStateManual is subscribed by the monitor for evidence only. The older probe gsx-deice-lvar-values keeps checking the event's required fields; this one compares the two names."
+    },
+    {
+      "id": "gsx-simbrief-reload-command",
+      "issue": 0,
+      "alsoIssues": [174],
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Exercised ONLY with both options on: gsx.reloadSimbriefOnNewOfp AND gsx.simbriefReloadViaCommand (both off by default; read them from the bundle's settings.json, or from a 'gsx-simbrief-reload' event with method 'command'). With either off report not-exercised — a 'gsx-simbrief-reload' with method 'menu' is then the correct behaviour and belongs to the probe gsx-simbrief-reload.",
+        "Trigger = a new OFP request id while GSX is Ready and the aircraft is parked at the gate with engines off (the same trigger as gsx-simbrief-reload; a plan fetched airborne waits for the gate, the plan the aircraft arrived with is not new — gsx-simbrief-reload-new-plan-only).",
+        "assert-present: the log line 'GSX command command.run {\"command\":\"RELOAD_SIMBRIEF\"} -> ok (ok)', then ONE 'gsx-simbrief-reload' {trigger: 'new OFP', outcome: 'Reloaded', method: 'command', genBefore, genAfter, ofpRequestId} with genAfter > genBefore (genBefore is left out when GSX had sent no 'simbrief' key before; then genAfter alone is the proof). Quote genBefore, genAfter and the time between the command line and the event. Note the two different fields: 'trigger' may itself read 'command' (the gsx.reloadSimbrief API command) — 'method' is how the reload was done.",
+        "fail = outcome 'SentUnconfirmed' with method 'command' (GSX acknowledged and simbrief.gen did not rise in 10 s): quote the detail, and look for a later 'simbrief' rise by hand in a wire trace if there is one — the 10 s window may be too short for a slow SimBrief fetch.",
+        "watch: outcome 'NotPerformed' with method 'command' and a detail 'GSX ran the reload and reports a SimBrief error: <text>' — GSX's own error (for example no SimBrief username in GSX's settings); quote the text. The OFP stays pending and the next readiness / phase / OFP edge tries again: count the attempts.",
+        "watch: Warning 'GSX refused command.run RELOAD_SIMBRIEF (unknown_verb|bad_args) — this GSX does not offer the SimBrief reload command; using the menu search until GSX restarts', once per GSX session, followed by 'gsx-simbrief-reload' events with method 'menu'. Present = this GSX version has no such command; report the GSX version.",
+        "assert-absent with method 'command': any 'menu.open' / 'menu.pick' sent by the reload (the decision log's 'SimBrief reload' lines name no page) — the command path must not raise GSX's menu at the pilot.",
+        "requires-human: after a Reloaded outcome the VDGS / marshaller board shows the new flight number, destination and departure time."
+      ],
+      "notes": "Added 2026-12-08 (GSX manual audit, finding GSX-A04, no issue number; unverified live; may close #174, whose menu walk never found a SimBrief row). GSX manual 4.1.2 p.280 §10 and p.291 App. C (command.run RELOAD_SIMBRIEF), p.273 §8.4 (simbrief {status, error, gen}; gen increments when a reload completes); 4.0.9 the same. GsxSimbriefReloadService.ReloadByCommandAsync; GsxStateMirror.SimbriefGen / SimbriefStatus / SimbriefError read the key by its exact lowercase name ('simBrief', camelCase, is the flight-plan summary and is not read). Whether live GSX sends the lowercase key at all is not recorded on any flight — a first run that ends SentUnconfirmed with GSX's VDGS updated would point there."
     }
   ]
 }

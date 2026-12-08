@@ -64,6 +64,11 @@
         "hint": "GSXs eigene Menüzeile 'SimBrief' einmal je neuem Flugplan anklicken, damit das VDGS die richtige Flugnummer, das Ziel und die Abflugzeit zeigt.",
         "more": "Nur geparkt am Gate mit abgestellten Triebwerken und bereitem GSX — nie im Flug; ein in der Luft geholter Plan wird am nächsten Gate neu geladen. Standardmäßig aus: die Zeile wird über ihren Text in einem GSX-Menü gewählt, das diese App auf einem aufgezeichneten Flug noch nicht bedient hat, und ein Fehlgriff lässt das Menü für dich offen. Der Abschnitt Status hat eine Schaltfläche und die API den Befehl gsx.reloadSimbrief, egal wie das hier gesetzt ist."
       },
+      "viaCommand": {
+        "label": "SimBrief mit GSXs eigenem Befehl neu laden",
+        "hint": "GSXs eigenen Neuladebefehl verwenden, statt in den Menüs nach einer SimBrief-Zeile zu suchen. Benötigt GSX 4.0.9 oder neuer.",
+        "more": "Gilt für das automatische Neuladen oben sowie für die Schaltfläche im Status-Bereich und gsx.reloadSimbrief. Die App sendet GSX den Befehl RELOAD_SIMBRIEF und wartet bis zu 10 Sekunden darauf, dass GSX das Ende des Neuladens meldet. Standardmäßig aus: Noch kein aufgezeichneter Flug hat den Befehl benutzt. Lehnt GSX den Befehl ab, sucht die App wieder im Menü, bis GSX neu startet."
+      },
       "pages": {
         "label": "Zu durchsuchende Seiten von Additional Services",
         "hint": "Wie viele 'Next Page'-Schritte des GSX-Menüs Additional Services das Neuladen auf der Suche nach der Zeile 'Reload Simbrief' geht.",

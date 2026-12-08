@@ -141,6 +141,46 @@ public sealed class GsxStateMirrorTests
     }
 
     [Fact]
+    public void ApplySimbrief_SetsStatusErrorAndGen_AndANullPatchClearsThem()
+    {
+        // GSX manual 4.1.2 p.273 §8.4: { status, error, gen }.
+        var updates = new List<string>();
+        _mirror.Updated += updates.Add;
+        Assert.Null(_mirror.SimbriefGen);
+
+        _mirror.ApplyState("simbrief", JsonNode.Parse("""{ "status": "loaded", "error": "", "gen": 3 }"""));
+        Assert.Equal("loaded", _mirror.SimbriefStatus);
+        Assert.Equal("", _mirror.SimbriefError);
+        Assert.Equal(3, _mirror.SimbriefGen);
+
+        _mirror.ApplyState("simbrief", JsonNode.Parse("""{ "status": "error", "error": "no username", "gen": 4 }"""));
+        Assert.Equal("error", _mirror.SimbriefStatus);
+        Assert.Equal("no username", _mirror.SimbriefError);
+        Assert.Equal(4, _mirror.SimbriefGen);
+
+        _mirror.ApplyState("simbrief", null);
+        Assert.Null(_mirror.SimbriefStatus);
+        Assert.Null(_mirror.SimbriefError);
+        Assert.Null(_mirror.SimbriefGen);
+        Assert.Equal(["simbrief", "simbrief", "simbrief"], updates);
+    }
+
+    [Fact]
+    public void ApplySimbrief_IsExactCase_TheCamelCaseSummaryKeyIsAnotherObject()
+    {
+        // p.273 §8.7: "simBrief" (camelCase) is the inherited flight-plan summary.
+        var unknown = new List<string>();
+        _mirror.UnknownKeySeen += unknown.Add;
+        _mirror.ApplyState("simbrief", JsonNode.Parse("""{ "status": "loaded", "error": "", "gen": 3 }"""));
+
+        _mirror.ApplyState("simBrief", JsonNode.Parse("""{ "origin": "EGLL", "destination": "EHAM" }"""));
+
+        Assert.Equal(3, _mirror.SimbriefGen);
+        Assert.Equal("loaded", _mirror.SimbriefStatus);
+        Assert.Equal(["simBrief"], unknown);
+    }
+
+    [Fact]
     public void ApplyAirport_TopLevelKey_SetsIcaoAndName()
     {
         // Live GSX 4 pushes /airport top-level (smoke-test verified), not under handlerData.

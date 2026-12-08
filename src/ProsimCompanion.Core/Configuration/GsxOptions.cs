@@ -282,6 +282,19 @@ public sealed class GsxOptions : IOptionSection, IOptionNormalize
     [OptionField(FieldKind.Bool, "gsxSettings.simbrief.reload")]
     public bool ReloadSimbriefOnNewOfp { get; set; }
 
+    /// <summary>
+    /// How the SimBrief reload is done (2026-12-08, GSX manual audit finding GSX-A04): on, the
+    /// app sends GSX's own <c>command.run RELOAD_SIMBRIEF</c> (GSX manual 4.1.2 p.280 §10,
+    /// p.291 App. C) and confirms on the <c>simbrief.gen</c> counter (p.273 §8.4) instead of
+    /// walking GSX's menus for a "SimBrief" row — the walk never found one on a recorded flight
+    /// (issue #174). Off by default until a flight has shown the command working; a GSX that
+    /// refuses the command falls back to the menu walk for the session. Applies to the
+    /// automatic reload and to the Status button / <c>gsx.reloadSimbrief</c> alike. Needs GSX
+    /// 4.0.9 or later (the first manual edition that documents the command).
+    /// </summary>
+    [OptionField(FieldKind.Bool, "gsxSettings.simbrief.viaCommand")]
+    public bool SimbriefReloadViaCommand { get; set; }
+
     /// <summary>How many "Next Page" turns of GSX's "Additional Services" menu the SimBrief
     /// reload walks looking for the "Reload Simbrief" row (issue #174, 2026-10-11: the row is
     /// on neither the gate menu nor page 1 of Additional Services on the recorded flights;

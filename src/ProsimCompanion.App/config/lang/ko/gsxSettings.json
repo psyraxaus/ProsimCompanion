@@ -64,6 +64,11 @@
         "hint": "새 비행 계획마다 GSX 자체의 'SimBrief' 메뉴 줄을 한 번 클릭해 VDGS가 올바른 편명, 목적지, 출발 시각을 표시하게 합니다.",
         "more": "게이트에 주기하고 엔진이 꺼지고 GSX가 준비된 상태에서만 — 비행 중에는 절대 하지 않으며, 공중에서 가져온 계획은 다음 게이트에서 다시 불러옵니다. 기본값은 꺼짐: 이 줄은 이 앱이 기록된 비행에서 아직 다뤄 본 적 없는 GSX 메뉴에서 텍스트로 선택되므로, 실패하면 메뉴가 당신을 위해 열린 채 남습니다. 이 설정과 무관하게 상태 섹션에 버튼이 있고 API에는 gsx.reloadSimbrief 명령이 있습니다."
       },
+      "viaCommand": {
+        "label": "GSX 자체 명령으로 SimBrief 다시 불러오기",
+        "hint": "메뉴에서 SimBrief 줄을 찾는 대신 GSX 자체의 다시 불러오기 명령을 사용합니다. GSX 4.0.9 이상이 필요합니다.",
+        "more": "위의 자동 다시 불러오기와 상태 섹션의 버튼 및 gsx.reloadSimbrief에 적용됩니다. 앱은 GSX에 RELOAD_SIMBRIEF 명령을 보내고 GSX가 다시 불러오기 완료를 알릴 때까지 최대 10초 기다립니다. 기본값은 꺼짐: 기록된 비행에서 이 명령을 사용한 적이 아직 없습니다. GSX가 명령을 거부하면 GSX가 다시 시작될 때까지 앱은 메뉴 검색으로 돌아갑니다."
+      },
       "pages": {
         "label": "검색할 Additional Services 페이지 수",
         "hint": "'Reload Simbrief' 줄을 찾기 위해 다시 불러오기가 GSX의 Additional Services 메뉴에서 'Next Page'를 몇 번 넘길지.",

@@ -64,6 +64,11 @@
         "hint": "GSX's eigen menuregel 'SimBrief' één keer per nieuw vliegplan aanklikken, zodat de VDGS het juiste vluchtnummer, de bestemming en de vertrektijd toont.",
         "more": "Alleen geparkeerd bij de gate met de motoren uit en GSX gereed — nooit tijdens de vlucht; een plan dat in de lucht is opgehaald wordt bij de volgende gate herladen. Standaard uit: de regel wordt gekozen op zijn tekst in een GSX-menu dat deze app op een opgenomen vlucht nog niet heeft bediend, en een misser laat het menu voor jou open. De sectie Status heeft een knop en de API de opdracht gsx.reloadSimbrief, ongeacht deze instelling."
       },
+      "viaCommand": {
+        "label": "SimBrief herladen met GSX's eigen opdracht",
+        "hint": "GSX's eigen herlaadopdracht gebruiken in plaats van in de menu's naar een SimBrief-regel te zoeken. Vereist GSX 4.0.9 of nieuwer.",
+        "more": "Geldt voor het automatisch herladen hierboven en voor de knop in de sectie Status en gsx.reloadSimbrief. De app stuurt GSX de opdracht RELOAD_SIMBRIEF en wacht tot 10 seconden tot GSX meldt dat het herladen klaar is. Standaard uit: nog geen opgenomen vlucht heeft de opdracht gebruikt. Weigert GSX de opdracht, dan zoekt de app weer in het menu totdat GSX opnieuw start."
+      },
       "pages": {
         "label": "Te doorzoeken pagina's van Additional Services",
         "hint": "Hoeveel 'Next Page'-stappen van GSX's menu Additional Services het herladen doorloopt op zoek naar de regel 'Reload Simbrief'.",

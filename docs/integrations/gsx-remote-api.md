@@ -462,11 +462,20 @@ identity (`'Stand 311'`, `'Terminal 3 (301-365)|Stand 311'`, bare `'311'`) retur
   `waterTruckSkew`) with the capability `handlerAttributes`, and `handlerData.handler` (p.276 §8.13,
   p.279 §8.15, p.270 §6). We write target `gate` only.
 - The invoice (`receipt.html`) carries the cargo manifest per hold (p.273 §8.8).
-- Older, also unused: `state.get`, `menu.home`, `prompt.answer`, `command.run`, `invoice.seen`,
-  `settings.*`, `input.submit` / `input.cancel` (p.280-281 §10); the `prompt` key (text-input
+- Older, also unused: `state.get`, `menu.home`, `prompt.answer`, `invoice.seen`, `settings.*`,
+  `input.submit` / `input.cancel` (p.280-281 §10); of `command.run` only `RELOAD_SIMBRIEF` is sent
+  (below), never `RESTART_COUATL` or the two CUSTOMIZE commands; the `prompt` key (text-input
   request `{kind, gen, title, description, default, maxLength}`, p.274 §8.10); the `search` key
-  (p.275 §8.11); `startup.active` / `bars` and the `startup` event (p.275 §8.12, p.280 §9);
-  `simbrief {status, error, gen}` (p.273 §8.4).
+  (p.275 §8.11); `startup.active` / `bars` and the `startup` event (p.275 §8.12, p.280 §9).
+
+**`command.run` + the `simbrief` key (2026-12-08, `gsx.simbriefReloadViaCommand`, off by default).**
+`command.run { "command": "RELOAD_SIMBRIEF" }` (p.280 §10; allowed ids in App. C p.291, anything else
+→ `bad_args`) makes GSX re-read the SimBrief plan; the state key `simbrief` = `{ status: "loaded" |
+"error", error, gen }` reports it, and `gen` goes up each time a reload completes (p.273 §8.4). The
+mirror reads that key by its EXACT lowercase name: `simBrief` (camelCase) is another object, the
+flight-plan summary (p.273 §8.7), and stays unconsumed. The reload service sends the command,
+waits 10 s for a higher `gen`, and falls back to the menu walk for the rest of the GSX session
+when GSX answers `unknown_verb` / `bad_args`. Unverified live.
 
 **Client config defaults**: reconnect 5000 ms base, backing off to 60 000 ms (about 2 s once after
 an announced restart), command timeout 10 000 ms, intent verify 5000 ms,
