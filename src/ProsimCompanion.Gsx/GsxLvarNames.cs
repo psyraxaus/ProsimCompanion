@@ -90,9 +90,18 @@ public static class GsxLvarNames
 
     // De-icing service state (2026-10-09, first read here; Prosim2GSX subscribed it as its
     // GsxServiceDeice state LVAR and never consumed it beyond the generic per-service state
-    // machine). Expected to follow the per-service convention — 1 Callable, 4 Requested,
-    // 5 Active, 6 Completed — but no recorded flight has shown its values yet: the
-    // GsxDeiceStateMonitor logs every transition so the first de-iced departure settles the
-    // table in docs/integrations/gsx.md. Diagnostics only until then.
+    // machine). Seen on the first de-iced departures (EFHK 2026-10-10, EGLL 2026-11-14;
+    // docs/integrations/gsx.md §2): 0 → 4 when the offer is answered → 5 about 25 s AFTER the
+    // Remote API Active edge → 6 about 43 s BEFORE the API Completed edge → 0. So 4 / 5 / 6
+    // follow the per-service convention but lead or lag the API; 1 / 2 / 3 were not seen.
+    // Diagnostics only: the holdover card arms on the API Completed edge.
     public static readonly SimVarRef<double> DeicingState = new("L:FSDT_GSX_DEICING_STATE", "number", DataRefTier.Normal, 0.0);
+
+    // The name the manual prints for the same state (GSX manual 4.1.2 p.106, in the list of
+    // per-service state LVARs: L:FSDT_GSX_DEICE_STATE, values 1–6). The rig has only ever
+    // logged transitions on DEICING_STATE above; whether this name is a manual typo, an alias
+    // or the one GSX 4.1.2 drives is not known. Read beside it and logged, nothing more —
+    // NO behaviour may depend on it (audit 2026-12-08, finding GSX-B06). The sim creates an
+    // unknown LVAR as 0, so a constant 0 here means "GSX does not write this name".
+    public static readonly SimVarRef<double> DeiceStateManual = new("L:FSDT_GSX_DEICE_STATE", "number", DataRefTier.Normal, 0.0);
 }

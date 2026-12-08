@@ -10,11 +10,12 @@ namespace ProsimCompanion.Gsx.Sync;
 /// Reads GSX's de-icing LVAR pair — <c>L:FSDT_GSX_DEICING_STATE</c> (first read in this app,
 /// 2026-10-09) and <c>L:FSDT_GSX_DEICING_TYPE</c> — and publishes every transition to the GSX
 /// diagnostics page, the decision log and a <c>gsx-deice-state</c> session event. Evidence
-/// only: the holdover card keeps arming from the Remote API Completed edge (the relay),
-/// because no recorded flight has shown this LVAR's values yet; the first de-iced departure
-/// settles the table in docs/integrations/gsx.md and decides whether state 6 is the more
-/// truthful arming edge. Startup module: construction subscribes; the host calls
-/// <see cref="Start"/>.
+/// only: the holdover card keeps arming from the Remote API Completed edge (the relay) —
+/// the recorded treatments (docs/integrations/gsx.md §2) show state 6 some 43 s ahead of it.
+/// Also reads <c>L:FSDT_GSX_DEICE_STATE</c>, the name the manual prints for the same state
+/// (GSX manual 4.1.2 p.106): its value rides on every event and its own changes are a Debug
+/// line, so one de-iced departure shows which name GSX drives. Nothing depends on it.
+/// Startup module: construction subscribes; the host calls <see cref="Start"/>.
 /// </summary>
 public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposable
 {
@@ -23,9 +24,11 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
     private readonly ILogger<GsxDeiceStateMonitor> _logger;
     private readonly IDataRefSubscription<double> _state;
     private readonly IDataRefSubscription<double> _type;
+    private readonly IDataRefSubscription<double> _stateManualName;
     private readonly object _gate = new();
     private int _lastState = -1;
     private int _lastType = -1;
+    private int? _lastStateManualName;
 
     public GsxDeiceStateMonitor(
         ISimVars simVars,
@@ -43,12 +46,14 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
         _logger = logger;
         _state = simVars.Subscribe(GsxLvarNames.DeicingState);
         _type = simVars.Subscribe(GsxLvarNames.DeicingType);
+        _stateManualName = simVars.Subscribe(GsxLvarNames.DeiceStateManual);
     }
 
     public void Start()
     {
         _state.ValueChanged += OnChanged;
         _type.ValueChanged += OnChanged;
+        _stateManualName.ValueChanged += OnManualNameChanged;
         OnChanged(this, EventArgs.Empty);
     }
 
@@ -56,8 +61,10 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
     {
         _state.ValueChanged -= OnChanged;
         _type.ValueChanged -= OnChanged;
+        _stateManualName.ValueChanged -= OnManualNameChanged;
         _state.Dispose();
         _type.Dispose();
+        _stateManualName.Dispose();
     }
 
     /// <summary>The per-service state convention (docs/integrations/gsx.md §2) as a label —
@@ -118,7 +125,10 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
                         state, Label(state), type, assumed, previous);
                 }
 
-                _eventLog.Record("gsx-deice-state", new { state, label = Label(state), fluidType = type, fluidAssumed = assumed, previousState = previous });
+                // deiceStateManualName: L:FSDT_GSX_DEICE_STATE, the name the manual prints (p.106), at
+                // this moment; left out of the event (null is not written) when the sim never delivered
+                // it. Evidence for which name GSX drives — nothing reads it back.
+                _eventLog.Record("gsx-deice-state", new { state, label = Label(state), fluidType = type, fluidAssumed = assumed, previousState = previous, deiceStateManualName = ManualNameValue() });
 
                 // EFHK 2026-10-10 (issue #166): state 6 arrived 43 s BEFORE the Remote API's
                 // Completed edge and the fluid type read 0 throughout. Logged as the early
@@ -134,6 +144,39 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "De-icing LVAR update failed");
+        }
+    }
+
+    private int? ManualNameValue() => _stateManualName.RawValue is null ? null : (int)_stateManualName.Value;
+
+    /// <summary>A change of the manual's LVAR name alone: a Debug line, no event, no state — the
+    /// <c>gsx-deice-state</c> event of the next DEICING_STATE / TYPE change carries its value.</summary>
+    private void OnManualNameChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            var value = ManualNameValue();
+            int? previous;
+            lock (_gate)
+            {
+                if (value == _lastStateManualName)
+                {
+                    return;
+                }
+
+                previous = _lastStateManualName;
+                _lastStateManualName = value;
+            }
+
+            _logger.LogDebug(
+                "GSX de-icing LVAR L:FSDT_GSX_DEICE_STATE (the manual's name): {Value} (was {Previous}); L:FSDT_GSX_DEICING_STATE reads {State}",
+                value,
+                previous,
+                (int)_state.Value);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "De-icing LVAR (manual name) update failed");
         }
     }
 }

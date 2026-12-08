@@ -5943,6 +5943,25 @@
         "assert-absent: Warning 'GSX hello says this connection must pair before commanding (authRequired) …'. Present = GSX asked a 127.0.0.1 client to pair, which GSX manual 4.1.2 p.282 §12 says never happens; every command after it will be refused with auth_required."
       ],
       "notes": "Changed 2026-12-08 (GSX manual audit, findings GSX-A13 / A14 / A16, no issue number; unverified live). GSX manual 4.1.2 p.269 §4 ('a 2-second retry is reasonable'), p.290 §24 (the listener is back within about a second), p.270 §6 (hello.authRequired), p.281-282 §11 (unknown_verb, bad_args). GsxReconnectBackoff.Delay(…, restartAnnounced) gives min(base, 2000 ms) for the first attempt after the engine event announced the restart; GsxFrame.ParseHello reads authRequired; GsxProtocolRefusalLatch decides the once-per-verb-per-session warning. No new option."
+    },
+    {
+      "id": "gsx-deice-state-both-names",
+      "issue": 0,
+      "state": "open",
+      "kind": "watch",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Exercised only on a de-iced departure. Events: 'gsx-deice-state' {state, label, fluidType, fluidAssumed, previousState, deiceStateManualName} (GsxDeiceStateMonitor). 'state' is L:FSDT_GSX_DEICING_STATE (the name the app has always read); 'deiceStateManualName' is L:FSDT_GSX_DEICE_STATE (the name GSX manual 4.1.2 p.106 prints) at the same moment. The field is LEFT OUT when the sim never delivered that LVAR (the event log does not write nulls).",
+        "watch: for every 'gsx-deice-state' event of the treatment quote the pair (state, deiceStateManualName) with its timestamp and the nearest DeIce lifecycle edge. Expected from the 2026-11-14 recording for 'state': 0 → 4 → 5 → 6 → 0.",
+        "Read the result as one of: (a) deiceStateManualName stays 0 (or absent) while state moves = GSX does not write the manual's name, the manual has a typo; (b) the two move together = two names for one state; (c) deiceStateManualName moves and state stays 0 = GSX 4.1.2 drives the manual's name and the app's diagnostics read the wrong one — report it at once; (d) they move at different times or to different values = two different things, quote every pair.",
+        "watch (needs the Gsx log level at Debug): 'GSX de-icing LVAR L:FSDT_GSX_DEICE_STATE (the manual's name): <value> (was <previous>); L:FSDT_GSX_DEICING_STATE reads <state>' — one line per change of the manual's name alone, with its own timestamp. Use these for case (d).",
+        "assert-absent: any behaviour following the manual's name — the holdover card still arms once, on the Remote API Completed edge (log line 'Deice complete — holdover card armed (…)' after the DeIce Completed lifecycle edge), whatever deiceStateManualName reads.",
+        "not-exercised: no de-icing in the session (no 'gsx-deice-state' with state 4 / 5 / 6)."
+      ],
+      "notes": "Added 2026-12-08 (GSX manual audit, finding GSX-B06, rig check preparation; no issue number). The manual lists L:FSDT_GSX_DEICE_STATE with values 1–6; the rig logged real transitions on L:FSDT_GSX_DEICING_STATE (docs/integrations/gsx.md §2). GsxLvarNames.DeiceStateManual is subscribed by the monitor for evidence only. The older probe gsx-deice-lvar-values keeps checking the event's required fields; this one compares the two names."
     }
   ]
 }
