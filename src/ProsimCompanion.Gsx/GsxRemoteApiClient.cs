@@ -50,6 +50,7 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
     private bool _protocolWarned;
     private IReadOnlySet<string> _capabilities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private volatile bool _restartExpected;
+    private readonly GsxProtocolRefusalLatch _protocolRefusals = new();
 
     public GsxRemoteApiClient(
         IOptionsMonitor<GsxOptions> options,
@@ -165,6 +166,16 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
             _logger.LogInformation("GSX command {Verb} result payload: {Payload}", verb, result.Payload.ToJsonString());
         }
 
+        // A verb of our own refused as unknown or malformed is a protocol change, not a
+        // situation (manual 4.1.2 p.281-282 §11) — say so once per verb per GSX session.
+        if (!result.Ok && _protocolRefusals.ShouldWarn(verb, result.Code))
+        {
+            _logger.LogWarning(
+                "GSX refused {Verb} with {Code}: this client's verb or its arguments no longer match the Remote API — check the GSX version",
+                verb,
+                result.Code);
+        }
+
         CommandCompleted?.Invoke(new GsxCommandView(DateTimeOffset.UtcNow, verb, argsText, result.Ok, result.Code));
         return result;
     }
@@ -219,7 +230,8 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
                     GsxReconnectBackoff.Delay(
                         reconnectOptions.ReconnectIntervalMs,
                         reconnectOptions.ReconnectMaxIntervalMs,
-                        Interlocked.Read(ref _consecutiveConnectFailures)),
+                        Interlocked.Read(ref _consecutiveConnectFailures),
+                        restartAnnounced: _restartExpected),
                     stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -335,6 +347,15 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
     {
         // A hello on a live session means a fresh server session; clear the restart latch.
         _restartExpected = false;
+        _protocolRefusals.Reset();
+
+        if (hello.AuthRequired)
+        {
+            // One hello per connection, so one warning per connection. Localhost is always
+            // authed (manual 4.1.2 p.282 §12); with this flag every command will be refused.
+            _logger.LogWarning(
+                "GSX hello says this connection must pair before commanding (authRequired) — not expected on 127.0.0.1; GSX commands will be refused with auth_required");
+        }
 
         if (hello.Protocol is { } protocol && protocol != RequiredProtocol)
         {

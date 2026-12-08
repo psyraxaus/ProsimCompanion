@@ -5915,6 +5915,34 @@
         "not-exercised: no accepted gate in the session, or the gate was accepted less than 60 s before the session ended."
       ],
       "notes": "Fixed 2026-12-08 (GSX manual audit, finding GSX-B03, no issue number; unverified live). Before: GsxGateResolver.FormatReadback knew only GATE (10) and GATE_A..Z (12..37), ignored the suffix letter, and the match was 'normalized readback equals normalized requested token' — so LKPR 2026-10-04 (gate.select {gate:29} accepted as 'Gate C 29', readback C29 against the requested 29) ended Assigned (unconfirmed), cause not established then. Now FormatReadback formats every enum value and the suffix, -1 on any of the three LVARs is 'no gate yet' (their fallbacks are -1, as GSX's own default), and GsxGateResolver.MatchReadback applies the four rules. The number rule as the cause of the LKPR miss is likely, not proven: this probe's first pass or its raw-values line settles it."
+    },
+    {
+      "id": "gsx-reconnect-after-announced-restart",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "signature",
+        "trigger": {
+          "source": "log",
+          "contains": "GSX engine restart announced; expecting reconnect"
+        },
+        "signature": {
+          "source": "log",
+          "contains": "Connected to GSX Remote API at"
+        }
+      },
+      "sources": [
+        "log"
+      ],
+      "checks": [
+        "Trigger = 'GSX engine restart announced; expecting reconnect' (GsxRemoteApiClient.HandleEngineEvent), then 'GSX Remote API readiness: Disconnected' when the socket drops.",
+        "assert-present: 'Connected to GSX Remote API at ws://127.0.0.1:<port>/' about 2 s after the 'Disconnected' line (plus the connect time), then 'GSX hello: …'. Quote the two timestamps. Before this change the gap was the configured base, 5 s or more (recording 2026-10-29: Disconnected 11:33:45.903, Connected 11:33:55.857 = 10 s).",
+        "watch: when that first attempt fails (the engine was not back yet) the next ones follow the backoff of issue #76 — 10 s, 20 s, … up to gsx.reconnectMaxIntervalMs. A second attempt 2 s after the first is the failure (the short wait must apply to the first attempt only).",
+        "watch (count and quote): Warning 'GSX refused <verb> with unknown_verb|bad_args: this client's verb or its arguments no longer match the Remote API — check the GSX version' — at most once per verb and code between two 'GSX hello' lines. Any occurrence means GSX changed a verb this client sends; a gate.select with an empty gate or command.run with an unknown id answers bad_args too.",
+        "assert-absent: Warning 'GSX hello says this connection must pair before commanding (authRequired) …'. Present = GSX asked a 127.0.0.1 client to pair, which GSX manual 4.1.2 p.282 §12 says never happens; every command after it will be refused with auth_required."
+      ],
+      "notes": "Changed 2026-12-08 (GSX manual audit, findings GSX-A13 / A14 / A16, no issue number; unverified live). GSX manual 4.1.2 p.269 §4 ('a 2-second retry is reasonable'), p.290 §24 (the listener is back within about a second), p.270 §6 (hello.authRequired), p.281-282 §11 (unknown_verb, bad_args). GsxReconnectBackoff.Delay(…, restartAnnounced) gives min(base, 2000 ms) for the first attempt after the engine event announced the restart; GsxFrame.ParseHello reads authRequired; GsxProtocolRefusalLatch decides the once-per-verb-per-session warning. No new option."
     }
   ]
 }

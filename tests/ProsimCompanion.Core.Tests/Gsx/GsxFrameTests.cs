@@ -16,6 +16,20 @@ public sealed class GsxFrameTests
         Assert.Equal(1, hello.Protocol);
         Assert.True(hello.GsxRunning);
         Assert.Contains("GATE", hello.Capabilities); // case-insensitive set
+        Assert.False(hello.AuthRequired);            // absent = false
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    [InlineData("\"yes\"", false)] // not a boolean: read as false, never thrown on
+    public void Parse_Hello_ReadsAuthRequired(string value, bool expected)
+    {
+        // GSX manual 4.1.2 p.270 §6: authRequired is always false for localhost.
+        var frame = GsxFrame.Parse(
+            $$"""{ "v": 1, "type": "hello", "protocol": 1, "engine": "couatl", "sim": "MSFS", "gsxRunning": true, "authRequired": {{value}}, "capabilities": ["state"] }""");
+
+        Assert.Equal(expected, Assert.IsType<GsxHelloFrame>(frame).AuthRequired);
     }
 
     [Fact]

@@ -87,6 +87,7 @@ public abstract record GsxFrame
 
         return new GsxHelloFrame(ReadInt(root["protocol"]), ReadBool(root["gsxRunning"]) ?? false, capabilities)
         {
+            AuthRequired = ReadBool(root["authRequired"]) ?? false,
             EnvelopeVersion = envelopeVersion,
         };
     }
@@ -198,7 +199,12 @@ public abstract record GsxFrame
 }
 
 /// <summary>Server hello: protocol version, engine liveness, capability tokens.</summary>
-public sealed record GsxHelloFrame(int? Protocol, bool GsxRunning, IReadOnlySet<string> Capabilities) : GsxFrame;
+public sealed record GsxHelloFrame(int? Protocol, bool GsxRunning, IReadOnlySet<string> Capabilities) : GsxFrame
+{
+    /// <summary><c>authRequired</c>: this connection must pair before it may command. Always
+    /// false for localhost (GSX manual 4.1.2 p.270 §6, p.282 §12) — true is worth a warning.</summary>
+    public bool AuthRequired { get; init; }
+}
 
 /// <summary>Command result. <see cref="Id"/> null means unsolicited (e.g. subscribe ack) —
 /// ignore. <see cref="Code"/> defaults to "ok"/"error"; unknown codes round-trip verbatim.</summary>
