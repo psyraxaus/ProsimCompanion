@@ -25,6 +25,15 @@ public sealed record GsxGateRef(string? UiName, string? Gate, int? Number, strin
     }
 }
 
+/// <summary>Which rule of <see cref="GsxGateResolver.MatchReadback"/> confirmed a gate request.</summary>
+public enum GsxReadbackRule
+{
+    Token,
+    Number,
+    NumberAndSuffix,
+    GsxName,
+}
+
 /// <summary>The arrival gate GSX accepted (gate.select ok, or the pick in its own position
 /// menu) and that still stands. <see cref="GsxName"/> is GSX's own name for it from the
 /// gate.select payload ("Gate C 29"), when it sent one.</summary>
@@ -115,28 +124,94 @@ public static class GsxGateResolver
 
     /// <summary>
     /// Formats the SetGate_* readback LVARs into a display gate, or null when unassigned.
-    /// Letter map: Name 0 = NONE; 10 = "Gate {n}"; 12..37 = A..Z → "{Letter}{n}";
-    /// Suffix −1 = unassigned sentinel; anything else unassigned.
+    /// Name is the SDK parking enum (GSX manual 4.1.2 p.109): 1 = PARKING, 2..9 = N / NE / E /
+    /// SE / S / SW / W / NW PARKING, 10 = GATE, 11 = DOCK, 12..37 = GATE_A..Z (the manual
+    /// prints "18 = GATE_H"; H is 19 by the sequence). GATE_A..Z read "{Letter}{n}" ("C29"),
+    /// the others "{Name} {n}" ("Gate 7", "N Parking 12", "Dock 3"). Suffix follows the same
+    /// enum: 12..37 append the letter ("546R"), 0 = none. −1 on ANY of the three is GSX's
+    /// "no gate selected yet" default, and Name 0 (NONE) names nothing: both give null.
     /// </summary>
     public static string? FormatReadback(int name, int number, int suffix)
     {
-        if (suffix == -1 || name == 0)
+        if (name <= 0 || number < 0 || suffix < 0)
         {
             return null;
         }
 
-        if (name == 10)
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"Gate {number}");
-        }
-
+        var suffixText = suffix is >= 12 and <= 37 ? ((char)('A' + (suffix - 12))).ToString() : "";
         if (name is >= 12 and <= 37)
         {
             var letter = (char)('A' + (name - 12));
-            return string.Create(CultureInfo.InvariantCulture, $"{letter}{number}");
+            return string.Create(CultureInfo.InvariantCulture, $"{letter}{number}{suffixText}");
         }
 
-        return null;
+        var label = name switch
+        {
+            1 => "Parking",
+            2 => "N Parking",
+            3 => "NE Parking",
+            4 => "E Parking",
+            5 => "SE Parking",
+            6 => "S Parking",
+            7 => "SW Parking",
+            8 => "W Parking",
+            9 => "NW Parking",
+            10 => "Gate",
+            11 => "Dock",
+            _ => null,
+        };
+        return label is null ? null : string.Create(CultureInfo.InvariantCulture, $"{label} {number}{suffixText}");
+    }
+
+    /// <summary>
+    /// Whether the SetGate_* readback confirms the gate request, and by which rule; null when
+    /// it does not. Four rules, no more:
+    /// <list type="bullet">
+    /// <item><see cref="GsxReadbackRule.Token"/> — the normalized readback equals the normalized
+    /// requested token ("D5" / "D5").</item>
+    /// <item><see cref="GsxReadbackRule.Number"/> — the request was a plain number and the
+    /// readback's number equals it. LKPR 2026-10-04: <c>gate.select {"gate":29}</c> was
+    /// accepted as "Gate C 29" and the readback "C29" never equalled the requested "29".</item>
+    /// <item><see cref="GsxReadbackRule.NumberAndSuffix"/> — the readback carries a suffix letter
+    /// and the request is exactly its number plus that letter ("546R" for PARKING 546 suffix R,
+    /// which reads "Parking 546R" while GSX calls the stand "Stand 546R"). Owner decision
+    /// 2026-12-08; no rig recording of a suffixed stand yet.</item>
+    /// <item><see cref="GsxReadbackRule.GsxName"/> — GSX's own name for the gate it accepted
+    /// (the gate.select payload's uiName) ends with the readback ("Gate C 29" / "C29").</item>
+    /// </list>
+    /// </summary>
+    public static GsxReadbackRule? MatchReadback(string? requested, string? assignedGsxName, int name, int number, int suffix)
+    {
+        var readback = Normalize(FormatReadback(name, number, suffix));
+        if (readback.Length == 0)
+        {
+            return null;
+        }
+
+        var token = Normalize(requested);
+        if (token.Length > 0 && readback == token)
+        {
+            return GsxReadbackRule.Token;
+        }
+
+        if (token.Length > 0
+            && token.All(char.IsAsciiDigit)
+            && int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out var requestedNumber)
+            && requestedNumber == number)
+        {
+            return GsxReadbackRule.Number;
+        }
+
+        if (suffix is >= 12 and <= 37
+            && token == string.Create(CultureInfo.InvariantCulture, $"{number}{(char)('A' + (suffix - 12))}"))
+        {
+            return GsxReadbackRule.NumberAndSuffix;
+        }
+
+        var gsxName = Normalize(assignedGsxName);
+        return gsxName.Length > 0 && gsxName.EndsWith(readback, StringComparison.Ordinal)
+            ? GsxReadbackRule.GsxName
+            : null;
     }
 
     /// <summary>

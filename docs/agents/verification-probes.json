@@ -5883,6 +5883,38 @@
         "not-exercised: gsx.autoSelectOperator off, no 'handlerSet' capability in the 'GSX hello' line, or no gate loaded in the session."
       ],
       "notes": "Fixed 2026-12-08 (GSX manual audit, finding GSX-A02, no issue number; unverified live). GSX manual 4.1.2 p.278 §8.15: no_context = the context is not available yet, wait until handlerData.gate is non-null. Before: GsxAutomationService armed on the gate-context key (which the top-level /parking string alone can supply) and set its latch before the send, so a no_context answer was never retried in that gate session. Now AutoSelectOperatorArmer (Gsx/Automation) sends only when GsxStateMirror.HasHandlerGate is true and frees the latch on no_context; every other outcome keeps it. No recorded flight shows a no_context answer — whether it ever happened on the rig is not known."
+    },
+    {
+      "id": "gsx-gate-readback-confirmed",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "signature",
+        "trigger": {
+          "source": "session",
+          "type": "gsx-gate-assigned",
+          "contains": "\"gate\""
+        },
+        "signature": {
+          "source": "session",
+          "type": "gsx-gate-confirmed",
+          "contains": "\"readback\""
+        }
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Trigger = an accepted arrival gate: 'gsx-gate-assigned' {gate, code, payload} (gate.select ok / already_selected / already_parked), or the log line 'Gate request <gate>: Assigned — …' after 'gsx-gate-adopted' or a position-menu pick.",
+        "assert-present within 60 s of the trigger: one 'gsx-gate-confirmed' {gate, readback, rule, gsxName} and the log line 'Gate request <gate>: Confirmed — confirmed as <readback>'. rule is Token (readback = the requested token), Number (the request was a plain number and the readback's number equals it), NumberAndSuffix (the readback has a suffix letter and the request is its number plus that letter, '546R') or GsxName (GSX's own name from the gate.select payload ends with the readback). Quote gate, readback, rule and gsxName.",
+        "fail = no 'gsx-gate-confirmed', and instead the log line 'Gate request <gate>: readback not confirmed in 60 s — SetGate_Name <n>, SetGate_Number <n>, SetGate_Suffix <n>, readback '<text>', GSX name '<text>'' followed by 'AssignedUnconfirmed — readback window expired'. Quote the whole line: the three raw values say why. All three at -1 = GSX never set the LVARs (or SimConnect did not deliver them); Name 1..9 or 11 with a request that is neither the number nor number + suffix = the remaining gap below.",
+        "watch (rule NumberAndSuffix, owner decision 2026-12-08, no rig recording yet): a stand GSX reports as PARKING / DOCK reads back as 'Parking 546R' / 'Dock 3'. A request '546R' for 'Stand 546R' confirms by number + suffix — quote the first one seen with its raw values. Remaining gap: a request with a facility word or letter GSX does not report ('S546' for PARKING 546) stays unconfirmed.",
+        "watch: Name / Suffix values against the SDK enum of GSX manual 4.1.2 p.109 (1 PARKING, 2..9 N / NE / E / SE / S / SW / W / NW PARKING, 10 GATE, 11 DOCK, 12..37 GATE_A..Z; suffix the same enum, 0 = none). A value outside it, or a suffix 1..11, is new knowledge — quote it.",
+        "not-exercised: no accepted gate in the session, or the gate was accepted less than 60 s before the session ended."
+      ],
+      "notes": "Fixed 2026-12-08 (GSX manual audit, finding GSX-B03, no issue number; unverified live). Before: GsxGateResolver.FormatReadback knew only GATE (10) and GATE_A..Z (12..37), ignored the suffix letter, and the match was 'normalized readback equals normalized requested token' — so LKPR 2026-10-04 (gate.select {gate:29} accepted as 'Gate C 29', readback C29 against the requested 29) ended Assigned (unconfirmed), cause not established then. Now FormatReadback formats every enum value and the suffix, -1 on any of the three LVARs is 'no gate yet' (their fallbacks are -1, as GSX's own default), and GsxGateResolver.MatchReadback applies the four rules. The number rule as the cause of the LKPR miss is likely, not proven: this probe's first pass or its raw-values line settles it."
     }
   ]
 }

@@ -65,15 +65,49 @@ public sealed class GsxGateResolverTests
     }
 
     [Theory]
-    [InlineData(0, 12, 0, null)]            // NONE
-    [InlineData(14, 12, -1, null)]          // suffix sentinel: unassigned
-    [InlineData(10, 7, 0, "Gate 7")]        // GATE, no letter
-    [InlineData(12, 12, 0, "A12")]          // 12 = A
-    [InlineData(37, 3, 0, "Z3")]            // 37 = Z
-    [InlineData(38, 3, 0, null)]            // out of letter map
-    [InlineData(11, 3, 0, null)]            // undefined value
-    public void FormatReadback_AppliesLetterMap(int name, int number, int suffix, string? expected)
+    [InlineData(0, 12, 0, null)]              // NONE names nothing
+    [InlineData(14, 12, -1, null)]            // −1 on any of the three: no gate selected yet
+    [InlineData(-1, 12, 0, null)]
+    [InlineData(14, -1, 0, null)]
+    [InlineData(-1, -1, -1, null)]            // GSX's default before a gate is selected (p.109)
+    [InlineData(1, 12, 0, "Parking 12")]      // PARKING
+    [InlineData(2, 12, 0, "N Parking 12")]    // N_PARKING
+    [InlineData(9, 4, 0, "NW Parking 4")]     // NW_PARKING
+    [InlineData(10, 7, 0, "Gate 7")]          // GATE, no letter
+    [InlineData(11, 3, 0, "Dock 3")]          // DOCK
+    [InlineData(12, 12, 0, "A12")]            // 12 = A
+    [InlineData(19, 5, 0, "H5")]              // 19 = H (the manual prints "18 = GATE_H")
+    [InlineData(37, 3, 0, "Z3")]              // 37 = Z
+    [InlineData(38, 3, 0, null)]              // outside the enum
+    [InlineData(10, 546, 29, "Gate 546R")]    // suffix 29 = R
+    [InlineData(14, 29, 18, "C29G")]          // suffix 18 = G
+    [InlineData(14, 29, 5, "C29")]            // a suffix that is not a letter is ignored
+    public void FormatReadback_FormatsEveryParkingType_AndTheSuffix(int name, int number, int suffix, string? expected)
         => Assert.Equal(expected, GsxGateResolver.FormatReadback(name, number, suffix));
+
+    [Theory]
+    // LKPR 2026-10-04: gate.select {"gate":29} accepted as "Gate C 29", readback C29.
+    [InlineData("29", "Gate C 29", 14, 29, 0, GsxReadbackRule.Number)]
+    [InlineData("29", null, 14, 29, 0, GsxReadbackRule.Number)]         // rule (b) alone
+    [InlineData("W40", "Gate C 29", 14, 29, 0, GsxReadbackRule.GsxName)] // rule (c) alone
+    [InlineData("D5", null, 15, 5, 0, GsxReadbackRule.Token)]           // rule (a)
+    [InlineData("gate 7", null, 10, 7, 0, GsxReadbackRule.Token)]       // normalized
+    [InlineData("43", "Gate 43", 10, 43, 0, GsxReadbackRule.Number)]
+    [InlineData("546", "Terminal 5B (531-548) | Stand 546", 1, 546, 0, GsxReadbackRule.Number)] // a plain stand, by number
+    // The readback reads "Parking 546R" and GSX calls the stand "Stand": number + suffix confirms.
+    [InlineData("546R", "Terminal 5B (531-548) | Stand 546R", 1, 546, 29, GsxReadbackRule.NumberAndSuffix)]
+    [InlineData("546L", "Terminal 5B (531-548) | Stand 546R", 1, 546, 29, null)]   // another suffix
+    [InlineData("546", null, 1, 546, 29, GsxReadbackRule.Number)]                  // no suffix asked for
+    [InlineData("547R", null, 1, 546, 29, null)]
+    [InlineData("29", "Gate C 29", 14, 30, 0, null)]                    // another number
+    [InlineData("D5", null, 15, 6, 0, null)]
+    [InlineData("29", "Gate C 29", -1, -1, -1, null)]                   // no readback yet
+    [InlineData("29", "Gate C 29", 0, 29, 0, null)]
+    [InlineData(null, "Gate C 29", 14, 29, 0, GsxReadbackRule.GsxName)]
+    [InlineData(null, null, 14, 29, 0, null)]
+    public void MatchReadback_ConfirmsByTokenNumberSuffixOrGsxName_AndNothingElse(
+        string? requested, string? gsxName, int name, int number, int suffix, GsxReadbackRule? expected)
+        => Assert.Equal(expected, GsxGateResolver.MatchReadback(requested, gsxName, name, number, suffix));
 
     [Fact]
     public void NearestNames_RanksExactThenSuffixThenContains_MaxThree()

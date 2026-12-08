@@ -1075,6 +1075,26 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
             if (Status == GsxGateRequestStatus.Assigned)
             {
                 // Window expiry is not a failure — the assignment stands, just unconfirmed.
+                // The raw values are the evidence for the next change to the readback rule
+                // (LKPR 2026-10-04: "why is not established").
+                int name = _gateName.Value, number = _gateNumber.Value, suffix = _gateSuffix.Value;
+                string? requested;
+                GsxAssignedGate? assigned;
+                lock (_gate)
+                {
+                    requested = _requestedGate;
+                    assigned = _assigned;
+                }
+
+                _logger.LogInformation(
+                    "Gate request {Gate}: readback not confirmed in {Seconds} s — SetGate_Name {Name}, SetGate_Number {Number}, SetGate_Suffix {Suffix}, readback '{Readback}', GSX name '{GsxName}'",
+                    requested ?? "<none>",
+                    (int)ConfirmationWindow.TotalSeconds,
+                    name,
+                    number,
+                    suffix,
+                    GsxGateResolver.FormatReadback(name, number, suffix) ?? "none",
+                    assigned?.GsxName ?? "none");
                 SetStatus(GsxGateRequestStatus.AssignedUnconfirmed, "readback window expired");
             }
         }, null, ConfirmationWindow, Timeout.InfiniteTimeSpan);
@@ -1087,27 +1107,27 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
             return;
         }
 
-        var formatted = GsxGateResolver.FormatReadback(
-            _gateName.Value,
-            _gateNumber.Value,
-            _gateSuffix.Value);
+        int name = _gateName.Value, number = _gateNumber.Value, suffix = _gateSuffix.Value;
+        var formatted = GsxGateResolver.FormatReadback(name, number, suffix);
         if (formatted is null)
         {
             return;
         }
 
         string? requested;
+        GsxAssignedGate? assigned;
         lock (_gate)
         {
             requested = _requestedGate;
+            assigned = _assigned;
         }
 
         if (requested is not null
-            && GsxGateResolver.Normalize(formatted) == GsxGateResolver.Normalize(requested))
+            && GsxGateResolver.MatchReadback(requested, assigned?.GsxName, name, number, suffix) is { } rule)
         {
             _confirmationTimer?.Dispose();
             _confirmationTimer = null;
-            _eventLog.Record("gsx-gate-confirmed", new { gate = requested, readback = formatted });
+            _eventLog.Record("gsx-gate-confirmed", new { gate = requested, readback = formatted, rule = rule.ToString(), gsxName = assigned?.GsxName });
             SetStatus(GsxGateRequestStatus.Confirmed, $"confirmed as {formatted}");
         }
     }

@@ -12,10 +12,11 @@ namespace ProsimCompanion.Gsx;
 public static class GsxLvarNames
 {
     // Gate-assignment readback (confirmation of gate.select; letter map in GsxGateResolver).
-    // Name/Number fall back to 0 = "no readback yet"; Suffix's −1 is the asymmetric
-    // no-readback sentinel (0 is a valid suffix) — deliberate, keep the asymmetry.
-    public static readonly SimVarRef<int> SetGateName = new("L:FSDT_GSX_SetGate_Name", "number", DataRefTier.Normal, 0);
-    public static readonly SimVarRef<int> SetGateNumber = new("L:FSDT_GSX_SetGate_Number", "number", DataRefTier.Normal, 0);
+    // All three fall back to −1 = "no readback yet": GSX itself defaults them to −1 before a
+    // gate is selected, because 0 is a valid value (NONE name / no suffix) — GSX manual 4.1.2
+    // p.109. Until 2026-12-08 Name/Number fell back to 0; the only reader is FormatReadback.
+    public static readonly SimVarRef<int> SetGateName = new("L:FSDT_GSX_SetGate_Name", "number", DataRefTier.Normal, -1);
+    public static readonly SimVarRef<int> SetGateNumber = new("L:FSDT_GSX_SetGate_Number", "number", DataRefTier.Normal, -1);
     public static readonly SimVarRef<int> SetGateSuffix = new("L:FSDT_GSX_SetGate_Suffix", "number", DataRefTier.Normal, -1);
 
     // Jetway/stairs raw state (semantics under live observation; the OPERATE* pair is the
