@@ -38,6 +38,7 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
     private readonly ConnectionStatusStore _status;
     private readonly IWireTrace _wire;
     private readonly ILogger<GsxRemoteApiClient> _logger;
+    private readonly Func<int> _locatePort;
     private readonly ConcurrentDictionary<string, TaskCompletionSource<GsxCommandResult>> _pending = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private ClientWebSocket? _socket;
@@ -57,7 +58,24 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
         ConnectionStatusStore status,
         IWireTrace wire,
         ILogger<GsxRemoteApiClient> logger)
+        : this(options, status, wire, logger, CouatlPortLocator.LocatePort)
     {
+    }
+
+    /// <summary>Test seam (2026-12-08): the same client with the port lookup supplied, so an
+    /// end-to-end test can point it at a loopback fake without writing to
+    /// <c>%APPDATA%\Virtuali\CouatlAddons.ini</c>. Internal, and the public constructor — the
+    /// only one the container sees — passes <see cref="CouatlPortLocator.LocatePort"/>, so
+    /// production is unchanged: the ini is still re-read on every attempt, and the port is
+    /// still not configurable in-app.</summary>
+    internal GsxRemoteApiClient(
+        IOptionsMonitor<GsxOptions> options,
+        ConnectionStatusStore status,
+        IWireTrace wire,
+        ILogger<GsxRemoteApiClient> logger,
+        Func<int> locatePort)
+    {
+        ArgumentNullException.ThrowIfNull(locatePort);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(wire);
@@ -67,6 +85,7 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
         _status = status;
         _wire = wire;
         _logger = logger;
+        _locatePort = locatePort;
     }
 
     /// <summary>The typed state mirror (updated from the receive path).</summary>
@@ -256,7 +275,7 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
     private async Task RunSessionAsync(CancellationToken stoppingToken)
     {
         // The ini is re-read on EVERY attempt so a port change needs no restart.
-        var port = CouatlPortLocator.LocatePort();
+        var port = _locatePort();
         var uri = new Uri($"ws://127.0.0.1:{port}");
 
         var socket = new ClientWebSocket();
