@@ -141,7 +141,7 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
 
     /// <summary>Keys confirmed present in live GSX 4 sessions (2026-08-02) that this client
     /// deliberately does not consume — logged at Debug, not Warning.</summary>
-    private static readonly HashSet<string> KnownIgnoredKeys = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> KnownIgnoredKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         // "simBrief" (camelCase) is the inherited flight-plan summary. Its lowercase twin
         // "simbrief" — the reload status {status, error, gen} — is mirrored since 2026-12-08
@@ -149,7 +149,8 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
         // "aircraft" was missing until 2026-12-08: the manual lists it among the inherited
         // status-page keys (4.1.2 p.271 snapshot example, p.273 §8.6) and it logged as a
         // "protocol addition?". The list now holds every documented key the mirror does not
-        // read — GsxStateKeyCoverageTests keeps the two in step with the manual.
+        // read — GsxStateEntryCoverageTests keeps the two in step with the manual (the
+        // list is internal for that test only).
         "state", "stateText", "aircraft", "airline", "commandIcons", "commandIconsSvg", "simBrief",
         "statusHtml", "settings", "search", "gateProperties", "operators", "receipt",
         // "prompts" (plural) is a channel and a capability in the manual (4.1.2 p.270 §6-§7),
