@@ -64,9 +64,16 @@ var port = portOverride ?? GsxProbeWire.LocatePort();
 Log($"GsxProbe started — read-only. Sends only: {string.Join(", ", GsxProbeWire.AllowedSends)}. Listening {seconds} s on port {port}{(stateGet ? ", then one state.get" : "")}.");
 
 // ---- LVARs over SimConnect: asked once a second, first value / every change / last value kept.
-var lvars = GsxProbeLvars.All;
-var first = new double?[lvars.Count];
-var last = new double?[lvars.Count];
+// GSX's LVARs (unit Number) and, after them, the aircraft's own position (issue #44: is the
+// aircraft where GSX's gate is?). One list, one read-only loop.
+(string Name, string Unit)[] lvars =
+[
+    .. GsxProbeLvars.All.Select(l => (l.Name, "Number")),
+    .. GsxProbeLvars.Aircraft,
+];
+var lvarCount = GsxProbeLvars.All.Count;
+var first = new double?[lvars.Length];
+var last = new double?[lvars.Length];
 var changes = new JsonArray();
 using var signal = new AutoResetEvent(false);
 SimConnect? sim = null;
@@ -84,7 +91,7 @@ try
     sim.OnRecvSimobjectData += (_, data) =>
     {
         var index = (int)data.dwRequestID;
-        if (index < 0 || index >= lvars.Count)
+        if (index < 0 || index >= lvars.Length)
         {
             return;
         }
@@ -94,16 +101,19 @@ try
         {
             first[index] = value;
             last[index] = value;
-            Log($"  {lvars[index].Name,-44} = {Format(value)}");
+            Log($"  {lvars[index].Name,-44} = {Format(value, index)}");
             return;
         }
 
-        if (Math.Abs(last[index]!.Value - value) < 0.0005)
+        // A change worth a line: any step of an LVAR; for the aircraft about 1 m of position
+        // (0.00001°), half a degree of heading, half a knot.
+        var step = index < lvarCount ? 0.0005 : lvars[index].Name.StartsWith("PLANE LATITUDE", StringComparison.Ordinal) || lvars[index].Name.StartsWith("PLANE LONGITUDE", StringComparison.Ordinal) ? 0.00001 : 0.5;
+        if (Math.Abs(last[index]!.Value - value) < step)
         {
             return;
         }
 
-        Log($"  {lvars[index].Name,-44} {Format(last[index]!.Value)} -> {Format(value)}   <== CHANGED");
+        Log($"  {lvars[index].Name,-44} {Format(last[index]!.Value, index)} -> {Format(value, index)}   <== CHANGED");
         changes.Add(new JsonObject
         {
             ["atUtc"] = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture),
@@ -116,14 +126,14 @@ try
 
     // One definition and one request per LVAR: a name the sim refuses fails alone. Requests
     // only — no data is ever set and no event is ever sent by this tool.
-    for (var i = 0; i < lvars.Count; i++)
+    for (var i = 0; i < lvars.Length; i++)
     {
-        sim.AddToDataDefinition((Id)i, lvars[i].Name, "Number", SIMCONNECT_DATATYPE.FLOAT64, 0, SimConnect.SIMCONNECT_UNUSED);
+        sim.AddToDataDefinition((Id)i, lvars[i].Name, lvars[i].Unit, SIMCONNECT_DATATYPE.FLOAT64, 0, SimConnect.SIMCONNECT_UNUSED);
         sim.RegisterDataDefineStruct<Value>((Id)i);
         sim.RequestDataOnSimObject((Id)i, (Id)i, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.SECOND, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
     }
 
-    Log($"SimConnect: reading {lvars.Count} LVARs (an LVAR that does not exist reads 0). First block = the values now.");
+    Log($"SimConnect: reading {lvarCount} LVARs (an LVAR that does not exist reads 0) and the aircraft position. First block = the values now.");
 }
 catch (COMException ex)
 {
@@ -190,10 +200,10 @@ catch (Exception ex)
 
 sim?.Dispose();
 
-JsonObject Values(double?[] values)
+JsonObject Values(double?[] values, int from, int to)
 {
     var block = new JsonObject();
-    for (var i = 0; i < lvars.Count; i++)
+    for (var i = from; i < to; i++)
     {
         if (values[i] is { } value)
         {
@@ -218,12 +228,26 @@ var document = new JsonObject
     {
         ["simConnect"] = sim is not null,
         ["note"] = "read once a second; an LVAR GSX never wrote reads 0; nothing is ever written",
-        ["first"] = Values(first),
-        ["last"] = Values(last),
+        ["first"] = Values(first, 0, lvarCount),
+        ["last"] = Values(last, 0, lvarCount),
         ["changes"] = changes,
         ["notDelivered"] = new JsonArray([.. lvars.Where((_, i) => first[i] is null).Select(l => (JsonNode?)JsonValue.Create(l.Name))]),
     },
+    // The aircraft's own position (degrees, degrees true, knots) — read, never set.
+    ["aircraft"] = new JsonObject
+    {
+        ["first"] = Values(first, lvarCount, lvars.Length),
+        ["last"] = Values(last, lvarCount, lvars.Length),
+    },
 };
+
+// Where the aircraft is against GSX's gate (GSX recognises a stand within 25 m by default,
+// manual p.50): into the summary and one log line.
+if (gsx["summary"] is JsonObject position)
+{
+    var line = GsxProbeGeo.AddPosition(position, gsx["handlerData"], last[lvarCount], last[lvarCount + 1], last[lvarCount + 2]);
+    Log(line ?? "distance to GSX gate: not known (no aircraft position, or GSX sent no gate lat / lon)");
+}
 
 File.WriteAllText(jsonPath, document.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
 
@@ -235,13 +259,15 @@ if (gsx["summary"] is JsonObject summary)
     Log($"startup.sid JSON type: {summary["sidJsonType"]}");
     Log($"settings fields: {summary["settingsFields"]} — {summary["settingsFieldsByType"]?.ToJsonString()}");
     Log($"patches by entry: {gsx["patchCounts"]?.ToJsonString()}");
+    Log($"parking recognised: {summary["parkingRecognised"]}; position menu shown: {summary["positionMenuShown"]}");
 }
 
-Log($"LVARs: {first.Count(v => v is not null)} of {lvars.Count} delivered, {changes.Count} change(s).");
+Log($"LVARs and aircraft position: {first.Count(v => v is not null)} of {lvars.Length} delivered, {changes.Count} change(s).");
 Log($"GsxProbe finished. Copy these two files: {logPath} and {jsonPath}");
 return 0;
 
-static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+// LVARs to three decimals; the aircraft's position needs seven (about a centimetre).
+static string Format(double value, int index) => value.ToString(index < GsxProbeLvars.All.Count ? "0.###" : "0.#######", CultureInfo.InvariantCulture);
 
 static string List(JsonNode? node)
     => node is JsonArray { Count: > 0 } array ? string.Join(", ", array.Select(n => n?.ToString())) : "none";

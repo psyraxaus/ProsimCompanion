@@ -59,6 +59,18 @@ for diagnostics.
 | `L:FSDT_GSX_SET_REMOTECONTROL` | headless/remote-control mode (manual p.108-109: 1 disables the GSX menu for the user). **Listed from the predecessor — no ProsimCompanion code writes it** (audit 2026-12-08). The manual's other `SET_*` / `SETTINGS_*` LVARs (auto mode, progressive refuel, detect custom refuel, good engine start, full freeze; p.108) are not used either |
 | crew/pilot/cabin question suppression flags, door toggles | see GsxConstants |
 
+**Working hypothesis for issue #44 at stands with MARS sub-positions — unverified (2026-12-09).**
+GSX recognises the stand by comparing the aircraft's position with each parking's coordinates
+within a **Distance Threshold**, 25 m by default; "if two parking positions are closer than this
+value, GSX might fail to identify the parking spot" (GSX manual 4.1.2 p.50, Airport
+Customization). At EGLL Terminal 5 each 5xx stand exists three ways — centre, L and R — a few
+metres apart, and GSX knows such sub-positions as `gate.activeMarsId` ("L", "R" or None; p.207;
+`selectGate(…, marsPosition=…)` in handler scripts, p.193), while the Remote API's `gate.select`
+has no MARS argument (p.276-277). That would explain "GSX doesn't recognise our parking
+position" there: the position menu raised while parked. Nothing of this is recorded yet —
+`tools/GsxProbe` captures the evidence (the `parking` entry, the menu title, the gate's lat /
+lon / heading / `activeMarsId`, the aircraft's own position and the distance between the two).
+
 GSX binaries to detect (predecessor knowledge, not in the manual): `Couatl64_MSFS` (2020) / `Couatl64_MSFS2024`. Menu title anchors:
 `"Activate Services at"`, `"Additional Services"`.
 

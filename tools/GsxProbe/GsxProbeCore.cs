@@ -141,6 +141,14 @@ internal static partial class GsxProbeShapes
         "simBrief", "operators", "billing",
     ];
 
+    /// <summary>Snapshot entries kept IN FULL (data URIs shortened): where GSX thinks the
+    /// aircraft is and what it is showing. A parked aircraft may never cause a patch of these,
+    /// so without the snapshot value the "GSX does not recognise our stand" case (issue #44)
+    /// would leave no evidence. The same entries a first patch already keeps in full — no new
+    /// kind of data. <c>settings</c> and <c>handlerData</c> are never in this list.</summary>
+    public static readonly IReadOnlyList<string> SnapshotValuesKept =
+        ["parking", "airport", "gateProperties", "menu", "menuShown", "message", "state", "stateText"];
+
     /// <summary>Entries whose number and boolean values are kept (their text is not).</summary>
     public static readonly IReadOnlyList<string> NumbersAndBoolsKept = ["simbrief", "startup", "billing", "operators", "airline"];
 
@@ -156,7 +164,14 @@ internal static partial class GsxProbeShapes
         {
             ["aircraft"] = ["icaoType", "handlerName", "refueling", "maxPassengers", "isCargo"],
             ["simbrief"] = ["callsign", "icao_airline", "flight_number", "originICAO", "destinationICAO", "passengers"],
-            ["gate"] = ["uiName", "uiGateName", "bglName", "number", "gate", "name"],
+            // The gate's identity, and what decides whether GSX recognises the aircraft there:
+            // its position and heading, its size, and the active MARS sub-position ("L" / "R",
+            // or none) — handler proxy fields, GSX manual 4.1.2 p.207-208. Only what GSX sends.
+            ["gate"] =
+            [
+                "uiName", "uiGateName", "bglName", "number", "gate", "name",
+                "activeMarsId", "lat", "lon", "heading", "index", "type", "parkingSystem", "radiusLeft", "radiusRight",
+            ],
         };
 
     /// <summary>The hello fields that are kept (p.270 §6). Anything else in a hello — a future
@@ -238,8 +253,9 @@ internal static partial class GsxProbeShapes
         return kept;
     }
 
-    /// <summary>The snapshot as shapes: per top-level entry its JSON type and, for an object or
-    /// an array, the member tree two levels deep. The five entries of
+    /// <summary>The snapshot: per top-level entry its JSON type and, for an object or an array,
+    /// the member tree two levels deep — or, for the entries of <see cref="SnapshotValuesKept"/>,
+    /// the value itself. The five entries of
     /// <see cref="NumbersAndBoolsKept"/> keep their numbers and booleans; <c>settings</c> and
     /// <c>handlerData</c> are described by their own functions. Envelope fields are left out.</summary>
     public static JsonObject Snapshot(JsonElement frame)
@@ -248,7 +264,11 @@ internal static partial class GsxProbeShapes
         foreach (var member in StateEntries(frame))
         {
             var entry = new JsonObject { ["type"] = TypeOf(member.Value) };
-            if (member.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+            if (SnapshotValuesKept.Contains(member.Name))
+            {
+                entry["value"] = PatchValue(member.Name, member.Value);
+            }
+            else if (member.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
             {
                 entry["shape"] = member.Name switch
                 {
@@ -453,6 +473,20 @@ internal static partial class GsxProbeShapes
         };
     }
 
+    /// <summary>Does GSX know where the aircraft is? <c>parkingRecognised</c>: the <c>parking</c>
+    /// entry is a non-empty name AND <c>handlerData.gate</c> is there. <c>positionMenuShown</c>:
+    /// a menu is shown whose title contains "Position" (GSX's "Select Position at …" — what it
+    /// raises when it does not know the stand, issue #44); the title is returned for the log.</summary>
+    public static (bool ParkingRecognised, bool PositionMenuShown, string? MenuTitle) ParkingFlags(
+        JsonNode? parking, JsonNode? handlerData, JsonNode? menuShown, JsonNode? menu)
+    {
+        var named = parking is JsonValue name && name.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text);
+        var gate = handlerData is JsonObject data && data["gate"] is JsonObject;
+        var shown = menuShown is JsonValue flag && flag.TryGetValue<bool>(out var on) && on;
+        var title = menu is JsonObject page && page["title"] is JsonValue heading && heading.TryGetValue<string>(out var words) ? words : null;
+        return (named && gate, shown && title?.Contains("Position", StringComparison.OrdinalIgnoreCase) == true, title);
+    }
+
     /// <summary>The JSON type of <c>startup.sid</c> in a startup value, or null when there is none.</summary>
     public static string? SidJsonType(JsonElement startup)
         => startup.ValueKind == JsonValueKind.Object && startup.TryGetProperty("sid", out var sid) ? TypeOf(sid) : null;
@@ -486,6 +520,18 @@ internal static partial class GsxProbeShapes
 /// are inputs, not state, and are deliberately not in the list.</summary>
 internal static class GsxProbeLvars
 {
+    /// <summary>The aircraft's own position, read with the LVARs (name, SimConnect unit): what
+    /// GSX compares against each parking's coordinates to recognise the stand (GSX manual 4.1.2
+    /// p.50, Distance Threshold). Read only, like everything else here.</summary>
+    public static readonly IReadOnlyList<(string Name, string Unit)> Aircraft =
+    [
+        ("PLANE LATITUDE", "Degrees"),
+        ("PLANE LONGITUDE", "Degrees"),
+        ("PLANE HEADING DEGREES TRUE", "Degrees"),
+        ("SIM ON GROUND", "Bool"),
+        ("GROUND VELOCITY", "Knots"),
+    ];
+
     public static readonly IReadOnlyList<(string Name, string Group)> All =
     [
         // GSX settings as GSX reports them (manual p.108) — what the setup check (F14) needs.
@@ -541,4 +587,78 @@ internal static class GsxProbeLvars
         ("L:FSDT_GSX_DEICING_STATE", "deice"),
         ("L:FSDT_GSX_DEICE_STATE", "deice"),
     ];
+}
+
+/// <summary>Where the aircraft is against where GSX's gate is — the numbers behind "GSX does not
+/// recognise our stand": GSX matches the aircraft's position to a parking within a distance
+/// threshold, 25 m by default (GSX manual 4.1.2 p.50).</summary>
+internal static class GsxProbeGeo
+{
+    private const double EarthRadiusMeters = 6_371_008.8;
+
+    /// <summary>Great-circle distance in metres between two points given in degrees (haversine).</summary>
+    public static double DistanceMeters(double latitude1, double longitude1, double latitude2, double longitude2)
+    {
+        static double Radians(double degrees) => degrees * Math.PI / 180.0;
+        var dLat = Radians(latitude2 - latitude1);
+        var dLon = Radians(longitude2 - longitude1);
+        var a = (Math.Sin(dLat / 2) * Math.Sin(dLat / 2))
+            + (Math.Cos(Radians(latitude1)) * Math.Cos(Radians(latitude2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2));
+        return 2 * EarthRadiusMeters * Math.Asin(Math.Min(1.0, Math.Sqrt(a)));
+    }
+
+    /// <summary>The smaller angle between two headings, 0 to 180 degrees.</summary>
+    public static double HeadingDifference(double heading1, double heading2)
+    {
+        var difference = Math.Abs(heading1 - heading2) % 360.0;
+        return difference > 180.0 ? 360.0 - difference : difference;
+    }
+
+    /// <summary>
+    /// Adds <c>aircraft {lat, lon, hdg}</c>, <c>gate {lat, lon, hdg, activeMarsId, uiName}</c>
+    /// and, when both positions are known, <c>distanceM</c> and <c>headingDiffDeg</c> to the
+    /// summary. The gate comes from the capture's <c>handlerData.gate.values</c>. Returns the
+    /// log line, or null when a side is missing.
+    /// </summary>
+    public static string? AddPosition(JsonObject summary, JsonNode? handlerData, double? latitude, double? longitude, double? heading)
+    {
+        if (latitude is not null || longitude is not null || heading is not null)
+        {
+            summary["aircraft"] = new JsonObject { ["lat"] = latitude, ["lon"] = longitude, ["hdg"] = heading };
+        }
+
+        var values = (handlerData as JsonObject)?["gate"] is JsonObject gate ? gate["values"] as JsonObject : null;
+        double? Number(string name) => values?[name] is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;
+        var gateLat = Number("lat");
+        var gateLon = Number("lon");
+        var gateHeading = Number("heading");
+        if (values is not null)
+        {
+            summary["gate"] = new JsonObject
+            {
+                ["lat"] = gateLat,
+                ["lon"] = gateLon,
+                ["hdg"] = gateHeading,
+                ["activeMarsId"] = values["activeMarsId"]?.DeepClone(),
+                ["uiName"] = values["uiName"]?.DeepClone(),
+            };
+        }
+
+        if (latitude is not { } lat || longitude is not { } lon || gateLat is not { } toLat || gateLon is not { } toLon)
+        {
+            return null;
+        }
+
+        var distance = Math.Round(DistanceMeters(lat, lon, toLat, toLon), 1);
+        summary["distanceM"] = distance;
+        double? headingDifference = heading is { } hdg && gateHeading is { } toHdg ? Math.Round(HeadingDifference(hdg, toHdg)) : null;
+        if (headingDifference is not null)
+        {
+            summary["headingDiffDeg"] = headingDifference;
+        }
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"distance to GSX gate: {distance:0.0} m, heading diff {(headingDifference is { } d ? d.ToString("0", CultureInfo.InvariantCulture) + "°" : "unknown")}");
+    }
 }

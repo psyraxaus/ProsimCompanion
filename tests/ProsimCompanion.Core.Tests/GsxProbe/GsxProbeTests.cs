@@ -366,6 +366,239 @@ public sealed class GsxProbeTests
             GsxWireReducer.DocumentedStateEntries.Order(StringComparer.Ordinal),
             GsxProbeShapes.DocumentedStateEntries.Order(StringComparer.Ordinal));
 
+    // ---- issue #44: does GSX recognise the stand? (commit Q) ----
+
+    [Fact]
+    public void Snapshot_KeepsTheParkingAndMenuEntriesInFull_AndStillRedactsSettingsAndHandlerData()
+    {
+        var snapshot = GsxProbeShapes.Snapshot(Parse(
+            $$"""
+            { "v": 1, "type": "snapshot", "ts": 1,
+              "parking": "Terminal 5B (531-548)|Stand 546R",
+              "airport": { "icao": "EGLL", "name": "Heathrow" },
+              "gateProperties": { "hasJetway": true, "notes": "any text" },
+              "menuShown": true,
+              "menu": { "title": "Select Position at EGLL/Heathrow", "entries": ["Terminal 5B (531-548) ▶", "Search parking..."], "icons": ["data:image/png;base64,QUJD", ""] },
+              "message": { "text": "Please select your parking position", "visible": true },
+              "state": 3, "stateText": "Our airplane is taxing on ground",
+              "airline": "British Airways",
+              "settings": {{SettingsJson}},
+              "handlerData": {{HandlerDataJson}} }
+            """));
+
+        Assert.Equal(["parking", "airport", "gateProperties", "menu", "menuShown", "message", "state", "stateText"], GsxProbeShapes.SnapshotValuesKept);
+        Assert.Equal("Terminal 5B (531-548)|Stand 546R", snapshot["parking"]!["value"]!.GetValue<string>());
+        Assert.Equal("""{"icao":"EGLL","name":"Heathrow"}""", snapshot["airport"]!["value"]!.ToJsonString());
+        Assert.Equal("""{"hasJetway":true,"notes":"any text"}""", snapshot["gateProperties"]!["value"]!.ToJsonString());
+        Assert.True(snapshot["menuShown"]!["value"]!.GetValue<bool>());
+        Assert.Equal("Select Position at EGLL/Heathrow", snapshot["menu"]!["value"]!["title"]!.GetValue<string>());
+        Assert.Equal("""["data:image/png(3 bytes)",""]""", snapshot["menu"]!["value"]!["icons"]!.ToJsonString()); // data URIs shortened
+        Assert.Equal("Please select your parking position", snapshot["message"]!["value"]!["text"]!.GetValue<string>());
+        Assert.Equal(3, snapshot["state"]!["value"]!.GetValue<int>());
+        Assert.Equal("Our airplane is taxing on ground", snapshot["stateText"]!["value"]!.GetValue<string>());
+        Assert.Null(snapshot["parking"]!["shape"]);
+
+        // Everything else is as before: no value for an entry that is not on the list …
+        Assert.Null(snapshot["airline"]!["value"]);
+        Assert.DoesNotContain("British Airways", snapshot.ToJsonString(), StringComparison.Ordinal);
+        // … and settings / handlerData are never kept in full, whatever the list says.
+        Assert.Null(snapshot["settings"]!["value"]);
+        Assert.Null(snapshot["handlerData"]!["value"]);
+        Assert.DoesNotContain("settings", GsxProbeShapes.SnapshotValuesKept);
+        Assert.DoesNotContain("handlerData", GsxProbeShapes.SnapshotValuesKept);
+        Assert.DoesNotContain(SecretUser, snapshot.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", snapshot.ToJsonString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>A Terminal 5 stand as the handler proxy describes a gate (GSX manual 4.1.2
+    /// p.207-208): identity, position, heading, MARS sub-position — and other fields.</summary>
+    private const string Egll546R =
+        """
+        { "uiName": "Terminal 5B (531-548) | Stand 546R", "uiGateName": "Stand 546R", "bglName": "Parking 546", "number": 546,
+          "activeMarsId": "R", "lat": 51.4721, "lon": -0.4861, "heading": 270.0, "index": 212, "type": "GATE_HEAVY",
+          "parkingSystem": "VDGS", "radiusLeft": 32.5, "radiusRight": 32.5,
+          "rectLength": 80.0, "hasJetway": true, "operator": "SECRET OPERATOR", "allParkingSystems": ["Marshaller", "VDGS"] }
+        """;
+
+    [Fact]
+    public void HandlerData_KeepsTheGatesPositionHeadingAndMarsId_AndNothingElseOfTheGate()
+    {
+        var gate = GsxProbeShapes.HandlerData(Parse($$"""{ "gate": {{Egll546R}} }"""))["gate"]!;
+
+        Assert.Equal(
+            """{"uiName":"Terminal 5B (531-548) | Stand 546R","uiGateName":"Stand 546R","bglName":"Parking 546","number":546,"activeMarsId":"R","lat":51.4721,"lon":-0.4861,"heading":270.0,"index":212,"type":"GATE_HEAVY","parkingSystem":"VDGS","radiusLeft":32.5,"radiusRight":32.5}""",
+            gate["values"]!.ToJsonString());
+        // The other gate fields: name and type only.
+        Assert.Equal("number", gate["fields"]!["rectLength"]!.GetValue<string>());
+        Assert.Equal("boolean", gate["fields"]!["hasJetway"]!.GetValue<string>());
+        Assert.Equal("string", gate["fields"]!["operator"]!.GetValue<string>());
+        Assert.Equal("array[2]", gate["fields"]!["allParkingSystems"]!.GetValue<string>());
+        Assert.DoesNotContain("SECRET", gate.ToJsonString(), StringComparison.Ordinal);
+
+        // A centre stand: activeMarsId is null ("None") and is kept as that; fields GSX does not send are simply absent.
+        var centre = GsxProbeShapes.HandlerData(Parse("""{ "gate": { "uiName": "Stand 546", "activeMarsId": null, "lat": 51.4721 } }"""))["gate"]!;
+        Assert.Equal("""{"uiName":"Stand 546","activeMarsId":null,"lat":51.4721}""", centre["values"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(51.4721, -0.4861, 51.4721, -0.4861, 0.0, 0.01)]            // the same point
+    [InlineData(51.0, 0.0, 52.0, 0.0, 111_195.1, 1.0)]                      // one degree of latitude
+    [InlineData(0.0, 0.0, 0.0, 1.0, 111_195.1, 1.0)]                        // one degree of longitude on the equator
+    [InlineData(51.5074, -0.1278, 48.8566, 2.3522, 343_556.0, 500.0)]       // London – Paris
+    [InlineData(51.4721, -0.4861, 51.4721, -0.48574, 24.9, 0.2)]            // about 25 m east at Heathrow: GSX's default threshold (p.50)
+    public void DistanceMeters_IsTheGreatCircleDistance(double lat1, double lon1, double lat2, double lon2, double expected, double tolerance)
+    {
+        Assert.InRange(GsxProbeGeo.DistanceMeters(lat1, lon1, lat2, lon2), expected - tolerance, expected + tolerance);
+        Assert.InRange(GsxProbeGeo.DistanceMeters(lat2, lon2, lat1, lon1), expected - tolerance, expected + tolerance);
+    }
+
+    [Theory]
+    [InlineData(270, 270, 0)]
+    [InlineData(350, 10, 20)]
+    [InlineData(10, 350, 20)]
+    [InlineData(90, 270, 180)]
+    [InlineData(0, 359.5, 0.5)]
+    public void HeadingDifference_IsTheSmallerAngle(double a, double b, double expected)
+        => Assert.Equal(expected, GsxProbeGeo.HeadingDifference(a, b), 3);
+
+    [Fact]
+    public void AddPosition_PutsAircraftGateAndDistanceIntoTheSummary_AndGivesTheLogLine()
+    {
+        var handlerData = GsxProbeShapes.HandlerData(Parse($$"""{ "gate": {{Egll546R}} }"""));
+        var summary = new JsonObject();
+
+        // The aircraft about 30 m east of GSX's gate position, 4° off its heading.
+        var line = GsxProbeGeo.AddPosition(summary, handlerData, 51.4721, -0.48567, 274.0);
+
+        Assert.Equal("distance to GSX gate: 29.8 m, heading diff 4°", line);
+        Assert.Equal("""{"lat":51.4721,"lon":-0.48567,"hdg":274}""", summary["aircraft"]!.ToJsonString());
+        Assert.Equal("""{"lat":51.4721,"lon":-0.4861,"hdg":270,"activeMarsId":"R","uiName":"Terminal 5B (531-548) | Stand 546R"}""", summary["gate"]!.ToJsonString());
+        Assert.Equal(29.8, summary["distanceM"]!.GetValue<double>());
+        Assert.Equal(4, summary["headingDiffDeg"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public void AddPosition_WithoutAGate_OrWithoutThePosition_GivesNoDistance()
+    {
+        var noGate = new JsonObject();
+        Assert.Null(GsxProbeGeo.AddPosition(noGate, GsxProbeShapes.HandlerData(Parse("""{ "gate": null }""")), 51.4721, -0.4861, 270));
+        Assert.NotNull(noGate["aircraft"]);
+        Assert.Null(noGate["gate"]);
+        Assert.Null(noGate["distanceM"]);
+
+        var noAircraft = new JsonObject();
+        Assert.Null(GsxProbeGeo.AddPosition(noAircraft, GsxProbeShapes.HandlerData(Parse($$"""{ "gate": {{Egll546R}} }""")), null, null, null));
+        Assert.Null(noAircraft["aircraft"]);
+        Assert.Equal("R", noAircraft["gate"]!["activeMarsId"]!.GetValue<string>());
+        Assert.Null(noAircraft["distanceM"]);
+
+        // A gate GSX sent without coordinates: identity only, no distance.
+        var noCoordinates = new JsonObject();
+        Assert.Null(GsxProbeGeo.AddPosition(noCoordinates, GsxProbeShapes.HandlerData(Parse("""{ "gate": { "uiName": "Stand 546" } }""")), 51.4721, -0.4861, 270));
+        Assert.Equal("""{"lat":null,"lon":null,"hdg":null,"activeMarsId":null,"uiName":"Stand 546"}""", noCoordinates["gate"]!.ToJsonString());
+    }
+
+    [Theory]
+    // Not recognised: GSX names no parking, has no gate, and shows its position menu (the wording
+    // of ParkingConflictGate's remarks: "Select Position at EGLL/Heathrow").
+    [InlineData("\"\"", """{ "airport": { "icao": "EGLL" }, "gate": null }""", "true", """{ "title": "Select Position at EGLL/Heathrow", "entries": [] }""", false, true)]
+    [InlineData("null", """{ "airport": { "icao": "EGLL" } }""", "true", """{ "title": "select position at EGLL/Heathrow" }""", false, true)]
+    // Recognised: a parking name and a gate; the gate menu is not the position menu.
+    [InlineData("\"Terminal 5B (531-548)|Stand 546R\"", """{ "gate": { "uiName": "Stand 546R" } }""", "true", """{ "title": "Activate Services at EGLL/Heathrow" }""", true, false)]
+    [InlineData("\"Terminal 5B (531-548)|Stand 546R\"", """{ "gate": { "uiName": "Stand 546R" } }""", "false", """{ "title": "Select Position at EGLL/Heathrow" }""", true, false)] // a stale title, menu closed
+    // Half of it is not enough.
+    [InlineData("\"Stand 546R\"", """{ "gate": null }""", "false", "null", false, false)]
+    [InlineData("\"\"", """{ "gate": { "uiName": "Stand 546R" } }""", "false", "null", false, false)]
+    [InlineData("\"Stand 546R\"", "null", "false", "null", false, false)]
+    public void ParkingFlags_SayWhetherGsxKnowsTheStand(string parking, string handlerData, string menuShown, string menu, bool recognised, bool positionMenu)
+    {
+        var flags = GsxProbeShapes.ParkingFlags(JsonNode.Parse(parking), JsonNode.Parse(handlerData), JsonNode.Parse(menuShown), JsonNode.Parse(menu));
+
+        Assert.Equal(recognised, flags.ParkingRecognised);
+        Assert.Equal(positionMenu, flags.PositionMenuShown);
+    }
+
+    [Fact]
+    public async Task Session_AtAStandGsxDoesNotRecognise_CapturesTheEvidence_WithoutAnyPatch()
+    {
+        // A parked aircraft may cause no patch at all: everything must come from the snapshot.
+        await using var server = new FakeCouatlServer();
+        lock (server.State)
+        {
+            server.State["parking"] = "";
+            server.State["airport"] = JsonNode.Parse("""{ "icao": "EGLL", "name": "Heathrow" }""");
+            server.State["menuShown"] = true;
+            server.State["menu"] = JsonNode.Parse("""{ "title": "Select Position at EGLL/Heathrow", "entries": ["Terminal 5B (531-548) ▶", "Search parking..."] }""");
+            server.State["handlerData"] = JsonNode.Parse("""{ "airport": { "icao": "EGLL" }, "gate": null }""");
+        }
+
+        server.Start();
+        var log = new List<string>();
+        var capture = await new GsxProbeSession(line =>
+        {
+            lock (log)
+            {
+                log.Add(line);
+            }
+        }).RunAsync(new Uri($"ws://127.0.0.1:{server.Port}"), TimeSpan.FromMilliseconds(500), stateGet: false, CancellationToken.None);
+
+        Assert.Equal("{}", capture["patchCounts"]!.ToJsonString());
+        Assert.Equal("", capture["snapshot"]!["parking"]!["value"]!.GetValue<string>());
+        Assert.Equal("Select Position at EGLL/Heathrow", capture["snapshot"]!["menu"]!["value"]!["title"]!.GetValue<string>());
+        Assert.False(capture["summary"]!["parkingRecognised"]!.GetValue<bool>());
+        Assert.True(capture["summary"]!["positionMenuShown"]!.GetValue<bool>());
+        Assert.Equal("null", capture["handlerData"]!["gate"]!.GetValue<string>());
+        lock (log)
+        {
+            Assert.Contains("parking recognised: False (parking = \"\", handlerData.gate absent)", log);
+            Assert.Contains("position menu shown: True (menuShown = true, menu title = \"Select Position at EGLL/Heathrow\")", log);
+        }
+
+        Assert.Single(server.Sessions[0].Received); // the subscribe, and nothing else
+    }
+
+    [Fact]
+    public async Task Session_AtARecognisedMarsStand_KeepsTheGatePosition_AndTheFlagsSaySo()
+    {
+        await using var server = new FakeCouatlServer();
+        lock (server.State)
+        {
+            server.State["parking"] = "Terminal 5B (531-548)|Stand 546R";
+            server.State["menuShown"] = false;
+            server.State["handlerData"] = JsonNode.Parse($$"""{ "airport": { "icao": "EGLL" }, "gate": {{Egll546R}} }""");
+        }
+
+        server.Start();
+        var log = new List<string>();
+        var capture = await new GsxProbeSession(line =>
+        {
+            lock (log)
+            {
+                log.Add(line);
+            }
+        }).RunAsync(new Uri($"ws://127.0.0.1:{server.Port}"), TimeSpan.FromMilliseconds(500), stateGet: false, CancellationToken.None);
+
+        var summary = capture["summary"]!.AsObject();
+        Assert.True(summary["parkingRecognised"]!.GetValue<bool>());
+        Assert.False(summary["positionMenuShown"]!.GetValue<bool>());
+        Assert.Equal("R", capture["handlerData"]!["gate"]!["values"]!["activeMarsId"]!.GetValue<string>());
+
+        // What Program.cs does next with the aircraft's own position from SimConnect:
+        Assert.Equal("distance to GSX gate: 1.4 m, heading diff 1°", GsxProbeGeo.AddPosition(summary, capture["handlerData"], 51.4721, -0.48608, 271.2));
+        Assert.Equal(1.4, summary["distanceM"]!.GetValue<double>());
+        lock (log)
+        {
+            Assert.Contains("parking recognised: True (parking = \"Terminal 5B (531-548)|Stand 546R\", handlerData.gate present)", log);
+            Assert.Contains("position menu shown: False (menuShown = false, menu title = \"\")", log);
+        }
+    }
+
+    [Fact]
+    public void TheAircraftVariables_AreThePositionOnes_WithNwsProbesUnits()
+        => Assert.Equal(
+            [("PLANE LATITUDE", "Degrees"), ("PLANE LONGITUDE", "Degrees"), ("PLANE HEADING DEGREES TRUE", "Degrees"), ("SIM ON GROUND", "Bool"), ("GROUND VELOCITY", "Knots")],
+            GsxProbeLvars.Aircraft);
+
     // ---- the LVAR list ----
 
     [Fact]

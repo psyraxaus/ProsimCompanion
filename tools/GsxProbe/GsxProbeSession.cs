@@ -379,6 +379,16 @@ internal sealed class GsxProbeSession
             ["otherEvents"] = other,
             ["summary"] = GsxProbeShapes.Summary(_snapshotEntries, _sidJsonType, _settings),
         };
+
+        // Does GSX know the stand? From the state as it stood at the end of the run.
+        var flags = GsxProbeShapes.ParkingFlags(
+            _merged.GetValueOrDefault("parking"), _merged.GetValueOrDefault("handlerData"),
+            _merged.GetValueOrDefault("menuShown"), _merged.GetValueOrDefault("menu"));
+        var summary = capture["summary"]!.AsObject();
+        summary["parkingRecognised"] = flags.ParkingRecognised;
+        summary["positionMenuShown"] = flags.PositionMenuShown;
+        _log($"parking recognised: {flags.ParkingRecognised} (parking = {(_merged.GetValueOrDefault("parking") is { } parking ? parking.ToJsonString() : "none")}, handlerData.gate {(flags.ParkingRecognised || (_merged.GetValueOrDefault("handlerData") as JsonObject)?["gate"] is JsonObject ? "present" : "absent")})");
+        _log($"position menu shown: {flags.PositionMenuShown} (menuShown = {_merged.GetValueOrDefault("menuShown")?.ToJsonString() ?? "none"}, menu title = \"{flags.MenuTitle}\")");
         if (_stateGet is not null)
         {
             capture["stateGet"] = _stateGet;
