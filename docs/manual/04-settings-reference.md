@@ -128,7 +128,11 @@ the bold names are the cards on that page. What each setting does, step by step,
     and marshaller boards show the right flight number, destination and ETD — only while
     parked at the gate with engines off and GSX ready, never in flight. The Status section's
     *Reload SimBrief in GSX* button and the `gsx.reloadSimbrief` command do the same on
-    demand whatever this is set to. *Additional Services pages to search*
+    demand whatever this is set to. *Reload SimBrief with GSX's own command*
+    (`simbriefReloadViaCommand`, off): the reload — automatic or by the button — sends GSX
+    its own reload command instead of searching the menus, and waits up to 10 seconds for GSX
+    to report the reload finished; needs GSX 4.0.9 or later, and a GSX that refuses the
+    command gets the menu search again until it restarts. *Additional Services pages to search*
     (`simbriefReloadMenuPages`, 4): how many further pages of GSX's Additional Services menu
     the reload turns to find the row; when no page has it, the Status section says so once
     and the plan is not retried — GSX only offers the row with a SimBrief username set in

@@ -67,14 +67,15 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
         _stateManualName.Dispose();
     }
 
-    /// <summary>The per-service state convention (docs/integrations/gsx.md §2) as a label —
-    /// "unverified" is deliberate wording until a flight confirms it for this LVAR.</summary>
+    /// <summary>The per-service state convention as a label: 1–6 as GSX manual 4.1.2 p.106
+    /// lists them (2 = not available, 3 = bypassed — neither seen on this LVAR yet); 0 is
+    /// what the rig reads at rest and the manual does not list. Display text only.</summary>
     public static string Label(int state) => state switch
     {
         0 => "0 (not reported / none)",
         1 => "1 Callable",
-        2 => "2 (unknown)",
-        3 => "3 (unknown)",
+        2 => "2 Not available",
+        3 => "3 Bypassed",
         4 => "4 Requested",
         5 => "5 Active",
         6 => "6 Completed",

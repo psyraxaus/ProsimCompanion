@@ -93,13 +93,23 @@ public sealed class GsxGateResolverTests
     [InlineData("D5", null, 15, 5, 0, GsxReadbackRule.Token)]           // rule (a)
     [InlineData("gate 7", null, 10, 7, 0, GsxReadbackRule.Token)]       // normalized
     [InlineData("43", "Gate 43", 10, 43, 0, GsxReadbackRule.Number)]
-    [InlineData("546", "Terminal 5B (531-548) | Stand 546", 1, 546, 0, GsxReadbackRule.Number)] // a plain stand, by number
+    // A plain stand by number: the readback "Parking 546" has no gate letter, so GSX's own
+    // word for it ("Stand 546") does not have to agree (owner decision 2026-12-08, option 2).
+    [InlineData("546", null, 1, 546, 0, GsxReadbackRule.Number)]
+    [InlineData("546", "Terminal 5B (531-548) | Parking 546", 1, 546, 0, GsxReadbackRule.Number)]
+    [InlineData("546", "Terminal 5B (531-548) | Stand 546", 1, 546, 0, GsxReadbackRule.Number)]
+    [InlineData("547", "Terminal 5B (531-548) | Stand 546", 1, 546, 0, null)]
     // The readback reads "Parking 546R" and GSX calls the stand "Stand": number + suffix confirms.
     [InlineData("546R", "Terminal 5B (531-548) | Stand 546R", 1, 546, 29, GsxReadbackRule.NumberAndSuffix)]
     [InlineData("546L", "Terminal 5B (531-548) | Stand 546R", 1, 546, 29, null)]   // another suffix
     [InlineData("546", null, 1, 546, 29, GsxReadbackRule.Number)]                  // no suffix asked for
     [InlineData("547R", null, 1, 546, 29, null)]
     [InlineData("29", "Gate C 29", 14, 30, 0, null)]                    // another number
+    // Review 2026-12-08: a readback with a gate letter and GSX's name known — the number alone
+    // is not enough, the readback must be the tail of that name. C29 and D29 are two gates.
+    [InlineData("29", "Gate C 29", 15, 29, 0, null)]                    // readback D29
+    [InlineData("29", "Gate C 29", 1, 29, 0, GsxReadbackRule.Number)]   // "Parking 29": no letter to be wrong
+    [InlineData("29", "", 15, 29, 0, GsxReadbackRule.Number)]            // no name known: as before
     [InlineData("D5", null, 15, 6, 0, null)]
     [InlineData("29", "Gate C 29", -1, -1, -1, null)]                   // no readback yet
     [InlineData("29", "Gate C 29", 0, 29, 0, null)]

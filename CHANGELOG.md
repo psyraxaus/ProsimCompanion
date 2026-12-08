@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: **A gate asked for by number is not confirmed by the wrong letter** - when GSX accepted "29" as "Gate C 29", a readback of D29 no longer counts as confirmed. Also: the GSX page names de-icing states 2 and 3 ("Not available", "Bypassed"), the log no longer calls GSX's `aircraft` state a protocol addition, a `bad_args` answer is logged as refused arguments and not as a protocol change, and the user manual describes *Reload SimBrief with GSX's own command*.
 - New: **GSX SimBrief reload by command** - an option to have GSX reload the SimBrief plan with its own reload command instead of searching its menus (off by default; needs GSX 4.0.9 or later). Settings → Ground Services → Departure Services → SimBrief / VDGS → *Reload SimBrief with GSX's own command*.
 - Fixed: **GSX restarts are noticed again** - the app reads GSX's session id whether it arrives as a number or as text, so a Couatl restart resets the cached gate and menu state.
 - Fixed: **GSX operator auto-select is retried** - if GSX was not ready for it when the gate loaded, the app now tries again once GSX has the gate, instead of leaving the operator menu to the fallback.

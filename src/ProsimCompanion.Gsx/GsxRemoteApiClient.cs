@@ -166,14 +166,26 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
             _logger.LogInformation("GSX command {Verb} result payload: {Payload}", verb, result.Payload.ToJsonString());
         }
 
-        // A verb of our own refused as unknown or malformed is a protocol change, not a
-        // situation (manual 4.1.2 p.281-282 §11) — say so once per verb per GSX session.
+        // A verb of our own that GSX does not know is a protocol change, not a situation; one
+        // it knows but whose arguments it refuses may be that too, or simply a bad value — an
+        // empty gate for gate.select, an id command.run does not allow (manual 4.1.2 p.277,
+        // p.280, p.281-282 §11). Said once per verb and code per GSX session, in those words.
         if (!result.Ok && _protocolRefusals.ShouldWarn(verb, result.Code))
         {
-            _logger.LogWarning(
-                "GSX refused {Verb} with {Code}: this client's verb or its arguments no longer match the Remote API — check the GSX version",
-                verb,
-                result.Code);
+            if (result.Code == "unknown_verb")
+            {
+                _logger.LogWarning(
+                    "GSX does not know {Verb} (unknown_verb) — protocol change? Check the GSX version",
+                    verb);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "GSX refused our arguments ({Code}) for {Verb}: {Args}",
+                    result.Code,
+                    verb,
+                    argsText);
+            }
         }
 
         CommandCompleted?.Invoke(new GsxCommandView(DateTimeOffset.UtcNow, verb, argsText, result.Ok, result.Code));

@@ -170,7 +170,12 @@ public static class GsxGateResolver
     /// <item><see cref="GsxReadbackRule.Token"/> — the normalized readback equals the normalized
     /// requested token ("D5" / "D5").</item>
     /// <item><see cref="GsxReadbackRule.Number"/> — the request was a plain number and the
-    /// readback's number equals it. LKPR 2026-10-04: <c>gate.select {"gate":29}</c> was
+    /// readback's number equals it. When the readback carries a GATE LETTER and GSX's own name
+    /// for the accepted gate is known, the readback must ALSO be the tail of that name (the
+    /// GsxName rule): a request "29" that GSX accepted as "Gate C 29" is not confirmed by a
+    /// readback "D29" (review 2026-12-08). A readback without a letter ("Parking 546", "Gate
+    /// 43", "Dock 3") has no letter that can be wrong, and GSX's word for the facility need
+    /// not be the enum's ("Stand 546") — there, and with no name known, the number decides. LKPR 2026-10-04: <c>gate.select {"gate":29}</c> was
     /// accepted as "Gate C 29" and the readback "C29" never equalled the requested "29".</item>
     /// <item><see cref="GsxReadbackRule.NumberAndSuffix"/> — the readback carries a suffix letter
     /// and the request is exactly its number plus that letter ("546R" for PARKING 546 suffix R,
@@ -194,10 +199,14 @@ public static class GsxGateResolver
             return GsxReadbackRule.Token;
         }
 
+        var gsxName = Normalize(assignedGsxName);
+        var tailOfGsxName = gsxName.Length > 0 && gsxName.EndsWith(readback, StringComparison.Ordinal);
+
         if (token.Length > 0
             && token.All(char.IsAsciiDigit)
             && int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out var requestedNumber)
-            && requestedNumber == number)
+            && requestedNumber == number
+            && (name is < 12 or > 37 || gsxName.Length == 0 || tailOfGsxName))
         {
             return GsxReadbackRule.Number;
         }
@@ -208,10 +217,7 @@ public static class GsxGateResolver
             return GsxReadbackRule.NumberAndSuffix;
         }
 
-        var gsxName = Normalize(assignedGsxName);
-        return gsxName.Length > 0 && gsxName.EndsWith(readback, StringComparison.Ordinal)
-            ? GsxReadbackRule.GsxName
-            : null;
+        return tailOfGsxName ? GsxReadbackRule.GsxName : null;
     }
 
     /// <summary>

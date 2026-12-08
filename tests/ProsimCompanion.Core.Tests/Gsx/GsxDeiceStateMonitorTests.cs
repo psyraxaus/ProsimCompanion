@@ -47,6 +47,18 @@ public sealed class GsxDeiceStateMonitorTests
             && (LogLevel)i.Arguments[0] == level
             && (i.Arguments[2]?.ToString() ?? "").Contains(contains, StringComparison.Ordinal));
 
+    [Theory]
+    [InlineData(0, "0 (not reported / none)")]
+    [InlineData(1, "1 Callable")]
+    [InlineData(2, "2 Not available")] // GSX manual 4.1.2 p.106
+    [InlineData(3, "3 Bypassed")]
+    [InlineData(4, "4 Requested")]
+    [InlineData(5, "5 Active")]
+    [InlineData(6, "6 Completed")]
+    [InlineData(7, "7 (unknown)")]
+    public void Label_NamesTheManualsSixStates(int state, string expected)
+        => Assert.Equal(expected, GsxDeiceStateMonitor.Label(state));
+
     [Fact]
     public async Task EveryEvent_CarriesTheManualNamesValue()
     {
