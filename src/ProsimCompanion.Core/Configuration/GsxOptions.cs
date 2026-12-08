@@ -539,6 +539,16 @@ public sealed class GsxOptions : IOptionSection, IOptionNormalize
     [OptionField(FieldKind.Bool, "gsxSettings.doors.keepOpenAfterUnload", DependsOn = "DoorAutomationEnabled")]
     public bool KeepCargoDoorsOpenAfterUnload { get; set; }
 
+    /// <summary>Close each cargo door when GSX has finished unloading ITS hold, instead of both
+    /// when deboarding completes (2026-12-08). GSX reports unloading per exit on its own LVARs
+    /// (<c>L:FSDT_GSX_DEBOARDING_CARGO_EXIT_0/1</c>, GSX manual 4.1.2 p.106); the per-hold close
+    /// the app has always done after boarding reads the boarding pair, which does not move on
+    /// arrival. Off by default: no flight has shown the unloading flags yet.
+    /// <see cref="KeepCargoDoorsOpenAfterUnload"/> still wins (nothing closes), and
+    /// <see cref="CargoDoorCloseDelaySec"/> is the wait.</summary>
+    [OptionField(FieldKind.Bool, "gsxSettings.doors.perHoldOnDeboarding", DependsOn = "DoorAutomationEnabled; DoorCargoHandling")]
+    public bool DoorCargoPerHoldOnDeboarding { get; set; }
+
     /// <summary>Pax doors follow GSX stairs docking/leaving (predecessor DoorStairHandling —
     /// L4 always, L1 only at jetway-less stands).</summary>
     [OptionField(FieldKind.Bool, "gsxSettings.doors.stairs", DependsOn = "DoorAutomationEnabled")]

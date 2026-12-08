@@ -89,6 +89,7 @@ the stairs.
 |---|---|---|
 | **Door automation** | on | The master switch for all door rules on this page. |
 | **Catering door** | **Auto (learn from GSX)** | The app learns the door the first time GSX asks for one. Choose a door only to override. |
+| **Close each cargo door when its hold is unloaded** | off | Off: after arrival both cargo doors close when deboarding is complete. On: each door closes when GSX has finished unloading its own hold (forward or aft), after the cargo door close delay, as after boarding. **Keep cargo doors open after unload** still wins. |
 | **Connect at session start** | on | Connects the jetway or stairs when you start at the gate. GSX decides which. |
 | **Connect on arrival** | on | Connects them after parking, before deboarding. |
 

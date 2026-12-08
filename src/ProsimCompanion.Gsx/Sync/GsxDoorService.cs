@@ -14,7 +14,9 @@ namespace ProsimCompanion.Gsx.Sync;
 /// - GSX's door-request toggles (<c>AIRCRAFT_CARGO_n_TOGGLE</c> rising = open that cargo door,
 ///   <c>AIRCRAFT_SERVICE_n_TOGGLE</c> rising = toggle the right-side catering door);
 /// - cargo doors open shortly after boarding/deboarding starts and close a crew-realistic
-///   delay after each GSX loader finishes (<c>BOARDING_CARGO_EXIT_n</c> dropping to 0);
+///   delay after each GSX loader finishes (<c>BOARDING_CARGO_EXIT_n</c> dropping to 0); on
+///   arrival, with <c>gsx.doorCargoPerHoldOnDeboarding</c>, the same per hold from GSX's
+///   unloading flags (<c>DEBOARDING_CARGO_EXIT_n</c>) — else both close when deboarding completes;
 /// - entry doors open when GSX stairs dock (L1 only at jetway-less stands — with a jetway,
 ///   ProSim's own autoDoor handles L1) and close when the stairs leave;
 /// - <c>DISABLE_DOORS_MSG</c> suppresses GSX's "waiting for your action" prompts while we
@@ -51,6 +53,8 @@ public sealed class GsxDoorService : IDisposable
     private readonly IDataRefSubscription<double> _toggleService2;
     private readonly IDataRefSubscription<double> _cargoExit0;
     private readonly IDataRefSubscription<double> _cargoExit1;
+    private readonly IDataRefSubscription<double> _unloadExit0;
+    private readonly IDataRefSubscription<double> _unloadExit1;
     private readonly IDataRefSubscription<double> _stairsState;
     private readonly IDataRefSubscription<double> _jetwayLvar;
 
@@ -61,6 +65,14 @@ public sealed class GsxDoorService : IDisposable
     private double _lastToggleService2;
     private double _lastCargoExit0;
     private double _lastCargoExit1;
+    private double _lastUnloadExit0;
+    private double _lastUnloadExit1;
+
+    // gsx.doorCargoPerHoldOnDeboarding: a hold is dealt with (closed, or kept open by the
+    // setting) at most once per deboarding, whichever flag fell first. Cleared when a
+    // deboarding starts.
+    private bool _fwdHandledThisDeboarding;
+    private bool _aftHandledThisDeboarding;
     private bool _stairsWereActive;
     private bool _stairsOpenedL1;
 
@@ -109,6 +121,8 @@ public sealed class GsxDoorService : IDisposable
         _toggleService2 = simVars.Subscribe(GsxLvarNames.DoorToggleService2);
         _cargoExit0 = simVars.Subscribe(GsxLvarNames.BoardingCargoExit0);
         _cargoExit1 = simVars.Subscribe(GsxLvarNames.BoardingCargoExit1);
+        _unloadExit0 = simVars.Subscribe(GsxLvarNames.DeboardingCargoExit0);
+        _unloadExit1 = simVars.Subscribe(GsxLvarNames.DeboardingCargoExit1);
         _stairsState = simVars.Subscribe(GsxLvarNames.Stairs);
         _jetwayLvar = simVars.Subscribe(GsxLvarNames.Jetway);
 
@@ -118,6 +132,8 @@ public sealed class GsxDoorService : IDisposable
         _toggleService2.ValueChanged += OnLvarChanged;
         _cargoExit0.ValueChanged += OnLvarChanged;
         _cargoExit1.ValueChanged += OnLvarChanged;
+        _unloadExit0.ValueChanged += OnLvarChanged;
+        _unloadExit1.ValueChanged += OnLvarChanged;
         _stairsState.ValueChanged += OnLvarChanged;
         lifecycle.ServiceEvent += OnServiceEvent;
 
@@ -143,6 +159,8 @@ public sealed class GsxDoorService : IDisposable
         _toggleService2.Dispose();
         _cargoExit0.Dispose();
         _cargoExit1.Dispose();
+        _unloadExit0.Dispose();
+        _unloadExit1.Dispose();
         _stairsState.Dispose();
         _jetwayLvar.Dispose();
     }
@@ -209,6 +227,8 @@ public sealed class GsxDoorService : IDisposable
         {
             case GsxServiceLifecycleEvent.Active:
                 _loading = isBoarding ? Loading.Boarding : Loading.Deboarding;
+                _fwdHandledThisDeboarding = false;
+                _aftHandledThisDeboarding = false;
                 if (options.DoorCargoHandling && options.DoorOpenOnBoardingActive)
                 {
                     _ = OpenCargoDoorsDelayedAsync(isBoarding ? "boarding" : "deboarding");
@@ -300,8 +320,10 @@ public sealed class GsxDoorService : IDisposable
                     OpenIfClosedAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, "cargo fwd", "GSX cargo-1 toggle"));
                 HandleToggle(_toggleCargo2, ref _lastToggleCargo2, () =>
                     OpenIfClosedAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, "cargo aft", "GSX cargo-2 toggle"));
-                HandleCargoExit(_cargoExit0, ref _lastCargoExit0, _cargoFwd, ProsimDataRefNames.DoorCargoForward, "cargo fwd");
-                HandleCargoExit(_cargoExit1, ref _lastCargoExit1, _cargoAft, ProsimDataRefNames.DoorCargoAft, "cargo aft");
+                HandleCargoExit(_cargoExit0, ref _lastCargoExit0, _cargoFwd, ProsimDataRefNames.DoorCargoForward, "cargo fwd", "BOARDING_CARGO_EXIT_0", ref _fwdHandledThisDeboarding);
+                HandleCargoExit(_cargoExit1, ref _lastCargoExit1, _cargoAft, ProsimDataRefNames.DoorCargoAft, "cargo aft", "BOARDING_CARGO_EXIT_1", ref _aftHandledThisDeboarding);
+                HandleUnloadExit(_unloadExit0, ref _lastUnloadExit0, _cargoFwd, ProsimDataRefNames.DoorCargoForward, "cargo fwd", "DEBOARDING_CARGO_EXIT_0", ref _fwdHandledThisDeboarding);
+                HandleUnloadExit(_unloadExit1, ref _lastUnloadExit1, _cargoAft, ProsimDataRefNames.DoorCargoAft, "cargo aft", "DEBOARDING_CARGO_EXIT_1", ref _aftHandledThisDeboarding);
             }
 
             if (options.DoorCateringHandling)
@@ -382,11 +404,22 @@ public sealed class GsxDoorService : IDisposable
         ref double last,
         IDataRefSubscription<bool> door,
         DataRef<bool> doorRef,
-        string label)
+        string label,
+        string flag,
+        ref bool handledThisDeboarding)
     {
         var value = exit.Value;
         var finished = value == 0 && last != 0;
         last = value;
+
+        // Per-hold closing on arrival (option): the boarding flag falling during a deboarding
+        // counts as that hold's edge too, once — see HandleUnloadExit.
+        if (finished && _loading == Loading.Deboarding && _options.CurrentValue.DoorCargoPerHoldOnDeboarding)
+        {
+            CloseHoldOnceThisDeboarding(door, doorRef, label, "loader", flag, ref handledThisDeboarding);
+            return;
+        }
+
         var keepOpen = _loading switch
         {
             Loading.Boarding => _options.CurrentValue.KeepCargoDoorsOpenAfterLoad,
@@ -414,6 +447,72 @@ public sealed class GsxDoorService : IDisposable
                 }
             });
         }
+    }
+
+    /// <summary><c>gsx.doorCargoPerHoldOnDeboarding</c>: GSX's unloading flag for one exit
+    /// dropping back to 0 during a deboarding means that hold is empty — close its door after
+    /// the same delay as after boarding. The reading is always taken (so switching the option
+    /// on mid-turnaround starts from the real value); it acts only with the option on and only
+    /// while Deboarding is the active service.</summary>
+    private void HandleUnloadExit(
+        IDataRefSubscription<double> exit,
+        ref double last,
+        IDataRefSubscription<bool> door,
+        DataRef<bool> doorRef,
+        string label,
+        string flag,
+        ref bool handledThisDeboarding)
+    {
+        var value = exit.Value;
+        var finished = value == 0 && last != 0;
+        last = value;
+        if (finished && _loading == Loading.Deboarding && _options.CurrentValue.DoorCargoPerHoldOnDeboarding)
+        {
+            CloseHoldOnceThisDeboarding(door, doorRef, label, "unloading", flag, ref handledThisDeboarding);
+        }
+    }
+
+    /// <summary>One hold, at most once per deboarding, by whichever flag fell first (the
+    /// decision names it). <c>KeepCargoDoorsOpenAfterUnload</c> wins: nothing closes.</summary>
+    private void CloseHoldOnceThisDeboarding(
+        IDataRefSubscription<bool> door,
+        DataRef<bool> doorRef,
+        string label,
+        string what,
+        string flag,
+        ref bool handledThisDeboarding)
+    {
+        if (handledThisDeboarding)
+        {
+            return;
+        }
+
+        if (_options.CurrentValue.KeepCargoDoorsOpenAfterUnload)
+        {
+            handledThisDeboarding = true;
+            RecordDecision("doors", $"{label} {what} finished ({flag}) — door kept open (configured)");
+            return;
+        }
+
+        if (!door.Value)
+        {
+            return; // nothing to close; a later edge may still find it open
+        }
+
+        handledThisDeboarding = true;
+        var delay = Math.Max(0, _options.CurrentValue.CargoDoorCloseDelaySec);
+        RecordDecision("doors", $"{label} {what} finished ({flag}) — closing in {delay}s");
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(delay), _shutdown.Token).ConfigureAwait(false);
+                await SetDoorAsync(door, doorRef, false, label).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
     }
 
     /// <summary>Stairs docked (state 5) open L4 — and L1 too at jetway-less stands (with a

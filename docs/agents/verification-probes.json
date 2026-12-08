@@ -5990,6 +5990,26 @@
         "requires-human: after a Reloaded outcome the VDGS / marshaller board shows the new flight number, destination and departure time."
       ],
       "notes": "Added 2026-12-08 (GSX manual audit, finding GSX-A04, no issue number; unverified live; may close #174, whose menu walk never found a SimBrief row). GSX manual 4.1.2 p.280 §10 and p.291 App. C (command.run RELOAD_SIMBRIEF), p.273 §8.4 (simbrief {status, error, gen}; gen increments when a reload completes); 4.0.9 the same. GsxSimbriefReloadService.ReloadByCommandAsync; GsxStateMirror.SimbriefGen / SimbriefStatus / SimbriefError read the key by its exact lowercase name ('simBrief', camelCase, is the flight-plan summary and is not read). Whether live GSX sends the lowercase key at all is not recorded on any flight — a first run that ends SentUnconfirmed with GSX's VDGS updated would point there."
+    },
+    {
+      "id": "gsx-deboard-cargo-door-per-hold",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Exercised ONLY with gsx.doorCargoPerHoldOnDeboarding on (off by default; with gsx.doorAutomationEnabled and gsx.doorCargoHandling on) and an arrival where GSX unloads cargo: 'gsx-service' {service: 'Deboarding', event: 'Active'} and, before it, 'GSX doors: deboarding started — opening cargo doors'. With the option off report not-exercised — both doors then close on 'GSX doors: deboarding complete — closing cargo doors', as before.",
+        "assert-present between Deboarding Active and Deboarding Completed, per hold that was unloaded: the log line 'GSX doors: cargo fwd unloading finished (DEBOARDING_CARGO_EXIT_0) — closing in <n>s' and / or 'GSX doors: cargo aft unloading finished (DEBOARDING_CARGO_EXIT_1) — closing in <n>s' (GsxDoorService, decision action 'doors'). Quote each with its time and the time of the Completed edge: the per-hold line must come first.",
+        "assert-absent: the same hold named twice in one deboarding (two '… finished (…) — closing' lines for 'cargo fwd', or for 'cargo aft', between one Active and its Completed). The flag in brackets is the trigger: DEBOARDING_CARGO_EXIT_n is GSX's unloading flag; BOARDING_CARGO_EXIT_n ('cargo fwd loader finished (BOARDING_CARGO_EXIT_0) — closing …') means the boarding flag fell first during a deboarding — never seen in the recordings, quote it.",
+        "watch: with gsx.keepCargoDoorsOpenAfterUnload on, the line reads '… unloading finished (DEBOARDING_CARGO_EXIT_n) — door kept open (configured)', once per hold, and no cargo door closes.",
+        "watch (multiple train trips): a door closed per hold and then '… GSX cargo-1 toggle — opening cargo fwd' (or cargo-2 / aft) later in the same deboarding = GSX's flag fell between two trains and GSX asked for the door again. The door then stays open until 'deboarding complete'. Report it: the option does not suit that GSX setting.",
+        "fail = option on, cargo unloaded (the loaders are seen, 'deboarding complete — closing cargo doors' closes open doors) and no per-hold line: GSX did not move L:FSDT_GSX_DEBOARDING_CARGO_EXIT_0/1 — say so, with the GSX version.",
+        "requires-human: the forward cargo door closes while the aft loader is still working (or the reverse)."
+      ],
+      "notes": "Added 2026-12-08 (GSX feature batch 1, F16, no issue number; unverified live). GSX manual 4.1.2 p.106: L:FSDT_GSX_DEBOARDING_CARGO_EXIT_0 / _1 = 1 while GSX unloads from exit 1 / 2. Before: GsxDoorService read only the BOARDING pair, which does not move on arrival (39 per-hold lines in the saved logs of 2026-10-05 … 2026-11-14, all during Boarding, none in ten deboardings), so the per-hold close and its keep-open option could not fire on deboarding. GsxLvarNames.DeboardingCargoExit0/1; GsxDoorService.HandleUnloadExit / CloseHoldOnceThisDeboarding. Option off = no change."
     }
   ]
 }

@@ -98,7 +98,9 @@ the bold names are the cards on that page. What each setting does, step by step,
     `cateringDoor` `auto` — learned from GSX — or `forward` / `aft`); cargo doors follow
     loading (`doorCargoHandling` on, `doorOpenOnBoardingActive` on, `cargoDoorOpenDelaySec`
     2, `cargoDoorCloseDelaySec` 16, `keepCargoDoorsOpenAfterLoad` off,
-    `keepCargoDoorsOpenAfterUnload` off); `closeDoorsOnFinal` on; advanced:
+    `keepCargoDoorsOpenAfterUnload` off, `doorCargoPerHoldOnDeboarding` off — on, each
+    cargo door closes when GSX has finished unloading its own hold, not both when
+    deboarding completes); `closeDoorsOnFinal` on; advanced:
     `suppressGsxDoorMessages` on
   - **Jetway / Stairs** — connect at session start (`autoConnectJetwayOrStairs` on), when
     departure services start (`callJetwayStairsDuringDeparture` off), on arrival

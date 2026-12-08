@@ -15,6 +15,7 @@
       "cargoCloseDelay": { "label": "Cargo door close delay", "hint": "Wait after the loader finishes." },
       "keepOpenAfterLoad": { "label": "Keep cargo doors open after loading", "hint": "Leave the cargo doors open until boarding completes." },
       "keepOpenAfterUnload": { "label": "Keep cargo doors open after unload", "hint": "Leave the cargo doors open after unloading.", "more": "Off closes them when each loader finishes." },
+      "perHoldOnDeboarding": { "label": "Close each cargo door when its hold is unloaded", "hint": "On arrival, close each cargo door when GSX has finished unloading its own hold, instead of both when deboarding completes.", "more": "Uses GSX's unloading signal for the forward and the aft hold, with the close delay above, as after boarding. Off closes both doors when deboarding is complete. 'Keep cargo doors open after unload' still wins. Off by default: no recorded flight has used the unloading signals yet." },
       "closeOnFinal": { "label": "Close doors on final loadsheet", "hint": "Close all doors when the final loadsheet is sent.", "more": "Only used while the beacon pushback sequence is off." },
       "suppressMessages": { "label": "Suppress GSX door messages", "hint": "Hide GSX's own door prompts while this app drives the doors." }
     },

@@ -15,6 +15,7 @@
       "cargoCloseDelay": { "label": "Verzögerung Frachttür schließen", "hint": "Wartezeit, nachdem der Lader fertig ist." },
       "keepOpenAfterLoad": { "label": "Frachttüren nach dem Beladen offen lassen", "hint": "Die Frachttüren bleiben offen, bis das Boarding abgeschlossen ist." },
       "keepOpenAfterUnload": { "label": "Frachttüren nach dem Entladen offen lassen", "hint": "Die Frachttüren bleiben nach dem Entladen offen.", "more": "Aus schließt sie, wenn jeder Lader fertig ist." },
+      "perHoldOnDeboarding": { "label": "Jede Frachttür schließen, wenn ihr Frachtraum entladen ist", "hint": "Bei der Ankunft jede Frachttür schließen, sobald GSX den eigenen Frachtraum fertig entladen hat, statt beide erst nach Abschluss des Aussteigens.", "more": "Nutzt GSXs Entladesignal für den vorderen und den hinteren Frachtraum, mit der Schließverzögerung oben, wie nach dem Einsteigen. Aus schließt beide Türen, wenn das Aussteigen abgeschlossen ist. 'Frachttüren nach dem Entladen offen lassen' hat weiterhin Vorrang. Standardmäßig aus: Noch kein aufgezeichneter Flug hat die Entladesignale benutzt." },
       "closeOnFinal": { "label": "Türen beim finalen Loadsheet schließen", "hint": "Alle Türen schließen, wenn das finale Loadsheet gesendet wird.", "more": "Nur verwendet, solange die Beacon-Pushback-Sequenz aus ist." },
       "suppressMessages": { "label": "GSX-Türmeldungen unterdrücken", "hint": "GSXs eigene Türabfragen ausblenden, solange diese App die Türen steuert." }
     },

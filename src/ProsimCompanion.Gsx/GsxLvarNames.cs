@@ -67,6 +67,16 @@ public static class GsxLvarNames
     public static readonly SimVarRef<double> BoardingCargoExit0 = new("L:FSDT_GSX_BOARDING_CARGO_EXIT_0", "number", DataRefTier.Normal, 0.0);
     public static readonly SimVarRef<double> BoardingCargoExit1 = new("L:FSDT_GSX_BOARDING_CARGO_EXIT_1", "number", DataRefTier.Normal, 0.0);
 
+    // The same per exit for UNLOADING (GSX manual 4.1.2 p.106: "1 if GSX is unloading
+    // Luggage/Cargo from Exit 1" / "… Exit 2"; EXIT_0 = forward hold, EXIT_1 = aft). The
+    // boarding pair above does not move during deboarding — 39 per-hold close lines in the
+    // saved flight logs of 2026-10-05 … 2026-11-14, every one while Boarding was active, none in
+    // ten deboardings. Read for gsx.doorCargoPerHoldOnDeboarding (2026-12-08, off by default;
+    // unverified live). The main-deck row (the manual prints DEDEBOARDING_CARGO_EXIT_2, a typo)
+    // is not read: the A320 has no main deck.
+    public static readonly SimVarRef<double> DeboardingCargoExit0 = new("L:FSDT_GSX_DEBOARDING_CARGO_EXIT_0", "number", DataRefTier.Normal, 0.0);
+    public static readonly SimVarRef<double> DeboardingCargoExit1 = new("L:FSDT_GSX_DEBOARDING_CARGO_EXIT_1", "number", DataRefTier.Normal, 0.0);
+
     // Pushback: coarse status (3/4 = tug connected) + per-vehicle state (8 pushing,
     // 11 wait-engine-shutdown, 12 awaiting good-engine-start confirmation, 13 disconnecting,
     // 14 clear to start) + the nosewheel bypass pin.

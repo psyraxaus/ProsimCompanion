@@ -15,6 +15,7 @@
       "cargoCloseDelay": { "label": "Vertraging vrachtdeur sluiten", "hint": "Wachttijd nadat de lader klaar is." },
       "keepOpenAfterLoad": { "label": "Vrachtdeuren open houden na het laden", "hint": "De vrachtdeuren open laten tot de boarding klaar is." },
       "keepOpenAfterUnload": { "label": "Vrachtdeuren open houden na het lossen", "hint": "De vrachtdeuren open laten na het lossen.", "more": "Uit sluit ze als elke lader klaar is." },
+      "perHoldOnDeboarding": { "label": "Elke vrachtdeur sluiten wanneer haar ruim is gelost", "hint": "Bij aankomst elke vrachtdeur sluiten zodra GSX het eigen ruim heeft gelost, in plaats van beide wanneer het uitstappen klaar is.", "more": "Gebruikt het lossignaal van GSX voor het voorste en het achterste ruim, met de sluitvertraging hierboven, zoals na het instappen. Uit sluit beide deuren wanneer het uitstappen klaar is. 'Vrachtdeuren open houden na het lossen' gaat nog steeds voor. Standaard uit: nog geen opgenomen vlucht heeft de lossignalen gebruikt." },
       "closeOnFinal": { "label": "Deuren sluiten bij de definitieve loadsheet", "hint": "Alle deuren sluiten als de definitieve loadsheet wordt verzonden.", "more": "Alleen gebruikt zolang de beacon-pushbacksequentie uitstaat." },
       "suppressMessages": { "label": "GSX-deurmeldingen onderdrukken", "hint": "De eigen deurvragen van GSX verbergen zolang deze app de deuren bedient." }
     },
