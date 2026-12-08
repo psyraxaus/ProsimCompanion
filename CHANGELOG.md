@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: **The "SimBrief reload" result stays on the GSX card** - the line under the reload button, and the note that this GSX shows no SimBrief row, were wiped by the next update from GSX (since 2026-10-11). They now stay until the next reload.
 - New: **GSX plan check** - the GSX card shows which flight plan GSX has loaded, and an option warns when it differs from ours, with the reload button next to it (warning off by default). Settings → Ground Services → Status, row *GSX plan*; the option is under Departure Services → SimBrief / VDGS → *Warn when GSX has another flight plan*.
 - New: **Cargo doors close hold by hold on arrival** - an option to close each cargo door when GSX has finished unloading that hold, as after boarding (off by default). Settings → Ground Services → Doors & Jetway → *Close each cargo door when its hold is unloaded*.
 - Tools: **GSX evidence in support bundles** - the GSX wire trace no longer writes GSX's inlined icons (each is noted by type and size, so the trace is far smaller and readable), and the support reducer reads that trace into a new `gsx` report section: the commands sent and how GSX answered, commands with no answer, what GSX pushed, state GSX sends that its manual does not list, engine restarts, the session id with its JSON type, and gate warnings. Needs a bundle exported with the wire trace on.

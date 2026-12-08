@@ -45,6 +45,8 @@ for diagnostics.
 | `L:FSDT_GSX_FUELHOSE_CONNECTED` | drives refuel sync start/stop for **every** refuel. The manual describes it for the hydrant hose only (p.108: "Returns 1 if the Hydrant Fuel hose is connected"); that it also rises with a tanker truck is rig knowledge |
 | `L:FSDT_GSX_NUMPASSENGERS[_BOARDING_TOTAL\|_DEBOARDING_TOTAL]` | live pax counters → ProSim sync |
 | `L:FSDT_GSX_BOARDING_CARGO_PERCENT` / `DEBOARDING_CARGO_PERCENT` | cargo progress |
+| `L:FSDT_GSX_BOARDING_CARGO_EXIT_0` / `_EXIT_1` | 1 while GSX loads through cargo exit 1 (forward hold) / exit 2 (aft) — manual p.106. The falling edge is "that hold is done": its cargo door closes after `cargoDoorCloseDelaySec`. Does not move during deboarding (39 per-hold close lines in the saved logs 2026-10-05 … 2026-11-14, all while Boarding was active, none in ten deboardings) |
+| `L:FSDT_GSX_DEBOARDING_CARGO_EXIT_0` / `_EXIT_1` | the same for UNLOADING (manual p.106: "1 if GSX is unloading Luggage/Cargo from Exit 1" / "… Exit 2"). Read since 2026-12-08 for `gsx.doorCargoPerHoldOnDeboarding` (off by default): with it on, each hold's door closes once per deboarding on its own falling edge, else both close when deboarding completes. **Unverified live** — no flight has read them yet (probe `gsx-deboard-cargo-door-per-hold`). The main-deck row (the manual prints `DEDEBOARDING_CARGO_EXIT_2`, a typo) and `LOADER_EXIT_n` are not read |
 | `L:FSDT_GSX_PUSHBACK_STATUS` | 3/4 = tug connected. Not in the manual (rig / predecessor), like `VEHICLE_PUSHBACK_STATE`, `JETWAY`, `STAIRS` and the `OPERATE*_STATE` pair below |
 | `L:FSDT_GSX_VEHICLE_PUSHBACK_STATE` | 8 pushing, 11 wait-shutdown, **12 awaiting engine start**, 13 disconnecting, 14 clear |
 | `L:FSDT_GSX_BYPASS_PIN` | pin inserted/removed |
@@ -100,6 +102,14 @@ Behaviours that must survive the port:
   refuses while the sim session is definitively NotInSession/Walkaround — `Unknown` never
   blocks (degrade, not fail). One flight-plan rule for both paths: `GsxFlightPlanMonitor`.
 - Cargo doors: open on boarding start, timed close after GSX loaders finish; keep-open options.
+  On arrival both close when deboarding completes, or — `gsx.doorCargoPerHoldOnDeboarding`
+  (2026-12-08, off) — each when GSX's unloading flag for its hold falls, once per deboarding.
+  **Caveat, multiple trips:** with GSX's "Multiple Trips" setting (manual p.38; for cargo the
+  trains per hold, `detail.cargo.trip` / `trips` and the `multiple_trips_trains` toggle, p.272
+  §8.1) a hold can need several trains, and its flag may fall between two of them. The door then
+  closes early, GSX asks for it again (`AIRCRAFT_CARGO_n_TOGGLE` → the app reopens it), and the
+  once-per-deboarding rule keeps it open until deboarding completes. Not seen live; the probe
+  watches for it. The same can happen on boarding with the long-standing per-hold close.
 - Refuel: GSX hose connect starts ProSim dataref stepping (fixed kg/s or time-target rate);
   FOB save/restore per aircraft registration; round-up-to-100 kg option; variance-tolerant
   completion correction.

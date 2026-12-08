@@ -163,9 +163,24 @@ on absence/failure, the operator-picker menu intent answers instead.
 Top-level keys consumed:
 
 - **`handlerData`**: `{ airport: { icao, parkings: [{uiName, uiGateName, bglName, number,
-  terminal, type, lat|latitude, lon|longitude}] }, gate: {uiName, bglName, number} }` — every
-  field optional (blacklist-mirrored). `gate` present ⇒ gate context loaded; its
-  `uiName ?? bglName ?? number` is the stable gate-context key.
+  terminal, type, lat|latitude, lon|longitude}] }, gate: {uiName, bglName, number},
+  simbrief: {callsign, icao_airline, flight_number, originICAO, destinationICAO, passengers} }`
+  — every field optional (blacklist-mirrored). `gate` present ⇒ gate context loaded; its
+  `uiName ?? bglName ?? number` is the stable gate-context key (`HasHandlerGate` says whether
+  the object itself is there — `handler.set` needs it).
+  - **`handlerData.simbrief` — used since 2026-12-08: the GSX plan check.** It is the handler
+    proxy's view of the SimBrief plan GSX itself has loaded (manual p.275-276 §8.13; field
+    names as `getSimbrief()` documents them, p.210 — the callsign falls back to `icao_airline`
+    + `flight_number`). The mirror keeps the six fields above as `Plan` (null when GSX reports
+    none); Core `GsxPlanCheck.Compare` sets it against our OFP — origin and destination by
+    ICAO, the flight by callsign or airline + flight number (our `FlightNumber` carries the
+    airline prefix, GSX's is the bare number), passengers when both are known → `Match` /
+    `Mismatch(fields)` / `Unknown`. The GSX status card shows the plan always and, with
+    `gsx.warnOnPlanMismatch`, a warning with the reload button; event `gsx-plan-check` on a
+    change only. Display only. Not the top-level `simBrief` summary (p.273 §8.6) and not the
+    lowercase `simbrief` reload status (§8.4). **What GSX really sends here is unrecorded** —
+    `tools/GsxProbe` captures it. The other `handlerData` members (`aircraft`, `handler`) are
+    still not read.
 - **`startup`**: `{ "sid": 1718700000123 }` — changed non-empty sid ⇒ engine restarted: invalidate
   airport/gate/menu caches, re-arm pending gate request. The sid is a **number** in the manual
   (GSX manual 4.1.2 p.275 §8.12); the client accepts a number or a string and compares it as text.

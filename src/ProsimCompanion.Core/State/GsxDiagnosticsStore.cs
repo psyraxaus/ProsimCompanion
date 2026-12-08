@@ -263,10 +263,11 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
     public void UpdateDroppedCall(GsxDroppedCallView? droppedCall)
         => Update(snapshot => snapshot with { DroppedCall = droppedCall });
 
-    /// <summary>Replaces the de-icing LVAR view (the GSX de-ice state monitor, on change).</summary>
+    /// <summary>Replaces the last SimBrief reload verdict (the reload service, per attempt).</summary>
     public void UpdateSimbriefReload(GsxSimbriefReloadView? view)
         => Update(s => s with { SimbriefReload = view });
 
+    /// <summary>Replaces the de-icing LVAR view (the GSX de-ice state monitor, on change).</summary>
     public void UpdateDeiceLvars(GsxDeiceLvarView? view)
         => Update(snapshot => snapshot with { DeiceLvars = view });
 
@@ -282,7 +283,11 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
     }
 
     /// <summary>Replaces the connection/mirror-derived portion of the view; the feature-pushed
-    /// rows (board, counters, prep, rings, …) carry over from the current snapshot.</summary>
+    /// rows (board, counters, prep, rings, …) carry over from the current snapshot. EVERY
+    /// property a feature pushes must be in the list below — one that is not is wiped by the
+    /// next GSX state update (SimbriefReload was, from 2026-10-11 to 2026-12-08: the
+    /// "SimBrief reload: …" line and issue #174's "no SimBrief row" note vanished with the
+    /// next patch). GsxDiagnosticsStoreCarryOverTests fails for a property left out.</summary>
     public void Update(GsxDiagnosticsSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -299,6 +304,7 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
             ParkingConflict = current.ParkingConflict,
             DroppedCall = current.DroppedCall,
             DeiceLvars = current.DeiceLvars,
+            SimbriefReload = current.SimbriefReload,
             PlanCheck = current.PlanCheck,
         });
     }

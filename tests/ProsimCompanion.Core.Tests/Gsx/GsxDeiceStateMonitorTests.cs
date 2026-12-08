@@ -5,6 +5,7 @@ using ProsimCompanion.Core.Aircraft;
 using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Core.Tests.Speech;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx;
 using ProsimCompanion.Gsx.Sync;
 using Xunit;
@@ -104,18 +105,5 @@ public sealed class GsxDeiceStateMonitorTests
         Assert.Equal(0, LogCount(LogLevel.Information, "L:FSDT_GSX_DEICE_STATE"));
         Assert.Same(before, _diagnostics.Snapshot().DeiceLvars);
         Assert.Single(await DeiceEventsAsync());
-    }
-
-    /// <summary>An in-memory LVAR feed over the real subscription table, so a pushed value
-    /// raises <c>ValueChanged</c> exactly as the SimConnect layer does.</summary>
-    private sealed class TableSimVars : ISimVars
-    {
-        private readonly DataRefSubscriptionTable _table = new();
-
-        public IDataRefSubscription SubscribeDynamic(string simVarName, string unit, DataRefTier tier) => _table.Subscribe(simVarName, tier);
-
-        public Task WriteAsync(string simVarName, double value, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public void Push(string name, double value) => _table.UpdateValue(name, value, DateTimeOffset.UtcNow);
     }
 }

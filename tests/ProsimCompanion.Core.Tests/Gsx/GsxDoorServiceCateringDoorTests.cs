@@ -6,6 +6,7 @@ using ProsimCompanion.Core.Aircraft.Gateway;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Core.Tests.Diagnostics.Ecam;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx;
 using ProsimCompanion.Gsx.Services;
 using ProsimCompanion.Gsx.Sync;
@@ -133,18 +134,5 @@ public sealed class GsxDoorServiceCateringDoorTests : IDisposable
     {
         var root = new JsonSettingsFile(_path).Read();
         return root[GsxOptions.SectionName]?["cateringDoorLearned"]?.GetValue<string>();
-    }
-
-    /// <summary>An in-memory LVAR feed over the real subscription table, so a pushed value
-    /// raises <c>ValueChanged</c> exactly as the SimConnect layer does.</summary>
-    private sealed class TableSimVars : ISimVars
-    {
-        private readonly DataRefSubscriptionTable _table = new();
-
-        public IDataRefSubscription SubscribeDynamic(string simVarName, string unit, DataRefTier tier) => _table.Subscribe(simVarName, tier);
-
-        public Task WriteAsync(string simVarName, double value, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public void Push(string name, double value) => _table.UpdateValue(name, value, DateTimeOffset.UtcNow);
     }
 }
