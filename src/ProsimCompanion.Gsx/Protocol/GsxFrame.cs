@@ -154,6 +154,27 @@ public abstract record GsxFrame
     internal static string? ReadString(JsonNode? node)
         => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
+    /// <summary>An identifier GSX may send as a JSON string or a JSON number, as text. A
+    /// number comes back as its exact JSON text (<c>1718700000123</c> stays
+    /// <c>1718700000123</c> — no double rounding, no exponent, no culture); anything else is
+    /// null. For <c>startup.sid</c> only: the manual prints it as a number larger than int32
+    /// (GSX manual 4.1.2 p.275 §8.12) and <see cref="ReadString"/> reads a number as null, so
+    /// an engine restart went unseen. Other fields keep their strict readers.</summary>
+    internal static string? ReadScalarText(JsonNode? node)
+    {
+        if (node is not JsonValue value)
+        {
+            return null;
+        }
+
+        return value.GetValueKind() switch
+        {
+            JsonValueKind.String => value.TryGetValue<string>(out var text) ? text : null,
+            JsonValueKind.Number => value.ToJsonString(),
+            _ => null,
+        };
+    }
+
     internal static int? ReadInt(JsonNode? node)
     {
         if (node is not JsonValue value)

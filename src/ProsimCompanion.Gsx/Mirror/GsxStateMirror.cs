@@ -216,7 +216,8 @@ public sealed class GsxStateMirror
 
     private void ApplyStartup(JsonObject? startup)
     {
-        var newSid = GsxFrame.ReadString(startup?["sid"]);
+        // Number or string: the manual shows a number (4.1.2 p.275 §8.12), our first spec a string.
+        var newSid = GsxFrame.ReadScalarText(startup?["sid"]);
         var oldSid = StartupSid;
         StartupSid = newSid;
 

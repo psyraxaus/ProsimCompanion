@@ -5834,6 +5834,36 @@
         "requires-human: at the gate on ATIS or Delivery the FO stays quiet for the whole preflight; the Radios tile reads COM1 NOT READ (not PROSIM OFFLINE) only when ProSim is connected and COM1 has no frequency."
       ],
       "notes": "Built 2026-11-16 (owner-approved design, no issue number). Core: ProsimDataRefNames.RadioCom1Frequency (N_FREQ_COM1, read only), Com1Reading (the one read rule: the radio's own N_FREQ_COM1 when live and above 0, else the R_ input — corrected the same day after the knob recording) in Com1PanelService -> RadioStore; Com1TuneOfferStore (captain's question 'com1TuneOffer', yes/no, 60 s, no answer = no); SayIntentionsOptions.OfferToTune (true). Speech: FrequencyJudgement (pure: gate = any station of the local airport's list, pushback to taxi-in = the assignment; the same with foRadios on), FoHandoffTuneWindow (nothing judged while the FO tunes a hand-off itself, and 10 s after), TuneOfferMemory (one question per assigned/COM1 pair), Com1TuneOfferService (question or statement; yes -> IRadioTuner.TuneCom1Async(khz, 'fo-offer')), Com1TuneOfferPhrases (table for the shared captain's-question dialogue), IAtcPttSignal (press edge of SayIntentionsPttRelay and of PushToTalkService's ATC binding). Web: flightStatus.radios.com1NotRead. Unverified live: N_FREQ_COM1 through the SDK push model and how fast it follows an R_ write (the tune reads it up to 8 times, 250 ms apart), the station list shape of getWX (probe radios-tile), the question against a live microphone."
+    },
+    {
+      "id": "gsx-engine-restart-numeric-sid",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "signature",
+        "trigger": {
+          "source": "log",
+          "contains": "GSX engine restart announced; expecting reconnect"
+        },
+        "signature": {
+          "source": "session",
+          "type": "gsx-engine-restarted",
+          "contains": "\"newSid\""
+        }
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Trigger = a Couatl restart with the app connected (GSX menu → restart, the Couatl tray icon, or RESTART_COUATL): the log line 'GSX engine restart announced; expecting reconnect' (GsxRemoteApiClient.HandleEngineEvent), then 'Connected to GSX Remote API' and a new 'GSX hello'.",
+        "assert-present after the trigger: ONE 'gsx-engine-restarted' {oldSid, newSid} session event (GsxBootstrapService.OnSidChanged) with both values non-empty and different, and the Warning 'Couatl engine restarted (sid <old> -> <new>); cached GSX context invalidated'. Quote both sids: digits only = GSX sends the sid as a number.",
+        "fail = the restart was announced, the app reached 'GSX Remote API readiness: Ready' again, and no 'gsx-engine-restarted' followed. That is the recording of 2026-10-29 11:33:43 local (restart announced, Ready at 11:33:59, no restart line; 54 'GSX hello' lines and no restart line in all saved flight logs).",
+        "watch (first live run of the eight SidChanged handlers): after the event at the stand with engines off, 'Ground preparation sequence reset (Couatl engine restart)' and what the prep chain does next — a second 'GSX reposition: repositioning at …' is the designed result, report it for the owner; in flight, 're-armed after GSX engine restart' on a pending gate request.",
+        "requires-human: the 'session' row on the GSX settings status card shows the sid (not a dash) with GSX connected."
+      ],
+      "notes": "Fixed 2026-12-08 (GSX manual audit, finding GSX-A01, no issue number; unverified live). GSX manual 4.1.2 p.275 §8.12 and p.271 §8 print startup.sid as a JSON number (1718700000123, 123456); 4.0.9 the same. GsxStateMirror.ApplyStartup read it with GsxFrame.ReadString, which gives null for a number, so StartupSid stayed null, SidChanged never fired and this event stayed silent. Now read with GsxFrame.ReadScalarText (number or string, exact text). No wire trace has shown the real type yet — the sids quoted by this probe settle it."
     }
   ]
 }

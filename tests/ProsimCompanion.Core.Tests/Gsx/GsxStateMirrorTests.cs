@@ -98,6 +98,26 @@ public sealed class GsxStateMirrorTests
     }
 
     [Fact]
+    public void ApplyStartup_NumericSid_IsReadAsText_AndAChangeRaisesSidChanged()
+    {
+        // GSX manual 4.1.2 p.271 / p.275: the sid is a JSON number.
+        var changes = new List<(string? Old, string? New)>();
+        _mirror.SidChanged += (oldSid, newSid) => changes.Add((oldSid, newSid));
+
+        _mirror.ApplyState("startup", JsonNode.Parse("""{ "active": false, "bars": [], "sid": 123456 }"""));
+        _mirror.ApplyState("startup", JsonNode.Parse("""{ "sid": 123456 }"""));
+        Assert.Empty(changes);
+
+        _mirror.ApplyState("startup", JsonNode.Parse("""{ "sid": 654321 }"""));
+        Assert.Equal([("123456", "654321")], changes);
+        Assert.Equal("654321", _mirror.StartupSid);
+
+        // Mixed types are compared as text.
+        _mirror.ApplyState("startup", JsonNode.Parse("""{ "sid": "B" }"""));
+        Assert.Equal([("123456", "654321"), ("654321", "B")], changes);
+    }
+
+    [Fact]
     public void ApplyAirport_TopLevelKey_SetsIcaoAndName()
     {
         // Live GSX 4 pushes /airport top-level (smoke-test verified), not under handlerData.

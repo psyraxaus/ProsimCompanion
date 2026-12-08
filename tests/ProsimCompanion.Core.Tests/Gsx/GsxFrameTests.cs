@@ -103,6 +103,17 @@ public sealed class GsxFrameTests
         Assert.Equal("Refueling", (string?)root["args"]!["service"]);
     }
 
+    [Theory]
+    [InlineData("1718700000123", "1718700000123")] // larger than int32, exact text (manual 4.1.2 p.275)
+    [InlineData("123456", "123456")]
+    [InlineData("\"A\"", "A")]
+    [InlineData("true", null)]
+    [InlineData("{}", null)]
+    [InlineData("[]", null)]
+    [InlineData("null", null)]
+    public void ReadScalarText_NumberOrString_IsText_AnythingElseIsNull(string json, string? expected)
+        => Assert.Equal(expected, GsxFrame.ReadScalarText(JsonNode.Parse(json)));
+
     [Fact]
     public void BuildCommand_NoArgs_OmitsArgsEntirely()
     {

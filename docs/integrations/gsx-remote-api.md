@@ -144,8 +144,9 @@ Top-level keys consumed:
   terminal, type, lat|latitude, lon|longitude}] }, gate: {uiName, bglName, number} }` — every
   field optional (blacklist-mirrored). `gate` present ⇒ gate context loaded; its
   `uiName ?? bglName ?? number` is the stable gate-context key.
-- **`startup`**: `{ "sid": "…" }` — changed non-empty sid ⇒ engine restarted: invalidate
-  airport/gate/menu caches, re-arm pending gate request.
+- **`startup`**: `{ "sid": 1718700000123 }` — changed non-empty sid ⇒ engine restarted: invalidate
+  airport/gate/menu caches, re-arm pending gate request. The sid is a **number** in the manual
+  (GSX manual 4.1.2 p.275 §8.12); the client accepts a number or a string and compares it as text.
 - **`services`** (array, keyed case-insensitively by `id`):
   `{ id, displayName, state, stateRaw, stateText, canTrigger, waiting, operator,
   progress: {current,total,unit}, progressText }`. **Control flow keys ONLY on the semantic
