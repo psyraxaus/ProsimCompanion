@@ -6,6 +6,11 @@ client is written against. Transport: **WebSocket, text frames, JSON, localhost 
 long-lived socket; state is push-only (snapshot + patches) after an explicit subscribe.
 Protocol version **1** is the only supported version.
 
+**Checked against GSX manual 4.1.2 (2026-12-05) on 2026-12-08** (manual audit; citations are
+`GSX manual 4.1.2 p.NNN §N`, the Remote API guide is pp. 265–292). The first text came from the
+July 2026 edition (4.0.9). Where the rig and the manual disagree, the rig observation stays and
+the manual is named beside it.
+
 ## 1. Connection
 
 **URL**: `ws://127.0.0.1:{port}` (no path). Port from `%APPDATA%\Virtuali\CouatlAddons.ini`,
@@ -15,7 +20,11 @@ on any failure. Re-read the ini on **every** connection attempt (never cache —
 port silently degraded once; the key is deliberately not configurable in-app).
 
 **Reconnect**: single background loop; on loss → state Disconnected, pending commands completed
-with synthetic `not_connected`, wait ~5000 ms, retry. First consecutive failure logs Warning,
+with synthetic `not_connected`, wait, retry. The wait is a backoff (`GsxReconnectBackoff`, issue
+#76): `gsx.reconnectIntervalMs` (5000) for the first retry, doubled per further failure up to
+`gsx.reconnectMaxIntervalMs` (60000). After a restart GSX itself announced (engine event
+`restarting`) the first retry waits about 2 s (manual p.269 §4 "a 2-second retry is reasonable";
+p.290 §24: the listener is back within about a second). First consecutive failure logs Warning,
 subsequent Debug only. Reset the protocol-mismatch latch per session. Accumulate WS frames until
 `EndOfMessage` (messages span frames).
 
@@ -29,7 +38,8 @@ capability / protocol ≠ 1) → `Ready`. Required capabilities for Ready: `gate
 { "type": "hello", "protocol": 1, "gsxRunning": true,
   "capabilities": ["gate", "handlerData", "handlerSet"] }
 ```
-Client then subscribes: `{ "type": "subscribe", "channels": ["state"] }` → server acks (result
+The hello also carries `engine`, `sim` and `authRequired` (p.270 §6); `authRequired` is always
+false on localhost (p.282 §12) and the client warns when it is true. Client then subscribes: `{ "type": "subscribe", "channels": ["state"] }` → server acks (result
 without id — ignore) and sends a full `snapshot`. If the subscribe send fails, abort the socket
 and reconnect clean (no re-subscribe path; a connected-but-unsubscribed client is silently
 starved). A new hello on a live session = fresh session (clear restart latches).
@@ -50,11 +60,15 @@ entirely** for arg-less verbs (`menu.open`, `menu.close`) — not `{}`.
 **Results**: `{ "v":1, "type":"result", "id":"g-1", "ok":true, "payload":{ "code":"ok", … } }`
 or `"ok":false, "error":{ "code":"ambiguous", … }`. Correlate by id; result without string id is
 unsolicited. Codes are strings. Client-side timeout ~10 s → synthetic `timeout`; other synthetic
-codes: `not_connected`, `gsx_not_running`, `bad_args`.
+codes: `not_connected`, `gsx_not_running`. (`bad_args` and `unknown_verb` are SERVER codes, p.282
+§11 — the client never makes them; one of our own verbs answered with either is logged as a
+Warning once per verb per GSX session.)
 
-**Snapshot**: `{ "v":1, "type":"snapshot", "ts":…, "state": { … } }` — the model may arrive
-under `state` **or inline beside the envelope**; iterate top-level keys skipping
-`v`/`type`/`ts`/`id`.
+**Snapshot**: `{ "v":1, "type":"snapshot", "ts":…, "services":[…], "menu":{…}, … }` — the state
+keys are **inline beside the envelope** (p.270-271 §8). A top-level `state` is an **integer**:
+GSX's overall phase from the status page, with `stateText` (p.273 §8.6) — not a container. The
+parser still accepts a `state` object (the predecessor's reading) and otherwise iterates the
+top-level keys skipping `v`/`type`/`ts`/`id`/`state`.
 
 **Patch** (coarse — whole top-level key replaced):
 `{ "v":1, "type":"patch", "path":"/services", "value":[…] }`. Trim leading `/`;
@@ -66,16 +80,22 @@ suppress the reconnect warning and expect a new `startup.sid`.
 
 ## 3. Verbs
 
-There is **no `state.get`** in practice — state is purely push.
+`state.get` **exists** (p.280 §10: a meta verb, replies ok and re-sends a full snapshot, works even
+while GSX is not running) — this client does not send it: state arrives by push after the
+subscribe.
 
 ### gate.select
-`args: { "gate": "B12", "revokeServices": false, "force": false }` — `gate` is a display token
-as typed in GSX's in-game gate search (uppercased, no "Gate" prefix). Success codes: `ok`,
-`prepared`, `already_selected`, `already_parked` (payload may carry `gate` ref + `warnings`).
-Failure codes: `not_found`; `ambiguous` (with `error.candidates[]` of
-`{uiName, gate, number, bglName}`); `services_active` (retry with `revokeServices:true`);
-`assigned_to_other` (retry with `force:true`, `error.gate` = occupant); `no_airport` and
-`gsx_not_running` (not failures — stay armed). Prepares/assigns arrival gate only; it does not
+`args: { "gate": 29, "revokeServices": false, "force": false }` — `gate` is any ONE identity of a
+parking in `handlerData.airport.parkings`: `number` (an integer), `bglName`, `uiGateName` or
+`uiName` (p.276 §8.14; details and the rig history in §6). Success is `ok: true` with payload
+`{ code: "ok", status: "prepared", gate: {uiName, gate, number, bglName}, warnings: [] }`
+(`warnings` e.g. `["too_small"]`; not read by this client). Everything else is `ok: false` with
+`error.code` (p.277): `not_found`; `ambiguous` (with `error.candidates[]` of
+`{uiName, gate, number, bglName}`); `already_parked` / `already_selected` (nothing to do — this
+client treats both as assigned); `services_active` (retry with `revokeServices:true`);
+`assigned_to_other` (retry with `force:true`; `error.gate` echoes the gate); `no_airport` (wait
+for the airport) and `bad_args` (gate missing/empty). `no_airport` and `gsx_not_running` are not
+failures here — stay armed. Prepares/assigns arrival gate only; it does not
 move the aircraft.
 
 ### service.trigger
@@ -103,8 +123,10 @@ the latest menu immediately before picking (TOCTOU). Refusal code `disabled` = g
 map to unavailable, **never retry**.
 
 ### menu.open / menu.close
-No args. **Never use `menu.toggle`** (exists but toggling an already-shown menu closes it and
-races the re-raise — flight-verified). Skip `menu.open` when the target menu is already shown
+No args (`menu.home` is the same verb as `menu.open`, p.280 §10). **Never use `menu.toggle`**: it
+exists and the manual calls it the authoritative open/close for a toggle button (p.280, p.292
+App. F), but toggling an already-shown menu closes it and races the re-raise (flight-verified)
+— this client needs a plain open and deliberately does not send it. Skip `menu.open` when the target menu is already shown
 with a matching title. `menu.close` explicitly dismisses answered question prompts (GSX doesn't
 reliably do it) — no-op when `menuShown` is already false.
 
@@ -163,7 +185,8 @@ Top-level keys consumed:
     `completed`): `IsConnected = Active && OPERATE*_STATE idle`, with the 30 s stale-Active
     grace for the GSX Pro v4 stuck-operation-LVAR defect.
 - **`menu`**: `{ title, header, subtitle, layout, entries: [string], disabled: [bool] }` —
-  entry index = pick index; parallel `disabled` array; `null` = menu gone.
+  entry index = pick index; parallel `disabled` array. "No menu" is an **empty `entries`** list with
+  `menuShown` false (p.272 §8.2) — the key is not nulled; a null patch is still handled as "gone".
 - **`menuShown`** (bool): **authoritative** open/closed flag. Quirk: after `menu.open` the
   cached `menu.title` stays stale for a beat while `menuShown` is false — always gate waits on
   `menuShown && title` (picking in that window is silently dropped and the parent reappears).
@@ -270,9 +293,17 @@ identity, GSX name, confidence and the token list. With no catalogue answer the 
 `not_found` → fail with nearest-name suggestions from the parkings cache (exact → suffix →
 contains, max 3). Success is only **provisional**: confirm via readback LVARs
 `L:FSDT_GSX_SetGate_Name/Number/Suffix` within a **60 s window** (check immediately too —
-re-assigning the same gate may already match). Letter map: Name 0 = NONE, 10 = "Gate {n}",
-12..37 = A..Z → "{Letter}{Number}"; Suffix −1 = unassigned. Window expiry → "Assigned
-(unconfirmed)", never a failure.
+re-assigning the same gate may already match). Name is the SDK parking enum (p.109): 0 = NONE,
+1 = PARKING, 2..9 = N/NE/E/SE/S/SW/W/NW PARKING, 10 = GATE, 11 = DOCK, 12..37 = GATE_A..Z (the
+manual prints "18 = GATE_H"; H is 19). `FormatReadback` reads GATE_A..Z as "{Letter}{Number}" and
+the others as "{Name} {Number}" ("Gate 7", "Parking 546", "Dock 3"); Suffix follows the same enum
+(12..37 append the letter, 0 = none); −1 on ANY of the three is GSX's "no gate selected yet"
+default and Name 0 names nothing. `MatchReadback` confirms when the normalized readback equals
+the requested token, or the request is a plain number equal to the readback's number, or the
+request is the readback's number plus its suffix letter ("546R"), or GSX's own name from the
+gate.select payload ends with the readback (2026-12-08; event `gsx-gate-confirmed` carries the
+`rule`). Window expiry → "Assigned (unconfirmed)", never a failure; the log line then carries
+the three raw values.
 
 **SETTLED (2026-10-04, from the shipped manual + Couatl.log):** GSX's names for the stand are
 exactly what the profile template prints; EFHK W40 = "Apron 1W (Gates W34-W48) | Gate 40",
@@ -315,7 +346,11 @@ failed), the nearest fields within ~13 nm, and `Next Page ▶`; EFHK was never o
 (00:30:11Z, 02:18:15Z, 02:39:41Z, three `ItemNotAvailable`). The pick now walks the pages
 (`gsx.airportPickMenuPages`, default 4; `GsxMenuPaging` turns "Next Page" as a keyword
 intent verified by "rows changed, title same") and, when the page offers a `Search…` row,
-sends `menu.search {"text": "<ICAO>"}` first (manual §8.11 — **unverified on this page**).
+sends `menu.search {"text": "<ICAO>"}` first. The verb is documented (p.275 §8.11, p.288 §23.3,
+p.281 §10): the top-level `search` key `{active, session}` says when GSX's "Search parking…" box is
+open, and `menu.search` is a no-op when it is not. The manual describes the GATE list only; this
+client does not read `search.active` yet and sends on the row text — unverified on the airport
+list.
 Only a walk that reached the list counts as an attempt: **3 walks per flight, 10 min apart**
 (`GateDispatchPlanner.AirportWalkBackoff`); a try whose menu never appeared keeps the 2 min
 pacing for the #141 toolbar case. On leg 1 the pick reported Success five times (22:32:30Z …
@@ -393,7 +428,10 @@ token.
 6. Safe-fail matching — text-resolved picks; a miss is ItemNotAvailable, never a wrong click.
 7. `handler.set autoSelectOperator` once per gate session; operator intent as fallback.
 9. External-control write LVARs unchanged (`SET_REMOTECONTROL`, `DISABLE_DOORS_MSG`) — both
-   reset to 0 on Couatl restart/aircraft change, re-assert periodically.
+   reset to 0 on Couatl restart/aircraft change, re-assert periodically. **As built (audit
+   2026-12-08): only `DISABLE_DOORS_MSG` is written.** No ProsimCompanion code writes
+   `L:FSDT_GSX_SET_REMOTECONTROL` (manual p.108-109: 1 disables the GSX menu for the user); the
+   decision text is the predecessor's.
 
 ## 8. LVAR ↔ API boundary
 
@@ -402,6 +440,9 @@ token.
 `FUELHOSE_CONNECTED`, pax/cargo counters, `DEICING_TYPE`, jetway/stairs
 `OPERATE*_STATE`, `SetGate_*` readback, external-control writes, `COUATL_STARTED` liveness
 (+ registry install path `HKCU\SOFTWARE\FSDreamTeam\root`). Everything else on the API.
+`PUSHBACK_STATUS`, `VEHICLE_PUSHBACK_STATE`, `OPERATE*_STATE`, `JETWAY` / `STAIRS` and
+`COUATL_STARTED` are **not in the manual** (predecessor and rig knowledge); `COUATL_STARTED` and the
+registry path are not read by ProsimCompanion's code.
 
 GSX Pro **4.0.0** is the hard-targeted version (renamed submenu "Additional Services";
 no 3.9.x fallback). `gate.select` identity (settled empirically, 2026-09-05 EPWA flight):
@@ -411,5 +452,22 @@ identity (`'Stand 311'`, `'Terminal 3 (301-365)|Stand 311'`, bare `'311'`) retur
 `not_found` (2026-09-05 EGLL, issue #75). Prefer names GSX itself has shown (menu entries,
 `Change Facility [...]`) over ProSim gate keys when anchoring.
 
-**Client config defaults**: reconnect 5000 ms, command timeout 10 000 ms, intent verify 5000 ms,
+**Available in GSX 4.1.2, not used by this client** (new since the July 2026 manual unless noted):
+
+- `services[].detail.cargo` — per hold `{hold, unit, done, total, trip, trips, train}` (p.272 §8.1).
+- `services[].progress.unit` is not always `pax`: `ULDs` or `bags` for a planned cargo load, since
+  GSX 4.0.19 (p.272 §8.1, p.282 §13). The client reads no `progress` at all (pax counts come from
+  the LVARs), so nothing mislabels a count.
+- `handler.set` target `"handler"` (the aircraft handler's own plain attributes, e.g.
+  `waterTruckSkew`) with the capability `handlerAttributes`, and `handlerData.handler` (p.276 §8.13,
+  p.279 §8.15, p.270 §6). We write target `gate` only.
+- The invoice (`receipt.html`) carries the cargo manifest per hold (p.273 §8.8).
+- Older, also unused: `state.get`, `menu.home`, `prompt.answer`, `command.run`, `invoice.seen`,
+  `settings.*`, `input.submit` / `input.cancel` (p.280-281 §10); the `prompt` key (text-input
+  request `{kind, gen, title, description, default, maxLength}`, p.274 §8.10); the `search` key
+  (p.275 §8.11); `startup.active` / `bars` and the `startup` event (p.275 §8.12, p.280 §9);
+  `simbrief {status, error, gen}` (p.273 §8.4).
+
+**Client config defaults**: reconnect 5000 ms base, backing off to 60 000 ms (about 2 s once after
+an announced restart), command timeout 10 000 ms, intent verify 5000 ms,
 menu-open wait 5000 ms. All frames go through `IWireTrace` ("GsxRemoteApi" channel).

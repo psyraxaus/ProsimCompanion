@@ -4,6 +4,11 @@ From Prosim2GSX (branch `GsxRemoteApiImplementation`). Primary upstream referenc
 `Prosim2GSX\docs\00-shared-context.md` (locked Remote API decisions — carry over verbatim) and
 `Prosim2GSX\GSX\GsxConstants.cs` (full LVAR catalog). Requires GSX Pro ≥ 4.0.0.
 
+**Checked against GSX manual 4.1.2 (2026-12-05) on 2026-12-08** (manual audit; citations are
+`GSX manual 4.1.2 p.NNN`; the LVAR reference is pp. 106–109). The first text came from the
+predecessor and the July 2026 manual (4.0.9). What only the predecessor or the rig knows is
+marked as such — the manual does not list it, so a GSX update can change it without notice.
+
 ## 1. Couatl Remote API v2 (primary control path)
 
 - Transport: WebSocket JSON at `ws://127.0.0.1:{port}`. Port read from
@@ -11,8 +16,10 @@ From Prosim2GSX (branch `GsxRemoteApiImplementation`). Primary upstream referenc
   **Do not make the ini key configurable in-app** — a configurable key once caused a
   silent-degradation bug.
 - Handshake: hello frame carrying `protocol: 1` + capabilities exchange.
-- Verbs: `state.get`, `gate.select`, `service.trigger`, `menu.pick`, `menu.open`, `menu.close`,
-  `handler.set` (incl. `autoSelectOperator`).
+- Verbs this client sends: `gate.select`, `service.trigger`, `menu.pick`, `menu.open`,
+  `menu.close`, `menu.search`, `handler.set` (incl. `autoSelectOperator`). `state.get` exists
+  (p.280 §10) and is not used; `menu.toggle` exists (p.280) and is deliberately not used
+  (flight-verified race). The full verb list and what is unused: gsx-remote-api.md §3 and §8.
 - Keep a client-side state cache updated by patches; mirror per-service state
   (`GsxServiceStateMirror` pattern) backing each service's `State`.
 - Gate selection retry ladder: plain `gate.select` → disambiguation → service-revoke → force.
@@ -23,30 +30,34 @@ From Prosim2GSX (branch `GsxRemoteApiImplementation`). Primary upstream referenc
 
 ## 2. LVARs that deliberately remain (timing-critical / no API equivalent)
 
-State values for per-service `_STATE` LVARs: `1` Callable, `4` Requested, `5` Active, `6` Completed —
-**except refuel, which completes back at `1`**.
+State values for per-service `_STATE` LVARs (manual p.106): `1` Callable (can be called), `2` not
+available, `3` bypassed, `4` Requested, `5` Active (being performed), `6` Completed. The Remote
+API's `stateRaw` adds `7` completing (p.291 App. A). **Refuel completes back at `1`** — rig and
+predecessor knowledge, not in the manual. ProsimCompanion reads none of the six service state
+LVARs the manual lists (the API's `services[].state` replaced them); it reads the de-icing one
+for diagnostics.
 
 | LVAR | Notes |
 |---|---|
-| `L:FSDT_GSX_COUATL_STARTED[_{5,6,7}_PROGRESS]` | Couatl engine alive/progress |
-| `L:FSDT_GSX_MENU_OPEN` / `MENU_CHOICE` | legacy menu; choice is 0-based. `MENU_OPEN = 1` is written as the second rung of every menu open, when the Remote API's `menu.open` shows nothing (issue #141, gsx-remote-api.md §3); `MENU_CHOICE` is not used |
+| `L:FSDT_GSX_COUATL_STARTED[_{5,6,7}_PROGRESS]` | Couatl engine alive/progress. **Predecessor knowledge — not in the manual, and not read by ProsimCompanion** (readiness comes from the Remote API hello / engine event) |
+| `L:FSDT_GSX_MENU_OPEN` / `MENU_CHOICE` | legacy menu; choice is 0-based. `MENU_OPEN = 1` is written as the second rung of every menu open, when the Remote API's `menu.open` shows nothing (issue #141, gsx-remote-api.md §3); `MENU_CHOICE` is not used. Both belong to the v1 remote method (manual p.265); the manual gives no value rules for either — "0-based" is predecessor knowledge |
 | `L:FSDT_GSX_..._STATE` per service | see state values above |
-| `L:FSDT_GSX_FUELHOSE_CONNECTED` | drives refuel sync start/stop |
+| `L:FSDT_GSX_FUELHOSE_CONNECTED` | drives refuel sync start/stop for **every** refuel. The manual describes it for the hydrant hose only (p.108: "Returns 1 if the Hydrant Fuel hose is connected"); that it also rises with a tanker truck is rig knowledge |
 | `L:FSDT_GSX_NUMPASSENGERS[_BOARDING_TOTAL\|_DEBOARDING_TOTAL]` | live pax counters → ProSim sync |
 | `L:FSDT_GSX_BOARDING_CARGO_PERCENT` / `DEBOARDING_CARGO_PERCENT` | cargo progress |
-| `L:FSDT_GSX_PUSHBACK_STATUS` | 3/4 = tug connected |
+| `L:FSDT_GSX_PUSHBACK_STATUS` | 3/4 = tug connected. Not in the manual (rig / predecessor), like `VEHICLE_PUSHBACK_STATE`, `JETWAY`, `STAIRS` and the `OPERATE*_STATE` pair below |
 | `L:FSDT_GSX_VEHICLE_PUSHBACK_STATE` | 8 pushing, 11 wait-shutdown, **12 awaiting engine start**, 13 disconnecting, 14 clear |
 | `L:FSDT_GSX_BYPASS_PIN` | pin inserted/removed |
 | `L:FSDT_VAR_Frozen` | 1 while the tug holds the aircraft (note the `FSDT_VAR_` prefix). **ProSim mirrors it into `groundservice.pushback`** (0 = push in progress → nose wheel steering disconnected, NW STRG DISC); writes to that dataref do not stick. **GSX Pro 4.0.23 leaves it at 1 after the tug has gone** (rig 2026-11-14, `tools/NwsProbe`): pin out, vehicle state 1, MSFS `PUSHBACK STATE` 3 and every freeze variable clean, yet the tiller dead. The pushback tick clears it (the one allowed write, 0 only) 8 s after pin-out with the tug in state 0 / 1 / 4 / 14 — `gsx.releaseSteeringAfterPushback`, probe `gsx-steering-release-after-push`. |
 | `L:FSDT_GSX_DEICING_TYPE` | the fluid GSX sprays, read as a **zero-based index: 0 = Type I … 3 = Type IV** while the de-icing state is 5 / 6 (Active / Completed). **Inferred from two flights, not from GSX's documentation** (note of 2026-11-14, issue #166): EFHK 2026-10-10 — GSX sprayed Type I (its own choice, the fluid menus unanswered) and the LVAR read 0 through the whole treatment; EGLL 2026-11-14 — the app picked `Fluid Type IV` at 04:42:06Z and the LVAR read 3 from 04:42:07Z (the app then read it as 1–4 and armed the holdover card as "Type III"). Consistent with it, fluid not seen: EGLL 2026-11-13 22:48Z, no fluid menu shown, LVAR 0 throughout. At rest it reads 0 — or still holds the last treatment's value (3 after state went back to 0 at 04:44:59Z) — so outside states 5 / 6 it names nothing. A Type II or III treatment, or GSX's own documentation, would settle it. `DeiceAppliedFluid` (Core): the fluid-menu entry the app itself answered outranks the LVAR, a disagreement is logged once with both values (`gsx-deice-fluid-applied`) |
-| `L:FSDT_GSX_DEICING_STATE` | per-service state of the de-icing crew (`GsxDeiceStateMonitor`, every transition logged as `gsx-deice-state`). **Observed on the first de-iced departure** (see the de-icing section below): 0 → 4 when the offer is answered → 5 about 25 s AFTER the Remote API Active edge → 6 about 43 s BEFORE the API Completed edge → 0. So 4/5/6 follow the generic Requested/Active/Completed convention but lead or lag the API; 6 is logged as an early-completed signal only and the holdover card arms once, on the API Completed edge. 1/2/3 were not seen |
+| `L:FSDT_GSX_DEICING_STATE` | per-service state of the de-icing crew (`GsxDeiceStateMonitor`, every transition logged as `gsx-deice-state`). **Observed on the first de-iced departure** (see the de-icing section below): 0 → 4 when the offer is answered → 5 about 25 s AFTER the Remote API Active edge → 6 about 43 s BEFORE the API Completed edge → 0. So 4/5/6 follow the generic Requested/Active/Completed convention but lead or lag the API; 6 is logged as an early-completed signal only and the holdover card arms once, on the API Completed edge. 1/2/3 were not seen. **The manual prints the name as `L:FSDT_GSX_DEICE_STATE`** (p.106, values 1–6, no 0): since 2026-12-08 the monitor reads that name too, for evidence only (`deiceStateManualName` on every `gsx-deice-state` event, probe `gsx-deice-state-both-names`) |
 | `L:FSDT_GSX_OPERATEJETWAYS_STATE` / `OPERATESTAIRS_STATE` | **unreliable/sticky — apply a 30 s grace window** |
-| `L:FSDT_GSX_SetGate_Name/Number/Suffix` | gate readback; letter map 12=A…37=Z, 10=GATE |
+| `L:FSDT_GSX_SetGate_Name/Number/Suffix` | gate readback (manual p.109): Name is the SDK parking enum — 0 NONE, 1 PARKING, 2–9 the compass PARKING names, 10 GATE, 11 DOCK, 12=A…37=Z; Suffix uses the same enum, 0 = none; all three are −1 before a gate is selected. Rules: gsx-remote-api.md §6 |
 | `L:FSDT_GSX_DISABLE_DOORS_MSG` | suppress GSX door prompts while we drive doors |
-| `L:FSDT_GSX_SET_REMOTECONTROL` | headless/remote-control mode |
+| `L:FSDT_GSX_SET_REMOTECONTROL` | headless/remote-control mode (manual p.108-109: 1 disables the GSX menu for the user). **Listed from the predecessor — no ProsimCompanion code writes it** (audit 2026-12-08). The manual's other `SET_*` / `SETTINGS_*` LVARs (auto mode, progressive refuel, detect custom refuel, good engine start, full freeze; p.108) are not used either |
 | crew/pilot/cabin question suppression flags, door toggles | see GsxConstants |
 
-GSX binaries to detect: `Couatl64_MSFS` (2020) / `Couatl64_MSFS2024`. Menu title anchors:
+GSX binaries to detect (predecessor knowledge, not in the manual): `Couatl64_MSFS` (2020) / `Couatl64_MSFS2024`. Menu title anchors:
 `"Activate Services at"`, `"Additional Services"`.
 
 ## 3. Ground automation state machine
@@ -111,8 +122,10 @@ Behaviours that must survive the port:
   now raises `GroundOpsSignals.RefuelSkippedForTankering`, which mutes the refuel-complete
   upcall for that cycle.
 - **State key `prompt`** (singular; first seen 2026-09-28 next to the hello capability
-  `prompts`): known, not consumed, shape unknown. Capture it with `wireTrace` during a
-  catering cycle before relying on it (#144).
+  `prompts`): GSX's pending **text-input request** (manual p.274 §8.10) — `null`, or `{kind:
+  "text", gen, title, description, default, maxLength}`, answered with `input.submit {gen, text}`
+  / `input.cancel {gen}` (p.281 §10). It is for "name this saved position" questions, not the
+  door action prompt `DISABLE_DOORS_MSG` hides (#144). Known, still not consumed.
 - **Refuel call mode** `gsx.refuelCall`: `automatic` (legacy) or `onFuelConfirmed` (real-world
   SOP): the sequencer's `preHold` parks ONLY the Refueling step (transparent to the activation
   chain — catering etc. continue — but unsettled, so `AfterAllCompleted` boarding waits) until

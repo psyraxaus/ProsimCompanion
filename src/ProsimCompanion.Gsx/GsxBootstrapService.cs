@@ -145,10 +145,14 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
     {
         "state", "stateText", "airline", "commandIcons", "commandIconsSvg", "simbrief",
         "statusHtml", "settings", "search", "gateProperties", "operators", "receipt",
+        // "prompts" (plural) is a channel and a capability in the manual (4.1.2 p.270 §6-§7),
+        // not a state key — it stays here only so a build that does send it logs at Debug.
         "billing", "prompts",
         // "prompt" (singular) arrived in the 2026-09-28 EDDN bundle (ticket t-20260929-1933)
-        // next to the hello capability "prompts". Shape unknown until a wireTrace flight
-        // captures it — it may be the action prompt DISABLE_DOORS_MSG hides during catering.
+        // next to the hello capability "prompts". It is GSX's pending text-input request
+        // (manual 4.1.2 p.274 §8.10: null, or {kind, gen, title, description, default,
+        // maxLength}; answered with input.submit / input.cancel) — not the door action prompt
+        // DISABLE_DOORS_MSG hides during catering. Known, still not consumed.
         "prompt",
     };
 
