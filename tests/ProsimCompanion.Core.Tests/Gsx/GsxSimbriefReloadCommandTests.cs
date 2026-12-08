@@ -10,6 +10,7 @@ using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
 using ProsimCompanion.Gsx.Sync;
@@ -27,7 +28,7 @@ public sealed class GsxSimbriefReloadCommandTests : IAsyncDisposable
 
     private readonly string _dir = Directory.CreateTempSubdirectory("pc-reload-cmd-").FullName;
     private readonly JsonlEventLog _eventLog;
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly Mock<IFlightPhaseSource> _flight = new();
     private readonly OfpStore _ofp = new();
     private readonly GsxOptions _options = new() { MenuOpenTimeoutMs = 300, IntentVerifyTimeoutMs = 300, SimbriefReloadViaCommand = true };
@@ -304,34 +305,6 @@ public sealed class GsxSimbriefReloadCommandTests : IAsyncDisposable
         }
 
         Assert.True(condition());
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-        public event Action<GsxReadiness>? ReadinessChanged;
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-        public List<(string Verb, JsonObject? Args)> Commands { get; } = [];
-        public Func<string, JsonObject?, GsxCommandResult>? OnCommand { get; set; }
-
-        public bool HasCapability(string token) => true;
-
-        public void RaiseReadiness(GsxReadiness readiness)
-        {
-            Readiness = readiness;
-            ReadinessChanged?.Invoke(readiness);
-        }
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-        {
-            lock (Commands)
-            {
-                Commands.Add((verb, args));
-            }
-
-            return Task.FromResult(OnCommand?.Invoke(verb, args) ?? new GsxCommandResult(true, "ok", null, null));
-        }
     }
 
     private sealed class FakeOptionsMonitor(GsxOptions value) : IOptionsMonitor<GsxOptions>

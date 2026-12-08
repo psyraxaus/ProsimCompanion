@@ -6,6 +6,7 @@ using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
 using ProsimCompanion.Gsx.Sync;
@@ -25,7 +26,7 @@ public sealed class GsxParkingWakeTests : IAsyncDisposable
 
     private readonly string _dir = Directory.CreateTempSubdirectory("pc-wake-").FullName;
     private readonly JsonlEventLog _eventLog;
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly Mock<ISimVars> _simVars = new();
     private readonly Mock<IFlightPhaseSource> _flight = new();
     private readonly GsxParkingWakeService _wake;
@@ -288,25 +289,5 @@ public sealed class GsxParkingWakeTests : IAsyncDisposable
             "open the GSX menu once from the toolbar",
             GsxGroundPrepCoordinator.UnknownParkingReason(machine, GsxParkingWakeStatus.MenuUnreachable));
         Assert.Equal(machine, GsxGroundPrepCoordinator.UnknownParkingReason(machine, GsxParkingWakeStatus.Unresolved));
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-#pragma warning disable CS0067 // raised by the real client; not needed by these scenarios
-        public event Action<GsxReadiness>? ReadinessChanged;
-#pragma warning restore CS0067
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-        public List<(string Verb, JsonObject? Args)> Commands { get; } = [];
-        public Func<string, JsonObject?, GsxCommandResult>? OnCommand { get; set; }
-
-        public bool HasCapability(string token) => true;
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-        {
-            Commands.Add((verb, args));
-            return Task.FromResult(OnCommand?.Invoke(verb, args) ?? new GsxCommandResult(true, "ok", null, null));
-        }
     }
 }

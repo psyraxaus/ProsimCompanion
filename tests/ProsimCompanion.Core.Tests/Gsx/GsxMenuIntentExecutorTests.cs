@@ -6,6 +6,7 @@ using Moq;
 using ProsimCompanion.Core.Aircraft;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
 using Xunit;
@@ -14,7 +15,7 @@ namespace ProsimCompanion.Core.Tests.Gsx;
 
 public sealed class GsxMenuIntentExecutorTests
 {
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly Mock<ISimVars> _simVars = new();
     private readonly GsxMenuIntentExecutor _executor;
 
@@ -506,26 +507,6 @@ public sealed class GsxMenuIntentExecutorTests
         Assert.True(_executor.IsDriving("Activate Services at LIRF/Fiumicino"));
         Assert.False(_executor.IsDriving("Request FollowMe?"));
         Assert.False(_executor.IsDriving(null));
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-#pragma warning disable CS0067 // raised by the real client; not needed by these scenarios
-        public event Action<GsxReadiness>? ReadinessChanged;
-#pragma warning restore CS0067
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-        public List<(string Verb, JsonObject? Args)> Commands { get; } = [];
-        public Func<string, JsonObject?, GsxCommandResult>? OnCommand { get; set; }
-
-        public bool HasCapability(string token) => true;
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-        {
-            Commands.Add((verb, args));
-            return Task.FromResult(OnCommand?.Invoke(verb, args) ?? new GsxCommandResult(true, "ok", null, null));
-        }
     }
 
     private sealed class FakeOptionsMonitor(GsxOptions value) : IOptionsMonitor<GsxOptions>

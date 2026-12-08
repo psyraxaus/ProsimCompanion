@@ -6,6 +6,7 @@ using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Core.Tests.Speech;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Gate;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
@@ -22,7 +23,7 @@ namespace ProsimCompanion.Core.Tests.Gsx;
 /// </summary>
 public sealed class ParkingChangeMenuAssignedGateTests : IDisposable
 {
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly FakePhaseSource _phases = new();
     private readonly GsxDiagnosticsStore _diagnostics = new();
     private readonly JsonlEventLog _eventLog = SpeechTestSupport.TempEventLog();
@@ -180,21 +181,6 @@ public sealed class ParkingChangeMenuAssignedGateTests : IDisposable
             AssignedGate = new GsxAssignedGate(Requested!, variant, null);
             return true;
         }
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-#pragma warning disable CS0067
-        public event Action<GsxReadiness>? ReadinessChanged;
-#pragma warning restore CS0067
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-
-        public bool HasCapability(string token) => true;
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-            => Task.FromResult(new GsxCommandResult(true, "ok", null, null));
     }
 
     private sealed class FakeOptionsMonitor(GsxOptions value) : IOptionsMonitor<GsxOptions>

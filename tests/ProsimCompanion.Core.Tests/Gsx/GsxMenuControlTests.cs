@@ -5,6 +5,7 @@ using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
 using Xunit;
@@ -24,7 +25,7 @@ public sealed class GsxMenuControlTests : IDisposable
         "Straight pushback (manual stop, max 100 m)",
     ];
 
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly GsxDiagnosticsStore _diagnostics = new();
     private readonly GsxMenuControl _control;
     private readonly string _tempDir =
@@ -191,26 +192,6 @@ public sealed class GsxMenuControlTests : IDisposable
         _api.Mirror.ApplyState("menuShown", JsonValue.Create(false));
         Assert.Equal(GsxMenuActionStatus.Done, (await _control.CloseAsync()).Status);
         Assert.Single(_api.Commands, c => c.Verb == "menu.close");
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-#pragma warning disable CS0067 // raised by the real client; not needed by these scenarios
-        public event Action<GsxReadiness>? ReadinessChanged;
-#pragma warning restore CS0067
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-        public List<(string Verb, JsonObject? Args)> Commands { get; } = [];
-        public Func<string, JsonObject?, GsxCommandResult>? OnCommand { get; set; }
-
-        public bool HasCapability(string token) => true;
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-        {
-            Commands.Add((verb, args));
-            return Task.FromResult(OnCommand?.Invoke(verb, args) ?? new GsxCommandResult(true, "ok", null, null));
-        }
     }
 
     private sealed class FakeOptionsMonitor(GsxOptions value) : IOptionsMonitor<GsxOptions>

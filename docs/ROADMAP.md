@@ -1252,7 +1252,9 @@ particular), evaluated against the probe catalog per `docs/agents/flight-verific
 Then the release per `docs/VERSIONING.md`.
 
 **Review follow-ups** (the plan in `docs/reviews/2026-11-03/README.md` §9, in payoff order):
-consolidate the test fakes (one dataref fake, one GSX API fake, the existing
+consolidate the test fakes (one dataref fake, one GSX API fake — **done 2026-12-08**:
+`tests/ProsimCompanion.Core.Tests/Gsx/Fakes/FakeGsxRemoteApi.cs` replaced the ten private
+`FakeGsxApi` copies, same tests, same names —, the existing
 `FixedOptionsMonitor<T>`, a manual clock); Core `JsonStateFile<T>` for the seven copied
 state-file savers and a Speech `GuardedTimer` for the twenty-one copied tick shells; the GSX
 and Web small sets (one parked-at-stand predicate, one decision-log helper, one transient-note

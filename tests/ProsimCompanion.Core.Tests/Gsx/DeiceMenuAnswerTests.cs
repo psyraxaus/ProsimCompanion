@@ -7,6 +7,7 @@ using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Core.Tests.Speech;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
 using ProsimCompanion.Gsx.Protocol;
@@ -22,7 +23,7 @@ namespace ProsimCompanion.Core.Tests.Gsx;
 /// </summary>
 public sealed class DeiceMenuAnswerTests : IDisposable
 {
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly FakePhaseSource _phases = new();
     private readonly GsxDiagnosticsStore _diagnostics = new();
     private readonly JsonlEventLog _eventLog = SpeechTestSupport.TempEventLog();
@@ -237,26 +238,6 @@ public sealed class DeiceMenuAnswerTests : IDisposable
 
         Assert.DoesNotContain(_api.Commands, c => c.Verb == "menu.pick");
         Assert.Contains(_diagnostics.Snapshot().RecentDecisions, d => d.Action == "de-icing fluidType menu" && d.Reason.Contains("[Type I | Type II]", StringComparison.Ordinal));
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-#pragma warning disable CS0067
-        public event Action<GsxReadiness>? ReadinessChanged;
-#pragma warning restore CS0067
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-        public List<(string Verb, JsonObject? Args)> Commands { get; } = [];
-        public Func<string, JsonObject?, GsxCommandResult>? OnCommand { get; set; }
-
-        public bool HasCapability(string token) => true;
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-        {
-            Commands.Add((verb, args));
-            return Task.FromResult(OnCommand?.Invoke(verb, args) ?? new GsxCommandResult(true, "ok", null, null));
-        }
     }
 
     private sealed class FakeOptionsMonitor(GsxOptions value) : IOptionsMonitor<GsxOptions>

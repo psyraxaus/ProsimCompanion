@@ -9,6 +9,7 @@ using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Core.Tests.Speech;
 using ProsimCompanion.Gsx;
+using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Gsx.Gate;
 using ProsimCompanion.Gsx.Menu;
 using ProsimCompanion.Gsx.Mirror;
@@ -24,7 +25,7 @@ namespace ProsimCompanion.Core.Tests.Gsx;
 /// </summary>
 public sealed class GsxGateSuffixVariantServiceTests : IDisposable
 {
-    private readonly FakeGsxApi _api = new();
+    private readonly FakeGsxRemoteApi _api = new();
     private readonly FakePhaseSource _phases = new();
     private readonly FakeDataRefs _refs = new();
     private readonly StubSimVars _simVars = new();
@@ -258,30 +259,6 @@ public sealed class GsxGateSuffixVariantServiceTests : IDisposable
             };
             return Task.FromResult<AirportParkings?>(new AirportParkings(
                 "EFHK", parkings, ParkingDataSources.GsxPy | ParkingDataSources.Facility, [], DateTimeOffset.UnixEpoch));
-        }
-    }
-
-    private sealed class FakeGsxApi : IGsxRemoteApi
-    {
-#pragma warning disable CS0067
-        public event Action<GsxReadiness>? ReadinessChanged;
-#pragma warning restore CS0067
-
-        public GsxReadiness Readiness { get; set; } = GsxReadiness.Ready;
-        public GsxStateMirror Mirror { get; } = new();
-        public List<(string Verb, JsonObject? Args)> Commands { get; } = [];
-        public Func<string, JsonObject?, GsxCommandResult>? OnCommand { get; set; }
-
-        public bool HasCapability(string token) => true;
-
-        public Task<GsxCommandResult> SendCommandAsync(string verb, JsonObject? args, CancellationToken cancellationToken = default)
-        {
-            lock (Commands)
-            {
-                Commands.Add((verb, args));
-            }
-
-            return Task.FromResult(OnCommand?.Invoke(verb, args) ?? new GsxCommandResult(true, "ok", null, null));
         }
     }
 
