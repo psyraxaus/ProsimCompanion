@@ -318,7 +318,10 @@ public sealed class GsxRemoteApiClient : BackgroundService, IGsxRemoteApi
             while (!result.EndOfMessage);
 
             var text = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
-            _wire.Trace(WireChannel, "<<", text);
+            // The trace copy only: GSX's inlined base64 icons become "data:<mime>(<n> bytes)".
+            // HandleFrame below parses the frame as received. (Trace is still called while
+            // the trace is off — the service notes the off state to start the next capture clean.)
+            _wire.Trace(WireChannel, "<<", _wire.Enabled ? GsxWireText.StripDataUris(text) : text);
 
             try
             {

@@ -32,6 +32,12 @@ public sealed record BundleContents(
     /// counted in a bundle note and read by whoever maps the scenario catalogue.</summary>
     public string? FailureListFile { get; init; }
 
+    /// <summary>The wire-trace logs (<c>ProsimCompanion-wire-*.log</c>), present only when the
+    /// bundle was exported with <c>diagnostics.includeWireTrace</c>. Never mixed into
+    /// <see cref="LogFiles"/>: raw frames are not app log lines. The reducer reads the GSX
+    /// channel from them (<see cref="GsxWireReducer"/>).</summary>
+    public IReadOnlyList<string> WireLogFiles { get; init; } = [];
+
     public void Dispose()
     {
         if (TempDirectory is not null && Directory.Exists(TempDirectory))
@@ -175,6 +181,7 @@ public static class BundleReader
         var hashesVerified = false;
         var sessions = new List<string>();
         var logs = new List<string>();
+        var wireLogs = new List<string>();
         var health = new HealthFiles();
 
         if (manifestPath is not null)
@@ -214,7 +221,7 @@ public static class BundleReader
                     throw new BundleRejectedException($"SHA-256 mismatch for '{file.Path}': the bundle was altered or truncated.");
                 }
 
-                Classify(full, sessions, logs, health);
+                Classify(full, sessions, logs, wireLogs, health);
             }
 
             hashesVerified = true;
@@ -224,25 +231,28 @@ public static class BundleReader
             notes.Add("no manifest.json: bare folder scanned, hashes not verified");
             foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
             {
-                Classify(file, sessions, logs, health);
+                Classify(file, sessions, logs, wireLogs, health);
             }
         }
 
         sessions.Sort(StringComparer.OrdinalIgnoreCase);
         logs.Sort(StringComparer.OrdinalIgnoreCase);
+        wireLogs.Sort(StringComparer.OrdinalIgnoreCase);
         return new BundleContents(source, root, folder, manifest, sessions, logs, hashesVerified, notes)
         {
             TempDirectory = tempDirectory,
             HealthSnapshotFile = health.Snapshot,
             HealthEventsFile = health.Events,
             FailureListFile = health.FailureList,
+            WireLogFiles = wireLogs,
         };
     }
 
-    /// <summary>Any .jsonl is a session file and any non-wire .log a CMTrace log: the app names
+    /// <summary>Any .jsonl is a session file, any non-wire .log a CMTrace log and a -wire- .log a
+    /// wire trace: the app names
     /// them session-*/ProsimCompanion-*, but a recording copied into a test folder or renamed by
     /// a user is still the same evidence.</summary>
-    private static void Classify(string path, List<string> sessions, List<string> logs, HealthFiles health)
+    private static void Classify(string path, List<string> sessions, List<string> logs, List<string> wireLogs, HealthFiles health)
     {
         var name = Path.GetFileName(path);
         if (string.Equals(name, DiagnosticsBundleBuilder.SnapshotFileName, StringComparison.OrdinalIgnoreCase))
@@ -261,10 +271,9 @@ public static class BundleReader
         {
             sessions.Add(path);
         }
-        else if (name.EndsWith(".log", StringComparison.OrdinalIgnoreCase)
-            && !name.Contains("-wire-", StringComparison.OrdinalIgnoreCase))
+        else if (name.EndsWith(".log", StringComparison.OrdinalIgnoreCase))
         {
-            logs.Add(path);
+            (name.Contains("-wire-", StringComparison.OrdinalIgnoreCase) ? wireLogs : logs).Add(path);
         }
     }
 }

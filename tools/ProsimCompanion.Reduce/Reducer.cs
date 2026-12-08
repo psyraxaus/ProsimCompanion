@@ -39,6 +39,27 @@ public static class Reducer
 
         cmTrace.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
 
+        // The wire trace is read for its GSX channel only and never joins the app log lines:
+        // one file at a time, so a 50 MB trace is not held twice.
+        var wire = new List<CmTraceEntry>();
+        foreach (var log in bundle.WireLogFiles)
+        {
+            try
+            {
+                wire.AddRange(CmTraceParser.ParseFile(log).Where(e => string.Equals(e.Component, GsxWireReducer.Channel, StringComparison.OrdinalIgnoreCase)));
+            }
+            catch (IOException ex)
+            {
+                notes.Add($"{Path.GetFileName(log)}: unreadable ({ex.Message})");
+            }
+        }
+
+        var gsx = GsxWireReducer.Reduce(wire);
+        if (bundle.WireLogFiles.Count > 0 && gsx is null)
+        {
+            notes.Add($"{bundle.WireLogFiles.Count} wire-trace file(s) carry no GSX frame — no gsx section");
+        }
+
         if (bundle.FailureListFile is { } failureList)
         {
             notes.Add(FailureListNote(failureList));
@@ -82,6 +103,7 @@ public static class Reducer
         var report = new ReduceReport(summary, reports, restarts, unattributed, probes, forLlm)
         {
             Health = HealthReducer.Reduce(bundle.HealthSnapshotFile, bundle.HealthEventsFile),
+            Gsx = gsx,
         };
         return Trim(report, maxKb);
     }

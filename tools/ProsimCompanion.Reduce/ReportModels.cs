@@ -18,6 +18,10 @@ public sealed record ReduceReport(
     /// predates the pages, which the LLM step must read as "unknown", not "healthy".</summary>
     public HealthSummary? Health { get; init; }
 
+    /// <summary>The GSX channel of the wire trace, reduced; null when the bundle carries no
+    /// wire trace (it is off by default) or the trace has no GSX frame.</summary>
+    public GsxWireReport? Gsx { get; init; }
+
     /// <summary>Compact on purpose: the document is LLM input under a size budget, and
     /// indentation would spend a third of it on whitespace.</summary>
     public static JsonSerializerOptions Json { get; } = new()
@@ -171,3 +175,47 @@ public sealed record HealthSummary(
     IReadOnlyDictionary<string, string> AbnormalNodes,
     IReadOnlyList<HealthEvent> Recent,
     IReadOnlyList<string> Notes);
+
+/// <summary>The GSX channel of the wire trace, reduced (<see cref="GsxWireReducer"/>). Absent
+/// from the report when the bundle has no wire trace or the trace has no GSX line — "no
+/// evidence", not "nothing happened". Shapes per GSX manual 4.1.2 pp. 269-282.</summary>
+public sealed record GsxWireReport(
+    DateTimeOffset? FirstFrame,
+    DateTimeOffset? LastFrame,
+    int FramesSent,
+    int FramesReceived,
+    int RepeatedFramesFolded,
+    IReadOnlyList<GsxHelloSeen> Hellos,
+    IReadOnlyDictionary<string, GsxVerbCount> Verbs,
+    IReadOnlyList<GsxUnansweredCommand> CommandsWithoutResult,
+    int Snapshots,
+    IReadOnlyDictionary<string, int> PatchesByStateEntry,
+    IReadOnlyDictionary<string, int> UnknownStateEntries,
+    IReadOnlyList<GsxEngineEventSeen> EngineEvents,
+    int StartupEvents,
+    IReadOnlyDictionary<string, int> OtherEvents,
+    IReadOnlyList<GsxSidSeen> StartupSids,
+    IReadOnlyList<GsxGateWarning> GateSelectWarnings,
+    IReadOnlyList<string> Notes);
+
+/// <summary>One hello = one connection (p.270 §6).</summary>
+public sealed record GsxHelloSeen(DateTimeOffset At, int? Protocol, bool? GsxRunning, bool? AuthRequired, IReadOnlyList<string> Capabilities);
+
+/// <summary>How often a verb was sent, and its answers by result code (<c>ok</c>, or the
+/// error code of p.281-282 §11). Sent minus the sum of the results = still unanswered.</summary>
+public sealed record GsxVerbCount(int Sent, IReadOnlyDictionary<string, int> Results);
+
+/// <summary>A command the trace never shows a result for (the client timed out, the socket
+/// dropped, or the trace ended first).</summary>
+public sealed record GsxUnansweredCommand(DateTimeOffset At, string Id, string Verb, string? Args);
+
+/// <summary>An engine event (p.280 §9); <c>restarting</c> is the pre-restart heads-up.</summary>
+public sealed record GsxEngineEventSeen(DateTimeOffset At, bool? GsxRunning, bool Restarting);
+
+/// <summary><c>startup.sid</c> as GSX sent it, with its JSON type — <c>number</c> or
+/// <c>string</c> (audit finding GSX-A01). One row per change; <c>source</c> is snapshot,
+/// patch or event.</summary>
+public sealed record GsxSidSeen(DateTimeOffset At, string Value, string JsonType, string Source);
+
+/// <summary>An accepted <c>gate.select</c> that carried warnings (p.276 §8.14).</summary>
+public sealed record GsxGateWarning(DateTimeOffset At, string? Args, string? Gate, IReadOnlyList<string> Warnings);

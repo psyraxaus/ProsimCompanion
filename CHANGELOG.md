@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tools: **GSX evidence in support bundles** - the GSX wire trace no longer writes GSX's inlined icons (each is noted by type and size, so the trace is far smaller and readable), and the support reducer reads that trace into a new `gsx` report section: the commands sent and how GSX answered, commands with no answer, what GSX pushed, state GSX sends that its manual does not list, engine restarts, the session id with its JSON type, and gate warnings. Needs a bundle exported with the wire trace on.
 - Fixed: **A gate asked for by number is not confirmed by the wrong letter** - when GSX accepted "29" as "Gate C 29", a readback of D29 no longer counts as confirmed. Also: the GSX page names de-icing states 2 and 3 ("Not available", "Bypassed"), the log no longer calls GSX's `aircraft` state a protocol addition, a `bad_args` answer is logged as refused arguments and not as a protocol change, and the user manual describes *Reload SimBrief with GSX's own command*.
 - New: **GSX SimBrief reload by command** - an option to have GSX reload the SimBrief plan with its own reload command instead of searching its menus (off by default; needs GSX 4.0.9 or later). Settings → Ground Services → Departure Services → SimBrief / VDGS → *Reload SimBrief with GSX's own command*.
 - Fixed: **GSX restarts are noticed again** - the app reads GSX's session id whether it arrives as a number or as text, so a Couatl restart resets the cached gate and menu state.
