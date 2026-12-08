@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ProsimCompanion.Core.Aircraft;
@@ -69,7 +68,7 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
     private volatile bool _smartButtonUnreadable;
     private readonly Timer _pumpTimer;
     private readonly IDisposable _fuelConfirmationObserver;
-    private string? _autoSelectArmedId;
+    private readonly AutoSelectOperatorArmer _autoSelect;
 
     private readonly GroundOpsSignals _groundOpsSignals;
     private readonly OfpStore _ofpStore;
@@ -154,6 +153,7 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
         _latches = latches;
         _paxTarget = paxTarget;
         _decisions = decisions;
+        _autoSelect = new AutoSelectOperatorArmer(api, decisions);
         _logger = logger;
         _dutyDay = dutyDay;
         _tracking = tracking;
@@ -653,42 +653,13 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
         }
     }
 
-    /// <summary>Locked decision 7: handler.set autoSelectOperator once per gate session
-    /// (gate context + startup sid); feature-detected via the handlerSet capability.</summary>
+    /// <summary>Locked decision 7: handler.set autoSelectOperator once per gate session — the
+    /// rule and its latch live in <see cref="AutoSelectOperatorArmer"/>.</summary>
     private async Task ArmAutoSelectOperatorAsync()
     {
         try
         {
-            if (!_options.CurrentValue.AutoSelectOperator
-                || _api.Readiness != GsxReadiness.Ready
-                || !_api.HasCapability("handlerSet"))
-            {
-                return;
-            }
-
-            var gateContext = _api.Mirror.GateContextKey;
-            if (gateContext is null)
-            {
-                return;
-            }
-
-            var sessionId = $"{gateContext}|{_api.Mirror.StartupSid}";
-            if (string.Equals(sessionId, _autoSelectArmedId, StringComparison.Ordinal))
-            {
-                return;
-            }
-            _autoSelectArmedId = sessionId;
-
-            var result = await _api.SendCommandAsync("handler.set", new JsonObject
-            {
-                ["target"] = "gate",
-                ["name"] = "autoSelectOperator",
-                ["value"] = true,
-            }).ConfigureAwait(false);
-
-            _decisions.Record(
-                "autoSelectOperator",
-                result.Ok ? $"armed for gate session {sessionId}" : $"write failed ({result.Code}); operator menu handler remains the fallback");
+            await _autoSelect.ArmAsync(_options.CurrentValue.AutoSelectOperator).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

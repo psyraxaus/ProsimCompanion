@@ -5864,6 +5864,25 @@
         "requires-human: the 'session' row on the GSX settings status card shows the sid (not a dash) with GSX connected."
       ],
       "notes": "Fixed 2026-12-08 (GSX manual audit, finding GSX-A01, no issue number; unverified live). GSX manual 4.1.2 p.275 §8.12 and p.271 §8 print startup.sid as a JSON number (1718700000123, 123456); 4.0.9 the same. GsxStateMirror.ApplyStartup read it with GsxFrame.ReadString, which gives null for a number, so StartupSid stayed null, SidChanged never fired and this event stayed silent. Now read with GsxFrame.ReadScalarText (number or string, exact text). No wire trace has shown the real type yet — the sids quoted by this probe settle it."
+    },
+    {
+      "id": "gsx-auto-select-operator-retry",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Events: 'gsx-decision' {action: 'autoSelectOperator', reason} (GsxDepartureDecisionLog.Record; log line 'GSX automation: autoSelectOperator — <reason>'). Reasons: 'armed for gate session <gate>|<sid>', 'GSX has no gate context yet (no_context); will retry when the gate loads', 'write failed (<code>); operator menu handler remains the fallback'. The command itself is the log line 'GSX command handler.set {\"target\":\"gate\",\"name\":\"autoSelectOperator\",\"value\":true} -> ok|failed (<code>)'.",
+        "assert-absent: a 'no_context' decision for autoSelectOperator that is NEVER followed by 'armed for gate session' while the same gate stays loaded (same 'parking' / gate until the next gate change, 'gsx-engine-restarted' or the end of the session). GSX patches handlerData when the gate context loads, and that update must send the write again.",
+        "assert-absent: a 'handler.set' for autoSelectOperator answered no_context more than a few times (about 5) in one gate session — the write is going out while GSX still has no gate, or GSX never gets one.",
+        "assert-absent: the old silent miss — an operator-selection menu answered by the menu handler (or left for the pilot) at a stand with gsx.autoSelectOperator on, and NO autoSelectOperator decision at all for that gate session after 'handlerData' named the gate.",
+        "watch: 'write failed (<code>)' with any other code (not_writable, bad_value, too_late, timeout) — not retried by design; quote the code.",
+        "not-exercised: gsx.autoSelectOperator off, no 'handlerSet' capability in the 'GSX hello' line, or no gate loaded in the session."
+      ],
+      "notes": "Fixed 2026-12-08 (GSX manual audit, finding GSX-A02, no issue number; unverified live). GSX manual 4.1.2 p.278 §8.15: no_context = the context is not available yet, wait until handlerData.gate is non-null. Before: GsxAutomationService armed on the gate-context key (which the top-level /parking string alone can supply) and set its latch before the send, so a no_context answer was never retried in that gate session. Now AutoSelectOperatorArmer (Gsx/Automation) sends only when GsxStateMirror.HasHandlerGate is true and frees the latch on no_context; every other outcome keeps it. No recorded flight shows a no_context answer — whether it ever happened on the rig is not known."
     }
   ]
 }

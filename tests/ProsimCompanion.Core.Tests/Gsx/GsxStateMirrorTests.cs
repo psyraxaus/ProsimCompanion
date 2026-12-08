@@ -118,6 +118,29 @@ public sealed class GsxStateMirrorTests
     }
 
     [Fact]
+    public void HasHandlerGate_FollowsTheGateObjectOfTheLastHandlerData()
+    {
+        Assert.False(_mirror.HasHandlerGate);
+
+        // /parking alone names the gate context but is not GSX's handler gate.
+        _mirror.ApplyState("parking", JsonNode.Parse("\"Gate C 29\""));
+        Assert.Equal("Gate C 29", _mirror.GateContextKey);
+        Assert.False(_mirror.HasHandlerGate);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "airport": { "icao": "LKPR" }, "gate": { "uiName": "Gate C 29" } }"""));
+        Assert.True(_mirror.HasHandlerGate);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "airport": { "icao": "LKPR" }, "gate": null }"""));
+        Assert.False(_mirror.HasHandlerGate);
+
+        _mirror.ApplyState("handlerData", JsonNode.Parse("""{ "gate": { "uiName": "Gate C 29" } }"""));
+        Assert.True(_mirror.HasHandlerGate);
+
+        _mirror.ApplyState("handlerData", null); // the key removed (null patch)
+        Assert.False(_mirror.HasHandlerGate);
+    }
+
+    [Fact]
     public void ApplyAirport_TopLevelKey_SetsIcaoAndName()
     {
         // Live GSX 4 pushes /airport top-level (smoke-test verified), not under handlerData.

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed: **GSX restarts are noticed again** - the app reads GSX's session id whether it arrives as a number or as text, so a Couatl restart resets the cached gate and menu state.
+- Fixed: **GSX operator auto-select is retried** - if GSX was not ready for it when the gate loaded, the app now tries again once GSX has the gate, instead of leaving the operator menu to the fallback.
 - Fixed: **The FO stops after "I don't have that."** - when the facts do not answer a question, the First Officer no longer adds a second sentence about its facts list.
 - Fixed: **A flight question asked as small talk is answered** - when the FO says "Let me check." it now stops there and answers from the flight data, even if the model wanted to say more.
 - Fixed: **Cruise small talk keeps to its length** - the FO's remark or question in the cruise stops after the sentences it was asked for, so a layover question is the last thing said before the FO listens.

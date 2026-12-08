@@ -59,6 +59,12 @@ public sealed class GsxStateMirror
     /// (e.g. "Terminal 5B (531-548)|Stand 546R"); handlerData.gate remains a fallback.</summary>
     public string? GateContextKey => _parkingName ?? _handlerGateKey;
 
+    /// <summary>True when the last <c>handlerData</c> carried a non-null <c>gate</c> object —
+    /// GSX's live gate context, the object a <c>handler.set</c> with target <c>gate</c> writes
+    /// to. <see cref="GateContextKey"/> can be set without it (from <c>/parking</c> alone), and
+    /// GSX then answers <c>no_context</c> (GSX manual 4.1.2 p.278 §8.15).</summary>
+    public bool HasHandlerGate { get; private set; }
+
     public string? StartupSid { get; private set; }
 
     /// <summary>Applies one top-level state key (from a snapshot entry or a coarse patch).
@@ -177,6 +183,7 @@ public sealed class GsxStateMirror
             _handlerAirportIcao = null;
             Parkings = [];
             _handlerGateKey = null;
+            HasHandlerGate = false;
             return;
         }
 
@@ -206,6 +213,7 @@ public sealed class GsxStateMirror
         Parkings = parkings;
 
         var gate = handlerData["gate"] as JsonObject;
+        HasHandlerGate = gate is not null;
         _handlerGateKey = gate is null
             ? null
             : GsxFrame.ReadString(gate["uiName"])
