@@ -35,8 +35,10 @@ public sealed class GsxPaxTargetArmer : IDisposable
     /// changed by GSX — the cached LVAR lags our own write.</summary>
     internal const int EchoPumps = 3;
 
-    /// <summary>Re-assertions per departure cycle. A GSX that keeps putting its own figure
-    /// back is not fought for ever; boarding sync then takes the boarded count.</summary>
+    /// <summary>Re-assertions by the pump per departure cycle. A GSX that keeps putting its
+    /// own figure back is not fought for ever. The check before the Boarding call is not
+    /// under this limit: it is the one write that decides what GSX boards, and a limit used
+    /// up earlier (GSX resetting the figure again and again) must not silence it.</summary>
     internal const int MaxReasserts = 5;
 
     public GsxPaxTargetArmer(
@@ -149,11 +151,11 @@ public sealed class GsxPaxTargetArmer : IDisposable
             return; // our own write may not have read back yet
         }
 
-        if (_reasserts >= MaxReasserts)
+        if (!beforeBoarding && _reasserts >= MaxReasserts)
         {
             _decisions.RecordOnce(
                 "pax target",
-                $"GSX keeps {gsx} passengers against our {booked} after {MaxReasserts} writes — not writing again; the boarded count will be used");
+                $"GSX keeps {gsx} passengers against our {booked} after {MaxReasserts} writes — not writing again until the Boarding call");
             return;
         }
 

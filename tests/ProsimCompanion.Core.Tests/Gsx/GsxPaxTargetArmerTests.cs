@@ -112,24 +112,33 @@ public sealed class GsxPaxTargetArmerTests : IDisposable
     }
 
     [Fact]
-    public async Task AGsxThatKeepsItsFigure_IsNotFoughtForEver_AndANewCycleStartsAgain()
+    public async Task AGsxThatKeepsItsFigure_IsNotFoughtForEverByThePump_ButTheBoardingCallStillWrites()
     {
         await _armer.TryArmAsync();
         _simVars.Push(Lvar, 124); // never reads back ours
 
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 60; i++)
         {
-            await _armer.AssertBeforeBoardingAsync();
+            await _armer.TryArmAsync();
         }
 
         Assert.Equal(1 + GsxPaxTargetArmer.MaxReasserts, Writes);
         _decisions.Verify(
-            d => d.RecordOnce("pax target", It.Is<string>(reason => reason.StartsWith("GSX keeps 124 passengers against our 121"))),
+            d => d.RecordOnce("pax target", "GSX keeps 124 passengers against our 121 after 5 writes — not writing again until the Boarding call"),
             Times.AtLeastOnce);
 
-        _armer.Reset();
-        await _armer.TryArmAsync();
+        // The limit is the pump's: the write that decides what GSX boards always goes out.
+        await _armer.AssertBeforeBoardingAsync();
         await _armer.AssertBeforeBoardingAsync();
         Assert.Equal(1 + GsxPaxTargetArmer.MaxReasserts + 2, Writes);
+
+        _armer.Reset(); // a new departure cycle: the pump may write again
+        await _armer.TryArmAsync();
+        for (var i = 0; i < GsxPaxTargetArmer.EchoPumps; i++)
+        {
+            await _armer.TryArmAsync();
+        }
+
+        Assert.Equal(1 + GsxPaxTargetArmer.MaxReasserts + 2 + 2, Writes);
     }
 }
