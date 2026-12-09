@@ -192,6 +192,24 @@ public sealed class DepartureAutomationCoreTests
         Assert.False(DepartureAutomationCore.Evaluate(inputs).AutoStarted);
     }
 
+    [Theory]
+    [InlineData(GsxServiceState.Callable, true)]
+    [InlineData(GsxServiceState.NotAvailable, true)]
+    [InlineData(GsxServiceState.Requested, false)]
+    [InlineData(GsxServiceState.Active, false)]
+    [InlineData(GsxServiceState.Completed, false)]
+    public void PaxTarget_IsArmedAndKeptOnlyUntilBoardingIsCalled(GsxServiceState boarding, bool arm)
+    {
+        // 2026-12-09: the armer writes the figure again when GSX changes it, so the pump
+        // must stop asking once GSX is boarding — the count is then GSX's own.
+        var inputs = Ready() with
+        {
+            MirrorServices = Services(("Refueling", GsxServiceState.Callable, true), ("Boarding", boarding, true)),
+        };
+
+        Assert.Equal(arm, DepartureAutomationCore.Evaluate(inputs).ArmPaxTarget);
+    }
+
     [Fact]
     public void EverythingOpen_TriggersTheNextService()
     {

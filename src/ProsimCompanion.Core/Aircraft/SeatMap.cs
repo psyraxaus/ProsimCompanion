@@ -140,6 +140,34 @@ public static class SeatMap
     }
 
     /// <summary>
+    /// Books <paramref name="extra"/> more seats on a booked map, taken from the free seats at
+    /// even steps front to back so the extra passengers do not move the CG to one end (used
+    /// when GSX boarded more than the manifest held). Mutates the map; returns the seats
+    /// booked, fewer than asked when the cabin is full.
+    /// </summary>
+    public static int BookExtra(bool[] booked, int extra)
+    {
+        ArgumentNullException.ThrowIfNull(booked);
+
+        var free = new List<int>();
+        for (var i = 0; i < booked.Length; i++)
+        {
+            if (!booked[i])
+            {
+                free.Add(i);
+            }
+        }
+
+        var toBook = Math.Min(extra, free.Count);
+        for (var i = 0; i < toBook; i++)
+        {
+            booked[free[(int)((i + 0.5) * free.Count / toBook)]] = true;
+        }
+
+        return Math.Max(toBook, 0);
+    }
+
+    /// <summary>
     /// Seats passengers until the boarded count reaches <paramref name="targetBoardedCount"/>
     /// (clamped to the planned count): planned-but-empty seats fill in seat order. Never
     /// unseats. Returns the number of newly seated passengers.

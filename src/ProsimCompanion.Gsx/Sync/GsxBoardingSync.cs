@@ -360,13 +360,47 @@ public sealed class GsxBoardingSync : IDisposable
     private async Task FinalizeBoardingAsync()
     {
         var planned = (int)_plannedTotalLvar.Value;
+        var final = planned;
         if (await EnsureMapsAsync().ConfigureAwait(false))
         {
-            await WriteBoardedAsync(Math.Max(planned, _lastWrittenBoarded)).ConfigureAwait(false);
+            var outcome = BoardingCore.Reconcile(
+                _plannedMap.Count(seat => seat), planned, _lastWrittenBoarded, _plannedMap.Length);
+            final = outcome.FinalCount;
+            if (outcome.Differs)
+            {
+                await AdoptBoardedCountAsync(outcome).ConfigureAwait(false);
+            }
+            else
+            {
+                await WriteBoardedAsync(final).ConfigureAwait(false);
+            }
         }
         await WriteCargoAsync(100).ConfigureAwait(false);
         await _writer.WriteAsync(ProsimDataRefNames.EfbBoardingStatus.Name, "completed").ConfigureAwait(false);
-        RecordDecision("boarding sync", $"completed — reconciled at {planned} pax, cargo 100%");
+        RecordDecision("boarding sync", $"completed — reconciled at {final} pax, cargo 100%");
+    }
+
+    /// <summary>
+    /// GSX boarded another number than the manifest: the boarded count wins (2026-12-09). More
+    /// than booked — the extra passengers get free seats; fewer — the seats nobody took stay
+    /// empty. The booked string is then written to match the occupation, so everything that
+    /// reads either (the final loadsheet and its LMC from ProSim's zone loads, the deboard
+    /// target, a restart's "everybody aboard" proof) sees one figure.
+    /// </summary>
+    private async Task AdoptBoardedCountAsync(BoardingCore.BoardingReconciliation outcome)
+    {
+        if (outcome.FinalCount > outcome.ManifestCount)
+        {
+            SeatMap.BookExtra(_plannedMap, outcome.FinalCount - outcome.ManifestCount);
+        }
+
+        await WriteBoardedAsync(outcome.FinalCount).ConfigureAwait(false);
+        _plannedMap = [.. _boardedMap];
+        await _writer.WriteAsync(ProsimDataRefNames.PaxBookedString.Name, SeatMap.Build(_plannedMap)).ConfigureAwait(false);
+        RecordDecision(
+            "boarding sync",
+            $"GSX boarded {outcome.FinalCount} passengers, the manifest had {outcome.ManifestCount} — "
+            + "the boarded count is used from here (seat map, loadsheet, deboarding)");
     }
 
     /// <summary>Empties seats front-first until remaining = start − deboarded, writing the

@@ -152,10 +152,7 @@ public sealed class DeparturePumpEffectApplier : IDeparturePumpEffectApplier
                 _latches.SetTriggerAttempt(attempt.ServiceId, attempt.Attempt);
                 break;
             case DispatchTriggerEffect dispatch:
-                _ = _slot.TryDispatchAsync(new GsxTriggerRequest(dispatch.ServiceId, dispatch.Source)
-                {
-                    SlotWait = TimeSpan.Zero,
-                });
+                _ = DispatchAsync(dispatch);
                 break;
             case MarkCycleCompleteEffect:
                 _cycle.MarkComplete();
@@ -165,6 +162,29 @@ public sealed class DeparturePumpEffectApplier : IDeparturePumpEffectApplier
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(effect), effect.GetType().Name, "No applier for this departure pump effect");
+        }
+    }
+
+    /// <summary>Sends the trigger through the slot. Boarding first makes sure GSX holds our
+    /// passenger count (2026-12-09: GSX had put its own SimBrief figure back after a reload,
+    /// minutes before the call) — the LVAR write goes out before the trigger does.</summary>
+    private async Task DispatchAsync(DispatchTriggerEffect dispatch)
+    {
+        try
+        {
+            if (string.Equals(dispatch.ServiceId, GsxServiceIds.Boarding, StringComparison.OrdinalIgnoreCase))
+            {
+                await _paxTarget.AssertBeforeBoardingAsync().ConfigureAwait(false);
+            }
+
+            await _slot.TryDispatchAsync(new GsxTriggerRequest(dispatch.ServiceId, dispatch.Source)
+            {
+                SlotWait = TimeSpan.Zero,
+            }).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Trigger dispatch for {Service} failed", dispatch.ServiceId);
         }
     }
 

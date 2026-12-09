@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: **One passenger number from boarding to deboarding** - with *Randomize passenger no-shows* on, GSX could board its own SimBrief number (124) while the loadsheet and the deboarding used the app's number (121). GSX put its own number back when it reloaded the SimBrief plan. The app now sends its number to GSX again when GSX changes it, and once more immediately before it calls Boarding. If GSX still boards another number, the number GSX boarded is used for the seat map, the final loadsheet and the deboarding, and the log says so with both numbers.
+
 ## 1.0.0-rc.12
 
 Pre-release build, 2026-12-09, over 1.0.0-rc.11, from the branch `gsx-manual-fixes` (not merged). Not flown yet: tested by the unit tests and a fake GSX server, not in the simulator.

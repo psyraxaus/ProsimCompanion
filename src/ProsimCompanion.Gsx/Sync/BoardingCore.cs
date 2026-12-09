@@ -73,6 +73,32 @@ internal static class BoardingCore
             DeboardRemainingCargoPercent: 100 - Math.Clamp(inputs.DeboardCargoPercent, 0, 100));
     }
 
+    /// <summary>What boarding ended on.</summary>
+    /// <param name="FinalCount">The passengers on board from here on.</param>
+    /// <param name="ManifestCount">The booked seats boarding started with.</param>
+    /// <param name="Differs">GSX boarded another number than the manifest.</param>
+    internal sealed record BoardingReconciliation(int FinalCount, int ManifestCount, bool Differs);
+
+    /// <summary>
+    /// The one passenger figure at boarding complete (2026-12-09, LPPT rc.12: GSX boarded 124
+    /// against a manifest of 121, and the seat map, the loadsheet and the deboard target stayed
+    /// on 121 while the cabin crew said 124). GSX's figure is the larger of its planned total
+    /// and its boarded counter (the counter can lag at the Completed edge); when it is not the
+    /// manifest's, the boarded count wins, capped at the seats the cabin has. A GSX that
+    /// reported nothing leaves the manifest as it is.
+    /// </summary>
+    internal static BoardingReconciliation Reconcile(int manifestCount, int gsxPlanned, int boardedCounter, int seatCapacity)
+    {
+        var gsxBoarded = Math.Max(Math.Max(gsxPlanned, boardedCounter), 0);
+        if (gsxBoarded == 0)
+        {
+            return new(manifestCount, manifestCount, Differs: false);
+        }
+
+        var final = Math.Min(gsxBoarded, Math.Max(seatCapacity, 0));
+        return new(final, manifestCount, Differs: final != manifestCount);
+    }
+
     /// <summary>The Boarding service went Active: latch, or hold for a plan (#60).</summary>
     internal static bool ShouldHoldForPlan(bool requireOfp, bool planAvailable)
         => requireOfp && !planAvailable;

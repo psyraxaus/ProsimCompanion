@@ -187,6 +187,38 @@ public sealed class SeatMapTests
     }
 
     [Fact]
+    public void BookExtra_TakesFreeSeatsSpreadThroughTheCabin_AndFillBoardedThenSeatsThem()
+    {
+        var booked = SeatMap.SynthesizeBooked(121, [24, 30, 36, 42], new Random(5));
+        var before = (bool[])booked.Clone();
+
+        Assert.Equal(3, SeatMap.BookExtra(booked, 3));
+
+        Assert.Equal(124, booked.Count(seat => seat));
+        Assert.All(Enumerable.Range(0, before.Length).Where(i => before[i]), i => Assert.True(booked[i]));
+        // One in the front third, one in the middle, one in the back third of the free seats.
+        var added = Enumerable.Range(0, booked.Length).Where(i => booked[i] && !before[i]).ToArray();
+        Assert.True(added[0] < added[1] && added[1] < added[2]);
+        Assert.True(added[2] - added[0] > booked.Length / 3);
+
+        var boarded = new bool[booked.Length];
+        SeatMap.FillBoarded(booked, boarded, 124);
+        Assert.Equal(124, boarded.Count(seat => seat));
+    }
+
+    [Fact]
+    public void BookExtra_FullCabinOrNothingAsked_BooksWhatItCan()
+    {
+        bool[] nearlyFull = [true, false, true];
+        Assert.Equal(1, SeatMap.BookExtra(nearlyFull, 5));
+        Assert.Equal([true, true, true], nearlyFull);
+
+        Assert.Equal(0, SeatMap.BookExtra(nearlyFull, 2));
+        Assert.Equal(0, SeatMap.BookExtra([false, false], 0));
+        Assert.Equal(0, SeatMap.BookExtra([false, false], -1));
+    }
+
+    [Fact]
     public void CountPerZone_SlicesByCapacity()
     {
         //             |-- zone 1 --|  |---- zone 2 ----|

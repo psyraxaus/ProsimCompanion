@@ -1,5 +1,7 @@
 using ProsimCompanion.Core.Configuration;
+using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx.Mirror;
+using ProsimCompanion.Gsx.Protocol;
 
 namespace ProsimCompanion.Gsx.Automation;
 
@@ -203,11 +205,18 @@ internal static class DepartureAutomationCore
             HoldReason: null,
             StartSimbriefImport: startImport,
             PlanDiagnostic: planDiagnostic,
-            ArmPaxTarget: inputs.FlightPlanAvailable,
+            // Arm, and keep asserting, only while Boarding has not been called (2026-12-09):
+            // once GSX is boarding, the count in its LVAR is GSX's own to keep.
+            ArmPaxTarget: inputs.FlightPlanAvailable && !BoardingCalled(inputs.MirrorServices),
             Plan: plan,
             ConsumedForce: inputs.Forced,
             Trigger: inputs.InFlightServiceId is null ? plan.Trigger : null,
             AllDone: plan.AllDone,
             AutoStartSource: autoStartSource);
     }
+
+    /// <summary>True once GSX shows Boarding as requested, running or done this cycle.</summary>
+    internal static bool BoardingCalled(IReadOnlyDictionary<string, GsxServiceInfo> services)
+        => services.TryGetValue(GsxServiceIds.Boarding, out var boarding)
+            && boarding.State is GsxServiceState.Requested or GsxServiceState.Active or GsxServiceState.Completed;
 }

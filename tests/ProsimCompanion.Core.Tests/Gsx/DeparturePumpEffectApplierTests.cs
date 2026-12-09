@@ -28,16 +28,20 @@ public sealed class DeparturePumpEffectApplierTests : IDisposable
     private readonly Mock<ISimbriefImporter> _simbrief = new();
     private readonly Mock<ISimVars> _simVars = new();
     private readonly Mock<IDataRefSubscription> _bookedSeats = new();
+    private readonly Mock<IDataRefSubscription> _gsxPaxTarget = new();
     private readonly GsxPaxTargetArmer _paxTarget;
     private readonly DeparturePumpEffectApplier _applier;
     private readonly GsxOptions _options = new();
     private string _seatString = "";
+    private double _gsxPaxValue;
 
     public DeparturePumpEffectApplierTests()
     {
         _turnaroundStart = new TurnaroundStartStore(_signals);
         _deiceRequest = new DeiceRequestStore(_signals);
         _bookedSeats.Setup(s => s.GetValue(It.IsAny<string?>())).Returns(() => _seatString);
+        _gsxPaxTarget.Setup(s => s.GetValue(It.IsAny<double>())).Returns(() => _gsxPaxValue);
+        _simVars.Setup(s => s.SubscribeDynamic(GsxLvarNames.NumPassengers.Name, It.IsAny<string>(), It.IsAny<DataRefTier>())).Returns(_gsxPaxTarget.Object);
         var prosim = new Mock<IProsimDataRefs>();
         prosim.Setup(p => p.SubscribeDynamic(ProsimDataRefNames.PaxBookedString.Name, It.IsAny<DataRefTier>())).Returns(_bookedSeats.Object);
         var options = new Mock<IOptionsMonitor<GsxOptions>>();
@@ -132,6 +136,26 @@ public sealed class DeparturePumpEffectApplierTests : IDisposable
         _slot.Verify(s => s.TryDispatchAsync(
             It.Is<GsxTriggerRequest>(r => r.ServiceId == "Refueling" && r.Source == "sequencer — next in departure order" && r.SlotWait == TimeSpan.Zero && !r.RetryOnce),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void DispatchTrigger_Boarding_AssertsThePaxFigureBeforeTheTriggerGoesOut()
+    {
+        // 2026-12-09 (LPPT, rc.12): GSX had put its own 124 back after a SimBrief reload and
+        // nothing wrote our 121 again before the Boarding call.
+        _seatString = "true,true,false,true";
+        _gsxPaxValue = 9;
+        var order = new List<string>();
+        _simVars.Setup(s => s.WriteAsync(GsxLvarNames.NumPassengers.Name, 3, It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("pax"))
+            .Returns(Task.CompletedTask);
+        _slot.Setup(s => s.TryDispatchAsync(It.Is<GsxTriggerRequest>(r => r.ServiceId == "Boarding"), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("trigger"))
+            .ReturnsAsync(new GsxTriggerDispatch(GsxTriggerDispatchStatus.Dispatched));
+
+        _applier.Apply(new DispatchTriggerEffect("Boarding", "sequencer — next in departure order"));
+
+        Assert.Equal(["pax", "trigger"], order);
     }
 
     [Fact]

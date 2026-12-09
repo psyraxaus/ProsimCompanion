@@ -111,6 +111,41 @@ public sealed class BoardingCoreTests
     }
 
     [Fact]
+    public void Reconcile_GsxBoardedTheManifest_NothingDiffers()
+    {
+        var outcome = BoardingCore.Reconcile(manifestCount: 121, gsxPlanned: 121, boardedCounter: 120, seatCapacity: 132);
+
+        Assert.Equal(new BoardingCore.BoardingReconciliation(121, 121, Differs: false), outcome);
+    }
+
+    [Fact]
+    public void Reconcile_GsxBoardedMore_TheBoardedCountWins()
+    {
+        // LPPT 2026-12-09 (rc.12): manifest 121 after randomization, GSX boarded its own 124.
+        var outcome = BoardingCore.Reconcile(manifestCount: 121, gsxPlanned: 124, boardedCounter: 124, seatCapacity: 132);
+
+        Assert.Equal(new BoardingCore.BoardingReconciliation(124, 121, Differs: true), outcome);
+    }
+
+    [Fact]
+    public void Reconcile_GsxBoardedFewer_TheBoardedCountWins()
+    {
+        var outcome = BoardingCore.Reconcile(manifestCount: 121, gsxPlanned: 118, boardedCounter: 118, seatCapacity: 132);
+
+        Assert.Equal(new BoardingCore.BoardingReconciliation(118, 121, Differs: true), outcome);
+    }
+
+    [Fact]
+    public void Reconcile_IsCappedAtTheCabin_AndASilentGsxKeepsTheManifest()
+    {
+        Assert.Equal(132, BoardingCore.Reconcile(121, gsxPlanned: 140, boardedCounter: 140, seatCapacity: 132).FinalCount);
+
+        // No planned total and no counter (-1 = never written): GSX told us nothing.
+        var silent = BoardingCore.Reconcile(121, gsxPlanned: 0, boardedCounter: -1, seatCapacity: 132);
+        Assert.Equal(new BoardingCore.BoardingReconciliation(121, 121, Differs: false), silent);
+    }
+
+    [Fact]
     public void PlanGateOnArming_HoldsExactlyWhenOfpRequiredAndAbsent()
     {
         Assert.True(BoardingCore.ShouldHoldForPlan(requireOfp: true, planAvailable: false));
