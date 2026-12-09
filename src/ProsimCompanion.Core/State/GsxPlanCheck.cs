@@ -78,7 +78,10 @@ public static class GsxPlanCheck
     /// Compares only what both sides state:
     /// origin and destination by ICAO, case-insensitive; the flight by callsign, OR by airline
     /// ICAO + flight number (GSX's callsign itself falls back to those two, p.210) — one
-    /// agreeing pair is enough; passengers when both are known (our 0 = not known). A field
+    /// agreeing pair is enough; passengers when both are known (our 0 = not known) — ours is
+    /// the figure SimBrief planned (<see cref="OfpData.PlannedPaxCount"/>), not the one we
+    /// board after the no-show randomization: GSX reads the same SimBrief plan, so a
+    /// randomized 121 against its 124 was a false mismatch (LPPT, 2026-12-09). A field
     /// one side does not state is skipped, never a mismatch. Nothing to compare at all, or a
     /// missing side, is <see cref="GsxPlanCheckResult.Unknown"/>.
     /// </summary>
@@ -124,10 +127,10 @@ public static class GsxPlanCheck
             }
         }
 
-        if (gsx.Passengers is { } theirPax && ofp.PaxCount > 0)
+        if (gsx.Passengers is { } theirPax && ofp.PlannedPaxCount > 0)
         {
             compared++;
-            if (theirPax != ofp.PaxCount)
+            if (theirPax != ofp.PlannedPaxCount)
             {
                 differing.Add(FieldPassengers);
             }

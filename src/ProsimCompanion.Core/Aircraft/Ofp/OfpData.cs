@@ -76,7 +76,18 @@ public sealed record OfpData
     /// <summary>Route string (SimBrief <c>general.route</c>) — the INIT page's CPNY RTE.</summary>
     public string Route { get; init; } = "";
 
+    /// <summary>The passengers the app boards: the OFP figure after the optional no-show
+    /// randomization (and the capacity substitute).</summary>
     public int PaxCount { get; init; }
+
+    /// <summary>The passenger figure as SimBrief planned it (<c>weights.pax_count</c>), before
+    /// any randomization — what GSX's own copy of the plan holds, so the GSX plan check
+    /// compares against this one (2026-12-09). 0 = not known (an OFP built without it).</summary>
+    public int OfpPaxCount { get; init; }
+
+    /// <summary>The figure to compare with another reader of the same SimBrief plan:
+    /// <see cref="OfpPaxCount"/>, else <see cref="PaxCount"/>.</summary>
+    public int PlannedPaxCount => OfpPaxCount > 0 ? OfpPaxCount : PaxCount;
     public double CargoKg { get; init; }
 
     /// <summary>Block (ramp) fuel, rounded UP to the next 100 kg (fuel-order increments).</summary>

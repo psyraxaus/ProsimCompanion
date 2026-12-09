@@ -117,6 +117,23 @@ public sealed class GsxPlanCheckTests
     }
 
     [Fact]
+    public void Passengers_AreComparedWithTheFigureSimBriefPlanned_NotTheRandomizedOne()
+    {
+        // LPPT 2026-12-09 (rc.12): the OFP said 124, the no-show randomization boarded 121,
+        // GSX read 124 from the same SimBrief plan — reported as a mismatch.
+        var randomized = Ofp with { PaxCount = 121, OfpPaxCount = 124 };
+
+        Assert.Equal(GsxPlanCheckOutcome.Match, GsxPlanCheck.Compare(Gsx with { Passengers = 124 }, randomized));
+
+        var other = GsxPlanCheck.Compare(Gsx with { Passengers = 121 }, randomized);
+        Assert.Equal(GsxPlanCheckResult.Mismatch, other.Result);
+        Assert.Equal([GsxPlanCheck.FieldPassengers], other.Fields);
+
+        // An OFP that does not carry the planned figure: the boarding figure is all there is.
+        Assert.Equal(GsxPlanCheckOutcome.Match, GsxPlanCheck.Compare(Gsx with { Passengers = 121 }, Ofp with { PaxCount = 121 }));
+    }
+
+    [Fact]
     public void FlightIdent_IsTheCallsign_ElseAirlinePlusNumber()
     {
         Assert.Equal("DLH4AB", Gsx.FlightIdent);
@@ -142,10 +159,12 @@ public sealed class GsxPlanCheckTests
 
         public GsxPlanCheckMonitor Monitor { get; }
 
-        public Rig(bool warn = false)
+        public Rig(bool warn = false, TimeSpan? settle = null)
         {
             Options.WarnOnPlanMismatch = warn;
-            Monitor = new GsxPlanCheckMonitor(Api, OfpStore, new FixedOptionsMonitor<GsxOptions>(Options), Diagnostics, EventLog, NullLogger<GsxPlanCheckMonitor>.Instance);
+            Monitor = new GsxPlanCheckMonitor(
+                Api, OfpStore, new FixedOptionsMonitor<GsxOptions>(Options), Diagnostics, EventLog, NullLogger<GsxPlanCheckMonitor>.Instance,
+                settle ?? TimeSpan.FromMinutes(5));
             Monitor.Start();
         }
 
@@ -207,9 +226,61 @@ public sealed class GsxPlanCheckTests
     }
 
     [Fact]
+    public async Task Monitor_APlanGsxTakesAwayForAMoment_KeepsTheLastResult_AndWritesNoEvent()
+    {
+        // 2026-12-09 01:34:51-55Z: Mismatch → Unknown → Mismatch while GSX reloaded SimBrief.
+        await using var rig = new Rig();
+        rig.OfpStore.Set(Ofp);
+        rig.GsxPlan(OtherPlan);                // Mismatch
+        rig.GsxPlan(null);                     // GSX is reloading: handlerData has no simbrief
+        Assert.Equal(GsxPlanCheckResult.Mismatch, rig.Diagnostics.Snapshot().PlanCheck!.Result);
+        Assert.NotNull(rig.Diagnostics.Snapshot().PlanCheck!.Gsx);
+        rig.OfpStore.Set(Ofp with { RequestId = "REQ2" }); // our side moves meanwhile: still held
+        rig.GsxPlan(OtherPlan);                // the plan is back
+
+        var events = await rig.EventsAsync();
+        Assert.Equal(["Unknown", "Mismatch"], events.Select(e => e.GetProperty("result").GetString()));
+    }
+
+    [Fact]
+    public async Task Monitor_APlanThatStaysAway_IsUnknownAfterTheSettleWindow()
+    {
+        await using var rig = new Rig(settle: TimeSpan.FromMilliseconds(50));
+        rig.OfpStore.Set(Ofp);
+        rig.GsxPlan(OurPlan);                  // Match
+        rig.GsxPlan(null);
+        Assert.Equal(GsxPlanCheckResult.Match, rig.Diagnostics.Snapshot().PlanCheck!.Result);
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (rig.Diagnostics.Snapshot().PlanCheck!.Result != GsxPlanCheckResult.Unknown && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.Equal(GsxPlanCheckResult.Unknown, rig.Diagnostics.Snapshot().PlanCheck!.Result);
+        Assert.Null(rig.Diagnostics.Snapshot().PlanCheck!.Gsx);
+        var events = await rig.EventsAsync();
+        Assert.Equal(["Unknown", "Match", "Unknown"], events.Select(e => e.GetProperty("result").GetString()));
+    }
+
+    [Fact]
+    public async Task Monitor_TheEventCarriesBothOfOurPassengerFigures()
+    {
+        await using var rig = new Rig();
+        rig.OfpStore.Set(Ofp with { PaxCount = 165, OfpPaxCount = 168 });
+        rig.GsxPlan(OurPlan);
+
+        var match = (await rig.EventsAsync())[^1];
+        Assert.Equal("Match", match.GetProperty("result").GetString());
+        Assert.Equal(168, match.GetProperty("ofp").GetProperty("passengers").GetInt32());
+        Assert.Equal(165, match.GetProperty("ofp").GetProperty("boardingPassengers").GetInt32());
+    }
+
+    [Fact]
     public async Task Monitor_ANewOfp_TurnsAMatchIntoAMismatch_AndTheFieldListChangingIsAChange()
     {
-        await using var rig = new Rig(warn: true);
+        // No settle window here: a dropped plan reads Unknown at once (the window has its own tests).
+        await using var rig = new Rig(warn: true, settle: TimeSpan.Zero);
         rig.OfpStore.Set(Ofp);
         rig.GsxPlan(OurPlan);
 

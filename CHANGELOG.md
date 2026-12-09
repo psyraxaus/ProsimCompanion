@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: **The GSX plan check does not warn about no-show passengers** - with *Randomize passenger no-shows* on, the check compared GSX's passenger number with the app's randomized number and showed a mismatch. It now compares with the number in the SimBrief plan. The result also no longer goes to "unknown" for some seconds while GSX reloads the SimBrief plan.
 - Fixed: **One passenger number from boarding to deboarding** - with *Randomize passenger no-shows* on, GSX could board its own SimBrief number (124) while the loadsheet and the deboarding used the app's number (121). GSX put its own number back when it reloaded the SimBrief plan. The app now sends its number to GSX again when GSX changes it, and once more immediately before it calls Boarding. If GSX still boards another number, the number GSX boarded is used for the seat map, the final loadsheet and the deboarding, and the log says so with both numbers.
 
 ## 1.0.0-rc.12

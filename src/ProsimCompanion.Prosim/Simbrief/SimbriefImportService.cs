@@ -384,6 +384,7 @@ public sealed class SimbriefImportService : ISimbriefImporter, IDisposable
             AircraftReg = ReadString(ofp["aircraft"]?["reg"]) ?? "",
             AircraftIcaoType = ReadString(ofp["aircraft"]?["icaocode"]) ?? "",
             PaxCount = (int)ReadDouble(ofp["weights"]?["pax_count"]),
+            OfpPaxCount = (int)ReadDouble(ofp["weights"]?["pax_count"]),
             CargoKg = Kg(ofp["weights"]?["cargo"]),
             FuelPlanRampKg = LoadMath.RoundFuelUpToHundredKg(Kg(ofp["fuel"]?["plan_ramp"])),
             FuelPlanLandingKg = Kg(ofp["fuel"]?["plan_landing"]),

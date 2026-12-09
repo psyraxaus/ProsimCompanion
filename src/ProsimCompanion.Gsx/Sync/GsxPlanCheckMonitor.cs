@@ -14,7 +14,10 @@ namespace ProsimCompanion.Gsx.Sync;
 /// <c>gsx.warnOnPlanMismatch</c>. Re-evaluated when GSX patches <c>handlerData</c>, when our
 /// OFP changes and when the option changes. The session event <c>gsx-plan-check</c> is written
 /// only when the RESULT changes (the result, or the list of differing fields) — never per
-/// patch. Display only: nothing is spoken, nothing is sent to GSX. The rule itself is the pure
+/// patch. A plan GSX takes away is not "Unknown" at once (2026-12-09: Mismatch → Unknown →
+/// Mismatch within 4 s while GSX reloaded SimBrief): the last result stands for
+/// <see cref="DefaultSettle"/>, and Unknown is published only if the plan is still gone then.
+/// Display only: nothing is spoken, nothing is sent to GSX. The rule itself is the pure
 /// <see cref="GsxPlanCheck.Compare"/> in Core. Startup module: construction wires nothing; the
 /// host calls <see cref="Start"/>.
 /// </summary>
@@ -26,10 +29,19 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
     private readonly GsxDiagnosticsStore _diagnostics;
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<GsxPlanCheckMonitor> _logger;
+    private readonly TimeSpan _settle;
     private readonly object _gate = new();
+    private Timer? _settleTimer;
+    private bool _hadPlan;
+    private bool _holding;
+    private bool _disposed;
     private IDisposable? _optionsSubscription;
     private string? _lastResult;
     private string? _lastView;
+
+    /// <summary>How long the last result stands after GSX's plan went away. A SimBrief
+    /// reload leaves <c>handlerData</c> without its <c>simbrief</c> object for about 3 s.</summary>
+    internal static readonly TimeSpan DefaultSettle = TimeSpan.FromSeconds(5);
 
     public GsxPlanCheckMonitor(
         IGsxRemoteApi api,
@@ -38,6 +50,18 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
         GsxDiagnosticsStore diagnostics,
         JsonlEventLog eventLog,
         ILogger<GsxPlanCheckMonitor> logger)
+        : this(api, ofpStore, options, diagnostics, eventLog, logger, DefaultSettle)
+    {
+    }
+
+    internal GsxPlanCheckMonitor(
+        IGsxRemoteApi api,
+        OfpStore ofpStore,
+        IOptionsMonitor<GsxOptions> options,
+        GsxDiagnosticsStore diagnostics,
+        JsonlEventLog eventLog,
+        ILogger<GsxPlanCheckMonitor> logger,
+        TimeSpan settle)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(ofpStore);
@@ -52,6 +76,7 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
         _diagnostics = diagnostics;
         _eventLog = eventLog;
         _logger = logger;
+        _settle = settle;
     }
 
     public void Start()
@@ -67,6 +92,11 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
         _api.Mirror.Updated -= OnMirrorUpdated;
         _ofpStore.Changed -= OnOfpChanged;
         _optionsSubscription?.Dispose();
+        lock (_gate)
+        {
+            _disposed = true;
+            _settleTimer?.Dispose();
+        }
     }
 
     private void OnMirrorUpdated(string stateEntry)
@@ -79,11 +109,61 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
 
     private void OnOfpChanged(object? sender, EventArgs e) => Evaluate();
 
-    private void Evaluate()
+    private void Evaluate() => Evaluate(settled: false);
+
+    /// <summary>True when this evaluation must not publish: GSX's plan has just gone away and
+    /// the settle window is running (it is started here). The window's own call
+    /// (<paramref name="settled"/>) ends the hold; a plan that came back ends it too.</summary>
+    private bool HoldForSettle(bool planPresent, bool settled)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return true;
+            }
+
+            if (planPresent)
+            {
+                _hadPlan = true;
+                _holding = false;
+                _settleTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                return false;
+            }
+
+            if (settled)
+            {
+                _holding = false;
+                _hadPlan = false;
+                return false;
+            }
+
+            if (!_hadPlan || _settle <= TimeSpan.Zero)
+            {
+                return false;
+            }
+
+            if (!_holding)
+            {
+                _holding = true;
+                _settleTimer ??= new Timer(_ => Evaluate(settled: true), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                _settleTimer.Change(_settle, Timeout.InfiniteTimeSpan);
+            }
+
+            return true;
+        }
+    }
+
+    private void Evaluate(bool settled)
     {
         try
         {
             var plan = _api.Mirror.Plan;
+            if (HoldForSettle(plan is not null, settled))
+            {
+                return; // the last result stands while GSX may be reloading its plan
+            }
+
             var ofp = _ofpStore.Current;
             var outcome = GsxPlanCheck.Compare(plan, ofp);
             var warn = _options.CurrentValue.WarnOnPlanMismatch;
@@ -121,7 +201,7 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
                 ofp is null ? "-" : string.IsNullOrWhiteSpace(ofp.Callsign) ? ofp.FlightNumber : ofp.Callsign,
                 ofp?.OriginIcao ?? "-",
                 ofp?.DestinationIcao ?? "-",
-                ofp is null ? "-" : ofp.PaxCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ofp is null ? "-" : ofp.PlannedPaxCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
             _eventLog.Record("gsx-plan-check", new
             {
@@ -147,7 +227,9 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
                         flightNumber = ofp.FlightNumber,
                         origin = ofp.OriginIcao,
                         destination = ofp.DestinationIcao,
-                        passengers = ofp.PaxCount,
+                        // The compared figure (SimBrief's own), then the one we board.
+                        passengers = ofp.PlannedPaxCount,
+                        boardingPassengers = ofp.PaxCount,
                         requestId = ofp.RequestId,
                     },
                 warn,
