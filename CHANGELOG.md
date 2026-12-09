@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.0-rc.13
+
+Pre-release build, 2026-12-09, over 1.0.0-rc.12. Flown on rc.12 (EGLL test sessions on 2026-12-08, then LPPT→EGLL on 2026-12-09): the app saw the GSX restart, connected again by itself, reloaded the SimBrief plan in GSX by command, and read back the gate at EGLL stand 544L. The four changes below fix what those flights found. They are tested by the unit tests, not flown yet.
+
 - Changed: **You can see when the wire trace is on** - the Logs page has two switches that read much the same: *Wire trace* (write the trace) and *Include wire trace* (put it in the support zip). With only the second one on, no trace was written and nothing said so. The page now shows "Wire trace on until <time>" under the first switch, and a note under the second one when no trace is being captured. The log gets one line at startup (wire trace on or off) and one line each time it is switched, with who switched it (the Logs page, a settings change, or the 24-hour automatic switch-off).
 - Fixed: **The jetway is called at a stand that has one** - at some stands (EGLL 546R) the app called the stairs, because a GSX variable said "no jetway" when there was one. The stairs did not come, the First Officer said that ground did not pick up the call, and only then the jetway was called. The app now asks GSX's own service list first and uses the variable only when the list has no answer. The same rule is used for *PCA only at a jetway stand* and for the "request jetway" command. When the first call gets no answer and the other one connects, the First Officer no longer reports a dropped call.
 - Fixed: **The GSX plan check does not warn about no-show passengers** - with *Randomize passenger no-shows* on, the check compared GSX's passenger number with the app's randomized number and showed a mismatch. It now compares with the number in the SimBrief plan. The result also no longer goes to "unknown" for some seconds while GSX reloads the SimBrief plan.
