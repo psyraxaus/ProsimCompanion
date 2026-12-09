@@ -194,6 +194,36 @@ public sealed class GsxTriggerSlotTests : IDisposable
     }
 
     [Fact]
+    public async Task SilentDrop_TheSenderHandlesIt_NoEventNoRowNoStreak_UntilTheSenderReportsIt()
+    {
+        // 2026-12-08 EGLL 546R: "ground did not pick up the operate stairs call" was spoken
+        // while the jetway fallback was already connecting.
+        var slot = CreateSlot();
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await slot.TryDispatchAsync(new GsxTriggerRequest("OperateStairs", "jetway/stairs connect")
+        {
+            ConfirmWindow = ShortWindow,
+            SenderHandlesDrop = true,
+            OnResolved = tcs.SetResult,
+        });
+
+        Assert.Equal(GsxTriggerResolution.Dropped, await WaitForResolutionAsync(tcs));
+        Assert.Null(slot.InFlightServiceId);
+        Assert.Null(_diagnostics.Snapshot().DroppedCall);
+        Assert.Contains(
+            _diagnostics.Snapshot().RecentDecisions,
+            d => d.Reason.Contains("left to jetway/stairs connect (it has a fallback; no dropped-call advisory)", StringComparison.Ordinal));
+
+        slot.ReportDroppedCall("OperateStairs"); // the fallback could not run after all
+        Assert.Equal("OperateStairs", _diagnostics.Snapshot().DroppedCall?.ServiceId);
+
+        slot.Dispose();
+        await _eventLog.DisposeAsync();
+        var dropped = File.ReadAllLines(_eventLog.Path).Where(line => line.Contains("\"gsx-call-dropped\"", StringComparison.Ordinal)).ToList();
+        Assert.Contains("\"consecutive\":1", Assert.Single(dropped), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task DroppedCallView_IsRetired_ByTheNextConfirmedCall()
     {
         using var slot = CreateSlot();

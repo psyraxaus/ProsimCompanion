@@ -66,6 +66,14 @@ public sealed record GsxTriggerRequest(string ServiceId, string Source)
     /// once, so one service is never sent twice by two senders (issue #157).</summary>
     public TimeSpan SlotWait { get; init; } = TimeSpan.FromSeconds(3);
 
+    /// <summary>The sender has its own answer to a silent drop (the jetway/stairs connect
+    /// tries the other service). The slot then records the drop as a decision only: no
+    /// <c>gsx-call-dropped</c> event, no dropped-call row, no FO advisory and no drop streak
+    /// (2026-12-08, EGLL 546R: "ground did not pick up the operate stairs call" was spoken
+    /// while the jetway fallback was already connecting). A sender whose fallback cannot run
+    /// reports the drop itself with <see cref="IGsxTriggerSlot.ReportDroppedCall"/>.</summary>
+    public bool SenderHandlesDrop { get; init; }
+
     /// <summary>Invoked exactly once when a watched trigger resolves (never for
     /// <see cref="NoConfirm"/> sends). Runs on the watcher task — keep it cheap and never
     /// let it throw.</summary>
@@ -93,6 +101,11 @@ public interface IGsxTriggerSlot
     /// <summary>Attempts to occupy the slot and send <c>service.trigger</c> for the request's
     /// service. See <see cref="GsxTriggerRequest"/> for the per-request policy.</summary>
     Task<GsxTriggerDispatch> TryDispatchAsync(GsxTriggerRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Surfaces a dropped call the slot kept quiet for a
+    /// <see cref="GsxTriggerRequest.SenderHandlesDrop"/> request: the event, the Flight Status
+    /// row and the FO advisory, exactly as for any other drop.</summary>
+    void ReportDroppedCall(string serviceId);
 
     /// <summary>Clears any in-flight trigger without resolving it (its watcher exits on the
     /// next poll). Used at the arrival cycle boundary.</summary>

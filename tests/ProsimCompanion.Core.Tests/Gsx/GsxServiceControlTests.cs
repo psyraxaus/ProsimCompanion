@@ -327,16 +327,41 @@ public sealed class GsxServiceControlTests
     }
 
     [Fact]
-    public async Task Jetway_AtJetwaylessStand_IsNotCallable_EvenThoughGsxListsIt()
+    public async Task Jetway_AtJetwaylessStand_IsNotCallable_WhenGsxListsItAsNotAvailable()
     {
+        var control = CreateControl();
+        SeedService("OperateJetways", "unavailable");
+        _jetwayLvar.Setup(s => s.GetValue(It.IsAny<double>())).Returns(1.0);
+
+        var outcome = await control.TryCallAsync(GsxServiceAction.RequestJetway);
+
+        Assert.Equal(GsxServiceCallStatus.NotCallable, outcome.Status);
+        Assert.Contains("stairs", outcome.Detail, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Jetway_GsxListsItCallable_AStaleLvarOf2DoesNotRefuseTheCall()
+    {
+        // 2026-12-08 EGLL 546R: the LVAR read 2 at a stand whose jetway GSX connected at once.
         var control = CreateControl();
         SeedService("OperateJetways", "available");
         _jetwayLvar.Setup(s => s.GetValue(It.IsAny<double>())).Returns(2.0);
 
         var outcome = await control.TryCallAsync(GsxServiceAction.RequestJetway);
 
+        Assert.Equal(GsxServiceCallStatus.Called, outcome.Status);
+    }
+
+    [Fact]
+    public async Task Jetway_NoStateFromGsx_TheLvarOf2StillRefuses()
+    {
+        var control = CreateControl();
+        _jetwayLvar.Setup(s => s.GetValue(It.IsAny<double>())).Returns(2.0);
+
+        var outcome = await control.TryCallAsync(GsxServiceAction.RequestJetway);
+
         Assert.Equal(GsxServiceCallStatus.NotCallable, outcome.Status);
-        Assert.Contains("stairs", outcome.Detail, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("jetway LVAR=2", outcome.Detail, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -6061,6 +6061,25 @@
         "assert-absent: a 'pax target' decision between 'gsx-service' {Boarding, Requested} and {Boarding, Completed} (the figure is GSX's own to keep while it boards)."
       ],
       "notes": "Fixed 2026-12-09 (rc.13, no issue number; unverified live). Evidence: sim PC log 2026-12-09, LPPT→EGLL BAW513 on rc.12. Cause: GsxPaxTargetArmer wrote L:FSDT_GSX_NUMPASSENGERS (writable, GSX manual 4.1.2 p.106) once per cycle; the app's own 'new OFP' RELOAD_SIMBRIEF 4 s later made GSX put its SimBrief 124 back; GsxBoardingSync then filled only the 121 booked seats while GSX counted 124, so the occupation string (and with it ProSim's zone loads, the final loadsheet, the LMC and GsxArrivalService.ArmDeboardPaxTarget) stayed on 121. Now: the armer re-asserts on a later pump (3 pumps for its own write to read back, 5 re-asserts per cycle) and DeparturePumpEffectApplier asserts before the Boarding trigger (never limited); DepartureAutomationCore stops the arming once Boarding is Requested / Active / Completed; BoardingCore.Reconcile + GsxBoardingSync.AdoptBoardedCountAsync make the boarded count the seat map and the booked string when GSX boarded another number. Not changed: the OFP store's PaxCount and the EFB passenger statistics keep the manifest figure; planned cargo is not adjusted for the extra or missing bags."
+    },
+    {
+      "id": "jetway-stairs-api-first",
+      "issue": 0,
+      "alsoIssues": [76],
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "assert-absent (the failure): a 'jetway/stairs' decision 'connecting OperateStairs at <gate> (no jetway at this stand — …)' followed in the same gate session by 'jetwayConnected' / a 'gsx-service' {OperateJetways, Active or Completed} — stairs were chosen at a stand that has a jetway. The 2026-12-08 EGLL 546R signature (rc.12): 'connecting OperateStairs … (jetway LVAR=2 — no jetway at this stand); LVARs jetway=2 stairs=0' at 21:26Z, 'gsx-call-dropped' for OperateStairs 20 s later, the FO's 'ground did not pick up the operate stairs call', then OperateJetways confirmed at once and jetwayConnected at 21:27:47Z.",
+        "assert-absent: a 'gsx-call-dropped' event (or the FO's spoken 'ground did not pick up the … call') for OperateJetways or OperateStairs when, within 60 s after it, the OTHER of the two is confirmed ('trigger OperateJetways — confirmed by GSX' / '… OperateStairs …') in the same gate session. The abandoned first attempt is a decision now: 'trigger <service> — not picked up by GSX within 20 s — left to jetway/stairs connect (it has a fallback; no dropped-call advisory)', then 'jetway/stairs: <service> showed no response — falling back to <other>' and '<other> responding — connected by the fallback; the <service> call is abandoned (no dropped-call advisory)'.",
+        "watch: every 'jetway/stairs' decision 'connecting … (… jetway LVAR=2 ignored)' — GSX listed OperateJetways as callable while L:FSDT_GSX_JETWAY read 2. Give the airport and stand, and whether the jetway then connected. If it did NOT (no response, fallback to OperateStairs), that stand is the 2026-08-02 case (GSX lists a jetway that does not exist) — report it: it costs the pilot the 20 s connect window.",
+        "watch: 'connecting OperateStairs at <gate> (no jetway at this stand — GSX lists OperateJetways as not available; jetway LVAR=n)' with n other than 2 — the API and the LVAR disagree the other way. Quote it.",
+        "assert-present when both attempts fail: 'gsx-call-dropped' for the fallback service (the fallback's own drop is never kept quiet), or the slot decision 'the call was dropped and the sender's fallback could not run' when the fallback was no longer callable."
+      ],
+      "notes": "Fixed 2026-12-09 (rc.13, no issue number; unverified live). GsxJetwayPresence.Read (pure): the Remote API service state of OperateJetways first — not available (service state 2, GSX manual 4.1.2 p.106; App. A p.291) = no jetway, any other known state = jetway — and L:FSDT_GSX_JETWAY only when the list gives no state. Used by GsxJetwayStairsService.RunConnectStep, GsxGroundEquipmentService.PcaAllowedHere (pcaMode onlyJetway) and GsxServiceControl (gsx.requestJetway). GsxTriggerRequest.SenderHandlesDrop + IGsxTriggerSlot.ReportDroppedCall: the first connect attempt with a callable fallback behind it is dropped quietly (decision only, no event, no Flight Status row, no FO advisory, no drop streak). The earlier rule (LVAR 2 beats the list) came from the 2026-08-02 session where GSX listed and acked OperateJetways at a remote stand; that case now costs the connect window (20 s) before the stairs are called."
     }
   ]
 }

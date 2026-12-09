@@ -57,10 +57,7 @@ public interface IGroundPowerEquipment
 /// </summary>
 public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipment
 {
-    /// <summary>L:FSDT_GSX_JETWAY value meaning "no jetway at this stand" (GsxServiceState
-    /// NotAvailable — the same predicate Prosim2GSX used for "only on jetway stand").</summary>
-    private const int JetwayNotAvailable = 2;
-
+    private readonly IGsxRemoteApi _api;
     private readonly GsxProsimWriter _writer;
     private readonly IFlightPhaseSource _flightState;
     private readonly IGroundFactsSource _groundFacts;
@@ -87,6 +84,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
     public GsxGroundEquipmentService(
         IProsimDataRefs prosim,
         ISimVars simVars,
+        IGsxRemoteApi api,
         GsxProsimWriter writer,
         IFlightPhaseSource flightState,
         IGroundFactsSource groundFacts,
@@ -96,6 +94,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
     {
         ArgumentNullException.ThrowIfNull(prosim);
         ArgumentNullException.ThrowIfNull(simVars);
+        ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(flightState);
         ArgumentNullException.ThrowIfNull(groundFacts);
@@ -103,6 +102,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
         ArgumentNullException.ThrowIfNull(diagnostics);
         ArgumentNullException.ThrowIfNull(logger);
 
+        _api = api;
         _writer = writer;
         _flightState = flightState;
         _groundFacts = groundFacts;
@@ -151,11 +151,12 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
     }
 
     /// <summary>True when PCA placement is allowed here — "always", or "onlyJetway" at a
-    /// stand whose jetway GSX reports as existing.</summary>
+    /// stand whose jetway GSX reports as existing (its service list first, the jetway LVAR
+    /// only without it — <see cref="GsxJetwayPresence"/>; the predecessor read the LVAR alone).</summary>
     public bool PcaAllowedHere => EffectivePcaMode.ToLowerInvariant() switch
     {
         "always" => true,
-        "onlyjetway" => (int)_jetwayState.Value != JetwayNotAvailable,
+        "onlyjetway" => GsxJetwayPresence.Read(_api.Mirror.Services, (int)_jetwayState.Value).Exists,
         _ => false,
     };
 

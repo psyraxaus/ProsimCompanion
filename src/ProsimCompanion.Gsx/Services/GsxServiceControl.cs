@@ -32,9 +32,6 @@ public sealed class GsxServiceControl : IGsxServiceControl, IDisposable
     private const string JetwayServiceId = GsxServiceIds.OperateJetways;
     private const string StairsServiceId = GsxServiceIds.OperateStairs;
 
-    /// <summary>L:FSDT_GSX_JETWAY value meaning "no jetway exists at this position" — see the
-    /// 2026-08-02 live-session archaeology in <see cref="GsxJetwayStairsService"/>.</summary>
-    private const int JetwayLvarNotPresent = 2;
 
     private readonly IGsxRemoteApi _api;
     private readonly GsxServiceLifecycleTracker _lifecycle;
@@ -369,13 +366,13 @@ public sealed class GsxServiceControl : IGsxServiceControl, IDisposable
         if (action is GsxServiceAction.RequestJetway or GsxServiceAction.RequestStairs)
         {
             if (action == GsxServiceAction.RequestJetway
-                && (int)_jetwayLvar.Value == JetwayLvarNotPresent)
+                && Sync.GsxJetwayPresence.Read(_api.Mirror.Services, (int)_jetwayLvar.Value) is { Exists: false } noJetway)
             {
-                // GSX 4 lists (and acks!) OperateJetways at jetway-less stands — the LVAR is
-                // the truth. Refuse instead of "succeeding" invisibly.
+                // GSX's service list first, the jetway LVAR only without it (GsxJetwayPresence,
+                // 2026-12-09). Refuse instead of "succeeding" invisibly.
                 return new(
                     GsxServiceCallStatus.NotCallable,
-                    "There is no jetway at this stand (GSX jetway LVAR reads 2) — try gsx.requestStairs.");
+                    $"There is no jetway at this stand ({noJetway.Source}) — try gsx.requestStairs.");
             }
 
             // Ground prep owns the connect step while it is running — yielding avoids a second

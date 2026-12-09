@@ -56,6 +56,8 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
     private string? _currentGateKey;
     private volatile string? _pendingServiceId;
     private bool _fallbackTried;
+    private bool _pendingHandlesDrop;
+    private string? _abandonedServiceId;
     private int _checking;
 
     /// <summary>When a retraction toggle was last reserved per service this cycle (issue #225).
@@ -63,11 +65,6 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
     /// released when the slot refused or rejected the send.</summary>
     private readonly Dictionary<string, DateTimeOffset> _retractionSentAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _retractionGate = new();
-
-    /// <summary>L:FSDT_GSX_JETWAY value meaning "no jetway exists at this position" — live GSX 4
-    /// session 2026-08-02: a remote stand read jetway=2 while the mirror still offered a
-    /// (non-functional) OperateJetways service.</summary>
-    private const int JetwayLvarNotPresent = 2;
 
     public GsxJetwayStairsService(
         IGsxRemoteApi api,
@@ -200,6 +197,7 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
                 _handledGateKey = null;
                 _pendingServiceId = null;
                 _fallbackTried = false;
+                _abandonedServiceId = null;
                 ClearRetractionLatch("new gate context");
             }
 
@@ -221,17 +219,21 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
                 return GsxPrepStatus.Waiting; // mirror not populated yet — try again next cycle
             }
 
-            // Live GSX 4 lists OperateJetways even at jetway-less stands (and acks a trigger
-            // that does nothing) — the jetway LVAR is the truth: 2 = no jetway here.
+            // GSX's service list decides, the jetway LVAR only when the list has no state for
+            // OperateJetways (GsxJetwayPresence: 2026-12-08 EGLL 546R, the LVAR read 2 at a
+            // jetway stand). Live GSX 4 was also seen listing OperateJetways at a jetway-less
+            // stand and acking a trigger that does nothing (2026-08-02) — that case is the
+            // fallback's: no response within the connect window, then the stairs.
             var jetwayLvar = (int)_jetwayLvar.Value;
-            var jetwayExists = services.ContainsKey(JetwayServiceId) && jetwayLvar != JetwayLvarNotPresent;
+            var presence = GsxJetwayPresence.Read(services, jetwayLvar);
+            var jetwayExists = services.ContainsKey(JetwayServiceId) && presence.Exists;
             var targetId = jetwayExists ? JetwayServiceId
                 : services.ContainsKey(StairsServiceId) ? StairsServiceId
                 : null;
             if (targetId is null)
             {
                 _handledGateKey = gateKey;
-                RecordDecision("jetway/stairs", $"nothing to connect at {gateKey} (jetway LVAR={jetwayLvar}, no stairs service)");
+                RecordDecision("jetway/stairs", $"nothing to connect at {gateKey} ({presence.Source}; no stairs service)");
                 return GsxPrepStatus.Done;
             }
 
@@ -261,7 +263,7 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
 
             RecordDecision(
                 "jetway/stairs",
-                $"connecting {targetId} at {gateKey}{(jetwayExists ? "" : " (jetway LVAR=2 — no jetway at this stand)")}; {lvarDetail}");
+                $"connecting {targetId} at {gateKey} ({(jetwayExists ? "" : "no jetway at this stand — ")}{presence.Source}); {lvarDetail}");
             StartTrigger(targetId);
             return GsxPrepStatus.Pending;
         }
@@ -289,26 +291,47 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         }
 
         _pendingServiceId = null;
+        var handledDrop = _pendingHandlesDrop;
+        _pendingHandlesDrop = false;
         if (resolution == GsxTriggerResolution.Confirmed)
         {
             _handledGateKey = gateKey;
-            RecordDecision("jetway/stairs", $"{serviceId} responding");
+            RecordDecision(
+                "jetway/stairs",
+                _abandonedServiceId is { } abandoned
+                    ? $"{serviceId} responding — connected by the fallback; the {abandoned} call is abandoned (no dropped-call advisory)"
+                    : $"{serviceId} responding");
+            _abandonedServiceId = null;
             return;
         }
 
         var fallbackId = serviceId == JetwayServiceId ? StairsServiceId : JetwayServiceId;
-        if (!_fallbackTried && _api.Mirror.Services.TryGetValue(fallbackId, out var fallback)
-            && fallback.State == GsxServiceState.Callable && fallback.CanTrigger)
+        if (!_fallbackTried && FallbackUsable(serviceId))
         {
             _fallbackTried = true;
+            _abandonedServiceId = serviceId;
             RecordDecision("jetway/stairs", $"{serviceId} showed no response — falling back to {fallbackId}");
             StartTrigger(fallbackId);
         }
         else
         {
             _handledGateKey = gateKey;
+            _abandonedServiceId = null;
             RecordDecision("jetway/stairs", $"{serviceId} showed no response and no usable fallback — giving up for this gate");
+            if (handledDrop && resolution == GsxTriggerResolution.Dropped)
+            {
+                // The slot kept this drop quiet for a fallback that cannot run after all.
+                _slot.ReportDroppedCall(serviceId);
+            }
         }
+    }
+
+    /// <summary>True when the other connect service can be called right now.</summary>
+    private bool FallbackUsable(string serviceId)
+    {
+        var fallbackId = serviceId == JetwayServiceId ? StairsServiceId : JetwayServiceId;
+        return _api.Mirror.Services.TryGetValue(fallbackId, out var fallback)
+            && fallback.State == GsxServiceState.Callable && fallback.CanTrigger;
     }
 
     /// <summary>Removes the stairs after the departure services complete (predecessor
@@ -470,6 +493,11 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
     {
         var gateKey = _currentGateKey ?? string.Empty;
         _pendingServiceId = serviceId;
+        // The first attempt with a callable fallback behind it handles its own drop
+        // (2026-12-08 EGLL 546R: the FO announced the dropped stairs call while the jetway
+        // fallback connected). The fallback itself, and an attempt with nothing behind it,
+        // are dropped calls like any other.
+        _pendingHandlesDrop = !_fallbackTried && FallbackUsable(serviceId);
         // A connect re-arms the retraction for this service: whatever was sent before is the
         // previous connection's.
         ReleaseRetraction(serviceId);
@@ -485,6 +513,7 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
                 {
                     ConfirmWindow = ConnectConfirmWindow,
                     SlotWait = TimeSpan.FromSeconds(10),
+                    SenderHandlesDrop = _pendingHandlesDrop,
                     OnResolved = resolution => OnConnectResolved(serviceId, gateKey, resolution),
                 })
                 .ConfigureAwait(false);

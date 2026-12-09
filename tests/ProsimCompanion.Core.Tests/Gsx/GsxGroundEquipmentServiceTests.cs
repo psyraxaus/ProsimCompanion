@@ -35,6 +35,32 @@ public sealed class GsxGroundEquipmentServiceTests
         PcaMode = "never",
     };
 
+    private readonly Fakes.FakeGsxRemoteApi _gsxApi = new();
+    private double _jetwayLvar;
+
+    [Theory]
+    [InlineData("available", 2, true)]   // GSX lists the jetway: a stale LVAR of 2 is ignored (EGLL 546R, 2026-12-08)
+    [InlineData("unavailable", 1, false)]
+    [InlineData(null, 2, false)]         // no state from GSX: the LVAR decides
+    [InlineData(null, 0, true)]
+    public void PcaOnlyAtAJetwayStand_AsksGsxFirst_TheLvarOnlyWithoutIt(string? jetwayState, double lvar, bool allowed)
+    {
+        _options.PcaMode = "onlyJetway";
+        _jetwayLvar = lvar;
+        using var service = CreateService();
+        if (jetwayState is not null)
+        {
+            _gsxApi.Mirror.ApplyState("services", new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["id"] = "OperateJetways",
+                ["state"] = jetwayState,
+                ["canTrigger"] = true,
+            }));
+        }
+
+        Assert.Equal(allowed, service.PcaAllowedHere);
+    }
+
     private GsxGroundEquipmentService CreateService()
     {
         _gateway
@@ -43,7 +69,7 @@ public sealed class GsxGroundEquipmentServiceTests
             .ReturnsAsync(true);
 
         var jetway = new Mock<IDataRefSubscription>();
-        jetway.Setup(s => s.GetValue(It.IsAny<double>())).Returns(0.0);
+        jetway.Setup(s => s.GetValue(It.IsAny<double>())).Returns(() => _jetwayLvar);
         var simVars = new Mock<ISimVars>();
         simVars
             .Setup(s => s.SubscribeDynamic(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DataRefTier>()))
@@ -57,6 +83,7 @@ public sealed class GsxGroundEquipmentServiceTests
         return new GsxGroundEquipmentService(
             _dataRefs,
             simVars.Object,
+            _gsxApi,
             writer,
             _flight.Object,
             _groundFacts,

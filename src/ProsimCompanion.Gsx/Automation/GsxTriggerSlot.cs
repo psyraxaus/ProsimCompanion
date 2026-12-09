@@ -254,7 +254,20 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
             }
 
             ClearIfOwned(serviceId);
-            RecordDrop(serviceId, window);
+            if (request.SenderHandlesDrop)
+            {
+                RecordDecision(
+                    $"trigger {serviceId}",
+                    $"not picked up by GSX within {(int)window.TotalSeconds} s — left to {request.Source} (it has a fallback; no dropped-call advisory)");
+            }
+            else
+            {
+                RecordDecision(
+                    $"trigger {serviceId}",
+                    $"not picked up by GSX within {(int)window.TotalSeconds} s — the call was dropped");
+                SurfaceDrop(serviceId);
+            }
+
             SafeResolve(request, GsxTriggerResolution.Dropped);
             Changed?.Invoke();
         }
@@ -300,15 +313,12 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
     /// service means GSX is refusing calls, not missing them. An open GSX menu at that moment
     /// is the usual culprit (issue #44: a facility/stand conflict kept "Change parking or
     /// service" up and every trigger died) — say so once per streak.</summary>
-    private void RecordDrop(string serviceId, TimeSpan window)
+    private void SurfaceDrop(string serviceId)
     {
         _consecutiveDrops = string.Equals(_lastDroppedService, serviceId, StringComparison.OrdinalIgnoreCase)
             ? _consecutiveDrops + 1
             : 1;
         _lastDroppedService = serviceId;
-        RecordDecision(
-            $"trigger {serviceId}",
-            $"not picked up by GSX within {(int)window.TotalSeconds} s — the call was dropped");
 
         // Surface it (issue #76): a log line is not a notification — the 2026-08-29
         // Deboarding call died at 15:31:33 with the pilot none the wiser. The diagnostics
@@ -326,6 +336,14 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
                     : $"dropped twice in a row while the GSX menu '{openMenu}' is open — resolve that menu; "
                         + "triggers are refused until it closes (see issue #44)");
         }
+    }
+
+    /// <inheritdoc />
+    public void ReportDroppedCall(string serviceId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(serviceId);
+        RecordDecision($"trigger {serviceId}", "the call was dropped and the sender's fallback could not run");
+        SurfaceDrop(serviceId);
     }
 
     private void SafeResolve(GsxTriggerRequest request, GsxTriggerResolution resolution)
