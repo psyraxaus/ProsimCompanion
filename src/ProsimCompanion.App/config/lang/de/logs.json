@@ -20,6 +20,8 @@
       "keepVerbose": { "label": "Ausführliches Logging beibehalten", "hint": "Debug-Stufen und der Wire-Trace schalten sich nach 24 Stunden selbst ab. Ankreuzen, um sie anzulassen." },
       "verboseNotice": "Ausführliches Logging seit {0} — zurück auf Information um {1}.",
       "verboseKept": "Ausführliches Logging seit {0}, bleibt an; die Logdateien wachsen entsprechend.",
+      "wireTraceUntil": "Wire-Trace an bis {0}.",
+      "wireTraceKept": "Wire-Trace an und bleibt an.",
       "telemetry": {
         "label": "Telemetrie-API",
         "hint": "Nur lesend: liefert Sitzungs-Ereignisprotokolle und Protokollenden über den Webserver für Prüfungen nach dem Flug. Andere Geräte brauchen das Zugriffstoken"
@@ -43,6 +45,7 @@
         "label": "Wire-Trace einschließen",
         "hint": "Rohe GSX-/Gateway-Frames für dieselben Tage — groß; nur auf Anfrage"
       },
+      "wireNotCaptured": "Es wird kein Wire-Trace erfasst, das Paket enthält also keinen. Zuerst „Wire-Trace“ unter Erfassung einschalten.",
       "export": "Diagnose exportieren",
       "copyVersion": "Version kopieren",
       "copied": "Kopiert",

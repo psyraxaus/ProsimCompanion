@@ -20,6 +20,8 @@
       "keepVerbose": { "label": "Uitgebreide logging behouden", "hint": "Debug-niveaus en de wire trace schakelen zichzelf na 24 uur uit. Vink aan om ze aan te laten." },
       "verboseNotice": "Uitgebreide logging aan sinds {0} — terug naar Information om {1}.",
       "verboseKept": "Uitgebreide logging aan sinds {0} en behouden; de logbestanden groeien dienovereenkomstig.",
+      "wireTraceUntil": "Wire trace aan tot {0}.",
+      "wireTraceKept": "Wire trace aan en behouden.",
       "telemetry": {
         "label": "Telemetrie-API",
         "hint": "Alleen-lezen: levert sessie-gebeurtenislogboeken en logstaarten via de webserver voor controles na de vlucht. Andere apparaten hebben het toegangstoken nodig"
@@ -43,6 +45,7 @@
         "label": "Wire trace meenemen",
         "hint": "Ruwe GSX-/gateway-frames voor dezelfde dagen — groot; alleen als erom gevraagd wordt"
       },
+      "wireNotCaptured": "Er wordt geen wire trace vastgelegd, dus de bundel bevat er geen. Zet eerst \"Wire trace\" onder Vastleggen aan.",
       "export": "Diagnostiek exporteren",
       "copyVersion": "Versie kopiëren",
       "copied": "Gekopieerd",

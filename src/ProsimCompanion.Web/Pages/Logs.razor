@@ -13,6 +13,7 @@
 @inject IJSRuntime JS
 @inject SettingsWriter Writer
 @inject ProsimCompanion.Core.Logging.IVerboseLoggingStatus VerboseStatus
+@inject ProsimCompanion.Core.Logging.IWireTraceSwitchSource WireTraceSource
 @inject IStringLocalizer T
 
 <PageTitle>@T["logs.pageTitle"]</PageTitle>
@@ -32,6 +33,16 @@
                    Hint="@T["logs.capture.wireTrace.hint"]"
                    Value="@LoggingMonitor.CurrentValue.WireTrace"
                    ValueChanged="SetWireTrace" />
+        @if (LoggingMonitor.CurrentValue.WireTrace)
+        {
+            @* The capture is on, and until when (2026-12-09): the bundle switch further down
+               reads much the same, and only this line says a trace is really being written. *@
+            <div class="field-hint" style="margin-top:4px;">
+                @(VerboseStatus.RevertAtUtc is { } wireUntil
+                    ? T["logs.capture.wireTraceUntil", Local(wireUntil)]
+                    : T["logs.capture.wireTraceKept"])
+            </div>
+        }
         <BoolField Label="@T["logs.capture.keepVerbose.label"]"
                    Hint="@T["logs.capture.keepVerbose.hint"]"
                    Value="@LoggingMonitor.CurrentValue.KeepVerbose"
@@ -76,6 +87,11 @@
                    Hint="@T["logs.support.wire.hint"]"
                    Value="@DiagnosticsMonitor.CurrentValue.IncludeWireTrace"
                    ValueChanged="SetIncludeWireTrace" />
+        @if (DiagnosticsMonitor.CurrentValue.IncludeWireTrace && !LoggingMonitor.CurrentValue.WireTrace)
+        {
+            @* The rc.12 trap: this switch on, the capture off, and no wire file to include. *@
+            <div class="field-hint" style="margin-top:4px;">@T["logs.support.wireNotCaptured"]</div>
+        }
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
             <a class="btn primary" href="@BundleUrl" download>@T["logs.support.export"]</a>
             <button type="button" class="btn secondary" @onclick="CopyVersionAsync">@CopyLabel</button>
@@ -175,7 +191,10 @@
     }
 
     private void SetWireTrace(bool enabled)
-        => Writer.Set<LoggingOptions, bool>(o => o.WireTrace, enabled);
+    {
+        WireTraceSource.Note(ProsimCompanion.Core.Logging.WireTraceStateLog.SourceLogsPage);
+        Writer.Set<LoggingOptions, bool>(o => o.WireTrace, enabled);
+    }
 
     private void SetKeepVerbose(bool keep)
         => Writer.Set<LoggingOptions, bool>(o => o.KeepVerbose, keep);

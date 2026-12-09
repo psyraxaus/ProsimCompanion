@@ -66,7 +66,10 @@ day's log from `%LOCALAPPDATA%\ProsimCompanion\logs\` and, for GSX behaviour, no
 decision-log lines around the event — they usually contain the answer. For a GSX door,
 menu or service problem, switch on **Wire trace** (Settings → Advanced → Logs) before you repeat
 it, tick **Include wire trace** on the same page's **Support** card (off by default), then
-export.
+export. These are two switches: **Wire trace** (Capture card) writes the trace, **Include wire
+trace** (Support card) only puts it in the zip. With the capture on, the page shows
+"Wire trace on until …" and the log has a line "Wire trace switched on by …". With only the
+second switch on, the page says that no wire trace is being captured.
 
 ---
 

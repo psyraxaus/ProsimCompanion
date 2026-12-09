@@ -20,6 +20,8 @@
       "keepVerbose": { "label": "Garder le journal détaillé", "hint": "Les niveaux Debug et la trace réseau se coupent seuls après 24 heures. Coche pour les garder." },
       "verboseNotice": "Journal détaillé actif depuis {0} — retour à Information à {1}.",
       "verboseKept": "Journal détaillé actif depuis {0} et conservé ; les fichiers journaux grossissent en conséquence.",
+      "wireTraceUntil": "Trace réseau active jusqu'à {0}.",
+      "wireTraceKept": "Trace réseau active et conservée.",
       "telemetry": {
         "label": "API de télémétrie",
         "hint": "Lecture seule : sert les journaux d'événements de session et les fins de journal via le serveur web pour les vérifications après vol. Les autres appareils ont besoin du jeton d'accès"
@@ -43,6 +45,7 @@
         "label": "Inclure la trace réseau",
         "hint": "Trames GSX / gateway brutes pour les mêmes jours — volumineux ; seulement sur demande"
       },
+      "wireNotCaptured": "Aucune trace réseau n'est capturée, l'archive n'en contiendra donc pas. Activez d'abord « Trace réseau » sous Capture.",
       "export": "Exporter le diagnostic",
       "copyVersion": "Copier la version",
       "copied": "Copié",

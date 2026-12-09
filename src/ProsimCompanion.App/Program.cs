@@ -169,6 +169,8 @@ public static class Program
             // an override, the wire trace or the mirror is worth a line (55 identical
             // "reloaded" lines on 2026-10-17 from screenshot runs alone).
             var lastAppliedLogging = loggingMonitor.CurrentValue;
+            var wireTraceLog = web.Services.GetRequiredService<ProsimCompanion.Core.Logging.WireTraceStateLog>();
+            var verboseStatus = web.Services.GetRequiredService<ProsimCompanion.Core.Logging.IVerboseLoggingStatus>();
             using var reloadDebounce = new System.Threading.Timer(_ =>
             {
                 LoggingOptions? toApply;
@@ -186,11 +188,13 @@ public static class Program
                 {
                     return;
                 }
+                var previousLogging = lastAppliedLogging;
                 lastAppliedLogging = toApply;
                 Log.Information(
                     "Logging levels reloaded (default {Default}, wire trace {WireTrace})",
                     toApply.DefaultLevel,
                     toApply.WireTrace);
+                wireTraceLog.LogChange(previousLogging, toApply, verboseStatus.RevertAtUtc);
             });
             using var levelSubscription = loggingMonitor.OnChange(options =>
             {
@@ -202,6 +206,13 @@ public static class Program
             });
 
             web.Start();
+
+            // After the start: the verbose-logging watchdog has read its clock by now, so the
+            // line can say when a wire trace left on switches off.
+            wireTraceLog.LogStartup(
+                lastAppliedLogging,
+                verboseStatus.RevertAtUtc,
+                web.Services.GetRequiredService<IOptionsMonitor<DiagnosticsOptions>>().CurrentValue.IncludeWireTrace);
 
             var url = DisplayUrl(web.Services);
             Log.Information("Web UI available at {Url}", url);

@@ -22,6 +22,7 @@ public sealed class VerboseLoggingWatchdog : BackgroundService, IVerboseLoggingS
     private readonly IOptionsMonitor<LoggingOptions> _options;
     private readonly SettingsWriter _writer;
     private readonly ILogger<VerboseLoggingWatchdog> _logger;
+    private readonly IWireTraceSwitchSource? _switchSource;
     private readonly string _stateFile;
     private readonly object _gate = new();
     private DateTimeOffset? _since;
@@ -31,8 +32,9 @@ public sealed class VerboseLoggingWatchdog : BackgroundService, IVerboseLoggingS
     public VerboseLoggingWatchdog(
         IOptionsMonitor<LoggingOptions> options,
         SettingsWriter writer,
-        ILogger<VerboseLoggingWatchdog> logger)
-        : this(options, writer, logger, Path.Combine(UserDataPaths.Root, "state", "verbose-logging.json"))
+        ILogger<VerboseLoggingWatchdog> logger,
+        IWireTraceSwitchSource switchSource)
+        : this(options, writer, logger, Path.Combine(UserDataPaths.Root, "state", "verbose-logging.json"), switchSource)
     {
     }
 
@@ -40,7 +42,8 @@ public sealed class VerboseLoggingWatchdog : BackgroundService, IVerboseLoggingS
         IOptionsMonitor<LoggingOptions> options,
         SettingsWriter writer,
         ILogger<VerboseLoggingWatchdog> logger,
-        string stateFile)
+        string stateFile,
+        IWireTraceSwitchSource? switchSource = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(writer);
@@ -49,6 +52,7 @@ public sealed class VerboseLoggingWatchdog : BackgroundService, IVerboseLoggingS
         _options = options;
         _writer = writer;
         _logger = logger;
+        _switchSource = switchSource;
         _stateFile = stateFile;
     }
 
@@ -151,6 +155,11 @@ public sealed class VerboseLoggingWatchdog : BackgroundService, IVerboseLoggingS
             since.ToString("u", System.Globalization.CultureInfo.InvariantCulture),
             (int)VerboseLoggingPolicy.Window.TotalHours, quiet.DefaultLevel);
         ClearSince();
+        if (options.WireTrace)
+        {
+            _switchSource?.Note(WireTraceStateLog.SourceWatchdog); // the "switched off by" line names us
+        }
+
         _writer.Set<LoggingOptions, string>(o => o.DefaultLevel, quiet.DefaultLevel);
         _writer.Set<LoggingOptions, bool>(o => o.WireTrace, false);
         if (quiet.Overrides.Count != options.Overrides.Count)

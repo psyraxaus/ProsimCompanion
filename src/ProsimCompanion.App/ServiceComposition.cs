@@ -87,6 +87,10 @@ public static class ServiceComposition
         services.AddSingleton<ProsimCompanion.Core.Logging.IVerboseLoggingStatus>(
             provider => provider.GetRequiredService<VerboseLoggingWatchdog>());
         services.AddHostedService(provider => provider.GetRequiredService<VerboseLoggingWatchdog>());
+        // The wire trace says in the log when it is on, and who switched it (2026-12-09).
+        services.AddSingleton<ProsimCompanion.Core.Logging.WireTraceStateLog>();
+        services.AddSingleton<ProsimCompanion.Core.Logging.IWireTraceSwitchSource>(
+            provider => provider.GetRequiredService<ProsimCompanion.Core.Logging.WireTraceStateLog>());
 
         services.AddSingleton(levels);
         services.AddSingleton(logBuffer);

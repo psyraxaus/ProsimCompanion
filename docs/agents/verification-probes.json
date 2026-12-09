@@ -6080,6 +6080,22 @@
         "assert-present when both attempts fail: 'gsx-call-dropped' for the fallback service (the fallback's own drop is never kept quiet), or the slot decision 'the call was dropped and the sender's fallback could not run' when the fallback was no longer callable."
       ],
       "notes": "Fixed 2026-12-09 (rc.13, no issue number; unverified live). GsxJetwayPresence.Read (pure): the Remote API service state of OperateJetways first — not available (service state 2, GSX manual 4.1.2 p.106; App. A p.291) = no jetway, any other known state = jetway — and L:FSDT_GSX_JETWAY only when the list gives no state. Used by GsxJetwayStairsService.RunConnectStep, GsxGroundEquipmentService.PcaAllowedHere (pcaMode onlyJetway) and GsxServiceControl (gsx.requestJetway). GsxTriggerRequest.SenderHandlesDrop + IGsxTriggerSlot.ReportDroppedCall: the first connect attempt with a callable fallback behind it is dropped quietly (decision only, no event, no Flight Status row, no FO advisory, no drop streak). The earlier rule (LVAR 2 beats the list) came from the 2026-08-02 session where GSX listed and acked OperateJetways at a remote stand; that case now costs the connect window (20 s) before the stairs are called."
+    },
+    {
+      "id": "wire-trace-state-visible",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "log"
+      ],
+      "checks": [
+        "assert-present: exactly one startup line per app start, after 'Web UI available at': 'Wire trace is on at startup (logging.wireTrace); …' or 'Wire trace is off at startup (logging.wireTrace)…'. Report which.",
+        "assert-present when a ProsimCompanion-wire-*.log exists for the day: 'Wire trace is on at startup' or 'Wire trace switched on by <source>; it switches off by itself at <time> …' (or '… kept on by logging.keepVerbose') before the first wire frame. Sources: 'the Logs page', 'a settings change (settings.json or another page)', 'the 24 h verbose-logging revert' (off only).",
+        "watch (the rc.12 trap, 2026-12-09): 'Wire trace is off at startup (logging.wireTrace). The support bundle is set to include the wire trace (diagnostics.includeWireTrace), but none is being captured …' — the pilot ticked the Support card switch and not the Capture switch. Say so in the report before any 'the wire trace is missing' finding.",
+        "watch: 'Wire trace switched off by the 24 h verbose-logging revert' during a flight — the trace ended mid-session; give the time and the session phase."
+      ],
+      "notes": "Added 2026-12-09 (rc.13, no issue number; unverified live). Investigation: no code fault and not the watchdog. Sim PC settings.json on 2026-12-09 had logging.wireTrace=false and diagnostics.includeWireTrace=true, state\\verbose-logging.json did not exist, and the day's log had no 'Logging levels reloaded' or 'Verbose logging' line: the capture was never switched on. A capture that is on survives a restart (settings.json; LoggingLevels.Apply at startup). WireTraceStateLog (Core) writes the lines; Logs.razor notes the source before the settings write and VerboseLoggingWatchdog before its revert; Program.cs calls LogStartup after web.Start and LogChange in the debounced logging reload. Logs page: 'Wire trace on until <time>' under the Capture switch, and a note under 'Include wire trace' when the capture is off (seven languages)."
     }
   ]
 }

@@ -20,6 +20,8 @@
       "keepVerbose": { "label": "Mantener el registro detallado", "hint": "Los niveles Debug y la traza de red se apagan solos a las 24 horas. Marca para mantenerlos." },
       "verboseNotice": "Registro detallado activo desde {0} — vuelve a Information a las {1}.",
       "verboseKept": "Registro detallado activo desde {0} y mantenido; los archivos de registro crecen en consecuencia.",
+      "wireTraceUntil": "Traza de cable activa hasta {0}.",
+      "wireTraceKept": "Traza de cable activa y mantenida.",
       "telemetry": {
         "label": "API de telemetría",
         "hint": "Solo lectura: sirve registros de eventos de sesión y colas de registro por el servidor web para comprobaciones posvuelo. Otros dispositivos necesitan el token de acceso"
@@ -43,6 +45,7 @@
         "label": "Incluir traza de cable",
         "hint": "Tramas GSX / gateway en bruto de los mismos días — grande; solo si se pide"
       },
+      "wireNotCaptured": "No se está capturando ninguna traza de cable, así que el paquete no tendrá ninguna. Active primero «Traza de cable» en Captura.",
       "export": "Exportar diagnóstico",
       "copyVersion": "Copiar versión",
       "copied": "Copiado",
