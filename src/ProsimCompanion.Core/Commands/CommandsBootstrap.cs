@@ -40,7 +40,7 @@ public static class CommandsBootstrap
         // The diversion workflow (issue #184): the Speech pillar implements the seam.
         FlightCommandHandlers.Register(registry, services.GetService<IDiversionControl>());
         EfbCommandHandlers.Register(registry, services.GetService<IEfbResetControl>());
-        MinimaCommandHandlers.Register(registry, services.GetService<ArrivalMinimaStore>());
+        MinimaCommandHandlers.Register(registry, services.GetService<ArrivalMinimaStore>(), services.GetService<IArrivalRunwayElevation>());
         SpeechCommandHandlers.Register(
             registry,
             services.GetService<ISpeechControl>(),

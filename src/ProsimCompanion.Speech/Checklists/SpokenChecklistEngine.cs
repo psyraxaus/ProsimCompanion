@@ -77,6 +77,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     private IDataRefSubscription<int>? _flapLever;
     private IDataRefSubscription<int>? _perfFlaps;
 
+    /// <summary>The arrival runway elevation for the "Minimum" line's height check; null
+    /// (tests) = no DA/MDA check, as before 2026-12-10.</summary>
+    private readonly Core.State.IArrivalRunwayElevation? _runwayElevation;
+
     public SpokenChecklistEngine(
         IOptionsMonitor<SpeechOptions> options,
         ISpeechArbiter arbiter,
@@ -95,8 +99,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         Persona.PersonaService persona,
         Commands.SpokenTokenSource tokens,
         ITechLogService? techLog = null,
-        IOptionsMonitor<TechLogOptions>? techLogOptions = null)
+        IOptionsMonitor<TechLogOptions>? techLogOptions = null,
+        Core.State.IArrivalRunwayElevation? runwayElevation = null)
     {
+        _runwayElevation = runwayElevation;
         _techLog = techLog;
         _techLogOptions = techLogOptions;
         ArgumentNullException.ThrowIfNull(minimaCapture);
@@ -391,10 +397,12 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// read-back → confirm dialogue (Prosim2FO semantics — never proceed past minima on an
     /// unconfirmed value). A "not briefed" decision still completes the line; the answer IS
     /// the decision.</summary>
-    private async Task<bool> RunCaptureMinimaAsync(ChecklistItemDefinition item, CancellationToken ct)
+    internal async Task<bool> RunCaptureMinimaAsync(ChecklistItemDefinition item, CancellationToken ct)
     {
         await SpeakChallenge(item).ConfigureAwait(false);
-        var minima = await _minimaCapture.RunAsync(ct).ConfigureAwait(false);
+        // With the elevation the DA/MDA height check runs here as in the arrival briefing
+        // (2026-12-10: this path passed none, so only the decision-height rule applied).
+        var minima = await _minimaCapture.RunAsync(_runwayElevation?.ForMinimaCheckFt(), ct).ConfigureAwait(false);
         if (minima is null)
         {
             await Speak("Minimums not briefed.").ConfigureAwait(false);

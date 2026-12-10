@@ -72,7 +72,10 @@
       "mda": "MDA (baro, ft MSL)",
       "altitude": "Hoogte ft",
       "set": "Instellen",
-      "untilSet": "Tot ze zijn ingesteld blijven \"one hundred above\"/\"minimums\" uit (eenmaal per vlucht gelogd)."
+      "untilSet": "Tot ze zijn ingesteld blijven \"one hundred above\"/\"minimums\" uit (eenmaal per vlucht gelogd).",
+      "heightAbove": "Controleer de waarde: {0} ft ligt {1} ft boven de baan.",
+      "heightBelow": "Controleer de waarde: {0} ft ligt {1} ft onder de baan.",
+      "heightDh": "Controleer de waarde: {0} ft is hoog voor een beslissingshoogte."
     },
     "speak": {
       "title": "Spreektest",

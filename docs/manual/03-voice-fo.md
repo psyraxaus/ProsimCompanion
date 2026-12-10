@@ -226,7 +226,9 @@ the arrival briefing. With *Check minimums against the runway* on (Settings → 
 Briefings & LLM → Minima Capture, off by default) the FO asks a second time when the decision
 altitude you gave is less than 200 ft or more than 1,500 ft above the runway: *"Decision
 altitude two six three feet — that is one zero zero feet above the runway. Confirm, or say the
-minimums again."* Say *"confirmed"* to keep it, or say the minimums again. Stabilized-approach gates call
+minimums again."* Say *"confirmed"* to keep it, or say the minimums again. The Approach checklist's *Minimum*
+line asks the same question, and a value you type on the Status page gets a warning line
+instead (the value is kept). Stabilized-approach gates call
 *"stabilized"* or *"unstable, go around"* at the 1000 ft gate. The gates are yours to set —
 airlines differ — on **Settings → Flight Deck → Callouts & Placards → Approach
 Gates**: per gate the height, whether the gear must be down, the minimum flap lever, the

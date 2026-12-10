@@ -11,6 +11,7 @@
 @inject UnmatchedUtteranceStore Unmatched
 @inject IOptionsMonitor<SpeechOptions> SpeechMonitor
 @inject IStringLocalizer T
+@inject IServiceProvider Services
 
 @if (_view.ActiveAbnormal is { Length: > 0 } abnormal)
 {
@@ -154,6 +155,16 @@
             <span class="pill tone-ok">@KindLabel(set.Kind) @set.AltitudeFt.ToString("F0") ft</span>
             <button type="button" class="btn secondary" @onclick="ClearMinima">@T["speechStatus.minima.clear"]</button>
         </div>
+        @* The typed value is stored whatever the height check says; this line only warns
+           (briefing.minimaHeightCheckEnabled on and the arrival runway elevation known). *@
+        @if (MinimaHeightCheck.EntryCheck(set, RunwayElevationFt()) is { } warning)
+        {
+            <div class="pill tone-warn" style="margin-top:8px;">
+                @(warning.HeightAboveRunwayFt is { } height
+                    ? T[height < 0 ? "speechStatus.minima.heightBelow" : "speechStatus.minima.heightAbove", set.AltitudeFt.ToString("F0"), Math.Abs(height).ToString("F0")]
+                    : T["speechStatus.minima.heightDh", set.AltitudeFt.ToString("F0")])
+            </div>
+        }
     }
     else
     {
@@ -306,6 +317,8 @@
     }
 
     private void ClearMinima() => Minima.Clear();
+
+    private double? RunwayElevationFt() => (Services.GetService(typeof(IArrivalRunwayElevation)) as IArrivalRunwayElevation)?.ForMinimaCheckFt();
 
     private static string KindLabel(ArrivalMinimumKind kind) => kind switch
     {

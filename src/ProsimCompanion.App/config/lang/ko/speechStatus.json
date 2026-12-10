@@ -72,7 +72,10 @@
       "mda": "MDA (baro, ft MSL)",
       "altitude": "고도 ft",
       "set": "설정",
-      "untilSet": "설정할 때까지 \"one hundred above\"/\"minimums\"는 비활성 상태입니다 (비행당 한 번 기록)."
+      "untilSet": "설정할 때까지 \"one hundred above\"/\"minimums\"는 비활성 상태입니다 (비행당 한 번 기록).",
+      "heightAbove": "값을 확인하십시오: {0} ft는 활주로보다 {1} ft 높습니다.",
+      "heightBelow": "값을 확인하십시오: {0} ft는 활주로보다 {1} ft 낮습니다.",
+      "heightDh": "값을 확인하십시오: {0} ft는 결심고도로는 높은 값입니다."
     },
     "speak": {
       "title": "발화 테스트",

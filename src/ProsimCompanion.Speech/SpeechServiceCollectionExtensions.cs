@@ -166,6 +166,9 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<Briefings.ProcedureSource>();
         services.AddSingleton<Core.Airports.IDepartureRunwaySource, Briefings.FmsDepartureRunway>();
         services.AddSingleton<Briefings.MinimaCaptureDialogue>();
+        // One runway-elevation lookup for every minima entry (briefing, checklist, web, command).
+        services.AddSingleton<Briefings.ArrivalRunwayElevation>();
+        services.AddSingleton<Core.State.IArrivalRunwayElevation>(sp => sp.GetRequiredService<Briefings.ArrivalRunwayElevation>());
         // The diversion workflow (issue #184): declares on the Core store (which overlays the
         // OFP destination), speaks the offers, tells the company; implements the command seam.
         services.AddStartupModule<Flight.DiversionService>();

@@ -25,13 +25,15 @@ public static class MinimaCommandHandlers
     /// airports included); catches unit mix-ups like metres or flight levels.</summary>
     public const double MaxAltitudeFt = 20_000;
 
-    public static void Register(CommandRegistry registry, ArrivalMinimaStore? minima)
+    /// <param name="runwayElevation">The arrival runway elevation for the height warning
+    /// (2026-12-10); null = no warning. The value is stored whatever the check says.</param>
+    public static void Register(CommandRegistry registry, ArrivalMinimaStore? minima, IArrivalRunwayElevation? runwayElevation = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<MinimaSetRequest, CommandResult>(
             "minima.set",
-            (request, _) => Task.FromResult(Set(minima, request)));
+            (request, _) => Task.FromResult(Set(minima, request, runwayElevation)));
 
         registry.Register<EmptyCommandRequest, CommandResult>(
             "minima.clear",
@@ -78,7 +80,7 @@ public static class MinimaCommandHandlers
         return value;
     }
 
-    private static CommandResult Set(ArrivalMinimaStore? minima, MinimaSetRequest request)
+    private static CommandResult Set(ArrivalMinimaStore? minima, MinimaSetRequest request, IArrivalRunwayElevation? runwayElevation)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -90,9 +92,12 @@ public static class MinimaCommandHandlers
         var kind = ParseKind(request.Kind);
         var altitude = ValidateAltitude(request.AltitudeFt);
 
-        minima.Set(new ArrivalMinima(kind, altitude));
+        var entered = new ArrivalMinima(kind, altitude);
+        minima.Set(entered);
+        var warning = MinimaHeightCheck.EntryWarning(entered, runwayElevation?.ForMinimaCheckFt());
         return CommandResult.Ok(string.Create(
-            CultureInfo.InvariantCulture, $"Arrival minima set: {kind} {altitude:0} ft."));
+            CultureInfo.InvariantCulture, $"Arrival minima set: {kind} {altitude:0} ft.")
+            + (warning is null ? "" : " " + warning));
     }
 
     private static CommandResult Clear(ArrivalMinimaStore? minima)

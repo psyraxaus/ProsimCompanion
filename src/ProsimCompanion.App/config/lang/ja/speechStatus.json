@@ -72,7 +72,10 @@
       "mda": "MDA (baro, ft MSL)",
       "altitude": "高度 ft",
       "set": "設定",
-      "untilSet": "設定するまで \"one hundred above\"/\"minimums\" は無効のままです（フライトごとに一度ログに記録）。"
+      "untilSet": "設定するまで \"one hundred above\"/\"minimums\" は無効のままです（フライトごとに一度ログに記録）。",
+      "heightAbove": "値を確認してください: {0} ft は滑走路より {1} ft 上です。",
+      "heightBelow": "値を確認してください: {0} ft は滑走路より {1} ft 下です。",
+      "heightDh": "値を確認してください: {0} ft は決心高としては高い値です。"
     },
     "speak": {
       "title": "発話テスト",

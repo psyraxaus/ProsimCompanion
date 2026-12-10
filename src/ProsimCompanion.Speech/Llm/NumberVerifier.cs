@@ -59,6 +59,40 @@ public static class NumberVerifier
         return new NumberCheck(offending.Count == 0, offending, allowed);
     }
 
+    /// <summary>The strict check of the short-line styling path (2026-12-10, EGLL→EFHK on
+    /// rc.13: "ISA minus 13" must never be reworded to "minus 10" - two digits, which
+    /// <see cref="Check"/> skips by design). Every number token of <paramref name="styled"/>,
+    /// any length, must be a number of <paramref name="source"/>, and every number of the
+    /// source must be in the styled line as digits: a number changed, added, dropped or written
+    /// as words fails. <see cref="NumberCheck.Offending"/> lists the foreign tokens, then the
+    /// missing ones as "missing N". A thousands separator ("1,000") reads as one number on
+    /// both sides. Not for long narratives: there a small number in words is normal.</summary>
+    public static NumberCheck CheckEvery(string styled, string source)
+    {
+        ArgumentNullException.ThrowIfNull(styled);
+        ArgumentNullException.ThrowIfNull(source);
+
+        var allowed = EveryNumber(source).Select(t => t.Value).ToList();
+        var present = EveryNumber(styled).ToList();
+        var offending = present
+            .Where(p => !allowed.Any(a => Math.Abs(a - p.Value) <= ExactTolerance))
+            .Select(p => p.Token)
+            .ToList();
+        offending.AddRange(allowed
+            .Where(a => !present.Any(p => Math.Abs(a - p.Value) <= ExactTolerance))
+            .Select(a => "missing " + a.ToString("0.####", CultureInfo.InvariantCulture))
+            .Distinct());
+        return new NumberCheck(offending.Count == 0, offending, allowed);
+    }
+
+    /// <summary>Equality for <see cref="CheckEvery"/>: the same number, with room only for
+    /// the parse of its own digits.</summary>
+    private const double ExactTolerance = 1e-9;
+
+    private static IEnumerable<(string Token, double Value)> EveryNumber(string text)
+        => Regex.Matches(Regex.Replace(text, @"(?<=\d),(?=\d{3}(?!\d))", ""), @"\d+(?:\.\d+)?")
+            .Select(m => (m.Value, double.Parse(m.Value, CultureInfo.InvariantCulture)));
+
     /// <summary>"V1144" / "V2154" / "VR150" → "V1 144" / "V2 154" / "VR 150" (issue #177): a
     /// V-speed designator the model glued to its figure is not a four-digit number. Only the
     /// text handed to the digit scan is rewritten.</summary>

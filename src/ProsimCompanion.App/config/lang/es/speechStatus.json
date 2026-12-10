@@ -72,7 +72,10 @@
       "mda": "MDA (baro, ft MSL)",
       "altitude": "Altitud ft",
       "set": "Fijar",
-      "untilSet": "Hasta que se fijen, \"one hundred above\"/\"minimums\" quedan desactivados (se registra una vez por vuelo)."
+      "untilSet": "Hasta que se fijen, \"one hundred above\"/\"minimums\" quedan desactivados (se registra una vez por vuelo).",
+      "heightAbove": "Compruebe el valor: {0} ft está {1} ft por encima de la pista.",
+      "heightBelow": "Compruebe el valor: {0} ft está {1} ft por debajo de la pista.",
+      "heightDh": "Compruebe el valor: {0} ft es alto para una altura de decisión."
     },
     "speak": {
       "title": "Prueba de voz",

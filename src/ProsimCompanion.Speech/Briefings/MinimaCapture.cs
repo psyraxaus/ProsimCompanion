@@ -58,47 +58,10 @@ public static class MinimaParser
     }
 }
 
-/// <summary>The outcome of <see cref="MinimaHeightCheck.Check"/>.</summary>
-/// <param name="InRange">False when the value is not plausible for this runway.</param>
-/// <param name="HeightAboveRunwayFt">The DA/MDA minus the runway elevation; null for a decision
-/// height and when the elevation is not known.</param>
-public sealed record MinimaHeightCheckResult(bool InRange, double? HeightAboveRunwayFt);
-
-/// <summary>
-/// Is a captured minimum plausible for the runway? Pure. 2026-12-10, EFHK ILS 15 on rc.13: the
-/// chart DA is 363 ft (DH 200), the FO captured 263 ft, read it back, heard "confirmed", and
-/// "minimums" came about 100 ft above the runway (elevation 163 ft). Nothing compared the
-/// value with the runway. A decision altitude or MDA is out of range when it is less than
-/// <see cref="MinHeightFt"/> or more than <see cref="MaxHeightFt"/> above the runway; a
-/// decision height when it is more than <see cref="MaxDecisionHeightFt"/>. Out of range is a
-/// second question, never a refusal: a CAT II/III crew may mean a low value.
-/// </summary>
-public static class MinimaHeightCheck
+/// <summary>The spoken second question of the minima height check
+/// (<see cref="MinimaHeightCheck"/>, Core).</summary>
+public static class MinimaHeightChallenge
 {
-    public const double MinHeightFt = 200;
-    public const double MaxHeightFt = 1500;
-    public const double MaxDecisionHeightFt = 1000;
-
-    /// <summary>How the capture event names a value confirmed after the second question.</summary>
-    public const string ConfirmedAfterCheck = "confirmed after height check";
-
-    public static MinimaHeightCheckResult Check(ArrivalMinima minima, double? runwayElevationFt)
-    {
-        ArgumentNullException.ThrowIfNull(minima);
-        if (minima.Kind == ArrivalMinimumKind.DecisionHeight)
-        {
-            return new MinimaHeightCheckResult(minima.AltitudeFt <= MaxDecisionHeightFt, null);
-        }
-
-        if (runwayElevationFt is not { } elevation)
-        {
-            return new MinimaHeightCheckResult(true, null);
-        }
-
-        var height = Math.Round(minima.AltitudeFt - elevation);
-        return new MinimaHeightCheckResult(height is >= MinHeightFt and <= MaxHeightFt, height);
-    }
-
     /// <summary>The second question for a value out of range: the normal read-back, then the
     /// height it gives above the runway ("Decision altitude two six three feet — that is one
     /// zero zero feet above the runway. Confirm, or say the minimums again."). Digits as in
@@ -273,7 +236,7 @@ public sealed class MinimaCaptureDialogue
                 readBackChallenged = check is { InRange: false };
                 if (check is { InRange: false })
                 {
-                    await _arbiter.SpeakAsync(MinimaHeightCheck.Challenge(parsed, check), SpeechPriority.Normal, cancellationToken)
+                    await _arbiter.SpeakAsync(MinimaHeightChallenge.Challenge(parsed, check), SpeechPriority.Normal, cancellationToken)
                         .ConfigureAwait(false);
                     var reply = await _mic.ListenAsync(ChallengeGrammar, timeout, cancellationToken)
                         .ConfigureAwait(false);

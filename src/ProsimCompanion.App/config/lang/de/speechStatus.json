@@ -72,7 +72,10 @@
       "mda": "MDA (baro, ft MSL)",
       "altitude": "Höhe ft",
       "set": "Setzen",
-      "untilSet": "Bis sie gesetzt sind, bleiben \"one hundred above\"/\"minimums\" aus (einmal pro Flug protokolliert)."
+      "untilSet": "Bis sie gesetzt sind, bleiben \"one hundred above\"/\"minimums\" aus (einmal pro Flug protokolliert).",
+      "heightAbove": "Wert prüfen: {0} ft liegt {1} ft über der Piste.",
+      "heightBelow": "Wert prüfen: {0} ft liegt {1} ft unter der Piste.",
+      "heightDh": "Wert prüfen: {0} ft ist hoch für eine Entscheidungshöhe."
     },
     "speak": {
       "title": "Sprechtest",

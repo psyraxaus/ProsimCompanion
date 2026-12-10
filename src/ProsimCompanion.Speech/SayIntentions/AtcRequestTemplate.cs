@@ -4,8 +4,8 @@ namespace ProsimCompanion.Speech.SayIntentions;
 
 /// <summary>The values an ATC request template can name. Null or blank = unknown.</summary>
 /// <param name="Callsign">flight.json <c>callsign</c>.</param>
-/// <param name="Gate">The departure stand: flight.json <c>assigned_gate</c>, else the stand GSX
-/// loaded (the parking catalogue's display name, "Gate 35" / "Stand 208").</param>
+/// <param name="Gate">The departure stand: GSX's own stand name first (the gate context's
+/// last segment), else the pushback advisor's stand.</param>
 /// <param name="Runway">flight.json <c>flight_plan_departing_runway</c>.</param>
 /// <param name="Airport">flight.json <c>current_airport</c>.</param>
 /// <param name="Origin">flight.json <c>flight_origin</c>.</param>

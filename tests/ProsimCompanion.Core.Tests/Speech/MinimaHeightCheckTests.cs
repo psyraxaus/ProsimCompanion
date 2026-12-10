@@ -92,10 +92,10 @@ public sealed class MinimaHeightCheckTests : IDisposable
 
         Assert.Equal(
             "Decision altitude two six three feet — that is one zero zero feet above the runway. Confirm, or say the minimums again.",
-            MinimaHeightCheck.Challenge(minima, MinimaHeightCheck.Check(minima, 163)));
+            MinimaHeightChallenge.Challenge(minima, MinimaHeightCheck.Check(minima, 163)));
         Assert.StartsWith(
             $"{char.ToUpperInvariant(BriefingComposer.MinimaCallout(minima)[0])}{BriefingComposer.MinimaCallout(minima)[1..]} — ",
-            MinimaHeightCheck.Challenge(minima, MinimaHeightCheck.Check(minima, 163)),
+            MinimaHeightChallenge.Challenge(minima, MinimaHeightCheck.Check(minima, 163)),
             StringComparison.Ordinal);
     }
 
@@ -107,10 +107,10 @@ public sealed class MinimaHeightCheckTests : IDisposable
 
         Assert.Equal(
             "Decision altitude one zero zero feet — that is six three feet below the runway. Confirm, or say the minimums again.",
-            MinimaHeightCheck.Challenge(low, MinimaHeightCheck.Check(low, 163)));
+            MinimaHeightChallenge.Challenge(low, MinimaHeightCheck.Check(low, 163)));
         Assert.Equal(
             "Decision height two zero zero zero feet — that is high for a decision height. Confirm, or say the minimums again.",
-            MinimaHeightCheck.Challenge(dh, MinimaHeightCheck.Check(dh, null)));
+            MinimaHeightChallenge.Challenge(dh, MinimaHeightCheck.Check(dh, null)));
     }
 
     // ---- The dialogue, option on ----

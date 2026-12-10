@@ -72,7 +72,10 @@
       "mda": "MDA (baro, ft MSL)",
       "altitude": "Altitude ft",
       "set": "Set",
-      "untilSet": "Until set, \"one hundred above\"/\"minimums\" stay disabled (logged once per flight)."
+      "untilSet": "Until set, \"one hundred above\"/\"minimums\" stay disabled (logged once per flight).",
+      "heightAbove": "Check the value: {0} ft is {1} ft above the runway.",
+      "heightBelow": "Check the value: {0} ft is {1} ft below the runway.",
+      "heightDh": "Check the value: {0} ft is high for a decision height."
     },
     "speak": {
       "title": "Speak Test",

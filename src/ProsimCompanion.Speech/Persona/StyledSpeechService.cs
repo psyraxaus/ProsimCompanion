@@ -10,8 +10,8 @@ namespace ProsimCompanion.Speech.Persona;
 
 /// <summary>
 /// The persona restyle path for short deterministic lines (advisories today): ask the LLM to
-/// rephrase in the persona's voice with every number locked (the shared
-/// <see cref="NumberVerifier"/>, allowed set = the numbers in the deterministic text), one
+/// rephrase in the persona's voice with every number locked (the strict
+/// <see cref="NumberVerifier.CheckEvery"/> against the deterministic text, any length), one
 /// strict re-ask, per-line cache, hard timeout — and the deterministic text as the floor on
 /// every miss. Persona off returns the text untouched with no event (exact previous
 /// behaviour); everything else logs a <c>styling.decision</c> event. Ladder ported from
@@ -79,11 +79,13 @@ public sealed class StyledSpeechService
         // "isaDeviation", so the second note, "ISA minus 13 today…", was answered with the first
         // one's styled line and the FO said "minus 10"). A hit is also checked against this
         // text's numbers: a line that carries any other figure is a miss and is styled afresh.
+        // The check is the strict one (NumberVerifier.CheckEvery): the briefing guard skips one-
+        // and two-digit numbers, so a fresh rewording could still turn "minus 13" into "minus 10".
         var cacheEntry = CacheEntry(category, cacheKey, deterministicText);
         var allowed = ExtractNumbers(deterministicText);
         lock (_cacheGate)
         {
-            if (_cache.TryGetValue(cacheEntry, out var cached) && NumberVerifier.Check(cached, allowed).Ok)
+            if (_cache.TryGetValue(cacheEntry, out var cached) && NumberVerifier.CheckEvery(cached, deterministicText).Ok)
             {
                 Record(category, cacheKey, "cached", 0, null);
                 return cached;
@@ -108,13 +110,13 @@ public sealed class StyledSpeechService
             var user = "REPHRASE (keep all facts and numbers):\n" + deterministicText;
 
             var styled = Clean(await _llm.CompleteAsync(system, user, cts.Token).ConfigureAwait(false));
-            if (!string.IsNullOrWhiteSpace(styled) && !NumberVerifier.Check(styled, allowed).Ok)
+            if (!string.IsNullOrWhiteSpace(styled) && !NumberVerifier.CheckEvery(styled, deterministicText).Ok)
             {
                 var stricter = user
-                    + "\n\nUse ONLY these numbers, exactly as written, and no others: "
+                    + "\n\nUse ALL of these numbers, as digits exactly as written, and no others: "
                     + NumberVerifier.DescribeAllowed(allowed);
                 styled = Clean(await _llm.CompleteAsync(system, stricter, cts.Token).ConfigureAwait(false));
-                if (!string.IsNullOrWhiteSpace(styled) && !NumberVerifier.Check(styled, allowed).Ok)
+                if (!string.IsNullOrWhiteSpace(styled) && !NumberVerifier.CheckEvery(styled, deterministicText).Ok)
                 {
                     styled = null;
                 }
@@ -150,6 +152,7 @@ public sealed class StyledSpeechService
         };
         return $"Rephrase {what} in your own natural spoken voice. "
             + "Keep every number and fact identical and present; add nothing new. "
+            + "Write every number as digits exactly as given. "
             + "Plain spoken English for text-to-speech: no markdown, no lists, no quotes. Return only the spoken line.";
     }
 

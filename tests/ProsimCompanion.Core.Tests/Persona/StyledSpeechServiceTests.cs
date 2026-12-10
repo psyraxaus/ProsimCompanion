@@ -99,4 +99,51 @@ public sealed class StyledSpeechServiceTests
 
         Assert.Equal("Fuel on board 5400 kilos.", styled);
     }
+
+    // ---- Every number, any length (the fresh-rewording path; commit B closed only the cache) ----
+
+    [Fact]
+    public async Task AFreshRewording_ThatChangesATwoDigitNumber_IsNotSpoken()
+    {
+        _replies.Enqueue("It is ISA minus 10 today, colder than standard.");
+        _replies.Enqueue("It is ISA minus 10 today, colder than standard."); // the strict re-ask too
+
+        var styled = await _styled.StyleAsync(Minus13, PersonaStyleCategory.Advisory, "isaDeviation");
+
+        Assert.Equal(Minus13, styled);
+        Assert.Equal(2, _handler.RequestBodies.Count);
+    }
+
+    [Fact]
+    public async Task AFreshRewording_ThatWritesTheNumberAsWords_GetsTheReAsk_AndTheDigitsLineIsSpoken()
+    {
+        _replies.Enqueue("It is ISA minus thirteen today, colder than standard.");
+        _replies.Enqueue("It is ISA minus 13 today, colder than standard.");
+
+        var styled = await _styled.StyleAsync(Minus13, PersonaStyleCategory.Advisory, "isaDeviation");
+
+        Assert.Equal("It is ISA minus 13 today, colder than standard.", styled);
+        Assert.Contains("Use ALL of these numbers", _handler.RequestBodies[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheInstruction_AsksForDigits()
+    {
+        _replies.Enqueue("It is ISA minus 13 today, colder than standard.");
+
+        await _styled.StyleAsync(Minus13, PersonaStyleCategory.Advisory, "isaDeviation");
+
+        Assert.Contains("Write every number as digits exactly as given.", _handler.RequestBodies[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACachedLine_WithAChangedTwoDigitNumber_IsAMiss()
+    {
+        _styled.Remember(PersonaStyleCategory.Advisory, "isaDeviation", Minus13, "It is ISA minus 10 today.");
+        _replies.Enqueue("It is ISA minus 13 today.");
+
+        var styled = await _styled.StyleAsync(Minus13, PersonaStyleCategory.Advisory, "isaDeviation");
+
+        Assert.Equal("It is ISA minus 13 today.", styled);
+    }
 }

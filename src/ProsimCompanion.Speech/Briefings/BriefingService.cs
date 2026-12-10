@@ -51,6 +51,7 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
     private readonly IOptionsMonitor<BriefingOptions> _options;
     private readonly OpenAiChatClient _llm;
     private readonly DfdNavDataProvider _navData;
+    private readonly Core.State.IArrivalRunwayElevation _runwayElevation;
     private readonly ProcedureSource _procedures;
     private readonly IProsimDataRefs _dataRefs;
     private readonly IWxProvider _weather;
@@ -122,7 +123,8 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
         RunwayConditionStore? runwayCondition = null,
         Core.Aircraft.Ofp.OfpStore? ofp = null,
         Core.Aircraft.ISimLocalTime? localTime = null,
-        BriefingQuestionsStore? questions = null)
+        BriefingQuestionsStore? questions = null,
+        Core.State.IArrivalRunwayElevation? runwayElevation = null)
     {
         _questions = questions;
         _persona = persona;
@@ -154,6 +156,9 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
         // HTTP handler here.
         _llm = llm ?? new OpenAiChatClient(options);
         _navData = navData;
+        // Looked up before the capture (the briefing's own lookup runs after it); shared with
+        // the Approach checklist, the web entry and the minima command.
+        _runwayElevation = runwayElevation ?? new ArrivalRunwayElevation(options, procedures, navData, logger);
         _procedures = procedures;
         _dataRefs = dataRefs;
         _weather = weather;
@@ -227,7 +232,7 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
                 // Interactive minima sub-dialogue: capture → read back → confirm. Never
                 // proceed past minima on an unconfirmed value — confirmed or "not briefed"
                 // only; the confirmed value lands in the store BuildFactsAsync reads.
-                await _minimaCapture.RunAsync(ArrivalRunwayElevationFt(), CancellationToken.None).ConfigureAwait(false);
+                await _minimaCapture.RunAsync(_runwayElevation.ForMinimaCheckFt(), CancellationToken.None).ConfigureAwait(false);
             }
 
             var facts = await BuildFactsAsync(departure).ConfigureAwait(false);
@@ -432,30 +437,6 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
         foreach (var read in _reads.Values)
         {
             read.Dispose();
-        }
-    }
-
-    /// <summary>The arrival runway's elevation for the minima height check, looked up before
-    /// the capture (the briefing's own lookup runs after it). Null when the check is off, when
-    /// no arrival airport is known, or when the lookup fails: the capture then runs as before.</summary>
-    private double? ArrivalRunwayElevationFt()
-    {
-        if (!_options.CurrentValue.MinimaHeightCheckEnabled)
-        {
-            return null;
-        }
-
-        try
-        {
-            var ids = _procedures.Resolve(departure: false);
-            return ids.Airport is null
-                ? null
-                : _navData.Lookup(ids.Airport, ids.Runway, ids.Sid, ids.Star, ids.Approach).RunwayElevationFt;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogDebug(ex, "Runway elevation for the minima height check not available");
-            return null;
         }
     }
 
