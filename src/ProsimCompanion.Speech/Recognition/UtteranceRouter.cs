@@ -115,6 +115,7 @@ public sealed class UtteranceRouter : IDisposable
     private readonly VoiceSignalStore? _signals;
     // Optional: the flow advisories, for a decline right after one (2026-12-10).
     private readonly Monitoring.IFlowAdvisoryDecline? _advisoryDecline;
+    private readonly Core.EventLog.JsonlEventLog? _eventLog;
 
     /// <summary>Test seam: the checklist definitions instead of the ones the checklist
     /// service loaded from the user's config folder.</summary>
@@ -149,9 +150,11 @@ public sealed class UtteranceRouter : IDisposable
         VoiceSignalStore? signals = null,
         Core.State.FoAvailabilityStore? foAvailability = null,
         ICommandIntentResolver? intent = null,
-        Monitoring.IFlowAdvisoryDecline? advisoryDecline = null)
+        Monitoring.IFlowAdvisoryDecline? advisoryDecline = null,
+        Core.EventLog.JsonlEventLog? eventLog = null)
     {
         _advisoryDecline = advisoryDecline;
+        _eventLog = eventLog;
         _foAvailability = foAvailability;
         _intent = intent;
         ArgumentNullException.ThrowIfNull(interpreter);
@@ -331,10 +334,14 @@ public sealed class UtteranceRouter : IDisposable
         // A decline right after a flow advisory is the answer to it (EGLL→EFHK on rc.13,
         // 2026-12-10: "No anti-ice." nine seconds after the icing advisory got "Repeat
         // please."). Idle only — while a line waits, "negative" may be that line's answer —
-        // and never a phrase somebody owns.
+        // and never a phrase somebody owns. Only a plain refusal, or one that names the
+        // advisory's own subject, is an answer; and what follows the "no" is never a command
+        // ("negative, gear down" goes to the command, 2026-12-11).
         if (awaiting is null && !responsePending && _advisoryDecline is { } advisories
-            && Monitoring.AdvisoryDecline.IsDecline(normalizedHeard)
+            && advisories.PendingAdvisory is { } pendingAdvisory
+            && Monitoring.AdvisoryDecline.Rest(normalizedHeard, pendingAdvisory) is { } afterRefusal
             && !IsExactKnownPhrase(e.Text)
+            && !IsCommand(afterRefusal)
             && advisories.TryAcknowledge(e.Text))
         {
             _logger.LogInformation("\"{Heard}\" taken as the answer to a flow advisory", e.Text);
@@ -530,6 +537,26 @@ public sealed class UtteranceRouter : IDisposable
     /// or a checklist start. Such text goes straight to <see cref="RouteText"/>; the value
     /// parsers stay the path for free-form instructions ("set heading one two zero").
     /// Exposed for tests.</summary>
+    /// <summary>True when the words after a refusal are themselves a command: an exact phrase
+    /// somebody owns, or an exact entry of the idle vocabulary. A near miss is not one — the
+    /// words are the advisory's own subject by then ("anti ice" is close to the command "anti
+    /// ice on", and "no anti ice" must stay the answer it is).</summary>
+    private bool IsCommand(string afterRefusal)
+    {
+        if (afterRefusal.Length == 0)
+        {
+            return false;
+        }
+
+        if (IsExactKnownPhrase(afterRefusal))
+        {
+            return true;
+        }
+
+        var result = _interpreter.Interpret(afterRefusal, BuildRouteVocabulary(null), new InterpretContext(false, null, null));
+        return result.Kind == InterpretKind.Resolved && result.Score >= 1.0;
+    }
+
     internal bool IsExactKnownPhrase(string text)
     {
         var normalized = CommandMatcher.Normalize(text);
@@ -842,6 +869,7 @@ public sealed class UtteranceRouter : IDisposable
                 return;
             }
 
+            _eventLog?.Record("checklist.switch-asked", new { from = running, to = named, heard });
             string? answer;
             using (scope)
             {
@@ -859,6 +887,12 @@ public sealed class UtteranceRouter : IDisposable
             _logger.LogInformation(
                 "Checklist switch {Running} -> {Named} asked for \"{Heard}\": {Answer}",
                 running, named, heard, yes ? "yes" : answer is null ? "no answer" : "no");
+            _eventLog?.Record("checklist.switch-answered", new
+            {
+                from = running,
+                to = named,
+                answer = yes ? "yes" : answer is null ? "no answer" : "no",
+            });
             if (yes)
             {
                 host.StartChecklist(named);

@@ -252,7 +252,9 @@ advisories (landing lights, flaps/gear ceilings, parking brake with thrust, seat
 conditions, anti-ice left on, ISA deviation) once per condition with a cooldown. You can
 answer an advisory: *"no anti-ice"*, *"negative"*, *"not required"*, *"disregard"*,
 *"copied"* or *"noted"* within 20 seconds gets *"Copied."*, and that advisory then stays
-quiet until its condition has been gone for 30 seconds and comes back. Sterile
+quiet until its condition has been gone for 30 seconds and comes back. After the *"no"* only the
+advisory's own subject counts (*"no anti-ice"* after the icing advisory, *"no landing lights"*
+after the landing-lights one): *"negative, gear down"* is a command and goes to the command. Sterile
 cockpit suppresses chatter below 10,000 ft in climb/descent phases.
 
 Every altitude the FO speaks — a callout, *"what is our altitude"*, the altitude in a radio

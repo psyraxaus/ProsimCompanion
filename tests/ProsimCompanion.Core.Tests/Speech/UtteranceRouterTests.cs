@@ -120,6 +120,16 @@ public sealed class UtteranceRouterTests
     /// <summary>The flow advisories' answer seam (2026-12-10) — none by default.</summary>
     private ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline? _advisories;
 
+    /// <summary>The router's own event log (the checklist switch question, 2026-12-11); null
+    /// in the tests that do not read it.</summary>
+    private ProsimCompanion.Core.EventLog.JsonlEventLog? _routerEvents;
+
+    private async Task<List<System.Text.Json.JsonElement>> RouterEvents()
+    {
+        await _routerEvents!.DisposeAsync();
+        return [.. File.ReadAllLines(_routerEvents.Path).Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)];
+    }
+
     /// <summary>The checklists the router knows (2026-12-10) — the checklist service reads the
     /// user's config folder, which a test must not depend on.</summary>
     private List<ChecklistDefinition>? _definitions;
@@ -183,7 +193,8 @@ public sealed class UtteranceRouterTests
             expectedReplies: _expectedReplies,
             foAvailability: _foAvailability,
             intent: _intent,
-            advisoryDecline: _advisories);
+            advisoryDecline: _advisories,
+            eventLog: _routerEvents);
         if (_definitions is { } definitions)
         {
             router.DefinitionSource = () => definitions;
@@ -1167,6 +1178,30 @@ public sealed class UtteranceRouterTests
         Assert.Empty(_host.Started);
     }
 
+    [Theory]
+    [InlineData("yes", "yes")]
+    [InlineData("negative", "no")]
+    public async Task ChecklistSwitchQuestion_IsRecorded_WithItsAnswer(string said, string expected)
+    {
+        RunTaxiAtFlightControls();
+        _routerEvents = SpeechTestSupport.TempEventLog();
+        using var router = CreateRouter();
+
+        _window.Hear("Taxi in checklist.");
+        _window.Hear(said);
+        await WaitUntil(() => _host.Started.Count > 0 || _host.Completed.Count > 0);
+
+        var events = await RouterEvents();
+        var asked = Assert.Single(events, e => e.GetProperty("type").GetString() == "checklist.switch-asked").GetProperty("payload");
+        Assert.Equal("Taxi", asked.GetProperty("from").GetString());
+        Assert.Equal("Taxi In", asked.GetProperty("to").GetString());
+        Assert.Equal("Taxi in checklist.", asked.GetProperty("heard").GetString());
+        var answered = Assert.Single(events, e => e.GetProperty("type").GetString() == "checklist.switch-answered").GetProperty("payload");
+        Assert.Equal("Taxi", answered.GetProperty("from").GetString());
+        Assert.Equal("Taxi In", answered.GetProperty("to").GetString());
+        Assert.Equal(expected, answered.GetProperty("answer").GetString());
+    }
+
     [Fact]
     public void RunningChecklist_ItsOwnName_IsNotAQuestion()
     {
@@ -1179,9 +1214,12 @@ public sealed class UtteranceRouterTests
         Assert.Empty(_host.Started);
     }
 
-    private sealed class ScriptedAdvisories(bool answerable) : ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline
+    private sealed class ScriptedAdvisories(bool answerable, string? pending = "icingConditions")
+        : ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline
     {
         public List<string> Asked { get; } = [];
+
+        public string? PendingAdvisory => pending;
 
         public bool TryAcknowledge(string heard)
         {
@@ -1243,6 +1281,63 @@ public sealed class UtteranceRouterTests
 
         Assert.Empty(advisories.Asked);
         Assert.Equal([(RoutedResponseKind.Phrase, "negative")], _host.Completed);
+    }
+
+    // Found in review, 2026-12-11: "Negative, gear down" within 20 s of an advisory got
+    // "Copied." and did not run.
+    [Theory]
+    [InlineData("Negative, gear down.")]
+    [InlineData("No, go around.")]
+    [InlineData("Negative, flaps three.")]
+    [InlineData("No landing lights off.")]
+    public void RefusalWithACommandAfterIt_IsNotADecline_AndGoesTheOrdinaryWay(string heard)
+    {
+        var advisories = new ScriptedAdvisories(answerable: true);
+        _advisories = advisories;
+        using var router = CreateRouter();
+
+        _window.Hear(heard);
+
+        Assert.Empty(advisories.Asked);
+        Assert.NotEmpty(_arbiter.Requests); // routed: here nothing owns the words, so the did-not-catch line
+    }
+
+    [Fact]
+    public void RefusalWithAnotherAdvisorysSubject_IsNotADecline()
+    {
+        var advisories = new ScriptedAdvisories(answerable: true, pending: "landingLightsOn");
+        _advisories = advisories;
+        using var router = CreateRouter();
+
+        _window.Hear("No anti-ice.");
+
+        Assert.Empty(advisories.Asked);
+    }
+
+    [Fact]
+    public void RefusalWhoseRestIsAnExactCommand_IsNotADecline()
+    {
+        // "lights" is the landing-lights advisory's subject AND, here, a phrase a feature owns.
+        var advisories = new ScriptedAdvisories(answerable: true, pending: "landingLightsOn");
+        _advisories = advisories;
+        var feature = new ScriptedFeature("lights");
+        using var router = CreateRouter(feature);
+
+        _window.Hear("No lights.");
+
+        Assert.Empty(advisories.Asked);
+    }
+
+    [Fact]
+    public void Decline_WithNoAdvisoryInTheWindow_IsNotOffered()
+    {
+        var advisories = new ScriptedAdvisories(answerable: true, pending: null);
+        _advisories = advisories;
+        using var router = CreateRouter();
+
+        _window.Hear("Negative.");
+
+        Assert.Empty(advisories.Asked);
     }
 
     [Fact]

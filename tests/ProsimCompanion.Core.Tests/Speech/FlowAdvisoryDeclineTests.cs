@@ -86,7 +86,57 @@ public sealed class FlowAdvisoryDeclineTests : IDisposable
     [InlineData("engine anti ice on", false)]
     [InlineData("", false)]
     public void IsDecline_ShortRefusalsAndAcknowledgements(string normalized, bool expected)
-        => Assert.Equal(expected, AdvisoryDecline.IsDecline(normalized));
+        => Assert.Equal(expected, AdvisoryDecline.IsDecline(normalized, "icingConditions"));
+
+    // Found in review, 2026-12-11: any short utterance that started with "no" was a decline.
+    [Theory]
+    [InlineData("icingConditions", "no anti ice", true)]
+    [InlineData("icingConditions", "no engine anti ice", true)]
+    [InlineData("icingConditions", "no anti ice today thanks", true)]
+    [InlineData("icingConditions", "not required thanks", true)]
+    [InlineData("icingConditions", "no thanks", true)]
+    [InlineData("icingConditions", "negative", true)]
+    [InlineData("antiIceLeftOn", "no wing anti ice", true)]
+    [InlineData("landingLightsOn", "no landing lights", true)]
+    [InlineData("gearStillDown", "negative on the gear", true)]
+    [InlineData("isaDeviation", "negative", true)]
+    [InlineData("icingConditions", "negative gear down", false)]
+    [InlineData("icingConditions", "no go around", false)]
+    [InlineData("icingConditions", "negative flaps three", false)]
+    [InlineData("icingConditions", "no landing lights off", false)]
+    [InlineData("icingConditions", "no anti ice on", false)]
+    [InlineData("landingLightsOn", "no landing lights off", false)]
+    [InlineData("landingLightsOn", "no anti ice", false)]          // another advisory's subject
+    [InlineData("isaDeviation", "no anti ice", false)]
+    [InlineData(null, "no anti ice", false)]
+    public void IsDecline_OnlyAPlainRefusal_OrOneWithTheAdvisorysOwnSubject(string? advisory, string normalized, bool expected)
+        => Assert.Equal(expected, AdvisoryDecline.IsDecline(normalized, advisory));
+
+    [Fact]
+    public void PendingAdvisory_IsTheOneInsideTheWindow()
+    {
+        Assert.Null(_monitor.PendingAdvisory);
+
+        Tick(Icing);
+        Assert.Equal("icingConditions", _monitor.PendingAdvisory);
+
+        _clock.Advance(AdvisoryDecline.AnswerWindow + TimeSpan.FromSeconds(1));
+        Assert.Null(_monitor.PendingAdvisory);
+    }
+
+    [Fact]
+    public void EveryAdvisoryId_HasItsSubjectWords()
+    {
+        string[] ids =
+        [
+            "landingLightsOn", "landingLightsOff", "flapsNotRetracted", "gearStillDown", "parkingBrakeWithThrust",
+            "seatbeltSignsOff", "beaconOffEngineRunning", "spoilersNotArmed", "transponderNotSet",
+            "icingConditions", "antiIceLeftOn",
+        ];
+        Assert.All(ids, id => Assert.NotEmpty(FlowMonitor.DeclineSubjects(id)));
+        Assert.Empty(FlowMonitor.DeclineSubjects("isaDeviation"));
+        Assert.Empty(FlowMonitor.DeclineSubjects("no such advisory"));
+    }
 
     [Fact]
     public async Task DeclineInsideTheWindow_IsAcknowledged_AndAFlickerDoesNotFireAgain()

@@ -318,6 +318,44 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
     /// anti-ice", "negative", "noted"): inside <see cref="AdvisoryDecline.AnswerWindow"/> the
     /// FO says "Copied." and the advisory stays quiet until its condition has cleared (for
     /// <see cref="AcknowledgedRearmMs"/>) and come back. One answer per advisory.</summary>
+    public string? PendingAdvisory
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _lastAdvisory is { } last && _time.GetUtcNow() - last.At <= AdvisoryDecline.AnswerWindow
+                    ? last.Id
+                    : null;
+            }
+        }
+    }
+
+    private static readonly string[] AntiIceSubject = ["engine anti ice", "wing anti ice", "anti ice", "anti icing", "antiice", "ice"];
+
+    /// <summary>What a decline of each advisory may name after its "no" ("no anti ice", "no
+    /// landing lights") — one entry per advisory id of <see cref="ProcessSample"/>. An
+    /// advisory with no entry (the ISA note) takes a plain refusal only. Normalized words.</summary>
+    private static readonly Dictionary<string, string[]> DeclineSubjectWords = new(StringComparer.Ordinal)
+    {
+        ["landingLightsOn"] = ["landing lights", "lights"],
+        ["landingLightsOff"] = ["landing lights", "lights"],
+        ["flapsNotRetracted"] = ["flaps"],
+        ["gearStillDown"] = ["landing gear", "gear"],
+        ["parkingBrakeWithThrust"] = ["parking brake", "brake"],
+        ["seatbeltSignsOff"] = ["seat belt signs", "seatbelt signs", "seat belts", "seatbelts", "signs"],
+        ["beaconOffEngineRunning"] = ["beacon"],
+        ["spoilersNotArmed"] = ["ground spoilers", "spoilers"],
+        ["transponderNotSet"] = ["transponder", "squawk"],
+        ["icingConditions"] = AntiIceSubject,
+        ["antiIceLeftOn"] = AntiIceSubject,
+        ["isaDeviation"] = [],
+    };
+
+    /// <summary>The subject words of advisory <paramref name="id"/>; none for an unknown id.</summary>
+    internal static IReadOnlyList<string> DeclineSubjects(string? id)
+        => id is not null && DeclineSubjectWords.TryGetValue(id, out var words) ? words : [];
+
     public bool TryAcknowledge(string heard)
     {
         string id;
