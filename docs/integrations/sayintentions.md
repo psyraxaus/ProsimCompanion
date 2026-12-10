@@ -368,11 +368,16 @@ whether its pick exists in the loaded scenery — a miss falls into the normal
 is a list of comma-separated clauses and a clause whose token has no value is dropped whole —
 all four requests of the 2026-10-10 flight went out as "Ground, Finnair-one-three-six-one,
 stand , request push and start" because `assigned_gate` was empty when the pilot asked.
-`{gate}` falls back to the stand GSX loaded when SayIntentions has none: the pushback
-advisor's resolved stand (`PushbackChoiceStore.Stand`, "Gate 208"), else the GSX gate
-context's last `|` segment ("Stand 546R"); a "stand {gate}" / "gate {gate}" label strips the
+`{gate}` falls back to the stand GSX loaded when SayIntentions has none: the GSX gate
+context's last `|` segment ("Stand 546R"), else the pushback advisor's stand
+(`PushbackChoiceStore.Stand`, "Gate 208") when GSX has no context. GSX's name comes first
+since 2026-12-10: at EGLL 545L (a stand with left and right positions) the advisor's stand
+was the scenery's nearest parking, "Gate 545W", and Ground heard "stand
+five-four-five-Whiskey". A "stand {gate}" / "gate {gate}" label strips the
 value's own Gate/Stand word ("stand 208"). Ground phases only. The `sayintentions.request`
-event carries `standFrom` (`sayintentions` | `gsx` | `none`). Probe `si-request-stand-fragment`.
+event carries `standFrom` (`sayintentions` | `gsx` | `none`) and, when `standFrom` is `gsx`,
+`gsxStand` (`gate-context` | `pushback-advisor`; null otherwise). Probes
+`si-request-stand-fragment`, `si-request-stand-gsx-name`.
 
 ## Comms hand-over by flight phase (issue #171, 2026-10-11, opt-in)
 

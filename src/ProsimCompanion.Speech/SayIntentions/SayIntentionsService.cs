@@ -436,7 +436,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
 
             // Radio-clear gate: hold while ATC is talking on COM1 (SIAI L:vars), bounded.
             var (radioWait, radioBusy) = await _radioGate.WaitForClearAsync().ConfigureAwait(false);
-            var (values, standFrom) = Values(flight);
+            var (values, standFrom, gsxStandFrom) = Values(flight);
             var message = AtcRequestTemplate.Fill(PickTemplate(request, options), values);
 
             // The audible FO→ATC call (issue #52): the FO voices the exact transmission text
@@ -470,6 +470,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
                 radioWaitMs = (int)radioWait.TotalMilliseconds,
                 radioBusyAtTx = radioBusy,
                 standFrom,
+                gsxStand = gsxStandFrom,
             });
 
             // Legacy gate only: the takeoff request hands the radios back so the SI copilot
@@ -501,34 +502,47 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
     }
 
     /// <summary>The template values for <paramref name="flight"/>, with the stand fallback
-    /// (issue #140): SayIntentions' <c>assigned_gate</c>, else the stand GSX loaded — only on
-    /// the ground before the takeoff roll, where every request that names a stand is made.</summary>
-    private (AtcRequestValues Values, string StandFrom) Values(FlightContext flight)
+    /// (issue #140): SayIntentions' <c>assigned_gate</c>, else the stand as GSX names it, else
+    /// the pushback advisor's stand — only on the ground before the takeoff roll, where every
+    /// request that names a stand is made. <c>GsxStandFrom</c> says which of the two GSX-side
+    /// sources answered (<see cref="StandFromGateContext"/> / <see cref="StandFromPushbackAdvisor"/>);
+    /// null when <c>StandFrom</c> is not "gsx".</summary>
+    private (AtcRequestValues Values, string StandFrom, string? GsxStandFrom) Values(FlightContext flight)
     {
         var gate = flight.Gate?.Trim();
         var standFrom = "none";
+        string? gsxStandFrom = null;
         if (!string.IsNullOrWhiteSpace(gate))
         {
             standFrom = "sayintentions";
         }
         else if (GsxStandName() is { } gsxStand)
         {
-            gate = gsxStand;
+            gate = gsxStand.Name;
             standFrom = "gsx";
+            gsxStandFrom = gsxStand.Source;
         }
 
         // Issue #184: the diversion destination while one overlays the OFP; blank otherwise, so
         // the "request diversion to {diversion}" entry is dropped whole without one.
         var diversion = _ofp is { IsDiverted: true } ? _ofp.Current?.DestinationIcao : null;
         var stepLevel = _stepClimb?.Snapshot().NextFlightLevel is { } fl ? fl.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-        return (new AtcRequestValues(flight.Callsign, gate, flight.DepartureRunway, flight.Airport, flight.Origin, diversion, stepLevel), standFrom);
+        return (new AtcRequestValues(flight.Callsign, gate, flight.DepartureRunway, flight.Airport, flight.Origin, diversion, stepLevel), standFrom, gsxStandFrom);
     }
 
-    /// <summary>The departure stand as GSX knows it: the pushback advisor's resolved stand
-    /// ("Gate 208", the parking catalogue's display name), else the GSX gate context's last
-    /// segment ("Terminal 5B (531-548)|Stand 546R" → "Stand 546R"). Null after the takeoff
-    /// roll — the arrival stand is a different question.</summary>
-    private string? GsxStandName()
+    /// <summary>The <c>gsxStand</c> value of the <c>sayintentions.request</c> event when GSX's
+    /// own gate context named the stand.</summary>
+    internal const string StandFromGateContext = "gate-context";
+
+    /// <summary>The <c>gsxStand</c> value when GSX had no gate context and the pushback
+    /// advisor's stand was used.</summary>
+    internal const string StandFromPushbackAdvisor = "pushback-advisor";
+
+    /// <summary>The departure stand for the radio: the name GSX shows (the gate context's last
+    /// segment, "Terminal 5B (531-548)|Stand 546R" → "Stand 546R"), else the pushback advisor's
+    /// stand ("Gate 208", the parking catalogue's display name). Null after the takeoff roll —
+    /// the arrival stand is a different question.</summary>
+    private (string Name, string Source)? GsxStandName()
     {
         var phase = _phase?.CurrentPhase ?? FlightPhase.Unknown;
         if (!(phase.IsBeforeTaxiOut() || phase is FlightPhase.TaxiOut or FlightPhase.Unknown))
@@ -536,20 +550,28 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             return null;
         }
 
-        var stand = _pushback?.Snapshot().Stand;
-        if (!string.IsNullOrWhiteSpace(stand))
+        return DepartureStandName(_gsx?.Snapshot().GateContextKey, _pushback?.Snapshot().Stand);
+    }
+
+    /// <summary>GSX's name first, the advisor's only when GSX has none. Pure.
+    /// 2026-12-10, EGLL 545L on rc.13: the advisor came first and said "Gate 545W" — at a stand
+    /// with left and right positions GSX's context did not resolve Exact in the parking
+    /// catalogue, so the advisor took the scenery's nearest parking by position, and Ground
+    /// heard "stand five-four-five-Whiskey" while GSX, the pilot and the charts said 545L.</summary>
+    internal static (string Name, string Source)? DepartureStandName(string? gsxGateContextKey, string? advisorStand)
+    {
+        if (!string.IsNullOrWhiteSpace(gsxGateContextKey))
         {
-            return stand.Trim();
+            var last = gsxGateContextKey
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .LastOrDefault();
+            if (!string.IsNullOrWhiteSpace(last))
+            {
+                return (last, StandFromGateContext);
+            }
         }
 
-        var context = _gsx?.Snapshot().GateContextKey;
-        if (string.IsNullOrWhiteSpace(context))
-        {
-            return null;
-        }
-
-        var last = context.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
-        return string.IsNullOrWhiteSpace(last) ? null : last;
+        return string.IsNullOrWhiteSpace(advisorStand) ? null : (advisorStand.Trim(), StandFromPushbackAdvisor);
     }
 
     private void PollFlightJson()

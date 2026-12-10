@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: **ATC hears the stand GSX shows** - at stands with left and right positions (EGLL 545L) the request to Ground named the scenery's nearest stand (545W). It now uses GSX's stand name, and the parking list only when GSX has none.
+
 ## 1.0.0-rc.13
 
 Pre-release build, 2026-12-09, over 1.0.0-rc.12. Flown on rc.12 (EGLL test sessions on 2026-12-08, then LPPT→EGLL on 2026-12-09): the app saw the GSX restart, connected again by itself, reloaded the SimBrief plan in GSX by command, and read back the gate at EGLL stand 544L. The four changes below fix what those flights found. They are tested by the unit tests, not flown yet.
