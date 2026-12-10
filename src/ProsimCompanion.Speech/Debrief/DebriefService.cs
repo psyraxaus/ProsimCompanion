@@ -379,6 +379,12 @@ public sealed class DebriefService : ISessionFinalizationStep, IVoiceFeature, ID
             }
 
             narrative = narrative.Trim();
+            if (DebriefLlm.ContradictsBurnCheck(facts, narrative))
+            {
+                _logger.LogWarning("Debrief calls the fuel burn as expected with the burn check outside the plan — using the template");
+                return null;
+            }
+
             var check = NumberVerifier.Check(narrative, allowed);
             if (check.Ok)
             {

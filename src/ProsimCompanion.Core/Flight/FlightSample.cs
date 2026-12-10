@@ -71,6 +71,15 @@ public sealed record FlightSample
     [JsonPropertyName("fob"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? FuelOnBoardKg { get; init; }
 
+    /// <summary>Fuel flow per engine, kg/h rounded to 10 (so an idling engine does not make
+    /// every sample a new one). Omitted while unknown or zero: recordings made before
+    /// 2026-12-11 parse unchanged, and no rule of the phase engine reads them.</summary>
+    [JsonPropertyName("ff1"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Engine1FuelFlowKgh { get; init; }
+
+    [JsonPropertyName("ff2"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Engine2FuelFlowKgh { get; init; }
+
     /// <summary>External power feeding the buses — the committed
     /// <see cref="GroundFacts.ExternalPowerOn"/> fact's raw input. Omitted while false so
     /// recordings made before 2026-10-19 parse unchanged; a replay of one reads it as off,
@@ -118,6 +127,8 @@ public sealed record FlightSample
             LatitudeDeg = s.Position is { } latitude ? Math.Round(latitude.LatitudeDeg, 4) : null,
             LongitudeDeg = s.Position is { } longitude ? Math.Round(longitude.LongitudeDeg, 4) : null,
             FuelOnBoardKg = s.FuelOnBoardKg is { } fuel && double.IsFinite(fuel) ? Math.Round(fuel) : null,
+            Engine1FuelFlowKgh = RoundedFlow(s.Engine1FuelFlowKgh),
+            Engine2FuelFlowKgh = RoundedFlow(s.Engine2FuelFlowKgh),
             ExternalPowerOn = s.ExternalPowerOn,
         };
     }
@@ -160,5 +171,10 @@ public sealed record FlightSample
             : null,
         FuelOnBoardKg = FuelOnBoardKg,
         ExternalPowerOn = ExternalPowerOn,
+        Engine1FuelFlowKgh = Engine1FuelFlowKgh,
+        Engine2FuelFlowKgh = Engine2FuelFlowKgh,
     };
+
+    private static double? RoundedFlow(double? kgPerHour)
+        => kgPerHour is { } flow && double.IsFinite(flow) && flow >= 5 ? Math.Round(flow / 10.0) * 10.0 : null;
 }

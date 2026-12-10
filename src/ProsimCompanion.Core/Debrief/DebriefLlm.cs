@@ -107,6 +107,17 @@ public static class DebriefLlm
         Line("Fuel at takeoff (tonnes)", Tonnes(f.StartFobKg));
         Line("Fuel on blocks after landing (tonnes)", Tonnes(f.FinalFobKg));
         Line("Fuel used, takeoff to blocks (tonnes)", Tonnes(f.FuelUsedKg));
+        // The burn check (2026-12-09): a burn outside the plan is said, and never called normal.
+        if (f.FuelBurn is { } burn)
+        {
+            var measured = FuelBurnFact.Hundreds(burn.MeasuredKgh).ToString("N0", CultureInfo.InvariantCulture);
+            var planned = FuelBurnFact.Hundreds(burn.PlannedKgh).ToString("N0", CultureInfo.InvariantCulture);
+            Line("Cruise fuel burn against the flight plan", burn.Outside
+                ? $"OUTSIDE the plan: about {measured} kg per hour measured against {planned} planned. Say this plainly; "
+                    + "do NOT call the fuel burn as expected, normal, on plan or as planned"
+                : $"within the plan's tolerance (about {measured} kg per hour measured, {planned} planned)");
+        }
+
         // Issue #167: the model must say this rather than guess a burn from the figures it has.
         Line("Takeoff time", f.TakeoffUnknown ? "unknown — the app was started in flight; say so and give no fuel-used figure" : null);
 
@@ -189,7 +200,43 @@ public static class DebriefLlm
             allowed.Add(Math.Round(used / 1000.0, 1));
         }
 
+        if (f.FuelBurn is { } burn)
+        {
+            allowed.Add(FuelBurnFact.Hundreds(burn.MeasuredKgh));
+            allowed.Add(FuelBurnFact.Hundreds(burn.PlannedKgh));
+        }
+
         return allowed;
+    }
+
+    private static readonly string[] BurnAsExpected =
+    [
+        "as expected", "as planned", "on plan", "to plan", "according to plan", "normal fuel", "fuel burn was normal",
+        "fuel was normal", "nothing unusual",
+    ];
+
+    /// <summary>True when the burn check was outside the plan and the styled debrief still
+    /// calls the fuel "as expected" (or the like) in a sentence about fuel — the whole-reply
+    /// path then speaks the template instead.</summary>
+    public static bool ContradictsBurnCheck(DebriefFacts f, string narrative)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        if (f.FuelBurn is not { Outside: true } || string.IsNullOrWhiteSpace(narrative))
+        {
+            return false;
+        }
+
+        foreach (var sentence in narrative.Split(['.', '!', '?', ';'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if ((sentence.Contains("fuel", StringComparison.OrdinalIgnoreCase) || sentence.Contains("burn", StringComparison.OrdinalIgnoreCase))
+                && !sentence.Contains("outside", StringComparison.OrdinalIgnoreCase)
+                && BurnAsExpected.Any(phrase => sentence.Contains(phrase, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string? Station(string? icao, string? runway, Func<string, string?>? airportName)

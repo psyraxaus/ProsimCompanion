@@ -25,6 +25,19 @@ public sealed class FuelLogService : IStartupModule, IDisposable, IFlightStatePa
 {
     public const string FixEvent = "fuel.log.fix";
     public const string SkippedEvent = "fuel.log.skipped";
+
+    /// <summary>The skipped reason for a fix passed while the app did not watch.</summary>
+    public const string NotWatchingReason = "passed before the app was watching (restart or gap)";
+
+    /// <summary>The skipped reason for a fix the app watched the aircraft go past without a
+    /// moment that could stand for it (2026-12-10: the first reason was written at lift-off,
+    /// with the app watching).</summary>
+    public const string NotOverflownReason = "passed too far from the fix to stamp it (a direct or a cut corner)";
+
+    /// <summary>Two ticks further apart than this are a gap.</summary>
+    private static readonly TimeSpan WatchGap = TimeSpan.FromMinutes(1);
+
+    private DateTimeOffset? _lastTickUtc;
     private static readonly TimeSpan Poll = TimeSpan.FromSeconds(5);
 
     private readonly FuelLogStore _store;
@@ -130,8 +143,16 @@ public sealed class FuelLogService : IStartupModule, IDisposable, IFlightStatePa
                 var fob = _fuelTotal.RawValue is null || _fuelTotal.IsStale ? (double?)null : _fuelTotal.Value;
                 var times = _times.Snapshot();
                 var before = _store.Snapshot();
+                var progress = _progress.Snapshot();
                 var (next, stamped, skipped) = FuelLogCore.Advance(
-                    before, _ofp.Current, _progress.Snapshot().Position, fob, times.TakeoffUtc, nowUtc, times.TakeoffUnknown);
+                    before, _ofp.Current, progress.Position, fob, times.TakeoffUtc, nowUtc, times.TakeoffUnknown,
+                    progress.Origin?.Position);
+
+                // "The app was not watching" is true after a start (no tick before this one)
+                // or a gap in the ticks. A row skipped between two ticks in a row was flown
+                // past too far to stamp (a direct, a corner cut by more than the stamp lag).
+                var watched = _lastTickUtc is { } lastTick && (nowUtc - lastTick).Duration() <= WatchGap;
+                _lastTickUtc = nowUtc;
                 _store.Update(_ => next);
                 changed = !ReferenceEquals(before, next) && before != next;
 
@@ -157,7 +178,9 @@ public sealed class FuelLogService : IStartupModule, IDisposable, IFlightStatePa
                 {
                     var reason = next.TakeoffUnknown && row.Index == 0
                         ? "takeoff time unknown (app started in flight)"
-                        : "passed before the app was watching (restart or gap)";
+                        : watched && !next.TakeoffUnknown
+                            ? NotOverflownReason
+                            : NotWatchingReason;
                     _logger.LogInformation("Fuel log: {Fix} not recorded — {Reason}", row.Ident, reason);
                     _eventLog.Record(SkippedEvent, new { index = row.Index, fix = row.Ident, reason });
                 }

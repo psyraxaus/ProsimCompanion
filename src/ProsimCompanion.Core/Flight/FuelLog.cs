@@ -94,6 +94,14 @@ public static class FuelLogCore
     /// still counts as "just passed".</summary>
     private const double MaxStampFractionWithoutTimes = 0.1;
 
+    /// <summary>How far short of a fix's own distance from the origin the aircraft may be and
+    /// still have reached it.</summary>
+    public const double ReachedToleranceNm = 1.0;
+
+    /// <summary>Within this distance of a fix the aircraft is at it, whatever the distances
+    /// from the origin say (a corner the aircraft cuts).</summary>
+    public const double AtFixNm = 1.0;
+
     /// <summary>What identifies a plan: a new key means a new log.</summary>
     public static string PlanKeyOf(OfpData? ofp)
         => ofp is null || ofp.Navlog.Count < 2 ? "" : $"{ofp.OriginIcao}-{ofp.DestinationIcao}-{ofp.Navlog.Count}-{ofp.RequestId}";
@@ -123,6 +131,14 @@ public static class FuelLogCore
     /// <param name="takeoffUnknown">The leg is airborne with no takeoff time (app started in
     /// flight, issue #167): the log runs without planned clock times instead of waiting for
     /// a takeoff that already happened.</param>
+    /// <param name="origin">Where the departure airport is. With it, a fix counts as passed
+    /// only when the aircraft is at least as far from the origin as the fix is (less
+    /// <see cref="ReachedToleranceNm"/>), or within <see cref="AtFixNm"/> of the fix: at
+    /// lift-off on 2026-12-10 (EGLL 27R, 99 ft, 0.2 nm flown) the route geometry answered the
+    /// third SID fix — the DME fixes are a few miles from the runway and all inside the
+    /// corridor — so two rows were stamped with the takeoff second and one was marked "passed
+    /// before the app was watching". A fix the geometry calls passed too early waits: it is
+    /// not stamped and not skipped. Null = the geometry alone decides, as before.</param>
     public static (FuelLogSnapshot Next, IReadOnlyList<FuelLogRow> Stamped, IReadOnlyList<FuelLogRow> Skipped) Advance(
         FuelLogSnapshot current,
         OfpData? ofp,
@@ -130,7 +146,8 @@ public static class FuelLogCore
         double? fuelOnBoardKg,
         DateTimeOffset? takeoffUtc,
         DateTimeOffset nowUtc,
-        bool takeoffUnknown = false)
+        bool takeoffUnknown = false,
+        GeoPoint? origin = null)
     {
         ArgumentNullException.ThrowIfNull(current);
 
@@ -173,6 +190,22 @@ public static class FuelLogCore
             return (current, [], []);
         }
 
+        // The furthest fix the aircraft has really reached; the ones beyond it wait. The
+        // destination at the end of the final leg needs no second opinion.
+        if (origin is { } from && !atDestination)
+        {
+            var flownNm = GreatCircle.DistanceNm(from, at);
+            while (lastIndex > lastHandled && !Reached(ofp.Navlog[lastIndex].Position, from, at, flownNm))
+            {
+                lastIndex--;
+            }
+
+            if (lastIndex <= lastHandled)
+            {
+                return (current, [], []);
+            }
+        }
+
         var rows = current.Rows.ToList();
         var stamped = new List<FuelLogRow>();
         var skipped = new List<FuelLogRow>();
@@ -199,6 +232,10 @@ public static class FuelLogCore
 
         return (current with { Rows = rows }, stamped, skipped);
     }
+
+    private static bool Reached(GeoPoint fix, GeoPoint origin, GeoPoint aircraft, double flownNm)
+        => flownNm >= GreatCircle.DistanceNm(origin, fix) - ReachedToleranceNm
+            || GreatCircle.DistanceNm(aircraft, fix) <= AtFixNm;
 
     /// <summary>Whether "now" may stand for the time the aircraft passed fix
     /// <paramref name="index"/>, given how far along the following leg it is.</summary>

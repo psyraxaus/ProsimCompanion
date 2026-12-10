@@ -21,6 +21,17 @@ public sealed record AbnormalFact(string Title, bool Cleared);
 /// event; anything the log doesn't contain stays null/empty and is simply omitted
 /// (confirmed-or-omitted).
 /// </summary>
+/// <summary>The cruise burn against the plan, from the flight's <c>fuel.burn-check</c>
+/// events (2026-12-09: about 400 kg/h against 2,200 planned and the debrief called the burn
+/// as expected): the stretch furthest outside the tolerance when there was one, else the
+/// last stretch judged.</summary>
+/// <param name="Outside">At least one stretch was outside the tolerance.</param>
+public sealed record FuelBurnFact(bool Outside, double MeasuredKgh, double PlannedKgh, double DeviationPercent)
+{
+    /// <summary>The figure as the debrief says it: to the nearest hundred.</summary>
+    public static double Hundreds(double kgPerHour) => Math.Round(Math.Max(0, kgPerHour) / 100.0) * 100.0;
+}
+
 public sealed record DebriefFacts(
     int? BlockMinutes,
     int? FlightMinutes,
@@ -66,7 +77,8 @@ public sealed record DebriefFacts(
     bool? OnTime = null,
     int RejectedTakeoffs = 0,
     string? FoName = null,
-    string? Scenario = null)
+    string? Scenario = null,
+    FuelBurnFact? FuelBurn = null)
 {
     public static DebriefFacts Empty { get; } = new(
         null, null, null, null, [], 0, 0, 0, [],

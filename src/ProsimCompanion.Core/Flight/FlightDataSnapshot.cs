@@ -58,6 +58,15 @@ public sealed record FlightDataSnapshot
     /// with different fuel even when it spawns on the same stand.</summary>
     public double? FuelOnBoardKg { get; init; }
 
+    /// <summary>Fuel flow of engine 1 and 2, kg/h (aircraft.engines.N.ff.kg); null while the
+    /// ref has not reported. Never phase evidence: recorded with each flight sample so a burn
+    /// far from the plan can be traced to an engine (2026-12-09, ProSim 1.76b7: about 400
+    /// kg/h in the cruise against 2,200 planned, and nothing in the session showed it).</summary>
+    public double? Engine1FuelFlowKgh { get; init; }
+
+    /// <inheritdoc cref="Engine1FuelFlowKgh"/>
+    public double? Engine2FuelFlowKgh { get; init; }
+
     /// <summary>Electrical power available (battery/external) — cold-and-dark discriminator.</summary>
     public bool AircraftPowered { get; init; }
 

@@ -1536,6 +1536,15 @@
           "label": "Cuenta como según plan dentro de",
           "hint": "Las diferencias menores son 'on plan' en lugar de una cifra"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "Comprobación de error grosero de despegue",
           "hint": "Una línea antes del despegue: los pesos del avión contra el loadsheet final, y los flaps, flex y velocidades V del FMS contra el último cálculo de performance de despegue. También con 'gross error check'.",

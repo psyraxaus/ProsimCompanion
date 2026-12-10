@@ -56,6 +56,7 @@ public static class SpeechServiceCollectionExtensions
         services.AddStartupModule<Abnormals.EfatoService>();
         // In-flight FO monitoring (issue #148), each behind its own sop.monitoring switch.
         services.AddStartupModule<Monitoring.FuelCheckMonitor>();
+        services.AddStartupModule<Monitoring.FuelBurnCheckMonitor>();
         services.AddVoiceFeature<Monitoring.FuelCheckMonitor>();
         // Step-climb advice from the navlog's altitude per fix (issue #189), behind speech.stepClimbAdvice.
         services.AddStartupModule<Monitoring.StepClimbAdvisor>();

@@ -216,4 +216,141 @@ public sealed class FuelLogCoreTests
 
         Assert.Equal(expected, FuelLogCore.Trend(log));
     }
+
+    // ---- a fix is passed when the aircraft has flown that far (EGLL→EFHK, 2026-12-10) ----------
+
+    private const double NmOfLonAt50 = 1 / (60 * 0.6427876); // one nautical mile of longitude at 50 N
+
+    private static readonly GeoPoint Field = new(50, 0);
+
+    // The runway end at the field, SID fixes 2.5, 4 and 6 nm along the departure, then en route.
+    private static OfpData SidOfp() => new()
+    {
+        RequestId = "sid",
+        OriginIcao = "AAAA",
+        DestinationIcao = "DDDD",
+        FuelPlanLandingKg = 5000,
+        Navlog =
+        [
+            new OfpFix("D1", new GeoPoint(50, 2.5 * NmOfLonAt50), 9300, TimeSpan.FromMinutes(1.5), 2000, true),
+            new OfpFix("D2", new GeoPoint(50, 4 * NmOfLonAt50), 9250, TimeSpan.FromMinutes(2), 3000, true),
+            new OfpFix("D3", new GeoPoint(50, 6 * NmOfLonAt50), 9170, TimeSpan.FromMinutes(3), 4000, true),
+            new OfpFix("ENR", new GeoPoint(50, 1.5), 8000, TimeSpan.FromMinutes(12), 30000, false),
+            new OfpFix("DDDD", new GeoPoint(50, 3), 6000, TimeSpan.FromMinutes(30), 0, false),
+        ],
+    };
+
+    [Fact]
+    public void AtLiftOff_WithSidFixesAFewMilesAhead_NothingIsStamped_AndNothingIsSkipped()
+    {
+        var (log, stamped, skipped) = FuelLogCore.Advance(
+            FuelLogSnapshot.Empty, SidOfp(), new GeoPoint(50, 0.2 * NmOfLonAt50), 9472, Takeoff, Takeoff.AddSeconds(2), origin: Field);
+
+        Assert.Empty(stamped);
+        Assert.Empty(skipped);
+        Assert.Equal(0, log.PassedCount);
+        Assert.Null(log.LastHandled);
+    }
+
+    [Fact]
+    public void AtLiftOff_TheRealHeathrowGeometry_NothingIsStamped_WhereTheGeometryAloneStampedTwoRows()
+    {
+        // 00:54:33Z: 99 ft at the end of 27R; fuel.log.fix D257C and D304H, fuel.log.skipped D278F.
+        var ofp = new OfpData
+        {
+            RequestId = "egll",
+            OriginIcao = "EGLL",
+            DestinationIcao = "EFHK",
+            FuelPlanLandingKg = 3317,
+            Navlog =
+            [
+                new OfpFix("D257C", new GeoPoint(51.4759, -0.5448), 9293, TimeSpan.FromSeconds(103), 1500, true),
+                new OfpFix("D278F", new GeoPoint(51.5010, -0.6256), 9230, TimeSpan.FromSeconds(140), 3000, true),
+                new OfpFix("D304H", new GeoPoint(51.5616, -0.6441), 9170, TimeSpan.FromSeconds(171), 4500, true),
+                new OfpFix("D325H", new GeoPoint(51.5963, -0.5894), 9120, TimeSpan.FromSeconds(210), 6000, true),
+                new OfpFix("BPK", new GeoPoint(51.7497, -0.1067), 8800, TimeSpan.FromMinutes(8), 6000, true),
+                new OfpFix("EFHK", new GeoPoint(60.3172, 24.9633), 3317, TimeSpan.FromMinutes(150), 0, false),
+            ],
+        };
+        var runwayEnd = new GeoPoint(51.4776, -0.4675);
+        var heathrow = new GeoPoint(51.4775, -0.4614);
+
+        var (_, before, _) = FuelLogCore.Advance(FuelLogSnapshot.Empty, ofp, runwayEnd, 9472, Takeoff, Takeoff.AddSeconds(2));
+        Assert.NotEmpty(before); // without the origin: the geometry alone, as on the flight
+
+        var (log, stamped, skipped) = FuelLogCore.Advance(
+            FuelLogSnapshot.Empty, ofp, runwayEnd, 9472, Takeoff, Takeoff.AddSeconds(2), origin: heathrow);
+        Assert.Empty(stamped);
+        Assert.Empty(skipped);
+        Assert.Equal(0, log.PassedCount);
+    }
+
+    [Fact]
+    public void FourPointTwoMilesFlown_TheFirstTwoFixesStamp_InOrder_TheThirdWaits()
+    {
+        var ofp = SidOfp();
+        var (log, none, _) = FuelLogCore.Advance(
+            FuelLogSnapshot.Empty, ofp, new GeoPoint(50, 0.2 * NmOfLonAt50), 9472, Takeoff, Takeoff.AddSeconds(2), origin: Field);
+        Assert.Empty(none);
+
+        var (next, stamped, skipped) = FuelLogCore.Advance(
+            log, ofp, new GeoPoint(50, 4.2 * NmOfLonAt50), 9300, Takeoff, Takeoff.AddMinutes(2), origin: Field);
+
+        Assert.Equal(["D1", "D2"], stamped.Select(r => r.Ident));
+        Assert.Equal([0, 1], stamped.Select(r => r.Index));
+        Assert.Empty(skipped);
+        Assert.Equal(Takeoff.AddMinutes(2), next.Rows[1].ActualTimeUtc);
+        Assert.False(next.Rows[2].Handled);
+
+        var (last, third, _) = FuelLogCore.Advance(
+            next, ofp, new GeoPoint(50, 6.1 * NmOfLonAt50), 9200, Takeoff, Takeoff.AddMinutes(3), origin: Field);
+        Assert.Equal("D3", Assert.Single(third).Ident);
+        Assert.Equal(3, last.PassedCount);
+    }
+
+    [Fact]
+    public void WithTheOrigin_TheEnRouteFixesStampAsBefore()
+    {
+        var ofp = Ofp();
+        var origin = new GeoPoint(50, 0);
+        var (log, first, _) = FuelLogCore.Advance(FuelLogSnapshot.Empty, ofp, new GeoPoint(50, 0.1), 9400, Takeoff, Takeoff.AddMinutes(1), origin: origin);
+        Assert.Equal("AAAA", Assert.Single(first).Ident);
+
+        var (later, second, _) = FuelLogCore.Advance(log, ofp, new GeoPoint(50, 1.2), 7700, Takeoff, Takeoff.AddMinutes(14), origin: origin);
+        Assert.Equal("BBB", Assert.Single(second).Ident);
+
+        var (end, last, _) = FuelLogCore.Advance(later, ofp, new GeoPoint(50, 3.0), 6100, Takeoff, Takeoff.AddMinutes(31), origin: origin);
+        Assert.Equal("DDDD", last[^1].Ident);
+        Assert.True(end.Rows[3].Passed);
+    }
+
+    [Fact]
+    public void ACornerTheAircraftCuts_StillStampsTheFix_WhenItComesWithinAMile()
+    {
+        // The route goes out to TURN and comes back towards the field: the aircraft never
+        // gets as far from the origin as TURN is, but it passes 0.6 nm from it.
+        var ofp = new OfpData
+        {
+            RequestId = "turn",
+            OriginIcao = "AAAA",
+            DestinationIcao = "DDDD",
+            FuelPlanLandingKg = 5000,
+            Navlog =
+            [
+                new OfpFix("AAAA", new GeoPoint(50, 0), 9000, TimeSpan.Zero, 0, false),
+                new OfpFix("TURN", new GeoPoint(50, 1), 8500, TimeSpan.FromMinutes(8), 20000, false),
+                new OfpFix("BACK", new GeoPoint(50.5, 0.5), 8000, TimeSpan.FromMinutes(16), 30000, false),
+                new OfpFix("DDDD", new GeoPoint(52, 0.5), 6000, TimeSpan.FromMinutes(40), 0, false),
+            ],
+        };
+        var origin = new GeoPoint(50, 0);
+        var (log, _, _) = FuelLogCore.Advance(FuelLogSnapshot.Empty, ofp, new GeoPoint(50, 0.1), 9400, Takeoff, Takeoff.AddMinutes(1), origin: origin);
+
+        var (next, stamped, skipped) = FuelLogCore.Advance(
+            log, ofp, new GeoPoint(50.008, 0.99), 8450, Takeoff, Takeoff.AddMinutes(8), origin: origin);
+
+        Assert.Equal("TURN", Assert.Single(stamped).Ident);
+        Assert.Empty(skipped);
+        Assert.Equal(2, next.PassedCount);
+    }
 }

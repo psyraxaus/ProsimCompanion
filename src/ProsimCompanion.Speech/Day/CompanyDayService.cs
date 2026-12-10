@@ -750,7 +750,11 @@ public sealed class CompanyDayService : IVoiceFeature, ISessionFinalizationStep,
         {
             // Fuel and the tech-log entries by name (ADR-0019 §8, #222); the debrief tag is
             // exempt from the dialogue hold — it ends the day, nothing outranks it then.
-            var text = _composer.Compose(ended, nowUtc, DefectTitlesRaisedSafe(ended, nowUtc));
+            // The duty on the FDP's report basis when the FDP is known (2026-12-10).
+            var fdp = _engine.FdpConfiguration is { Enabled: true } fdpConfiguration
+                ? FdpCalculator.Evaluate(ended, fdpConfiguration, nowUtc)
+                : null;
+            var text = _composer.Compose(ended, nowUtc, DefectTitlesRaisedSafe(ended, nowUtc), fdp);
             PersistSummary(ended, text);
             Speak(text, SpeechPriority.Low, DebriefTag);
         }

@@ -88,7 +88,7 @@ public sealed class DaySummaryComposerTests
             ["APU bleed valve fault", "Cabin reading light 12C", "Fuel quantity indication", "Nose gear steering light", "Pack 2 fault"]);
 
         Assert.EndsWith(
-            " 1 memory drill called. Fuel used 4.3 tonnes."
+            " 1 memory drill called. Fuel used from takeoff to blocks 4.3 tonnes."
             + " Tech log entries raised: APU bleed valve fault, Cabin reading light 12C and Fuel quantity indication, and 2 more; 1 cleared.",
             text);
     }
@@ -101,7 +101,7 @@ public sealed class DaySummaryComposerTests
 
         var text = new DaySummaryComposer().Compose(day, T0.AddMinutes(400), ["APU bleed valve fault"]);
 
-        Assert.Contains(" Fuel used 850 kilograms over 1 of the 2 sectors.", text, StringComparison.Ordinal);
+        Assert.Contains(" Fuel used from takeoff to blocks 850 kilograms over 1 of the 2 sectors.", text, StringComparison.Ordinal);
         Assert.EndsWith(" Tech log entry raised: APU bleed valve fault; 1 cleared.", text);
         Assert.DoesNotContain("1 defect raised", text, StringComparison.Ordinal); // the names replace the count
     }
@@ -145,4 +145,27 @@ public sealed class DaySummaryComposerTests
     public void TurnaroundLine_CoversScheduleAndTechLogVariants(
         int leg, int block, int? delay, int open, string expected)
         => Assert.Equal(expected, DaySummaryComposer.TurnaroundLine(leg, block, delay, open));
+
+    // 2026-12-10: day.fdp counted from the report (22:44:50Z, 289 min at 03:34Z) while the
+    // summary said "duty 4 hours 4 minutes" from the day's start an hour later.
+    [Fact]
+    public void Compose_WithTheFdpKnown_CountsTheDutyFromTheReport_AndSaysSo()
+    {
+        var day = TwoLegDay();
+        var report = DayMath.ParseUtc(day.DutyStartUtc)!.Value.AddMinutes(-60);
+        var fdp = new FdpStatus(report, "firstSession", 2, 2, 780, 405, null, null, false);
+
+        var text = new DaySummaryComposer().Compose(day, T0.AddMinutes(400), fdp: fdp);
+
+        Assert.Contains("Total block 2 hours 45 minutes, duty 7 hours, from report.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Compose_WithoutTheFdp_CountsTheDutyFromTheDayStart_AsBefore()
+    {
+        var text = new DaySummaryComposer().Compose(TwoLegDay(), T0.AddMinutes(400), fdp: null);
+
+        Assert.Contains("Total block 2 hours 45 minutes, duty 6 hours.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("from report", text, StringComparison.Ordinal);
+    }
 }

@@ -1536,6 +1536,15 @@
           "label": "Compte comme sur plan à moins de",
           "hint": "Les écarts plus petits sont 'on plan' au lieu d'un chiffre"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "Contrôle d'erreur grossière au décollage",
           "hint": "Une ligne avant le décollage : les masses de l'avion contre le loadsheet final, et les volets, le flex et les vitesses V du FMS contre le dernier calcul de performances au décollage. Aussi sur 'gross error check'.",

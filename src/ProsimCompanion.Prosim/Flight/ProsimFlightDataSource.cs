@@ -112,6 +112,8 @@ public sealed class ProsimFlightDataSource : IFlightDataSource, IDisposable
     // it feeds the GPU gradual-removal falling edge only; absent, that rule simply never
     // sees external power and leaves the GPU alone — the safe side.
     private readonly IDataRefSubscription<bool> _externalPower;
+    private readonly IDataRefSubscription<double> _fuelFlow1;
+    private readonly IDataRefSubscription<double> _fuelFlow2;
 
     // The PFD altitudes (issue #198). NOT phase-critical: the phase engine and the replay
     // keep the true altitude; speech reads the pilot's PFD and falls back to the true
@@ -186,6 +188,8 @@ public sealed class ProsimFlightDataSource : IFlightDataSource, IDisposable
         _trackTrue = dataRefs.Subscribe(ProsimDataRefNames.TrackTrue);
         _fuelTotal = dataRefs.Subscribe(ProsimDataRefNames.FuelTotal);
         _externalPower = dataRefs.Subscribe(ProsimDataRefNames.ElecExternalConnect);
+        _fuelFlow1 = dataRefs.Subscribe(ProsimDataRefNames.Engine1FuelFlowKgh);
+        _fuelFlow2 = dataRefs.Subscribe(ProsimDataRefNames.Engine2FuelFlowKgh);
 
         // Must cover the same refs, in the same order, as PhaseCriticalRefs above.
         _phaseCritical =
@@ -207,7 +211,7 @@ public sealed class ProsimFlightDataSource : IFlightDataSource, IDisposable
             _altitudeAgl, _landingLightL, _landingLightR, _seatbeltSigns, _beacon,
             _speedbrakeArmed, _xpdrMode, _tat, _oat, _inCloud, _visibility,
             _engAntiIce1, _engAntiIce2, _wingAntiIce,
-            _latitude, _longitude, _trackTrue, _fuelTotal, _externalPower,
+            _latitude, _longitude, _trackTrue, _fuelTotal, _externalPower, _fuelFlow1, _fuelFlow2,
             _altitudeIndicatedCaptain, _altitudeIndicatedFo,
         ];
     }
@@ -306,6 +310,8 @@ public sealed class ProsimFlightDataSource : IFlightDataSource, IDisposable
             TrackTrueDeg = ReadTrack(),
             FuelOnBoardKg = _fuelTotal.RawValue is null || _fuelTotal.IsStale ? null : _fuelTotal.Value,
             ExternalPowerOn = _externalPower.Value,
+            Engine1FuelFlowKgh = _fuelFlow1.RawValue is null || _fuelFlow1.IsStale ? null : _fuelFlow1.Value,
+            Engine2FuelFlowKgh = _fuelFlow2.RawValue is null || _fuelFlow2.IsStale ? null : _fuelFlow2.Value,
         };
     }
 

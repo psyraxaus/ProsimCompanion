@@ -574,7 +574,7 @@ public sealed class CompanyDayServiceTests : IDisposable
         Assert.True(_service.TryEndDay("voice", T0.AddMinutes(100)));
 
         var debrief = Assert.Single(_arbiter.Requests, r => r.Text.StartsWith("That's the duty day complete.", StringComparison.Ordinal));
-        Assert.Contains(" Fuel used 4.3 tonnes.", debrief.Text, StringComparison.Ordinal);
+        Assert.Contains(" Fuel used from takeoff to blocks 4.3 tonnes.", debrief.Text, StringComparison.Ordinal);
         Assert.Contains(" Tech log entries raised: APU bleed valve fault and Cabin reading light 12C.", debrief.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("Old entry", debrief.Text, StringComparison.Ordinal);
         var summaryFile = Assert.Single(Directory.GetFiles(_sessionsDir, "*.summary.txt"));

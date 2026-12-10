@@ -1536,6 +1536,15 @@
           "label": "Counts as on plan within",
           "hint": "Smaller differences are 'on plan' instead of a figure"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "Takeoff gross error check",
           "hint": "One line before takeoff: the aircraft's weights against the final loadsheet, and the FMS flaps, flex and V-speeds against the last takeoff performance calculation. Also on 'gross error check'.",

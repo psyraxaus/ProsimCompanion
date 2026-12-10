@@ -1536,6 +1536,15 @@
           "label": "計画どおりとみなす範囲",
           "hint": "これより小さい差は数値ではなく 'on plan' と言います"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "離陸前のグロスエラーチェック",
           "hint": "離陸前の一言: 機体重量を最終ロードシートと、FMS のフラップ、フレックス、V 速度を最後の離陸性能計算と照合。'gross error check' でも。",

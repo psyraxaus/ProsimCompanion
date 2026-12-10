@@ -314,6 +314,16 @@ page.
   destination at the current burn, minus the alternate and the final reserve, at the holding
   burn). The holding time also sits on the Fuel page and the Flight Status hero after every fuel
   check.
+- **Fuel burn against the plan** (*Check the fuel burn against the plan*, on the same page, off
+  until you turn it on). In the cruise the FO compares the fuel burned between two flight-plan
+  fixes (at least 20 minutes apart) with what the plan burns between the same fixes. When two
+  stretches in a row are more than your tolerance (25 %) from the plan, the FO says so, once per
+  flight: *"Fuel flow looks low: we are burning about 400 kilos an hour against 2,200 planned.
+  Worth a look at the fuel page."* The comparison is always written to the session log and the
+  debrief uses it: a burn outside the plan is said in the debrief and never called "as
+  expected". The debrief and the end-of-day summary say *"used from takeoff to blocks"* for the
+  fuel they count, and with the duty-time warning on the day summary counts the duty *"from
+  report"*.
 - **Takeoff gross error check.** Once the final loadsheet has been sent and the FMS PERF TO page has
   V-speeds, the FO compares the aircraft's zero fuel weight and fuel with the loadsheet, and
   the FMS flaps, flex and V1/VR/V2 with the result on the **Takeoff** performance page —

@@ -1536,6 +1536,15 @@
           "label": "계획대로로 보는 범위",
           "hint": "더 작은 차이는 수치 대신 'on plan'으로 말합니다"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "이륙 전 중대 오류 점검",
           "hint": "이륙 전 한 마디: 항공기 중량을 최종 로드시트와, FMS 플랩, 플렉스, V 속도를 마지막 이륙 성능 계산과 대조. 'gross error check'로도.",

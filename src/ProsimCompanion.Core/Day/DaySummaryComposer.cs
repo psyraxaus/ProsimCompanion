@@ -17,7 +17,11 @@ public interface IDaySummaryComposer
     /// entries raised today by name (ADR-0019 §8, issue #222 — three at most, then "and n
     /// more"); <paramref name="defectsRaised"/> null or empty falls back to the raised/cleared
     /// counts the legs carry.</summary>
-    string Compose(DayState day, DateTimeOffset nowUtc, IReadOnlyList<string>? defectsRaised = null);
+    /// <param name="fdp">The day's FDP picture when the FDP is known: the duty is then counted
+    /// from the same report time as <c>day.fdp</c> and said "from report" (2026-12-10: the
+    /// summary said "duty 4 hours 4 minutes" from the day's start while the FDP stood at 5
+    /// hours 4 minutes from the report). Null = from the day's start, as before.</param>
+    string Compose(DayState day, DateTimeOffset nowUtc, IReadOnlyList<string>? defectsRaised = null, FdpStatus? fdp = null);
 
     /// <summary>The logbook day record (folded idempotently by DayId).</summary>
     LogbookDay BuildRecord(DayState day, DateTimeOffset nowUtc);
@@ -32,14 +36,20 @@ public sealed class DaySummaryComposer : IDaySummaryComposer
     /// <summary>Tech-log entries named in the spoken debrief before "and n more".</summary>
     public const int MaxNamedDefects = 3;
 
-    public string Compose(DayState day, DateTimeOffset nowUtc, IReadOnlyList<string>? defectsRaised = null)
+    public string Compose(DayState day, DateTimeOffset nowUtc, IReadOnlyList<string>? defectsRaised = null, FdpStatus? fdp = null)
     {
         ArgumentNullException.ThrowIfNull(day);
 
         var legs = CompletedLegs(day);
         var sectors = legs.Count;
         var block = DayMath.BlockMinutes(day);
-        var duty = DayMath.DutyMinutes(day, nowUtc);
+        // With the FDP known the duty runs from the report time, on the day's own end
+        // (now while open, the last on-blocks once closed) — the same basis as day.fdp.
+        var dutyFromStart = DayMath.DutyMinutes(day, nowUtc);
+        var duty = fdp is not null && DayMath.ParseUtc(day.DutyStartUtc) is { } dutyStart
+            ? Math.Max(0, dutyFromStart + (int)Math.Round((dutyStart - fdp.ReportUtc).TotalMinutes))
+            : dutyFromStart;
+        var fromReport = fdp is not null && duty != dutyFromStart ? ", from report" : "";
         var delay = DayMath.DelayMinutes(day);
         var stabilized = legs.Count(l => l.Stabilized == true);
         var judged = legs.Count(l => l.Stabilized is not null);
@@ -50,7 +60,7 @@ public sealed class DaySummaryComposer : IDaySummaryComposer
 
         var sb = new StringBuilder();
         sb.Append(CultureInfo.InvariantCulture, $"That's the duty day complete. {sectors} sector{DayMath.Plural(sectors)} flown. ");
-        sb.Append(CultureInfo.InvariantCulture, $"Total block {DayMath.FormatHoursMinutes(block)}, duty {DayMath.FormatHoursMinutes(duty)}.");
+        sb.Append(CultureInfo.InvariantCulture, $"Total block {DayMath.FormatHoursMinutes(block)}, duty {DayMath.FormatHoursMinutes(duty)}{fromReport}.");
         if (delay is { } dm && dm != 0)
         {
             sb.Append(dm > 0
@@ -89,7 +99,7 @@ public sealed class DaySummaryComposer : IDaySummaryComposer
         if (fuelLegs.Count > 0)
         {
             var fuel = fuelLegs.Sum(l => l.FuelUsedKg!.Value);
-            sb.Append(CultureInfo.InvariantCulture, $" Fuel used {FormatFuel(fuel)}");
+            sb.Append(CultureInfo.InvariantCulture, $" Fuel used from takeoff to blocks {FormatFuel(fuel)}");
             sb.Append(fuelLegs.Count < legs.Count
                 ? $" over {fuelLegs.Count} of the {legs.Count} sectors."
                 : ".");

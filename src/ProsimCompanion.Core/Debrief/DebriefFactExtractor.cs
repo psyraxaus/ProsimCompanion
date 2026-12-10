@@ -110,6 +110,7 @@ public sealed class DebriefFactExtractor : IDebriefFactExtractor
             bool? onTime = null;
             string? foName = null; // the roster FO on this leg (issue #194)
             string? scenario = null; // the scheduled non-normal that fired (issue #197)
+            FuelBurnFact? fuelBurn = null; // the cruise burn against the plan (2026-12-11)
 
             // failure id → (title, cleared); insertion-ordered so the debrief reads them in
             // the order they happened.
@@ -460,6 +461,23 @@ public sealed class DebriefFactExtractor : IDebriefFactExtractor
                             break;
                         }
 
+                        case "fuel.burn-check":
+                        {
+                            if (Num(payload, "measuredKgh") is { } measured && Num(payload, "plannedKgh") is { } planned
+                                && Num(payload, "deviationPercent") is { } deviation)
+                            {
+                                var outside = string.Equals(Str(payload, "outcome"), "outside", StringComparison.Ordinal);
+                                // The worst stretch outside the tolerance stays; without one, the last stretch.
+                                if (fuelBurn is not { Outside: true }
+                                    || (outside && Math.Abs(deviation) > Math.Abs(fuelBurn.DeviationPercent)))
+                                {
+                                    fuelBurn = new FuelBurnFact(outside, measured, planned, deviation);
+                                }
+                            }
+
+                            break;
+                        }
+
                         case "flight-times":
                         {
                             stampOff ??= Time(payload, "offBlocksUtc");
@@ -511,7 +529,8 @@ public sealed class DebriefFactExtractor : IDebriefFactExtractor
                 onTime,
                 rejectedTakeoffs,
                 foName,
-                scenario);
+                scenario,
+                fuelBurn);
         }
         catch (Exception ex)
         {

@@ -91,6 +91,8 @@ advises: it never stops the flight.
 | **Fuel check every** | `30` min | Leave it. `0` means only when you say *"fuel check"*. |
 | **Shortfall margin** | `300` kg | Leave it. This far below the plan the FO speaks the check as a warning. |
 | **Counts as on plan within** | `100` kg | Leave it. |
+| **Check the fuel burn against the plan** | off | Tick it. The FO then says, once per flight, when the cruise burn is far from the plan on two stretches in a row. |
+| **Fuel burn tolerance** | `25` % | Leave it. A cruise burn this far from the plan (more or less) counts as outside. It unlocks when the check is on. |
 
 The fuel check needs a SimBrief OFP with a navlog and the aircraft position. Without them the
 FO uses the fuel on board, the fuel flow and the time to arrival.

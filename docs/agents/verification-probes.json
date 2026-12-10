@@ -6256,6 +6256,26 @@
         "watch: payload.atc with 'your' — the read-back says 'the' ('Resume the arrival'); 'at your discretion' stays."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: 02:37:40Z 'Expect the LAKU8M arrival. I'll have you descending in about twenty minutes. Notify if you're ready to descend before that.' read back with the 'Notify if …' clause; 03:00:15Z 'descend Flight-level-1-hundred' read back 'Descend Flight-level-1-hundred'; 03:06:26Z hold clearance with 'maintain Flight-level-1-hundred'; 03:14:32Z 'You're cleared to leave the hold at LAKUT. Resume your arrival.' read back word for word; 03:21:38Z cleared for the ILS runway 15 approach; 03:25:08Z Tower check-in '… on Lakut eight Mike, inbound runway 15.'; 03:30:14Z 'Taxi to Terminal 2 Gate W46 via Y, AC, AV, AT.' read back '… via Yankee, AC, AV, AT'. Fix: SpokenFlightLevel.Normalize (pure) before the read-back is split, and in ClearedLevelParser; Advisory() gains 'notify (if|when)' and 'advise (if|when)'; ReadbackComposer.Normalize drops a leading \"you're\" / 'you are', writes 'your' as 'the', and spells the 'via' list from the shared Phraseology.Spell table; ArrivalApproach (pure state in FoRadiosService, fed from read-backs in Descent / Approach, reset with a new flight) gives CheckInContext.Approach."
+    },
+    {
+      "id": "fuel-burn-check",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "In the Cruise phase: one 'fuel.burn-check' {outcome, measuredKgh, plannedKgh, deviationPercent, ff1, ff2, fixes, minutes, consecutiveOutside, spoken} per stretch of at least 20 minutes between two 'fuel.log.fix' events stamped in the cruise; fixes is '<from>-<to>' and the next event starts at the fix the last one ended at. assert-absent: a 'fuel.burn-check' outside the Cruise phase.",
+        "outcome is 'outside' exactly when |deviationPercent| is above sop.monitoring.fuelBurnTolerancePercent (25), else 'within'.",
+        "spoken true at most once per flight, only with sop.monitoring.fuelBurnCheckEnabled on, and only on an event with consecutiveOutside 2 or more; it is followed by a tts line with tag 'fuel.burn-check' ('Fuel flow looks low/high: we are burning about <N> kilos an hour against <M> planned. Worth a look at the fuel page.') whose figures are measuredKgh and plannedKgh to the nearest hundred.",
+        "Every 'flight-sample' in flight with engines running carries ff1 and ff2 (kg/h, rounded to 10); absent while the engines are off.",
+        "assert-absent: a 'fuel.log.fix' with index > 0 before the aircraft is as far from the departure airport as that fix is, less 1 nm (compare the 'flight-sample' lat/lon at the event time with the OFP navlog); in particular none within 30 s of the 'flight-times' takeoff stamp.",
+        "assert-absent: a 'fuel.log.skipped' with reason 'passed before the app was watching (restart or gap)' in a session with no restart and no tick gap before it; a fix flown past without a stamp has reason 'passed too far from the fix to stamp it (a direct or a cut corner)'.",
+        "assert-absent: with any 'fuel.burn-check' outcome 'outside' in the leg, a debrief text (session-*.debrief.txt, 'debrief.spoken') that calls the fuel or the burn 'as expected', 'as planned', 'on plan' or 'normal'.",
+        "watch: report measuredKgh against plannedKgh and ff1 + ff2 for every stretch (2026-12-10 on ProSim 1.75.2: about 1,810 against 2,260, −20 %, within; 2026-12-09 on 1.76b7: about 400 against 2,200)."
+      ],
+      "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: 00:54:31Z lift-off; 00:54:33Z (99 ft, 51.4776 -0.4675, the end of 27R) fuel.log.fix index 0 D257C and index 2 D304H, fuel.log.skipped index 1 D278F 'passed before the app was watching (restart or gap)'; planned times 2–3 minutes later. Cruise 01:16–01:28Z at FL370: 1,812 kg/h against 2,260–2,300 planned, unflagged. 2026-12-09 (ProSim 1.76b7): about 400 kg/h (8,248 → 7,635 kg in 92 min) against about 2,200, fuel checks '+4.1 t above plan', debrief 'as expected'. Debrief 'fuel used 5.4 tonnes' = takeoff 9,477 − on-blocks 4,045 (block fuel 5,742); day summary 'duty 4 hours 4 minutes' from the day start against day.fdp from the report (22:44:50Z). Fix: FuelLogCore.Advance takes the origin position — a fix is passed only when the aircraft is as far from the origin as the fix (less 1 nm) or within 1 nm of it, else it waits; FuelLogService names two skipped reasons. FlightDataSnapshot / FlightSample carry ff1, ff2. FuelBurnCheckCore (pure) + FuelBurnCheckMonitor (Speech): the event always, the advisory with the option on. DebriefFacts.FuelBurn from the events; template sentence and a fact line for the model; DebriefLlm.ContradictsBurnCheck sends the whole-reply path to the template. Spoken 'used from takeoff to blocks'; day summary duty 'from report' when the FDP is known."
     }
   ]
 }

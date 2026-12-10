@@ -17,6 +17,18 @@ public sealed class InFlightMonitoringOptions
     public ReadbackOptions Readbacks { get; set; } = new();
 
     public WindLimitsOptions WindLimits { get; set; } = new();
+
+    /// <summary>The FO says, once per flight, when the cruise burn is further from the flight
+    /// plan than the tolerance on two stretches in a row (2026-12-09: a ProSim beta burned
+    /// about 400 kg/h against 2,200 planned and nothing said so). Off = the comparison is
+    /// still recorded as <c>fuel.burn-check</c> for the debrief, but never spoken.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.callouts.monitoring.fuelBurnCheck")]
+    public bool FuelBurnCheckEnabled { get; set; }
+
+    /// <summary>How far, in percent of the planned burn, the measured cruise burn may be
+    /// from the plan before a stretch counts as outside.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.callouts.monitoring.fuelBurnTolerance", Suffix = "%", Min = "5", Max = "90", DependsOn = "FuelBurnCheckEnabled")]
+    public int FuelBurnTolerancePercent { get; set; } = 25;
 }
 
 /// <summary>The wind-limits feature (issue #182): the FO's "wind check" / "runway condition"

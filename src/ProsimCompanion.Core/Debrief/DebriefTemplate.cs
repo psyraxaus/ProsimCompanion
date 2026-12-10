@@ -155,8 +155,25 @@ public static class DebriefTemplate
             parts.Add(new("fuel", $"Fuel on blocks {Tonnes(fob)} tonnes.") { Numbers = [Math.Round(fob / 1000.0, 1)], AnyOf = ["fuel"] });
             if (verbosity == DebriefVerbosity.Full && facts.FuelUsedKg is { } used)
             {
-                parts.Add(new("fuel-used", $"About {Tonnes(used)} tonnes used from takeoff.") { Numbers = [Math.Round(used / 1000.0, 1)], AnyOf = ["used", "burn"] });
+                // "From takeoff to blocks" (2026-12-10): the figure is the takeoff fuel minus
+                // the on-blocks fuel, the one every leg has; block fuel was 0.3 tonnes more.
+                parts.Add(new("fuel-used", $"About {Tonnes(used)} tonnes used from takeoff to blocks.") { Numbers = [Math.Round(used / 1000.0, 1)], AnyOf = ["used", "burn"] });
             }
+        }
+
+        // A cruise burn outside the plan's tolerance is said at every verbosity (2026-12-09:
+        // 400 kg/h against 2,200 planned, and the debrief called the burn as expected).
+        if (facts.FuelBurn is { Outside: true } burn)
+        {
+            var measured = FuelBurnFact.Hundreds(burn.MeasuredKgh);
+            var planned = FuelBurnFact.Hundreds(burn.PlannedKgh);
+            parts.Add(new(
+                "fuel-burn",
+                $"Cruise fuel burn was about {measured.ToString("N0", CultureInfo.InvariantCulture)} kilos an hour against {planned.ToString("N0", CultureInfo.InvariantCulture)} planned, outside the plan.")
+            {
+                Numbers = [measured, planned],
+                AnyOf = ["burn", "fuel flow"],
+            });
         }
 
         if (facts.TakeoffUnknown)

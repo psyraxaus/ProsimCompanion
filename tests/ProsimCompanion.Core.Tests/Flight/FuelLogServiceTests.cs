@@ -65,4 +65,65 @@ public sealed class FuelLogServiceTests
         Assert.Equal(simNow, log.Rows[1].ActualTimeUtc);
         Assert.Equal(4, log.Rows[1].DeltaMinutes(log.TakeoffUtc));     // 14 min flown, 10 planned
     }
+
+    private static (FuelLogService Service, FlightProgressStore Progress, ProsimCompanion.Core.EventLog.JsonlEventLog Events, Action<DateTimeOffset> SetNow)
+        Build(DateTimeOffset start)
+    {
+        var now = start;
+        var clock = new Mock<ISimClock>();
+        clock.SetupGet(c => c.UtcNowOrReal).Returns(() => now);
+        var ofp = new OfpStore();
+        ofp.Set(Ofp());
+        var progress = new FlightProgressStore();
+        var times = new FlightTimesStore();
+        times.Update(_ => FlightTimesSnapshot.Empty with { TakeoffUtc = SimTakeoff });
+        var refs = new FakeDataRefs();
+        refs.Values[ProsimDataRefNames.FuelTotal.Name] = 7400.0;
+        var events = SpeechTestSupport.TempEventLog();
+        var service = new FuelLogService(
+            new FuelLogStore(), ofp, progress, times, refs, clock.Object, events, NullLogger<FuelLogService>.Instance);
+        return (service, progress, events, t => now = t);
+    }
+
+    private static async Task<List<string?>> SkippedReasons(ProsimCompanion.Core.EventLog.JsonlEventLog events)
+    {
+        await events.DisposeAsync();
+        return [.. File.ReadAllLines(events.Path)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == FuelLogService.SkippedEvent)
+            .Select(e => e.GetProperty("payload").GetProperty("reason").GetString())];
+    }
+
+    [Fact]
+    public async Task AFixBehindAtTheFirstTick_IsSkipped_BecauseTheAppWasNotWatching()
+    {
+        // A late start: the first tick finds the aircraft halfway along the second leg.
+        var (service, progress, events, _) = Build(SimTakeoff.AddMinutes(15));
+        using (service)
+        {
+            progress.Update(_ => new FlightProgressSnapshot { Position = new GeoPoint(50, 1.5) });
+            service.ProcessTick();
+        }
+
+        Assert.Equal([FuelLogService.NotWatchingReason], await SkippedReasons(events));
+    }
+
+    [Fact]
+    public async Task AFixSkippedBetweenTwoTicksInARow_DoesNotSayTheAppWasNotWatching()
+    {
+        // 2026-12-10 00:54:33Z: "passed before the app was watching (restart or gap)" at
+        // lift-off, two seconds after the takeoff stamp, with the app watching.
+        var (service, progress, events, setNow) = Build(SimTakeoff.AddMinutes(1));
+        using (service)
+        {
+            progress.Update(_ => new FlightProgressSnapshot { Position = new GeoPoint(50, 0.1) });
+            service.ProcessTick();
+
+            setNow(SimTakeoff.AddMinutes(1).AddSeconds(5));
+            progress.Update(_ => new FlightProgressSnapshot { Position = new GeoPoint(50, 1.5) });
+            service.ProcessTick();
+        }
+
+        Assert.Equal([FuelLogService.NotOverflownReason], await SkippedReasons(events));
+    }
 }

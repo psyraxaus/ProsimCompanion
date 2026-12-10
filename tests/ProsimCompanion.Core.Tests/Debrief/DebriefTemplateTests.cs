@@ -41,7 +41,7 @@ public sealed class DebriefTemplateTests
             + "4 checklists complete. One defect entered in the tech log. 2 defects rectified. "
             + "12 callouts made. 2 advisories raised. 3 radio tunes handled. "
             + "1 memory-item drills called. 2 system notes. "
-            + "Fuel on blocks 6.7 tonnes. About 1.5 tonnes used from takeoff. Good flight.",
+            + "Fuel on blocks 6.7 tonnes. About 1.5 tonnes used from takeoff to blocks. Good flight.",
             DebriefTemplate.Build(FullFacts(), DebriefVerbosity.Full));
     }
 
@@ -119,5 +119,58 @@ public sealed class DebriefTemplateTests
         var text = DebriefTemplate.Build(facts, DebriefVerbosity.Full);
         Assert.Contains("One defect entered in the tech log.", text, StringComparison.Ordinal);
         Assert.Contains("One defect rectified.", text, StringComparison.Ordinal);
+    }
+
+    // ---- the cruise burn against the plan (2026-12-09: "as expected" at 400 kg/h) ------------
+
+    [Theory]
+    [InlineData(DebriefVerbosity.Brief)]
+    [InlineData(DebriefVerbosity.Full)]
+    public void BurnCheckOutside_IsSaid_AtEveryVerbosity(DebriefVerbosity verbosity)
+    {
+        var facts = FullFacts() with { FuelBurn = new FuelBurnFact(true, 412, 2196, -81.2) };
+
+        var text = DebriefTemplate.Build(facts, verbosity);
+
+        Assert.Contains("Cruise fuel burn was about 400 kilos an hour against 2,200 planned, outside the plan.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("as expected", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void BurnCheckWithin_AddsNothingToTheTemplate()
+    {
+        var facts = FullFacts() with { FuelBurn = new FuelBurnFact(false, 1812, 2260, -19.8) };
+
+        Assert.Equal(DebriefTemplate.Build(FullFacts(), DebriefVerbosity.Full), DebriefTemplate.Build(facts, DebriefVerbosity.Full));
+    }
+
+    [Fact]
+    public void BurnCheckOutside_TheModelIsToldSo_AndMayNotCallItAsExpected()
+    {
+        var facts = FullFacts() with { FuelBurn = new FuelBurnFact(true, 412, 2196, -81.2) };
+
+        var block = DebriefLlm.FactBlock(facts);
+
+        Assert.Contains("- Cruise fuel burn against the flight plan: OUTSIDE the plan: about 400 kg per hour measured against 2,200 planned.", block, StringComparison.Ordinal);
+        Assert.Contains("do NOT call the fuel burn as expected", block, StringComparison.Ordinal);
+        Assert.Contains("- Fuel used, takeoff to blocks (tonnes):", block, StringComparison.Ordinal);
+        Assert.Contains(400, DebriefLlm.AllowedNumbers(facts));
+        Assert.Contains(2200, DebriefLlm.AllowedNumbers(facts));
+
+        Assert.True(DebriefLlm.ContradictsBurnCheck(facts, "A smooth flight. Fuel burn was as expected, 6.7 tonnes on blocks."));
+        Assert.True(DebriefLlm.ContradictsBurnCheck(facts, "The fuel was on plan."));
+        Assert.False(DebriefLlm.ContradictsBurnCheck(facts, "The approach went as planned. Fuel burn was about 400 kilos an hour against 2,200 planned."));
+        Assert.False(DebriefLlm.ContradictsBurnCheck(FullFacts(), "Fuel burn was as expected."));
+        Assert.False(DebriefLlm.ContradictsBurnCheck(
+            FullFacts() with { FuelBurn = new FuelBurnFact(false, 1812, 2260, -19.8) }, "Fuel burn was as expected."));
+    }
+
+    [Fact]
+    public void BurnCheckWithin_TheModelGetsTheFigures_WithoutTheWarning()
+    {
+        var block = DebriefLlm.FactBlock(FullFacts() with { FuelBurn = new FuelBurnFact(false, 1812, 2260, -19.8) });
+
+        Assert.Contains("- Cruise fuel burn against the flight plan: within the plan's tolerance (about 1,800 kg per hour measured, 2,300 planned)", block, StringComparison.Ordinal);
+        Assert.DoesNotContain("OUTSIDE", block, StringComparison.Ordinal);
     }
 }

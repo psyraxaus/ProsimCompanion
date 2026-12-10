@@ -366,4 +366,28 @@ public sealed class DebriefFactExtractorTests : IDisposable
         Assert.Equal(80, facts.BlockMinutes);
         Assert.Equal(60, facts.FlightMinutes);
     }
+
+    [Fact]
+    public void Extract_FuelBurnCheck_KeepsTheWorstStretchOutside_ElseTheLastOne()
+    {
+        // 2026-12-09: every stretch about 400 kg/h against 2,200 — and "as expected" in the debrief.
+        var outside = new SessionLogBuilder()
+            .At("10:00:00").Event("session-started")
+            .At("11:00:00").Event("fuel.burn-check", new { outcome = "within", measuredKgh = 2100, plannedKgh = 2200, deviationPercent = -4.5 })
+            .At("11:24:00").Event("fuel.burn-check", new { outcome = "outside", measuredKgh = 600, plannedKgh = 2200, deviationPercent = -72.7 })
+            .At("11:48:00").Event("fuel.burn-check", new { outcome = "outside", measuredKgh = 400, plannedKgh = 2200, deviationPercent = -81.8 })
+            .At("12:12:00").Event("fuel.burn-check", new { outcome = "within", measuredKgh = 2150, plannedKgh = 2200, deviationPercent = -2.3 })
+            .Write(_dir);
+
+        Assert.Equal(new FuelBurnFact(true, 400, 2200, -81.8), _extractor.Extract(outside).FuelBurn);
+
+        var within = new SessionLogBuilder()
+            .At("10:00:00").Event("session-started")
+            .At("11:00:00").Event("fuel.burn-check", new { outcome = "within", measuredKgh = 1800, plannedKgh = 2260, deviationPercent = -20.4 })
+            .At("11:24:00").Event("fuel.burn-check", new { outcome = "within", measuredKgh = 1810, plannedKgh = 2300, deviationPercent = -21.3 })
+            .Write(_dir);
+
+        Assert.Equal(new FuelBurnFact(false, 1810, 2300, -21.3), _extractor.Extract(within).FuelBurn);
+        Assert.Null(_extractor.Extract(new SessionLogBuilder().At("10:00:00").Event("session-started").Write(_dir)).FuelBurn);
+    }
 }

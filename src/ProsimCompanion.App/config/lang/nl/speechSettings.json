@@ -1536,6 +1536,15 @@
           "label": "Telt als op plan binnen",
           "hint": "Kleinere verschillen zijn 'on plan' in plaats van een cijfer"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "Grove-foutcontrole voor de start",
           "hint": "Eén regel voor de start: de vliegtuiggewichten tegen de definitieve loadsheet, en de FMS-flaps, flex en V-speeds tegen de laatste startprestatieberekening. Ook op 'gross error check'.",

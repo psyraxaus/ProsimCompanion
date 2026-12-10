@@ -1536,6 +1536,15 @@
           "label": "Gilt als auf Plan innerhalb",
           "hint": "Kleinere Abweichungen sind 'on plan' statt einer Zahl"
         },
+        "fuelBurnCheck": {
+          "label": "$_",
+          "hint": "$_",
+          "more": "$_"
+        },
+        "fuelBurnTolerance": {
+          "label": "$_",
+          "hint": "$_"
+        },
         "grossError": {
           "label": "Grobfehlerprüfung vor dem Start",
           "hint": "Eine Zeile vor dem Start: die Flugzeuggewichte gegen das finale Loadsheet und FMS-Klappen, Flex und V-Speeds gegen die letzte Startleistungsberechnung. Auch auf 'gross error check'.",

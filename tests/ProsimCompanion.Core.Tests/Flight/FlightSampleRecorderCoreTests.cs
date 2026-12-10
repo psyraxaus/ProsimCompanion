@@ -195,4 +195,42 @@ public sealed class FlightSampleRecorderCoreTests
         Assert.NotNull(core.Next(Parked(-0.461400), T0, FlightStateOptions.Default));
         Assert.Null(core.Next(Parked(-0.461401), T0.AddSeconds(1), FlightStateOptions.Default));
     }
+
+    [Fact]
+    public void Sample_CarriesTheFuelFlowPerEngine_RoundedToTen_OmittedWhileUnknownOrZero()
+    {
+        // 2026-12-09: about 400 kg/h in the cruise against 2,200 planned, and no sample showed it.
+        var flying = new FlightStateView(FlightPhase.Cruise, new FlightDataSnapshot
+        {
+            IsValid = true,
+            IsReady = true,
+            Engine1FuelFlowKgh = 906.4,
+            Engine2FuelFlowKgh = 1103.9,
+        }, false, true);
+
+        var sample = FlightSample.From(flying);
+        var json = System.Text.Json.JsonSerializer.Serialize(sample);
+
+        Assert.Contains("\"ff1\":910", json, StringComparison.Ordinal);
+        Assert.Contains("\"ff2\":1100", json, StringComparison.Ordinal);
+        var back = System.Text.Json.JsonSerializer.Deserialize<FlightSample>(json)!;
+        Assert.Equal(sample, back);
+        Assert.Equal(910, back.ToSnapshot().Engine1FuelFlowKgh);
+
+        var parked = new FlightStateView(FlightPhase.Preflight, new FlightDataSnapshot
+        {
+            IsValid = true,
+            IsReady = true,
+            OnGround = true,
+            Engine1FuelFlowKgh = 0,
+        }, false, true);
+        var parkedJson = System.Text.Json.JsonSerializer.Serialize(FlightSample.From(parked));
+        Assert.DoesNotContain("\"ff1\"", parkedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"ff2\"", parkedJson, StringComparison.Ordinal);
+
+        // A recording made before the fields existed parses as before.
+        var old = System.Text.Json.JsonSerializer.Deserialize<FlightSample>("{\"ph\":\"Cruise\",\"alt\":37000}")!;
+        Assert.Null(old.Engine1FuelFlowKgh);
+        Assert.Null(old.ToSnapshot().Engine2FuelFlowKgh);
+    }
 }
