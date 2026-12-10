@@ -258,7 +258,12 @@ public sealed class VoiceReferenceBuilder : IVoiceReference
         new([VoiceCommands.Skip, VoiceCommands.SkipItem], new(Always + "skip")),
         new([VoiceCommands.SayAgain, VoiceCommands.Repeat], new(Always + "sayAgain")),
         new([VoiceCommands.Hold, VoiceCommands.Standby], new(Always + "hold")),
-        new([VoiceCommands.Resume, VoiceCommands.Continue], new(Always + "resume")),
+        new(
+            [
+                VoiceCommands.Resume, VoiceCommands.Continue, VoiceCommands.ContinueChecklist,
+                VoiceCommands.ContinueTheChecklist, VoiceCommands.ResumeTheChecklist,
+            ],
+            new(Always + "resume")),
         new([VoiceCommands.Cancel], new(Always + "cancel")),
         new([VoiceCommands.Restart], new(Always + "restart")),
         new(["negative", "disregard", "cancel", "belay that"], new(Always + "negative")),

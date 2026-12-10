@@ -46,6 +46,8 @@ public static class SpeechServiceCollectionExtensions
         services.AddStartupModule<TransitionReminderService>();
         services.AddStartupModule<StabilizedApproachMonitor>();
         services.AddStartupModule<FlowMonitor>();
+        // The captain's "no anti-ice" after an advisory (2026-12-10): the router asks the monitor.
+        services.AddSingleton<IFlowAdvisoryDecline>(p => p.GetRequiredService<FlowMonitor>());
         // Rejected takeoff (issue #187): the captain's "stop" must beat every other reading of
         // the word, so it dispatches first; the EFATO sequencer paces the drill's items. Both
         // register after the failure monitor they depend on (declared further up).

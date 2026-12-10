@@ -36,7 +36,17 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         SayAgain,
         NotCaught,
         Hold,
+        ResumeNamed,
+        HeldAnswer,
     }
+
+    /// <summary>How a hold ended: whether the FO has already named the line again, and the
+    /// answer when the pilot answered the held line directly.</summary>
+    private readonly record struct HoldResult(bool LineNamed, string? Answer);
+
+    /// <summary>How long a new run waits for the run it replaces to finish, so that the old
+    /// run's "cancelled" is recorded and spoken before the new "start" (2026-12-10).</summary>
+    private static readonly TimeSpan ReplacedRunGrace = TimeSpan.FromSeconds(5);
 
     private sealed record EngineResponse(ResponseKind Kind, string Text);
 
@@ -67,8 +77,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     private string _runChecklistName = "";
 
     private CancellationTokenSource? _run;
+    private Task? _runTask;
     private TaskCompletionSource<EngineResponse>? _response;
     private ChecklistItemDefinition? _awaitingItem;
+    private ChecklistItemDefinition? _heldItem;
 
     /// <summary>Silence on an open line before the FO reminds once (2026-10-25). Internal for tests.</summary>
     internal static TimeSpan ReminderAfter { get; set; } = TimeSpan.FromSeconds(60);
@@ -200,6 +212,28 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         }
     }
 
+    ChecklistItemDefinition? IChecklistRoutingHost.HeldItem
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _heldItem;
+            }
+        }
+    }
+
+    string? IChecklistRoutingHost.ActiveChecklist
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _run is null || _runChecklistName.Length == 0 ? null : _runChecklistName;
+            }
+        }
+    }
+
     bool IChecklistRoutingHost.TryCancelMonitorSkip()
     {
         CancellationTokenSource? skip;
@@ -227,6 +261,8 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
             RoutedResponseKind.SayAgain => ResponseKind.SayAgain,
             RoutedResponseKind.NotCaught => ResponseKind.NotCaught,
             RoutedResponseKind.Hold => ResponseKind.Hold,
+            RoutedResponseKind.ResumeNamed => ResponseKind.ResumeNamed,
+            RoutedResponseKind.HeldAnswer => ResponseKind.HeldAnswer,
             _ => ResponseKind.Phrase,
         }, text));
 
@@ -240,7 +276,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// default set: the web page's set selection must never change what the spoken run reads.</summary>
     public void StartChecklist(string name)
     {
-        var definition = _checklists.Definitions(ChecklistService.DefaultSetName).FirstOrDefault(d =>
+        var definition = _router.Definitions().FirstOrDefault(d =>
             d.Checklist.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (definition is null)
         {
@@ -253,9 +289,27 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         lock (_gate)
         {
             _run = run;
+            // The run this one replaces (a held checklist, a restart) finishes first: its
+            // "cancelled" was recorded and spoken after the new "start" (EGLL 2026-12-10,
+            // 00:53:02Z — Lineup start and Lineup cancelled in the same second).
+            var replaced = _runTask;
+            _runTask = Task.Run(() => RunAfterAsync(replaced, definition, run.Token));
+        }
+    }
+
+    private async Task RunAfterAsync(Task? replaced, ChecklistDefinition definition, CancellationToken ct)
+    {
+        if (replaced is { IsCompleted: false })
+        {
+            await Task.WhenAny(replaced, Task.Delay(ReplacedRunGrace)).ConfigureAwait(false);
         }
 
-        _ = Task.Run(() => RunChecklistAsync(definition, run.Token));
+        if (ct.IsCancellationRequested)
+        {
+            return; // replaced in its turn before it began: nothing started, nothing to cancel
+        }
+
+        await RunChecklistAsync(definition, ct).ConfigureAwait(false);
     }
 
     /// <summary>Stops the active run; neutral-on-cancel returns the FO controls to center.</summary>
@@ -677,8 +731,17 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
 
                 case ResponseKind.Hold:
                     misses = 0;
-                    await HoldUntilResumedAsync(ct).ConfigureAwait(false);
-                    await Speak(item.Say).ConfigureAwait(false); // re-challenge after the hold
+                    var resumed = await HoldUntilResumedAsync(item, ct).ConfigureAwait(false);
+                    if (resumed.Answer is not null)
+                    {
+                        return resumed.Answer; // the pilot answered the held line itself
+                    }
+
+                    if (!resumed.LineNamed)
+                    {
+                        await Speak(item.Say).ConfigureAwait(false); // re-challenge after the hold
+                    }
+
                     continue;
 
                 default:
@@ -714,11 +777,20 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
 
     /// <summary>"hold the checklist" / "standby": acknowledge, then listen ONLY for the
     /// resume words (plus cancel/restart, which still route normally) so unrelated cockpit
-    /// chatter can't accidentally resume. The item is re-challenged on resume.</summary>
-    private async Task HoldUntilResumedAsync(CancellationToken ct)
+    /// chatter can't accidentally resume. The item is re-challenged on resume. Since
+    /// 2026-12-10 the held checklist's own name also resumes ("Resuming Lineup checklist,
+    /// Strobe." — it restarted from the first line), and a short answer to the held line ends
+    /// the hold and is that line's answer.</summary>
+    private async Task<HoldResult> HoldUntilResumedAsync(ChecklistItemDefinition item, CancellationToken ct)
     {
+        string name;
+        lock (_gate)
+        {
+            name = _runChecklistName;
+        }
+
         await Speak("Holding the checklist. Say resume checklist when ready.").ConfigureAwait(false);
-        _eventLog.Record("checklist.voice", new { phase = "hold" });
+        _eventLog.Record("checklist.voice", new { name, phase = "hold", item = item.Say });
         while (true)
         {
             ct.ThrowIfCancellationRequested();
@@ -726,12 +798,15 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
             {
                 VoiceCommands.Cancel,
                 VoiceCommands.Restart,
+                $"{name} checklist",
             };
+            grammar.AddRange(item.AcceptedPhrases);
             var response = new TaskCompletionSource<EngineResponse>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             lock (_gate)
             {
                 _response = response;
+                _heldItem = item;
             }
 
             _recognition.OpenListeningWindow(grammar);
@@ -748,6 +823,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 lock (_gate)
                 {
                     _response = null;
+                    _heldItem = null;
                 }
 
                 _recognition.CloseListeningWindow();
@@ -759,9 +835,22 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 && VoiceCommands.ResumeWords.Any(w => CommandMatcher.Normalize(result.Text)
                     .Equals(CommandMatcher.Normalize(w), StringComparison.Ordinal)))
             {
-                _eventLog.Record("checklist.voice", new { phase = "resume" });
+                _eventLog.Record("checklist.voice", new { name, phase = "resume", item = item.Say, how = "resume-word" });
                 await Speak("Resuming.").ConfigureAwait(false);
-                return;
+                return new HoldResult(LineNamed: false, Answer: null);
+            }
+
+            if (result.Kind is ResponseKind.ResumeNamed)
+            {
+                _eventLog.Record("checklist.voice", new { name, phase = "resume", item = item.Say, how = "checklist-name" });
+                await Speak($"Resuming {name} checklist, {item.Say}.").ConfigureAwait(false);
+                return new HoldResult(LineNamed: true, Answer: null);
+            }
+
+            if (result.Kind is ResponseKind.HeldAnswer && IsAccepted(item, result.Text))
+            {
+                _eventLog.Record("checklist.voice", new { name, phase = "resume", item = item.Say, how = "line-answer" });
+                return new HoldResult(LineNamed: true, Answer: result.Text);
             }
         }
     }

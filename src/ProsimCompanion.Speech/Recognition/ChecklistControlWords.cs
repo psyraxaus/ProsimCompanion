@@ -6,7 +6,8 @@ namespace ProsimCompanion.Speech.Recognition;
 /// transcript read "… 80 degrees Celsius, skip," and the pilot's "skip" at its end was lost
 /// because a control word had to be the whole utterance). A word at the START or END of a
 /// longer transcript now counts while a checklist line is waiting. Deliberately short list:
-/// "continue", "repeat" and "standby" are everyday PA words and stay whole-utterance only.
+/// "continue", "repeat" and "standby" are everyday PA words and stay whole-utterance only;
+/// "continue checklist" and its forms (2026-12-10) name the checklist and count at the edge.
 /// Pure.
 /// </summary>
 public static class ChecklistControlWords
@@ -20,6 +21,9 @@ public static class ChecklistControlWords
         ("hold the checklist", "hold the checklist"),
         ("cancel the checklist", "cancel checklist"),
         ("cancel checklist", "cancel checklist"),
+        ("continue the checklist", "resume checklist"),
+        ("resume the checklist", "resume checklist"),
+        ("continue checklist", "resume checklist"),
         ("resume checklist", "resume checklist"),
         ("restart checklist", "restart checklist"),
     ];

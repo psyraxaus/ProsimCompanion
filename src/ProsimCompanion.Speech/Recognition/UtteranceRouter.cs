@@ -24,6 +24,13 @@ public enum RoutedResponseKind
     NotCaught,
 
     Hold,
+
+    /// <summary>The pilot named the checklist that is on hold (2026-12-10): it goes on at the
+    /// held line, it does not start again.</summary>
+    ResumeNamed,
+
+    /// <summary>The answer to the line a hold is parked on: the hold ends and the line takes it.</summary>
+    HeldAnswer,
 }
 
 /// <summary>The checklist run loop's surface as the router sees it — the narrow seam
@@ -38,6 +45,13 @@ public interface IChecklistRoutingHost
 
     /// <summary>True when fully idle — no run, no awaiting item, no pending response.</summary>
     bool IsIdle { get; }
+
+    /// <summary>The line a hold is parked on while the checklist is on hold ("hold the
+    /// checklist" / "standby"); null otherwise.</summary>
+    ChecklistItemDefinition? HeldItem => null;
+
+    /// <summary>The name of the checklist that is running (or on hold); null when none is.</summary>
+    string? ActiveChecklist => null;
 
     /// <summary>Cancels a control-monitor skip when one owns "skip"; false otherwise.</summary>
     bool TryCancelMonitorSkip();
@@ -99,6 +113,12 @@ public sealed class UtteranceRouter : IDisposable
     /// <summary>Clock for the courtesy window (owner request 2026-10-25) — injectable for tests.</summary>
     private readonly TimeProvider _time;
     private readonly VoiceSignalStore? _signals;
+    // Optional: the flow advisories, for a decline right after one (2026-12-10).
+    private readonly Monitoring.IFlowAdvisoryDecline? _advisoryDecline;
+
+    /// <summary>Test seam: the checklist definitions instead of the ones the checklist
+    /// service loaded from the user's config folder.</summary>
+    internal Func<IReadOnlyList<ChecklistDefinition>>? DefinitionSource { get; set; }
 
     /// <summary>When the FO last spoke or acted on a command — a "thank you" inside
     /// <see cref="CourtesyReplyCore.ReplyWindow"/> of it is about that, anything later is a breath.</summary>
@@ -128,8 +148,10 @@ public sealed class UtteranceRouter : IDisposable
         TimeProvider? time = null,
         VoiceSignalStore? signals = null,
         Core.State.FoAvailabilityStore? foAvailability = null,
-        ICommandIntentResolver? intent = null)
+        ICommandIntentResolver? intent = null,
+        Monitoring.IFlowAdvisoryDecline? advisoryDecline = null)
     {
+        _advisoryDecline = advisoryDecline;
         _foAvailability = foAvailability;
         _intent = intent;
         ArgumentNullException.ThrowIfNull(interpreter);
@@ -304,6 +326,29 @@ public sealed class UtteranceRouter : IDisposable
         // an exact phrase somebody else owns (issue #137; the rule is the roster's
         // OwnsExactPhrase, a rank comparison, not a router special case).
         _skippedWhileAway = false;
+        var normalizedHeard = CommandMatcher.Normalize(e.Text);
+
+        // A decline right after a flow advisory is the answer to it (EGLL→EFHK on rc.13,
+        // 2026-12-10: "No anti-ice." nine seconds after the icing advisory got "Repeat
+        // please."). Idle only — while a line waits, "negative" may be that line's answer —
+        // and never a phrase somebody owns.
+        if (awaiting is null && !responsePending && _advisoryDecline is { } advisories
+            && Monitoring.AdvisoryDecline.IsDecline(normalizedHeard)
+            && !IsExactKnownPhrase(e.Text)
+            && advisories.TryAcknowledge(e.Text))
+        {
+            _logger.LogInformation("\"{Heard}\" taken as the answer to a flow advisory", e.Text);
+            _signals?.Decided("AdvisoryDecline", e.Text);
+            _lastFoActivityUtc = _time.GetUtcNow();
+            return;
+        }
+
+        // A checklist on hold has its own words (2026-12-10), read before anything is snapped.
+        if (awaiting is null && host.HeldItem is { } held && TryRouteHeld(host, held, e.Text, normalizedHeard))
+        {
+            return;
+        }
+
         if (awaiting is null && !IsExactKnownPhrase(e.Text))
         {
             foreach (var feature in _roster.EnabledValueParsers())
@@ -330,6 +375,19 @@ public sealed class UtteranceRouter : IDisposable
             _signals?.Decided(nameof(InterpretKind.Resolved), e.Text);
             _lastFoActivityUtc = _time.GetUtcNow();
             host.Complete(RoutedResponseKind.Phrase, e.Text);
+            return;
+        }
+
+        // The full name of ANOTHER checklist while a line waits is not an answer to the line
+        // (2026-12-10, taxi in at EFHK: "Taxi in checklist." on the Taxi checklist's first
+        // line was a failed answer; the pilot had to cancel first). The FO asks.
+        if (awaiting is not null && host.ActiveChecklist is { } running
+            && ResolveStart(normalizedHeard, null) is { } other
+            && !other.Checklist.Equals(running, StringComparison.OrdinalIgnoreCase)
+            && !IsSterileForClarifier())
+        {
+            _signals?.Decided("ChecklistSwitch", other.Checklist);
+            _ = AskSwitchAsync(host, running, other.Checklist, e.Text);
             return;
         }
 
@@ -497,8 +555,7 @@ public sealed class UtteranceRouter : IDisposable
             return true;
         }
 
-        return _checklists.Definitions(ChecklistService.DefaultSetName)
-            .Any(definition => StartPhrases(definition).Any(Same));
+        return Definitions().Any(definition => StartPhrases(definition).Any(Same));
     }
 
     /// <summary>True (and remembered for the idle miss) when the FO is out of the cockpit and
@@ -651,7 +708,8 @@ public sealed class UtteranceRouter : IDisposable
                 host.Complete(RoutedResponseKind.Hold, "");
                 return;
 
-            case "resume checklist" or "continue":
+            case "resume checklist" or "continue"
+                or "continue checklist" or "continue the checklist" or "resume the checklist":
                 // The hold loop owns the pending response while holding; outside a hold this
                 // completes into an item answer that fails acceptance (didn't-catch). Fully
                 // idle, a bare "continue" is not a checklist word at all — it is the pilot's
@@ -709,19 +767,111 @@ public sealed class UtteranceRouter : IDisposable
         }
 
         // A checklist start phrase? (Pinned to the default set — see StartChecklist.)
-        foreach (var definition in _checklists.Definitions(ChecklistService.DefaultSetName))
+        // The name is read for the phase ("taxi checklist" after landing is Taxi In), and the
+        // name of the checklist that is on hold goes on with it at the held line (2026-12-10).
+        if (ResolveStart(text, rawText) is { } definition)
         {
-            if (StartPhrases(definition).Any(p => CommandMatcher.Normalize(p)
-                .Equals(CommandMatcher.Normalize(text), StringComparison.Ordinal)))
+            if (host.HeldItem is not null
+                && definition.Checklist.Equals(host.ActiveChecklist, StringComparison.OrdinalIgnoreCase))
             {
-                host.StartChecklist(definition.Checklist);
+                host.Complete(RoutedResponseKind.ResumeNamed, "");
                 return;
             }
+
+            host.StartChecklist(definition.Checklist);
+            return;
         }
 
         // Interpreted, yet no command/feature/drill/start claimed it (issue #66): answer
         // like any other idle miss instead of dropping it silently.
         HandleIdleMiss(rawText ?? text, score, UnmatchedReason.NoHandler);
+    }
+
+    /// <summary>The default set's definitions (the voice FO is pinned to it — see StartChecklist).</summary>
+    internal IReadOnlyList<ChecklistDefinition> Definitions()
+        => DefinitionSource?.Invoke() ?? _checklists.Definitions(ChecklistService.DefaultSetName);
+
+    private ChecklistDefinition? ResolveStart(string phrase, string? heard)
+        => ChecklistStartResolver.Resolve(Definitions(), phrase, heard, _flightPhase?.CurrentPhase);
+
+    /// <summary>The words a held checklist takes before the ordinary route: any "continue /
+    /// resume … checklist" form is the resume word (never a clarifier about another
+    /// checklist), the held checklist's own name goes on at the held line, and a short answer
+    /// to the held line ends the hold and answers it.</summary>
+    private bool TryRouteHeld(IChecklistRoutingHost host, ChecklistItemDefinition held, string heard, string normalized)
+    {
+        if (ChecklistStartResolver.WantsResume(normalized))
+        {
+            RouteText(host, VoiceCommands.Resume, null, heard, 1.0);
+            return true;
+        }
+
+        if (host.ActiveChecklist is { } active
+            && ResolveStart(normalized, null) is { } named
+            && named.Checklist.Equals(active, StringComparison.OrdinalIgnoreCase))
+        {
+            _lastFoActivityUtc = _time.GetUtcNow();
+            host.Complete(RoutedResponseKind.ResumeNamed, "");
+            return true;
+        }
+
+        if (ChecklistStartResolver.IsHeldItemAnswer(held, normalized))
+        {
+            _lastFoActivityUtc = _time.GetUtcNow();
+            host.Complete(RoutedResponseKind.HeldAnswer, heard);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>"Cancel {running} and run {named}?" — yes cancels and starts, anything else
+    /// (no, silence, mic busy) goes back to the waiting line, which is said again.</summary>
+    private async Task AskSwitchAsync(IChecklistRoutingHost host, string running, string named, string heard)
+    {
+        try
+        {
+            IDisposable scope;
+            try
+            {
+                scope = _micOwnership.Borrow("confirmChecklistSwitch");
+            }
+            catch (InvalidOperationException)
+            {
+                host.Complete(RoutedResponseKind.NotCaught, "");
+                return;
+            }
+
+            string? answer;
+            using (scope)
+            {
+                await _arbiter.EnqueueAsync(new SpeechRequest(
+                    $"Cancel {running} and run {named}?", SpeechPriority.Normal, Tag: "clarifier"))
+                    .ConfigureAwait(false);
+                answer = await _micOwnership.ListenAsync(
+                    [.. ConfirmVocabulary.All], TimeSpan.FromSeconds(8), CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+
+            var words = CommandMatcher.Normalize(answer ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var yes = words.Any(w => ConfirmVocabulary.Affirm.Contains(w, StringComparer.Ordinal))
+                && !words.Any(w => ConfirmVocabulary.Negative.Contains(w, StringComparer.Ordinal));
+            _logger.LogInformation(
+                "Checklist switch {Running} -> {Named} asked for \"{Heard}\": {Answer}",
+                running, named, heard, yes ? "yes" : answer is null ? "no answer" : "no");
+            if (yes)
+            {
+                host.StartChecklist(named);
+            }
+            else
+            {
+                host.Complete(RoutedResponseKind.SayAgain, "");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Checklist switch question failed ({Running} -> {Named})", running, named);
+        }
     }
 
     /// <summary>The gray-band recovery (Prosim2FO's ConfirmAndRouteAsync): borrow the mic,
@@ -912,7 +1062,7 @@ public sealed class UtteranceRouter : IDisposable
         }
         else
         {
-            foreach (var definition in _checklists.Definitions(ChecklistService.DefaultSetName))
+            foreach (var definition in Definitions())
             {
                 vocabulary.AddRange(StartPhrases(definition));
             }

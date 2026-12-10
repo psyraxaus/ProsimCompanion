@@ -21,8 +21,13 @@ namespace ProsimCompanion.Speech.Monitoring;
 /// <see cref="ProcessSample"/> takes its clock as a parameter so tests can step rate-limit and
 /// dwell windows deterministically.
 /// </summary>
-public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
+public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlowAdvisoryDecline
 {
+    /// <summary>How long an acknowledged advisory's condition must stay clear before the
+    /// advisory may speak again (EGLL→EFHK on rc.13, 2026-12-10: the icing condition went
+    /// away for one second and the advisory came back).</summary>
+    internal const long AcknowledgedRearmMs = 30_000;
+
     private const double AdvisoryTtlSec = 10.0;
     private const int PollMs = 1000;
 
@@ -45,6 +50,14 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
     private readonly Dictionary<string, long> _sustainedSince = [];
     private bool _isaAnnouncedThisFlight;
 
+    // The captain's answer to an advisory (2026-12-10): the last advisory spoken and when
+    // (wall clock — the answer window is real time, not the sample clock), the advisories that
+    // were answered, and since when each answered advisory's condition has been clear.
+    private readonly TimeProvider _time;
+    private (string Id, DateTimeOffset At)? _lastAdvisory;
+    private readonly HashSet<string> _acknowledged = [];
+    private readonly Dictionary<string, long> _clearSince = [];
+
     private Timer? _timer;
     private int _ticking;
 
@@ -56,8 +69,10 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
         IFlightPhaseSource flight,
         JsonlEventLog eventLog,
         ILogger<FlowMonitor> logger,
-        Persona.StyledSpeechService? styledSpeech = null)
+        Persona.StyledSpeechService? styledSpeech = null,
+        TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
         ArgumentNullException.ThrowIfNull(sop);
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(arbiter);
@@ -200,6 +215,7 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
                     priority = priority.ToString().ToLowerInvariant(),
                     spoken = true,
                 });
+                _lastAdvisory = ("isaDeviation", _time.GetUtcNow());
                 _ = StyleAndEnqueueAsync(
                     "isaDeviation", text, priority,
                     () => _flight.CurrentPhase is FlightPhase.Climb or FlightPhase.Cruise);
@@ -236,6 +252,37 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
         bool Live() => condition(_source.Sample());
 
         var wasActive = _active.Contains(checkId);
+
+        // An advisory the captain answered stays quiet until its condition has been clear for
+        // AcknowledgedRearmMs: no second advisory when the condition flickers.
+        if (_acknowledged.Contains(checkId))
+        {
+            if (now)
+            {
+                _clearSince.Remove(checkId);
+                _active.Add(checkId);
+                return;
+            }
+
+            if (wasActive)
+            {
+                _active.Remove(checkId);
+                _eventLog.Record("flow.resolved", new { id = checkId });
+            }
+
+            if (!_clearSince.TryGetValue(checkId, out var clearSince))
+            {
+                _clearSince[checkId] = nowMs;
+            }
+            else if (nowMs - clearSince >= AcknowledgedRearmMs)
+            {
+                _acknowledged.Remove(checkId);
+                _clearSince.Remove(checkId);
+            }
+
+            return;
+        }
+
         if (now && !wasActive)
         {
             _active.Add(checkId);
@@ -251,6 +298,7 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
                     priority = priority.ToString().ToLowerInvariant(),
                     spoken = true,
                 });
+                _lastAdvisory = (checkId, _time.GetUtcNow());
                 _ = StyleAndEnqueueAsync(checkId, fc.Text, priority, Live);
             }
             else
@@ -264,6 +312,33 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
             _active.Remove(checkId);
             _eventLog.Record("flow.resolved", new { id = checkId });
         }
+    }
+
+    /// <summary>The captain's decline or acknowledgement of the advisory spoken last ("no
+    /// anti-ice", "negative", "noted"): inside <see cref="AdvisoryDecline.AnswerWindow"/> the
+    /// FO says "Copied." and the advisory stays quiet until its condition has cleared (for
+    /// <see cref="AcknowledgedRearmMs"/>) and come back. One answer per advisory.</summary>
+    public bool TryAcknowledge(string heard)
+    {
+        string id;
+        lock (_lock)
+        {
+            if (_lastAdvisory is not { } last || _time.GetUtcNow() - last.At > AdvisoryDecline.AnswerWindow)
+            {
+                return false;
+            }
+
+            id = last.Id;
+            _lastAdvisory = null;
+            _acknowledged.Add(id);
+            _clearSince.Remove(id);
+        }
+
+        _logger.LogInformation("Flow advisory {Id} acknowledged by the captain", id);
+        _eventLog.Record("flow.acknowledged", new { id, heard });
+        _ = _arbiter.EnqueueAsync(new SpeechRequest(
+            "Copied.", SpeechPriority.Normal, TimeSpan.FromSeconds(AdvisoryTtlSec), Tag: "flow.acknowledged"));
+        return true;
     }
 
     /// <summary>Persona restyle (Advisory category) then enqueue. Without the styling service

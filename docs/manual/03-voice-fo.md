@@ -142,15 +142,26 @@ Say the checklist's start phrase (e.g. *"before start checklist"*). The FO reads
 challenge and listens indefinitely for your response; wrong responses get an "are you sure?"
 and the FO never gives up — say **"skip"** (or **"skip item"**) to move past an item, **"say
 again"** (or **"repeat"**) to repeat, **"hold the checklist"** (or **"standby"**) to pause and
-**"resume checklist"** (or **"continue"**) to go on, **"cancel checklist"** or **"restart
+**"resume checklist"** (or **"continue"**, **"continue checklist"**, **"continue the
+checklist"**, **"resume the checklist"**) to go on, **"cancel checklist"** or **"restart
 checklist"**. *Skip*, *skip item*, *say again*, *hold the checklist*, *cancel (the) checklist*,
-*resume checklist* and *restart checklist* also count at the start or end of a longer
+*resume checklist*, *continue (the) checklist* and *restart checklist* also count at the start or end of a longer
 transcript while a line waits ("… Celsius, skip" from the cabin PA with your "skip" at the
 end); *repeat*, *standby* and *continue* must be said on their own. After 60 seconds of
 silence on an open line the FO reminds you once: *"Still waiting on Minimum, Captain — say
 the answer, or skip."* Items with a dataref condition verify against the aircraft; the visual runner on the
 Checklists page stays in sync. The flight-control check is fully monitored (your sweep is
 watched at 30 Hz, then the FO answers with the FO-side controls).
+
+While a checklist is on hold, its own name goes on with it: *"lineup checklist"* on a held
+Lineup checklist gets *"Resuming Lineup checklist, Strobe."* — it does not start again. A short
+answer to the held line (*"strobe on"*) also ends the hold and is that line's answer. The name
+of a different checklist replaces the held one: you hear *"Lineup checklist cancelled."* first,
+then the new checklist. While a line waits (no hold), the name of a different checklist gets a
+question — *"Cancel Taxi and run Taxi In?"* — **"yes"** cancels and starts, anything else goes
+back to the waiting line. After landing (rollout, taxi in, shutdown) *"taxi checklist"* means
+the Taxi In checklist; if you say *"taxi in checklist"* you never get the departure Taxi
+checklist.
 
 **Anti-ice calls** (part of **Engine & flap call responses**): say *"engine anti-ice on"* (or
 off, or *"wing anti-ice on"*) after the threat brief's "icing conditions, engine anti-ice"
@@ -236,7 +247,10 @@ speed band around VLS, the maximum sink rate, and whether a pass is spoken. Add 
 1500 ft gate, say) or remove one. The same page holds the flap and gear placard speeds and
 the height of the *"gear still down"* reminder in the climb. Flow monitoring speaks
 advisories (landing lights, flaps/gear ceilings, parking brake with thrust, seatbelts, icing
-conditions, anti-ice left on, ISA deviation) once per condition with a cooldown. Sterile
+conditions, anti-ice left on, ISA deviation) once per condition with a cooldown. You can
+answer an advisory: *"no anti-ice"*, *"negative"*, *"not required"*, *"disregard"*,
+*"copied"* or *"noted"* within 20 seconds gets *"Copied."*, and that advisory then stays
+quiet until its condition has been gone for 30 seconds and comes back. Sterile
 cockpit suppresses chatter below 10,000 ft in climb/descent phases.
 
 Every altitude the FO speaks — a callout, *"what is our altitude"*, the altitude in a radio

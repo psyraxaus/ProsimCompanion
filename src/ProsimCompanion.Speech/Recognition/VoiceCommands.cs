@@ -11,6 +11,12 @@ public static class VoiceCommands
     public const string Standby = "standby";
     public const string Resume = "resume checklist";
     public const string Continue = "continue";
+
+    /// <summary>The longer resume forms (EGLL→EFHK on rc.13, 2026-12-10: "Continue checklist."
+    /// on a held checklist got "did you mean Landing checklist?").</summary>
+    public const string ContinueChecklist = "continue checklist";
+    public const string ContinueTheChecklist = "continue the checklist";
+    public const string ResumeTheChecklist = "resume the checklist";
     public const string SayAgain = "say again";
     public const string Repeat = "repeat";
     public const string Skip = "skip";
@@ -19,11 +25,13 @@ public static class VoiceCommands
     public static readonly IReadOnlyList<string> All =
     [
         Restart, Cancel, SayAgain, Repeat, Skip, SkipItem, Hold, Standby, Resume, Continue,
+        ContinueChecklist, ContinueTheChecklist, ResumeTheChecklist,
     ];
 
     /// <summary>The words that resume a held checklist — the hold window listens for exactly
     /// these (plus cancel/restart) so an unrelated remark can't accidentally resume.</summary>
-    public static readonly IReadOnlyList<string> ResumeWords = [Resume, Continue];
+    public static readonly IReadOnlyList<string> ResumeWords =
+        [Resume, Continue, ContinueChecklist, ContinueTheChecklist, ResumeTheChecklist];
 }
 
 /// <summary>Yes/no confirmation vocabulary for gray-band "did you mean …?" dialogues.</summary>

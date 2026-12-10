@@ -24,6 +24,8 @@ public sealed class UtteranceRouterTests
         public ChecklistItemDefinition? AwaitingItem { get; set; }
         public bool ResponsePending { get; set; }
         public bool IsIdle { get; set; } = true;
+        public ChecklistItemDefinition? HeldItem { get; set; }
+        public string? ActiveChecklist { get; set; }
         public bool MonitorSkipActive { get; set; }
         public List<(RoutedResponseKind Kind, string Text)> Completed { get; } = [];
         public List<string> Started { get; } = [];
@@ -115,6 +117,13 @@ public sealed class UtteranceRouterTests
 
     private FakeIntentResolver? _intent;
 
+    /// <summary>The flow advisories' answer seam (2026-12-10) — none by default.</summary>
+    private ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline? _advisories;
+
+    /// <summary>The checklists the router knows (2026-12-10) — the checklist service reads the
+    /// user's config folder, which a test must not depend on.</summary>
+    private List<ChecklistDefinition>? _definitions;
+
     private readonly FakeRecognitionWindow _window = new();
     private readonly MicOwnership _mic;
     private readonly FakeArbiter _arbiter = new();
@@ -173,7 +182,13 @@ public sealed class UtteranceRouterTests
             options: options,
             expectedReplies: _expectedReplies,
             foAvailability: _foAvailability,
-            intent: _intent);
+            intent: _intent,
+            advisoryDecline: _advisories);
+        if (_definitions is { } definitions)
+        {
+            router.DefinitionSource = () => definitions;
+        }
+
         router.Attach(_host);
         router.Start();
         return router;
@@ -943,5 +958,304 @@ public sealed class UtteranceRouterTests
 
         Assert.Empty(feature.Handled);
         Assert.Equal([(RoutedResponseKind.Phrase, "Six hundred feet.")], _host.Completed);
+    }
+
+    // ---- EGLL→EFHK on rc.13, 2026-12-10: checklists listen better ----------------------------
+
+    private static readonly ChecklistItemDefinition Strobe = new() { Say = "Strobe", AcceptedPhrases = ["on", "set"] };
+    private static readonly ChecklistItemDefinition FlightControls = new() { Say = "Flight Controls", AcceptedPhrases = ["checked", "check"] };
+
+    private static List<ChecklistDefinition> FlightChecklists() =>
+    [
+        new() { Checklist = "Taxi", Items = [FlightControls] },
+        new() { Checklist = "Lineup", Items = [new() { Say = "Cabin", AcceptedPhrases = ["ready"] }, Strobe] },
+        new() { Checklist = "Landing", Items = [new() { Say = "Gear", AcceptedPhrases = ["down"] }] },
+        new() { Checklist = "Taxi In", Items = [new() { Say = "A P U", AcceptedPhrases = ["as required"] }] },
+    ];
+
+    private void HoldLineupAtStrobe()
+    {
+        _definitions = FlightChecklists();
+        _host.HeldItem = Strobe;
+        _host.ActiveChecklist = "Lineup";
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+    }
+
+    [Theory]
+    [InlineData("continue checklist")]
+    [InlineData("Continue checklist.")]
+    [InlineData("continue the checklist")]
+    [InlineData("Resume the checklist.")]
+    [InlineData("resume checklist")]
+    [InlineData("okay, continue the checklist please")]
+    public void HeldChecklist_EveryResumeForm_IsTheResumeWord_NeverAClarifier(string heard)
+    {
+        // 00:52:45Z: "Continue checklist." on the held Lineup checklist was answered with
+        // "Say again — did you mean Landing checklist?".
+        HoldLineupAtStrobe();
+        using var router = CreateRouter();
+
+        _window.Hear(heard);
+
+        Assert.Equal([(RoutedResponseKind.Phrase, VoiceCommands.Resume)], _host.Completed);
+        Assert.Empty(_host.Started);
+        Assert.Empty(_arbiter.Requests);
+    }
+
+    [Theory]
+    [InlineData("continue checklist")]
+    [InlineData("continue the checklist")]
+    [InlineData("resume the checklist")]
+    public void ResumeSynonyms_AreGlobalCommands_AndResumeWords(string phrase)
+    {
+        Assert.Contains(phrase, VoiceCommands.All);
+        Assert.Contains(phrase, VoiceCommands.ResumeWords);
+        Assert.Equal("resume checklist", ChecklistControlWords.AtEdge($"right {phrase}"));
+
+        // A host that does not say which line it holds (the hold window alone): the phrase
+        // still arrives as a phrase for the hold loop, which knows the resume words.
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        using var router = CreateRouter();
+
+        _window.Hear(phrase);
+
+        Assert.Equal([(RoutedResponseKind.Phrase, phrase)], _host.Completed);
+    }
+
+    [Fact]
+    public void BareContinue_FullyIdle_IsStillNotAChecklistWord()
+    {
+        // Issue #127: idle, "continue" is the minimums decision call and goes to the features.
+        var feature = new ScriptedFeature("continue");
+        using var router = CreateRouter(feature);
+
+        _window.Hear("continue");
+
+        Assert.Equal(["continue"], feature.Handled);
+        Assert.Empty(_host.Completed);
+    }
+
+    [Theory]
+    [InlineData("lineup checklist")]
+    [InlineData("Lineup checklist.")]
+    [InlineData("request lineup checklist")]
+    public void HeldChecklist_ItsOwnName_ResumesAtTheHeldLine_NoRestart(string heard)
+    {
+        // 00:53:02Z: "lineup checklist" on the held Lineup checklist started it again from
+        // the first line (start and cancelled in the same second).
+        HoldLineupAtStrobe();
+        using var router = CreateRouter();
+
+        _window.Hear(heard);
+
+        Assert.Equal([(RoutedResponseKind.ResumeNamed, "")], _host.Completed);
+        Assert.Empty(_host.Started);
+        Assert.Equal(0, _host.Cancelled);
+    }
+
+    [Theory]
+    [InlineData("on")]
+    [InlineData("Strobe on.")]
+    public void HeldChecklist_AnAnswerToTheHeldLine_EndsTheHoldAndAnswers(string heard)
+    {
+        HoldLineupAtStrobe();
+        using var router = CreateRouter();
+
+        _window.Hear(heard);
+
+        Assert.Equal([(RoutedResponseKind.HeldAnswer, heard)], _host.Completed);
+    }
+
+    [Fact]
+    public void HeldChecklist_ALongSentenceWithAnAcceptedWord_DoesNotEndTheHold()
+    {
+        HoldLineupAtStrobe();
+        using var router = CreateRouter();
+
+        _window.Hear("they said the gate is on the left side today");
+
+        Assert.DoesNotContain(_host.Completed, c => c.Kind is RoutedResponseKind.HeldAnswer or RoutedResponseKind.ResumeNamed);
+        Assert.Empty(_host.Started);
+    }
+
+    [Fact]
+    public void HeldChecklist_AnotherChecklistNamed_ReallyReplacesIt()
+    {
+        HoldLineupAtStrobe();
+        using var router = CreateRouter();
+
+        _window.Hear("landing checklist");
+
+        Assert.Equal(["Landing"], _host.Started);
+    }
+
+    [Theory]
+    [InlineData(FlightPhase.TaxiIn)]
+    [InlineData(FlightPhase.LandingRollout)]
+    [InlineData(FlightPhase.Shutdown)]
+    public void TaxiChecklist_AfterLanding_IsTaxiIn(FlightPhase phase)
+    {
+        // 03:31:36Z, taxi in at EFHK: "taxi checklist" ran the departure Taxi checklist.
+        _definitions = FlightChecklists();
+        _phases.SetPhase(phase);
+        using var router = CreateRouter();
+
+        _window.Hear("taxi checklist");
+
+        Assert.Equal(["Taxi In"], _host.Started);
+    }
+
+    [Fact]
+    public void TaxiChecklist_OnTheWayOut_IsTaxi_AndTaxiInIsNeverTaxi()
+    {
+        _definitions = FlightChecklists();
+        _phases.SetPhase(FlightPhase.TaxiOut);
+        using var router = CreateRouter();
+
+        _window.Hear("taxi checklist");
+        _window.Hear("Taxi in checklist.");
+
+        Assert.Equal(["Taxi", "Taxi In"], _host.Started);
+    }
+
+    private void RunTaxiAtFlightControls()
+    {
+        _definitions = FlightChecklists();
+        _host.AwaitingItem = FlightControls;
+        _host.ActiveChecklist = "Taxi";
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        _host.Accepts = text => text.Contains("check", StringComparison.OrdinalIgnoreCase)
+            && !text.Contains("checklist", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RunningChecklist_AnotherChecklistNamed_AsksToCancel_YesSwitches()
+    {
+        // 03:31:47Z: "Taxi in checklist." on the Taxi checklist's "Flight Controls" line was a
+        // failed answer (voice.unmatched, not-an-answer).
+        RunTaxiAtFlightControls();
+        using var router = CreateRouter();
+
+        _window.Hear("Taxi in checklist.");
+
+        Assert.Equal("Cancel Taxi and run Taxi In?", Assert.Single(_arbiter.Requests).Text);
+        Assert.Empty(_host.Completed);
+        Assert.Empty(_host.Started);
+        Assert.Empty(_unmatched.Snapshot().Recent);
+
+        _window.Hear("yes");
+        await WaitUntil(() => _host.Started.Count > 0);
+
+        Assert.Equal(["Taxi In"], _host.Started);
+        Assert.DoesNotContain(_host.Completed, c => c.Kind == RoutedResponseKind.SayAgain);
+    }
+
+    [Fact]
+    public async Task RunningChecklist_AnotherChecklistNamed_NoGoesBackToTheLine()
+    {
+        RunTaxiAtFlightControls();
+        using var router = CreateRouter();
+
+        _window.Hear("taxi in checklist");
+        _window.Hear("negative");
+        await WaitUntil(() => _host.Completed.Count > 0);
+
+        Assert.Contains(_host.Completed, c => c.Kind == RoutedResponseKind.SayAgain);
+        Assert.Empty(_host.Started);
+    }
+
+    [Fact]
+    public void RunningChecklist_ItsOwnName_IsNotAQuestion()
+    {
+        RunTaxiAtFlightControls();
+        using var router = CreateRouter();
+
+        _window.Hear("taxi checklist");
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Text.StartsWith("Cancel ", StringComparison.Ordinal));
+        Assert.Empty(_host.Started);
+    }
+
+    private sealed class ScriptedAdvisories(bool answerable) : ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline
+    {
+        public List<string> Asked { get; } = [];
+
+        public bool TryAcknowledge(string heard)
+        {
+            Asked.Add(heard);
+            return answerable;
+        }
+    }
+
+    [Theory]
+    [InlineData("No anti-ice.")]
+    [InlineData("Negative.")]
+    [InlineData("not required")]
+    [InlineData("Disregard.")]
+    [InlineData("Copied.")]
+    [InlineData("noted")]
+    public void DeclineAfterAnAdvisory_IsItsAnswer_NoRejectNoRepeatPlease(string heard)
+    {
+        // 03:24:00Z: "No anti-ice." nine seconds after the icing advisory → voice.intent
+        // outcome none, reject, "Repeat please.".
+        var advisories = new ScriptedAdvisories(answerable: true);
+        _advisories = advisories;
+        _intent = new FakeIntentResolver();
+        using var router = CreateRouter();
+
+        _window.Hear(heard);
+
+        Assert.Equal([heard], advisories.Asked);
+        Assert.Empty(_arbiter.Requests);
+        Assert.Empty(_host.Completed);
+        Assert.Empty(_intent.Asked);
+        Assert.Empty(_unmatched.Snapshot().Recent);
+    }
+
+    [Fact]
+    public void Decline_WithNoAdvisoryToAnswer_GoesTheOrdinaryWay()
+    {
+        var advisories = new ScriptedAdvisories(answerable: false);
+        _advisories = advisories;
+        using var router = CreateRouter();
+
+        _window.Hear("No anti-ice.");
+
+        Assert.Equal(["No anti-ice."], advisories.Asked);
+        Assert.NotEmpty(_arbiter.Requests); // today's did-not-catch line
+    }
+
+    [Fact]
+    public void Decline_WhileAChecklistLineWaits_IsNotOfferedToTheAdvisories()
+    {
+        var advisories = new ScriptedAdvisories(answerable: true);
+        _advisories = advisories;
+        _host.AwaitingItem = Item("negative");
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        _host.Accepts = text => text.Contains("negative", StringComparison.OrdinalIgnoreCase);
+        using var router = CreateRouter();
+
+        _window.Hear("negative");
+
+        Assert.Empty(advisories.Asked);
+        Assert.Equal([(RoutedResponseKind.Phrase, "negative")], _host.Completed);
+    }
+
+    [Fact]
+    public void WordsThatAreNotADecline_AreNotOfferedToTheAdvisories()
+    {
+        var advisories = new ScriptedAdvisories(answerable: true);
+        _advisories = advisories;
+        var feature = new ScriptedFeature("request refueling");
+        using var router = CreateRouter(feature);
+
+        _window.Hear("request refueling");
+
+        Assert.Empty(advisories.Asked);
+        Assert.Equal(["request refueling"], feature.Handled);
     }
 }
