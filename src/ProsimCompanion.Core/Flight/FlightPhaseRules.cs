@@ -1,3 +1,4 @@
+using System.Globalization;
 using ProsimCompanion.Core.Configuration;
 using static ProsimCompanion.Core.Flight.FlightPhase;
 
@@ -284,10 +285,28 @@ public static class FlightPhaseRules
         Hold("descent-hold", Set(Descent),
             (_, s, o) => s.VerticalSpeedFpm < -o.DescentExitVsFpm),
 
+        // From Cruise the rate must hold (EGLL→EFHK 2026-12-10, 01:21:04Z: one sample of
+        // -655 fpm at FL370 - 37030 ft/-619, 37020 ft/-577, then -180 - committed Descent on
+        // the 1 s default and Cruise came back 34 s later). Every other source keeps its hold.
         Rule("descent", null, Descent,
             (_, s, o) => s.VerticalSpeedFpm < -o.DescentEntryVsFpm,
-            FirstClassificationOrDefault,
+            (from, o) => from == Cruise
+                ? TimeSpan.FromSeconds(o.CruiseToDescentSettleSeconds)
+                : FirstClassificationOrDefault(from, o),
             (_, s) => $"descending {(-s.VerticalSpeedFpm):F0} fpm"),
+
+        // A slow descent out of the cruise never meets the entry rate (same flight: a steady
+        // 400 fpm from FL370 at 02:38Z, Descent only at 02:44:21Z at FL341 when the rate grew).
+        // Altitude lost since Cruise was committed, while still sinking faster than the level
+        // band, is a descent whatever the rate. The loss is NOT measured from the FMS cruise
+        // altitude: the crew had already set that to FL280 (02:38:14Z) before leaving FL370.
+        Rule("descent-altitude-loss", Set(Cruise), Descent,
+            (_, s, o) => s.VerticalSpeedFpm < -o.ClimbDescentVsFpm
+                && CruiseReferenceAltitudeFt(s) is { } reference
+                && reference - s.AltitudeFt >= o.DescentAltitudeLossFt,
+            (_, o) => TimeSpan.FromSeconds(o.CruiseToDescentSettleSeconds),
+            (_, s) => string.Create(CultureInfo.InvariantCulture,
+                $"{(CruiseReferenceAltitudeFt(s) ?? s.AltitudeFt) - s.AltitudeFt:N0} ft below cruise, descending {(-s.VerticalSpeedFpm):F0} fpm")),
 
         // Level flight: level segments during approach stay approach; an established cruise
         // stays cruise.
@@ -319,6 +338,12 @@ public static class FlightPhaseRules
         => s.FmsCruiseAltFt >= 1000
             ? s.AltitudeFt >= s.FmsCruiseAltFt - o.CruiseLevelToleranceFt
             : s.AltitudeFt >= o.CruiseFloorNoFmsFt;
+
+    /// <summary>The level the slow-descent rule measures the altitude loss from: the altitude
+    /// at which this Cruise was committed (engine-stamped); the FMS cruise altitude only when
+    /// the engine has none (a forced phase). Null when neither is known - the rule is off.</summary>
+    internal static double? CruiseReferenceAltitudeFt(FlightDataSnapshot s)
+        => s.CruiseEntryAltitudeFt ?? (s.FmsCruiseAltFt >= 1000 ? s.FmsCruiseAltFt : null);
 
     private static TimeSpan Immediate(FlightPhase from, FlightStateOptions o) => TimeSpan.Zero;
 

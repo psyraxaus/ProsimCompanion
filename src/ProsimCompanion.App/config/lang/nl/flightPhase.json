@@ -44,6 +44,14 @@
         "label": "Instapsnelheid daling",
         "hint": "Descent binnengaan vereist een minstens zo duidelijke daalsnelheid"
       },
+      "cruiseToDescent": {
+        "label": "Stabilisatietijd Kruisvlucht → Daling",
+        "hint": "Vanuit de kruisvlucht moet de daalsnelheid zo lang aanhouden - één schok in turbulentie is geen daling"
+      },
+      "descentAltitudeLoss": {
+        "label": "Hoogteverlies dat als daling telt",
+        "hint": "Vanuit de kruisvlucht is zoveel verloren hoogte terwijl het toestel nog daalt een daling, ook bij een lage daalsnelheid. Gemeten vanaf de hoogte waarop de kruisvlucht begon"
+      },
       "descentExit": {
         "label": "Uitstapsnelheid daling",
         "hint": "Eenmaal dalend telt een vlakker segment dan dit nog steeds als daling"

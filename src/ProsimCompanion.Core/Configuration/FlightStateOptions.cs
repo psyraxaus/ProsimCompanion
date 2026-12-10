@@ -58,6 +58,18 @@ public sealed class FlightStateOptions : IOptionSection
     [OptionField(FieldKind.Number, "flightPhase.vertical.descentEntry", Suffix = "fpm", Min = "0")]
     public double DescentEntryVsFpm { get; set; } = 500;
 
+    /// <summary>Cruise → Descent: the sink rate must hold this long. One sample of -655 fpm
+    /// in cruise turbulence committed a Descent for 34 s (EGLL→EFHK 2026-12-10, 01:21:04Z).</summary>
+    [OptionField(FieldKind.Number, "flightPhase.vertical.cruiseToDescent", Suffix = "s", Min = "0")]
+    public double CruiseToDescentSettleSeconds { get; set; } = 10;
+
+    /// <summary>From Cruise, this much altitude lost while still sinking faster than the level
+    /// band is a descent too, whatever the rate (same flight: 400 fpm from FL370 never met the
+    /// entry rate and Descent came 3,000 ft late). Measured from the altitude at which Cruise
+    /// was committed; held for the Cruise → Descent settle.</summary>
+    [OptionField(FieldKind.Number, "flightPhase.vertical.descentAltitudeLoss", Suffix = "ft", Min = "0")]
+    public double DescentAltitudeLossFt { get; set; } = 1000;
+
     /// <summary>Once in Descent, a segment shallower than this still counts as descending.</summary>
     [OptionField(FieldKind.Number, "flightPhase.vertical.descentExit", Suffix = "fpm", Min = "0")]
     public double DescentExitVsFpm { get; set; } = 100;

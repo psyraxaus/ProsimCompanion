@@ -94,6 +94,13 @@ public sealed record FlightDataSnapshot
     /// the pre-taxi window, so the next leg's Preflight starts clean.</summary>
     public bool BoardingStarted { get; init; }
 
+    /// <summary>The altitude (ft) at which the current Cruise was committed; null outside
+    /// Cruise and after a forced phase. Not a dataref: the engine stamps it before evaluation.
+    /// The slow-descent rule measures the altitude loss from it, not from the FMS cruise
+    /// altitude (EGLL→EFHK 2026-12-10: the crew set the FMS cruise level to FL280 at 02:38:14Z
+    /// and then left FL370 at 400 fpm - the FMS value was already 9,000 ft below the aircraft).</summary>
+    public double? CruiseEntryAltitudeFt { get; init; }
+
     // ---- Raw diagnostics fields (shown on the Status page; never used for phase logic) ----
 
     /// <summary>Raw groundservice.pushback value — multi-state; semantics under live verification.</summary>

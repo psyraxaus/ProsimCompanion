@@ -44,6 +44,14 @@
         "label": "Descent entry rate",
         "hint": "Entering Descent needs a sink rate at least this decisive"
       },
+      "cruiseToDescent": {
+        "label": "Cruise → Descent settle",
+        "hint": "From cruise, the sink rate must hold this long - one bump in turbulence is not a descent"
+      },
+      "descentAltitudeLoss": {
+        "label": "Altitude loss that counts as descent",
+        "hint": "From cruise, this much altitude lost while still sinking is a descent, even at a slow rate. Measured from the altitude where the cruise began"
+      },
       "descentExit": {
         "label": "Descent exit rate",
         "hint": "Once descending, a segment shallower than this still counts as descent"

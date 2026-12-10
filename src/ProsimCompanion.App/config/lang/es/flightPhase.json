@@ -44,6 +44,14 @@
         "label": "Régimen de entrada en descenso",
         "hint": "Entrar en Descent exige un régimen de descenso al menos así de decidido"
       },
+      "cruiseToDescent": {
+        "label": "Estabilización Crucero → Descenso",
+        "hint": "Desde el crucero, el régimen de descenso debe mantenerse este tiempo: una sacudida de turbulencia no es un descenso"
+      },
+      "descentAltitudeLoss": {
+        "label": "Pérdida de altitud que cuenta como descenso",
+        "hint": "Desde el crucero, esta altitud perdida mientras el avión sigue descendiendo es un descenso, incluso con un régimen lento. Se mide desde la altitud a la que empezó el crucero"
+      },
       "descentExit": {
         "label": "Régimen de salida de descenso",
         "hint": "Una vez en descenso, un segmento más suave que esto sigue contando como descenso"

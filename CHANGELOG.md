@@ -4,6 +4,7 @@
 
 - Fixed: **ATC hears the stand GSX shows** - at stands with left and right positions (EGLL 545L) the request to Ground named the scenery's nearest stand (545W). It now uses GSX's stand name, and the parking list only when GSX has none.
 - Fixed: **The First Officer never repeats an old number** - a reworded advisory was reused from memory, so the second ISA note said "minus 10" when the figure was 13. The ISA note now comes once per flight and no longer warns about icing in cold cruise air; the icing advisory does that job.
+- Fixed: **The descent starts when the aircraft really descends** - a single bump in cruise turbulence no longer switches the phase to descent, and a slow early descent (400 ft per minute) is recognised once the aircraft is 1,000 ft below its cruise level.
 - Fixed: **The First Officer checks the minimums against the runway** - with *Check minimums against the runway* on, a decision altitude less than 200 ft or more than 1,500 ft above the runway gets a second question before it is used (EFHK: 263 ft was captured for a 363 ft chart value). What the First Officer heard is now in the log.
 
 ## 1.0.0-rc.13

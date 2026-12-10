@@ -185,6 +185,10 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
     // the next leg's Preflight starts clean.
     private bool _boardingStarted;
 
+    /// <summary>The altitude at which the current Cruise was committed - the reference of the
+    /// slow-descent rule. Belongs to one Cruise only; null after a forced phase.</summary>
+    private double? _cruiseEntryAltitudeFt;
+
     // MSFS pause (issue #168): when the session left the flight with the pause flag set, and
     // the last live sample before it — position and fuel decide "same flight" on return.
     private DateTimeOffset? _pausedAt;
@@ -453,6 +457,11 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
             classified = classified with { BoardingStarted = true };
         }
 
+        if (CurrentPhase == FlightPhase.Cruise && _cruiseEntryAltitudeFt is { } cruiseEntryAltitudeFt)
+        {
+            classified = classified with { CruiseEntryAltitudeFt = cruiseEntryAltitudeFt };
+        }
+
         // The recorder and the Status page read what the rules saw, latches included, so a
         // replay of this session can reproduce the Departure edge without the GSX events.
         LastSnapshot = classified;
@@ -545,6 +554,8 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
         {
             _boardingStarted = false; // the latch belongs to one departure only
         }
+
+        _cruiseEntryAltitudeFt = target == FlightPhase.Cruise ? snapshot?.AltitudeFt : null;
 
         var s = snapshot ?? new FlightDataSnapshot();
         _logger.LogInformation(

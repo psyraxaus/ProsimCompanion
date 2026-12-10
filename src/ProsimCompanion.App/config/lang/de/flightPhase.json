@@ -44,6 +44,14 @@
         "label": "Eintrittsrate Sinkflug",
         "hint": "Der Eintritt in den Sinkflug braucht eine mindestens so deutliche Sinkrate"
       },
+      "cruiseToDescent": {
+        "label": "Beruhigungszeit Reiseflug → Sinkflug",
+        "hint": "Aus dem Reiseflug muss die Sinkrate so lange anhalten - ein Stoß in Turbulenz ist kein Sinkflug"
+      },
+      "descentAltitudeLoss": {
+        "label": "Höhenverlust, der als Sinkflug zählt",
+        "hint": "Aus dem Reiseflug ist so viel verlorene Höhe bei anhaltendem Sinken ein Sinkflug, auch bei geringer Sinkrate. Gemessen ab der Höhe, in der der Reiseflug begann"
+      },
       "descentExit": {
         "label": "Austrittsrate Sinkflug",
         "hint": "Einmal im Sinkflug zählt ein flacheres Segment weiterhin als Sinkflug"

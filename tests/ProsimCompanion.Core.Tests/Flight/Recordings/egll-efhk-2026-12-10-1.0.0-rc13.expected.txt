@@ -1,0 +1,29 @@
+# EGLL -> EFHK, 2026-12-10, build 1.0.0-rc.13 (b375de08), session-20261209-234414.
+# The whole session file as recorded (session-started first; the harness ignores the types it does not replay).
+# The recording that carries both Cruise -> Descent faults of the 1 s descent rule:
+#  - 01:21:04Z, FL370: one turbulence sample of -655 fpm (37030 ft/-619, 37020 ft/-577, then -180) committed
+#    Descent, and Cruise came back at 01:21:38Z. With the 10 s Cruise -> Descent settle the replay has no edge there.
+#  - 02:38Z: a steady 400 fpm from FL370 never met the 500 fpm entry rate; the live engine committed Descent at
+#    02:44:21Z at FL341. The crew had set the FMS cruise level to FL280 at 02:38:14Z, before leaving FL370, so the
+#    altitude loss is measured from the altitude at which Cruise was committed (37,067 ft at 01:15:59Z): the replay
+#    commits at 02:39:36Z (descent-altitude-loss, "1,067 ft below cruise, descending 398 fpm").
+# Descent -> Cruise at 02:48:41Z is the level-off at the new FMS cruise level FL280 and is correct; the descent
+# out of it commits at 03:00:46Z, the settle after the recorded 03:00:36Z. Every other edge matches the live engine
+# within a second. Describe() reports the divergence at edge #13 (the two recorded edges of the false descent).
+Unknown -> ColdAndDark
+ColdAndDark -> Preflight
+Preflight -> Departure
+Departure -> PushbackAndStart
+PushbackAndStart -> TaxiOut
+TaxiOut -> TakeoffRoll
+TakeoffRoll -> InitialClimb
+InitialClimb -> Climb
+Climb -> Cruise
+Cruise -> Descent
+Descent -> Cruise
+Cruise -> Descent
+Descent -> Approach
+Approach -> LandingRollout
+LandingRollout -> TaxiIn
+TaxiIn -> Shutdown
+Shutdown -> Preflight

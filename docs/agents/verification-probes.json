@@ -3314,6 +3314,33 @@
       "notes": "Added 2026-12-10 (rc.13 EGLL→EFHK, session-20261209-234414: 02:41:21Z minima.captured DecisionAltitude 263 for a chart DA of 363 ft; 'minimums' was called about 100 ft above the runway; what recognition heard was in no event). MinimaHeightCheck (pure) judges DA/MDA minus the runway elevation (200–1,500 ft) and a DH (at most 1,000 ft). Option briefing.minimaHeightCheckEnabled, off by default; BriefingService passes the DFD runway elevation to the capture. The logging is always on. The web entry and the minima commands are not checked."
     },
     {
+      "id": "descent-detection-settle",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "phase-changed",
+        "fields": [
+          "previous",
+          "current",
+          "rule",
+          "reason"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'phase-changed' {previous:'Cruise', current:'Descent'} followed by {previous:'Descent', current:'Cruise'} within 60 s (the 2026-12-10 turbulence signature: 01:21:04Z rule 'descent', reason 'descending 655 fpm', back at 01:21:38Z).",
+        "Every 'phase-changed' Cruise → Descent has rule 'descent' or rule 'descent-altitude-loss'. Rule 'descent': the 'flight-sample' vs was below -flightPhase.descentEntryVsFpm (500) for the whole flightPhase.cruiseToDescentSettleSeconds (10 s) before the edge. Rule 'descent-altitude-loss': the reason reads '<N> ft below cruise, descending <R> fpm' with N at least flightPhase.descentAltitudeLossFt (1,000) and R above the level band (300).",
+        "watch: for a 'descent-altitude-loss' edge, the time from the first 'flight-sample' 1,000 ft below the altitude of the last Climb/Descent → Cruise edge (snapshot.altitudeFt of that 'phase-changed') to the Descent edge: at most the settle + 2 s. The reference is that cruise-entry altitude, NOT fmsCruiseAltFt (the crew may lower the FMS cruise level before the descent: 2026-12-10, FL280 set at 02:38:14Z at FL370).",
+        "watch: a slow descent (vs between -300 and -500 fpm for more than 3 min in Cruise) with no Descent edge: report the altitude lost and the cruise-entry altitude.",
+        "Replay cross-check: FlightReplay over the session's flight-sample events gives the same Cruise → Descent edges as the live 'phase-changed' events (within 1 s)."
+      ],
+      "notes": "Added 2026-12-10 (rc.13 EGLL→EFHK, session-20261209-234414: false Cruise → Descent at 01:21:04Z on one sample of -655 fpm; the real descent, a steady 400 fpm from FL370, was committed at 02:44:21Z at FL341). Rule 'descent' carries flightPhase.cruiseToDescentSettleSeconds (10) from Cruise; new rule 'descent-altitude-loss' (from Cruise only): flightPhase.descentAltitudeLossFt (1,000) below the altitude at which Cruise was committed (engine-stamped FlightDataSnapshot.CruiseEntryAltitudeFt; the FMS cruise altitude only after a forced phase) and vs below the level band, held for the same settle. Recording egll-efhk-2026-12-10-1.0.0-rc13 replays to Descent at 02:39:36Z. Every earlier recording's Cruise → Descent edge is 8–9 s later (the settle)."
+    },
+    {
       "id": "si-comms-handover",
       "issue": 171,
       "state": "closed-regression-watch",

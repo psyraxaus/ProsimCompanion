@@ -44,6 +44,14 @@
         "label": "Taux d'entrée en descente",
         "hint": "Entrer en Descent demande un taux de descente au moins aussi franc"
       },
+      "cruiseToDescent": {
+        "label": "Stabilisation Croisière → Descente",
+        "hint": "Depuis la croisière, le taux de descente doit tenir aussi longtemps : une secousse de turbulence n'est pas une descente"
+      },
+      "descentAltitudeLoss": {
+        "label": "Perte d'altitude qui compte comme descente",
+        "hint": "Depuis la croisière, cette altitude perdue alors que l'avion descend encore est une descente, même à faible taux. Mesurée depuis l'altitude à laquelle la croisière a commencé"
+      },
       "descentExit": {
         "label": "Taux de sortie de descente",
         "hint": "Une fois en descente, un segment plus plat que ceci compte encore comme descente"
