@@ -6276,6 +6276,23 @@
         "watch: report measuredKgh against plannedKgh and ff1 + ff2 for every stretch (2026-12-10 on ProSim 1.75.2: about 1,810 against 2,260, −20 %, within; 2026-12-09 on 1.76b7: about 400 against 2,200)."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: 00:54:31Z lift-off; 00:54:33Z (99 ft, 51.4776 -0.4675, the end of 27R) fuel.log.fix index 0 D257C and index 2 D304H, fuel.log.skipped index 1 D278F 'passed before the app was watching (restart or gap)'; planned times 2–3 minutes later. Cruise 01:16–01:28Z at FL370: 1,812 kg/h against 2,260–2,300 planned, unflagged. 2026-12-09 (ProSim 1.76b7): about 400 kg/h (8,248 → 7,635 kg in 92 min) against about 2,200, fuel checks '+4.1 t above plan', debrief 'as expected'. Debrief 'fuel used 5.4 tonnes' = takeoff 9,477 − on-blocks 4,045 (block fuel 5,742); day summary 'duty 4 hours 4 minutes' from the day start against day.fdp from the report (22:44:50Z). Fix: FuelLogCore.Advance takes the origin position — a fix is passed only when the aircraft is as far from the origin as the fix (less 1 nm) or within 1 nm of it, else it waits; FuelLogService names two skipped reasons. FlightDataSnapshot / FlightSample carry ff1, ff2. FuelBurnCheckCore (pure) + FuelBurnCheckMonitor (Speech): the event always, the advisory with the option on. DebriefFacts.FuelBurn from the events; template sentence and a fact line for the model; DebriefLlm.ContradictsBurnCheck sends the whole-reply path to the template. Spoken 'used from takeoff to blocks'; day summary duty 'from report' when the FDP is known."
+    },
+    {
+      "id": "pushback-stand-gsx-name",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Every 'pushback-suggestion' after a 'gsx-parking-wake' that named the parking ('GSX named the parking '<group>|<stand>'') has standFrom 'gsx-exact' or 'gsx-profile', and its stand ends with the same designator as GSX's name (GSX 'Stand 545L' → stand 'Stand 545L', never 'Gate 545W').",
+        "assert-absent: a 'pushback-suggestion' with standFrom 'position' while GSX's gate context names a stand the GSX profile knows.",
+        "poseFrom is 'stand' or 'nearest'; with standFrom 'gsx-profile' and poseFrom 'nearest' the geometry is the nearest scenery parking's within 80 m — watch: report these (the suggested direction rests on a neighbour's position).",
+        "The log line 'Pushback suggestion at <icao> <stand> for runway …' names the same stand as the event."
+      ],
+      "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL, session-20261209-234414: 23:44:48Z gsx-parking-wake 'GSX named the parking 'Terminal 5B (531-548)|Stand 545L''; 23:47:33Z pushback-suggestion stand 'Gate 545W'; log 'Pushback suggestion at EGLL Gate 545W for runway 27R'. GSX profile at T5B: '545' (Stand 545), '545L', '545R'; the scenery tier does not list 545L, so ParkingTokenResolver (issue #156 rule, unchanged) answers Likely with the caveat 'known to the GSX profile only …' and FindStand fell back to the nearest scenery parking. Fix: PushbackSuggestionService.ResolveStand accepts that one Likely case — GSX's name, the stand's own pose when it has one, else the nearest scenery parking's within StandRadiusM; the event gains standFrom (gsx-exact | gsx-profile | position) and poseFrom (stand | nearest). Other Likely reasons and Ambiguous: position, as before."
     }
   ]
 }

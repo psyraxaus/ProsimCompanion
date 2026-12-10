@@ -225,11 +225,13 @@ public sealed class PushbackSuggestionService : IStartupModule, IDisposable
             return;
         }
 
-        var stand = FindStand(catalogue, _gsx.Snapshot().GateContextKey, view.Data?.Position);
-        if (stand is null)
+        var choice = ResolveStand(catalogue, _gsx.Snapshot().GateContextKey, view.Data?.Position);
+        if (choice is null)
         {
             return;
         }
+
+        var stand = choice.Stand;
 
         var key = $"{origin}|{stand.Identity.DefaultDisplayName}|{runwayIdent}";
         if (key == _lastKey && _store.Snapshot().Suggestion is not null)
@@ -271,6 +273,8 @@ public sealed class PushbackSuggestionService : IStartupModule, IDisposable
             runway = runwayIdent,
             runwayFrom = runwaySource,
             runwayGeometrySource = runway?.Source,
+            standFrom = choice.StandFrom,
+            poseFrom = choice.PoseFrom,
             options = options.Select(o => new { o.Label, kind = o.Kind.ToString(), heading = o.FinalHeadingDeg, o.HeadingSource }).ToList(),
             suggestion = suggestion?.Option.Label,
             confidence = suggestion?.Confidence.ToString(),
@@ -305,17 +309,68 @@ public sealed class PushbackSuggestionService : IStartupModule, IDisposable
         return geometry;
     }
 
-    /// <summary>GSX's loaded parking name first (it is exact), else the nearest stand with a
-    /// known position within <see cref="StandRadiusM"/> of the aircraft. Public for tests.</summary>
+    /// <summary><c>standFrom</c>: GSX's loaded parking name matched exactly.</summary>
+    public const string StandFromGsxExact = "gsx-exact";
+
+    /// <summary><c>standFrom</c>: GSX's loaded parking name, a stand its profile names and the
+    /// scenery does not list.</summary>
+    public const string StandFromGsxProfile = "gsx-profile";
+
+    /// <summary><c>standFrom</c>: the stand nearest the aircraft.</summary>
+    public const string StandFromPosition = "position";
+
+    /// <summary><c>poseFrom</c>: the stand's own position.</summary>
+    public const string PoseFromStand = "stand";
+
+    /// <summary><c>poseFrom</c>: the nearest scenery parking's position, under GSX's name.</summary>
+    public const string PoseFromNearest = "nearest";
+
+    /// <summary>How <see cref="ParkingTokenResolver.Resolve"/> words the profile-only case
+    /// (issue #156). Read here, never written: the resolver and its rule are unchanged.</summary>
+    private const string ProfileOnlyCaveat = "known to the GSX profile only";
+
+    /// <summary>The stand the suggestion is for, and where its name and its position came from.</summary>
+    /// <param name="Stand">The stand; its <see cref="AirportParking.Pose"/> is the pose to use.</param>
+    public sealed record StandChoice(AirportParking Stand, string StandFrom, string PoseFrom);
+
+    /// <summary>GSX's loaded parking name first, else the nearest stand with a known position
+    /// within <see cref="StandRadiusM"/> of the aircraft. Public for tests.</summary>
     public static AirportParking? FindStand(AirportParkings catalogue, string? gsxGateContextKey, GeoPoint? aircraft)
+        => ResolveStand(catalogue, gsxGateContextKey, aircraft)?.Stand;
+
+    /// <summary>
+    /// <see cref="FindStand"/> with its sources. GSX's name counts when the resolver answers
+    /// Exact — and when it answers Likely only because the GSX profile names a stand the
+    /// scenery does not list (EGLL 545L, 2026-12-10: GSX said "Stand 545L", the resolver's
+    /// issue #156 rule made that Likely, and the suggestion, the OFP hint and the log named the
+    /// scenery's nearest parking, "Gate 545W", with that parking's geometry). Such a stand
+    /// keeps GSX's name; without a position of its own it takes the nearest scenery parking's
+    /// within <see cref="StandRadiusM"/>. Any other Likely, and Ambiguous, fall back to the
+    /// position as before.
+    /// </summary>
+    public static StandChoice? ResolveStand(AirportParkings catalogue, string? gsxGateContextKey, GeoPoint? aircraft)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
-        if (!string.IsNullOrWhiteSpace(gsxGateContextKey)
-            && ParkingTokenResolver.Resolve(catalogue, gsxGateContextKey) is { Confidence: ParkingMatchConfidence.Exact } byName)
+        var byName = string.IsNullOrWhiteSpace(gsxGateContextKey) ? null : ParkingTokenResolver.Resolve(catalogue, gsxGateContextKey);
+        if (byName is { Confidence: ParkingMatchConfidence.Exact })
         {
-            return byName.Parking;
+            return new StandChoice(byName.Parking, StandFromGsxExact, PoseFromStand);
         }
 
+        var nearest = Nearest(catalogue, aircraft);
+        if (byName is { Confidence: ParkingMatchConfidence.Likely, Caveat: { } caveat }
+            && caveat.StartsWith(ProfileOnlyCaveat, StringComparison.Ordinal))
+        {
+            return byName.Parking.Pose is not null || nearest?.Pose is null
+                ? new StandChoice(byName.Parking, StandFromGsxProfile, PoseFromStand)
+                : new StandChoice(byName.Parking with { Pose = nearest.Pose }, StandFromGsxProfile, PoseFromNearest);
+        }
+
+        return nearest is null ? null : new StandChoice(nearest, StandFromPosition, PoseFromStand);
+    }
+
+    private static AirportParking? Nearest(AirportParkings catalogue, GeoPoint? aircraft)
+    {
         if (aircraft is null)
         {
             return null;

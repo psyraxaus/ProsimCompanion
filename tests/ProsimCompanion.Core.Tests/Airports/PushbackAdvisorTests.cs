@@ -177,4 +177,96 @@ public sealed class PushbackAdvisorTests
         Assert.NotNull(PushbackSuggestionService.FindStand(catalogue, null, new GeoPoint(60.3156, 24.9582)));
         Assert.Null(PushbackSuggestionService.FindStand(catalogue, null, new GeoPoint(60.3200, 24.9582))); // ~490 m away
     }
+
+    // ---- the stand GSX shows (EGLL 545L on rc.13, 2026-12-10) -------------------------------
+
+    private const string Egll545LContext = "Terminal 5B (531-548)|Stand 545L";
+    private static readonly GeoPoint Stand545 = new(51.4723, -0.4866);
+
+    private static AirportParking Scenery545W() => AirportParking.Bare(new ParkingIdentity(ParkingName.Gate, 545, "W"), ParkingDataSources.Facility) with
+    {
+        Pose = new GeoPose(Stand545, 270),
+    };
+
+    private static AirportParking Profile545L(GeoPose? pose = null) => AirportParking.Bare(new ParkingIdentity(ParkingName.Parking, 545, "L"), ParkingDataSources.GsxIni) with
+    {
+        GsxGateName = "Stand 545L",
+        GsxUiName = Egll545LContext,
+        Pose = pose,
+    };
+
+    private static AirportParkings Egll(params AirportParking[] parkings) => new(
+        "EGLL", parkings, ParkingDataSources.GsxIni | ParkingDataSources.Facility, [], DateTimeOffset.UnixEpoch);
+
+    [Fact]
+    public void ResolveStand_GsxProfileOnlyStand_KeepsGsxName_AndTakesTheNearestSceneryPose()
+    {
+        // 23:44:48Z GSX named 'Terminal 5B (531-548)|Stand 545L'; 23:47:33Z pushback-suggestion stand "Gate 545W".
+        var catalogue = Egll(Scenery545W(), Profile545L());
+        var resolved = ParkingTokenResolver.Resolve(catalogue, Egll545LContext)!;
+        Assert.Equal(ParkingMatchConfidence.Likely, resolved.Confidence);            // the issue #156 rule, unchanged
+        Assert.StartsWith("known to the GSX profile only", resolved.Caveat, StringComparison.Ordinal);
+
+        var choice = PushbackSuggestionService.ResolveStand(catalogue, Egll545LContext, Stand545)!;
+
+        Assert.Equal("Stand 545L", choice.Stand.DisplayName);
+        Assert.Equal(PushbackSuggestionService.StandFromGsxProfile, choice.StandFrom);
+        Assert.Equal(PushbackSuggestionService.PoseFromNearest, choice.PoseFrom);
+        Assert.Equal(Stand545, choice.Stand.Pose!.Value.Position);
+        Assert.Equal("Stand 545L", PushbackSuggestionService.FindStand(catalogue, Egll545LContext, Stand545)!.DisplayName);
+    }
+
+    [Fact]
+    public void ResolveStand_GsxProfileOnlyStand_WithItsOwnPose_UsesIt()
+    {
+        var own = new GeoPose(new GeoPoint(51.4725, -0.4868), 268);
+        var catalogue = Egll(Scenery545W(), Profile545L(own));
+
+        var choice = PushbackSuggestionService.ResolveStand(catalogue, Egll545LContext, Stand545)!;
+
+        Assert.Equal("Stand 545L", choice.Stand.DisplayName);
+        Assert.Equal(PushbackSuggestionService.StandFromGsxProfile, choice.StandFrom);
+        Assert.Equal(PushbackSuggestionService.PoseFromStand, choice.PoseFrom);
+        Assert.Equal(own, choice.Stand.Pose);
+    }
+
+    [Fact]
+    public void ResolveStand_GsxProfileOnlyStand_WithNoPositionAnywhere_StillNamesIt()
+    {
+        var choice = PushbackSuggestionService.ResolveStand(Egll(Scenery545W(), Profile545L()), Egll545LContext, aircraft: null)!;
+
+        Assert.Equal("Stand 545L", choice.Stand.DisplayName);
+        Assert.Equal(PushbackSuggestionService.PoseFromStand, choice.PoseFrom);
+        Assert.Null(choice.Stand.Pose);
+    }
+
+    [Fact]
+    public void ResolveStand_AmbiguousGsxContext_FallsBackToThePosition_AsBefore()
+    {
+        // "Gate 12" with A12 and B12 in the catalogue is ambiguous: the nearest parking decides.
+        var a12 = AirportParking.Bare(new ParkingIdentity(ParkingName.GateA, 12, ""), ParkingDataSources.Facility) with { Pose = new GeoPose(Stand545, 90) };
+        var b12 = AirportParking.Bare(new ParkingIdentity(ParkingName.GateB, 12, ""), ParkingDataSources.Facility)
+            with { Pose = new GeoPose(new GeoPoint(51.4800, -0.4500), 90) };
+        var catalogue = Egll(a12, b12);
+        Assert.Equal(ParkingMatchConfidence.Ambiguous, ParkingTokenResolver.Resolve(catalogue, "12")!.Confidence);
+
+        var choice = PushbackSuggestionService.ResolveStand(catalogue, "12", Stand545)!;
+
+        Assert.Equal(PushbackSuggestionService.StandFromPosition, choice.StandFrom);
+        Assert.Equal(PushbackSuggestionService.PoseFromStand, choice.PoseFrom);
+        Assert.Same(a12, choice.Stand);
+        Assert.Null(PushbackSuggestionService.ResolveStand(catalogue, "12", aircraft: null));
+    }
+
+    [Fact]
+    public void ResolveStand_ExactGsxName_IsGsxExact()
+    {
+        var catalogue = new AirportParkings("EFHK", [W40Stand() with { GsxUiName = "Apron 1W (Gates W34-W48) | Gate 40" }],
+            ParkingDataSources.GsxIni | ParkingDataSources.GsxPy, [], DateTimeOffset.UnixEpoch);
+
+        var choice = PushbackSuggestionService.ResolveStand(catalogue, "Apron 1W (Gates W34-W48) | Gate 40", null)!;
+
+        Assert.Equal(PushbackSuggestionService.StandFromGsxExact, choice.StandFrom);
+        Assert.Equal(PushbackSuggestionService.PoseFromStand, choice.PoseFrom);
+    }
 }
