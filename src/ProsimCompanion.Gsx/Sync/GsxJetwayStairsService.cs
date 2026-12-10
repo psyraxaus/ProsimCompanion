@@ -44,6 +44,10 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
 
     private readonly IGsxRemoteApi _api;
     private readonly IGsxTriggerSlot _slot;
+
+    // Tells the question catalogue that a jetway submenu shown in the next seconds is ours
+    // (2026-12-10 EGLL 545L: GSX asked which door to undock). Optional: tests without it.
+    private readonly Menu.GsxJetwayMenuExpectation? _jetwayMenu;
     private readonly GroundOpsSignals _signals;
     private readonly IOptionsMonitor<GsxOptions> _options;
     private readonly GsxDiagnosticsStore _diagnostics;
@@ -73,8 +77,10 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         GroundOpsSignals signals,
         IOptionsMonitor<GsxOptions> options,
         GsxDiagnosticsStore diagnostics,
-        ILogger<GsxJetwayStairsService> logger)
+        ILogger<GsxJetwayStairsService> logger,
+        Menu.GsxJetwayMenuExpectation? jetwayMenu = null)
     {
+        _jetwayMenu = jetwayMenu;
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(slot);
         ArgumentNullException.ThrowIfNull(simVars);
@@ -416,6 +422,13 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
             return new(GsxTriggerDispatchStatus.Busy, serviceId);
         }
 
+        // Before the send: the submenu can be up before the dispatch returns.
+        var jetway = string.Equals(serviceId, JetwayServiceId, StringComparison.OrdinalIgnoreCase);
+        if (jetway)
+        {
+            _jetwayMenu?.Expect(Menu.JetwayMenuAction.Undock);
+        }
+
         GsxTriggerDispatch dispatch;
         try
         {
@@ -432,6 +445,11 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         catch
         {
             ReleaseRetraction(serviceId);
+            if (jetway)
+            {
+                _jetwayMenu?.Clear();
+            }
+
             throw;
         }
 
@@ -439,6 +457,11 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         {
             // Nothing went out — the latch must not stand in the way of the next attempt.
             ReleaseRetraction(serviceId);
+            if (jetway)
+            {
+                _jetwayMenu?.Clear();
+            }
+
             RecordDecision(
                 "jetway/stairs",
                 dispatch.Status == GsxTriggerDispatchStatus.Busy
@@ -508,6 +531,12 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
     {
         try
         {
+            if (string.Equals(serviceId, JetwayServiceId, StringComparison.OrdinalIgnoreCase))
+            {
+                // A connect that lands in the same submenu picks the "Dock …" entries.
+                _jetwayMenu?.Expect(Menu.JetwayMenuAction.Dock);
+            }
+
             var dispatch = await _slot
                 .TryDispatchAsync(new GsxTriggerRequest(serviceId, "jetway/stairs connect")
                 {

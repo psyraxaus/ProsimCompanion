@@ -28,6 +28,7 @@ public sealed class GsxQuestionCatalog
     private readonly Gate.IGsxAssignedGateSource? _assignedGate;
     private readonly DeiceRequestStore? _deiceRequest;
     private readonly DeiceActivityStore? _deiceActivity;
+    private readonly GsxJetwayMenuPicker? _jetwayMenu;
     private volatile bool _directionAutoSelected;
     private volatile bool _selectPositionSeenWhileMoving;
 
@@ -54,7 +55,8 @@ public sealed class GsxQuestionCatalog
         PushbackChoiceStore? pushbackChoice = null,
         Gate.IGsxAssignedGateSource? assignedGate = null,
         DeiceRequestStore? deiceRequest = null,
-        DeiceActivityStore? deiceActivity = null)
+        DeiceActivityStore? deiceActivity = null,
+        GsxJetwayMenuExpectation? jetwayMenu = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(executor);
@@ -75,6 +77,7 @@ public sealed class GsxQuestionCatalog
         _assignedGate = assignedGate;
         _deiceRequest = deiceRequest;
         _deiceActivity = deiceActivity;
+        _jetwayMenu = jetwayMenu is null ? null : new GsxJetwayMenuPicker(api, executor, jetwayMenu, RecordDecision);
 
         // App-lifetime singleton — no unsubscribe needed. A Couatl engine restart starts a new
         // GSX session, so the once-per-session direction latch re-arms.
@@ -115,6 +118,13 @@ public sealed class GsxQuestionCatalog
     public void RegisterAll(GsxQuestionDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
+
+        // The jetway submenu after the app's own OperateJetways trigger (EGLL 545L,
+        // 2026-12-10): at some stands GSX asks which door to undock instead of toggling.
+        if (_jetwayMenu is { } jetwayMenu)
+        {
+            dispatcher.Register(GsxJetwayMenuPicker.TitlePrefix + "s", ct => jetwayMenu.HandleAsync(ct));
+        }
 
         dispatcher.Register("Request FollowMe", ct => AnswerIfAsync(
             () => _options.CurrentValue.SkipFollowMe,

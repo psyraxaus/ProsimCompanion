@@ -107,6 +107,13 @@ service present in mirror; skip if already requested/performing/completing/compl
 (idempotent); require `canTrigger == true`. Jetway/stairs trigger is a **toggle**; retract via
 trigger when `canTrigger`, else via the gate-menu `^operate jetway|stairs` intent.
 
+**The jetway toggle can open a submenu (EGLL 545L, 2026-12-10).** At some stands
+`service.trigger OperateJetways` does not toggle: GSX shows the menu `Operate Jetways` with one
+entry per door (`Undock Door Front Left`, `Back`) and closes it after about 30 s when nobody
+picks — the jetway then stays. The app picks the `Undock …` entries after its own removal
+trigger and the `Dock …` entries after its own connect (`GsxJetwayMenuPicker`, 20 s window);
+a submenu the pilot opened is left alone. Arrival at EFHK W46 needed no submenu.
+
 **One trigger in flight at a time — confirm before the next.** GSX silently drops rapid-fire
 triggers: five sent in the same instant left only the LAST one running while every ack came
 back ok (round-7 smoke test, 2026-08-02 — only Cleaning ran of

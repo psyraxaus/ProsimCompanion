@@ -29,6 +29,7 @@ public static class GsxServiceCollectionExtensions
         services.AddSingleton<Menu.GsxMenuOpener>();
         services.AddSingleton<Menu.GsxMenuIntentExecutor>();
         services.AddSingleton<Menu.GsxQuestionDispatcher>();
+        services.AddSingleton<Menu.GsxJetwayMenuExpectation>();
         services.AddSingleton<Menu.GsxQuestionCatalog>();
         // Manual menu driving from the web menu card (issue #135) — same executor pipeline
         // as the automation, so a pilot's click is guarded exactly like an intent.

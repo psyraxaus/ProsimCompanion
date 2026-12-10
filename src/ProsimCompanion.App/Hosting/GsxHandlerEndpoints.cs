@@ -42,12 +42,22 @@ public static class GsxHandlerEndpoints
             string? e,
             string? r,
             GsxDiagnosticsStore diagnostics,
-            JsonlEventLog eventLog) =>
+            JsonlEventLog eventLog,
+            ProsimCompanion.Gsx.Menu.GsxJetwayMenuExpectation jetwayMenu) =>
         {
             if (e is not null && KnownEvents.Contains(e))
             {
                 diagnostics.RecordHandlerEvent(new GsxHandlerEventView(DateTimeOffset.UtcNow, e, r ?? ""));
                 eventLog.Record("gsx-handler", new { @event = e, reason = r });
+
+                // The jetway moved after the app picked a door in GSX's jetway submenu: how
+                // long it took, in the decision log (2026-12-10).
+                if (jetwayMenu.HandlerSeen(e) is { } afterPick)
+                {
+                    diagnostics.RecordDecision(new GsxDecisionView(
+                        DateTimeOffset.UtcNow, ProsimCompanion.Gsx.Menu.GsxJetwayMenuPicker.DecisionName, afterPick));
+                    eventLog.Record("gsx-question", new { action = ProsimCompanion.Gsx.Menu.GsxJetwayMenuPicker.DecisionName, reason = afterPick });
+                }
             }
             return Results.Json<object?>(null);
         });

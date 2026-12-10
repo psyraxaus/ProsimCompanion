@@ -6293,6 +6293,26 @@
         "The log line 'Pushback suggestion at <icao> <stand> for runway …' names the same stand as the event."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL, session-20261209-234414: 23:44:48Z gsx-parking-wake 'GSX named the parking 'Terminal 5B (531-548)|Stand 545L''; 23:47:33Z pushback-suggestion stand 'Gate 545W'; log 'Pushback suggestion at EGLL Gate 545W for runway 27R'. GSX profile at T5B: '545' (Stand 545), '545L', '545R'; the scenery tier does not list 545L, so ParkingTokenResolver (issue #156 rule, unchanged) answers Likely with the caveat 'known to the GSX profile only …' and FindStand fell back to the nearest scenery parking. Fix: PushbackSuggestionService.ResolveStand accepts that one Likely case — GSX's name, the stand's own pose when it has one, else the nearest scenery parking's within StandRadiusM; the event gains standFrom (gsx-exact | gsx-profile | position) and poseFrom (stand | nearest). Other Likely reasons and Ambiguous: position, as before."
+    },
+    {
+      "id": "jetway-undock-pick",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log",
+        "wire"
+      ],
+      "checks": [
+        "Every 'gsx-decision' / wire 'service.trigger OperateJetways' with source 'jetway/stairs removal' that is followed within 5 s by a GSX menu titled 'Operate Jetways' with an 'Undock …' entry (wire trace '/menu') has a 'gsx-question' {action: 'jetway menu', reason: \"picked 'Undock …'\"} within 5 s of the menu, and a 'gsx-handler' {event: 'jetwayDisconnected'} within 60 s of the pick.",
+        "After the handler event a 'gsx-question' {action: 'jetway menu', reason: 'jetwayDisconnected N s after the 'Undock' pick'} gives the time.",
+        "assert-absent: an 'Operate Jetways' menu with an 'Undock …' entry that stays up until GSX closes it (about 30 s) after an app removal trigger.",
+        "assert-absent: two 'service.trigger OperateJetways' removals in one cycle (issue #225 latch).",
+        "watch: 'gsx-question' {action: 'jetway menu'} with reason 'left as it is — no 'Undock' entry in […]', 'left for the user (not opened by an app jetway trigger)' or 'GsxNoResponse: …' — report each with the menu entries.",
+        "watch: a connect trigger followed by the same submenu with 'Dock …' entries has a 'picked 'Dock …'' record (not seen live yet: arrival at EFHK W46 needed no submenu)."
+      ],
+      "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL stand 545L, session-20261209-234414 + wire trace: 00:32:16.643Z app sent service.trigger OperateJetways (decision 'requested by jetway/stairs removal', NoConfirm); 00:32:16.926Z main menu 'Activate Services at EGLL/Heathrow'; 00:32:17.257Z /menu {title 'Operate Jetways', entries ['Undock Door Front Left', 'Back']}; the app sent nothing; menu closed 00:32:47Z; jetway stayed until the pushback request 00:36:10Z (gsx-handler jetwayDisconnected 00:36:11Z). Fix: GsxJetwayStairsService tells GsxJetwayMenuExpectation before each OperateJetways trigger (Undock for a removal, Dock for a connect; 20 s window); GsxQuestionCatalog registers 'Operate Jetways' and GsxJetwayMenuPicker picks every matching entry through GsxMenuIntentExecutor (exact entry text, one at a time, menu re-read, at most 4), then closes a submenu still shown. A submenu the app did not open is left for the user. Removal stays NoConfirm."
     }
   ]
 }
