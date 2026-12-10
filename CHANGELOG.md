@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.0-rc.15
+
+Pre-release build, 2026-12-11, over 1.0.0-rc.14. 1.0.0-rc.14 was never published: the check before its release found that the two new fuel burn options had no text. This build has everything in 1.0.0-rc.14 and the fix below. It is tested by the unit tests, not flown yet.
+
+- Fixed: **The fuel burn check options have their names** - *Check the fuel burn against the plan* and *Fuel burn tolerance* (Settings → Flight Deck → Callouts & Placards, In-flight monitoring) showed "$_" as their label and hint in every language. The texts are there now, in all seven languages.
+
 ## 1.0.0-rc.14
 
 Pre-release build, 2026-12-11, over 1.0.0-rc.13. Flown on rc.13 (EGLL→EFHK on 2026-12-10): Ground heard stand 545W when GSX showed 545L, and the jetway stayed at the stand because nobody answered GSX's undock menu. The First Officer captured a decision altitude of 263 ft for a chart value of 363 ft, the descent phase started on one bump in cruise turbulence, the checklist voice did not take "continue checklist" or "no anti-ice", and some read-backs did not sound like a pilot. The day before, a ProSim beta burned about 400 kg an hour in cruise and no fuel check said so. The changes below fix what the flight found. They are tested by the unit tests and the EGLL→EFHK recording, not flown yet.
