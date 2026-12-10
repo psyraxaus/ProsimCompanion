@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.0-rc.14
+
+Pre-release build, 2026-12-11, over 1.0.0-rc.13. Flown on rc.13 (EGLL→EFHK on 2026-12-10): Ground heard stand 545W when GSX showed 545L, and the jetway stayed at the stand because nobody answered GSX's undock menu. The First Officer captured a decision altitude of 263 ft for a chart value of 363 ft, the descent phase started on one bump in cruise turbulence, the checklist voice did not take "continue checklist" or "no anti-ice", and some read-backs did not sound like a pilot. The day before, a ProSim beta burned about 400 kg an hour in cruise and no fuel check said so. The changes below fix what the flight found. They are tested by the unit tests and the EGLL→EFHK recording, not flown yet.
+
 - Fixed: **ATC hears the stand GSX shows** - at stands with left and right positions (EGLL 545L) the request to Ground named the scenery's nearest stand (545W). It now uses GSX's stand name, and the parking list only when GSX has none.
 - Fixed: **The First Officer never repeats an old number** - a reworded advisory was reused from memory, so the second ISA note said "minus 10" when the figure was 13. The ISA note now comes once per flight and no longer warns about icing in cold cruise air; the icing advisory does that job.
 - Fixed: **Every number in a reworded line is checked** - a reworded advisory is only used when it keeps every number of the original, small ones included. The minimums check also runs for the Approach checklist and warns on the web page and the command entry.
