@@ -276,7 +276,10 @@ public static class FoQuestionCore
                 : "Use general knowledge; prefer well-known facts over precise figures. " + HedgeInstruction)
             + "Friendly, in character, plain English for text-to-speech: no markdown, no lists, no emoji. "
             + "Never say anything about this flight's fuel, weights, speeds, altitudes, times, weather or route, "
-            + "and never tell the Captain to do anything.";
+            + "and never tell the Captain to do anything."
+            // The same fence as the region facts (2026-12-10: a landmark of the region was
+            // "here"). The no-source variant only: with a SOURCE the text is the fence.
+            + (hasSource ? "" : Immersion.RegionFactCore.NoFalseHereInstruction);
 
     public static string PlaceUserPrompt(string spokenPosition, string placeNames, string? source, string question)
         => "WE ARE: " + spokenPosition
@@ -367,7 +370,8 @@ public static class FoQuestionCore
             + "Plain English for text-to-speech: no markdown, no lists, no emoji. Never say anything about this flight's "
             + "fuel, weights, speeds, altitudes, times, weather, route or passengers, and never tell the "
             + "Captain to do anything. If the question turns out to be about this flight or the aircraft "
-            + $"state, reply with exactly: \"{LetMeCheck}\" and nothing more.";
+            + $"state, reply with exactly: \"{LetMeCheck}\" and nothing more."
+            + Immersion.RegionFactCore.NoFalseHereInstruction;
 
     public static string ChatUserPrompt(string question) => "CAPTAIN SAYS: " + question + "\n\nReply now.";
 

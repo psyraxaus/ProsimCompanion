@@ -147,7 +147,8 @@ public static class SmallTalkBank
             + "Captain. " + family + " Stay in character; plain spoken English for text-to-speech — no markdown, "
             + "no lists, no emoji, no preamble. Use only the FACTS and NOTES given; never add a figure of your "
             + "own, and never say anything about this flight's fuel, weights, speeds, altitudes, times, weather "
-            + "or route unless it is in the FACTS. Never tell the Captain to do anything.";
+            + "or route unless it is in the FACTS. Never tell the Captain to do anything."
+            + Immersion.RegionFactCore.NoFalseHereInstruction;
     }
 
     /// <summary>How many sentences the streamed line of a kind may have, and whether a question

@@ -53,6 +53,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
     // What the FO has read back about the approach in this arrival (2026-12-10) — the check-in
     // names it instead of the arrival route. Guarded by _state, reset with _clearedLevel.
     private ArrivalApproach _approach = ArrivalApproach.None;
+    private readonly HoldSignal? _hold;
     private long _handoffSerial;
     private DateTimeOffset _copilotAssertedUtc = DateTimeOffset.MinValue;
     private bool _copilotSentThisFlight;
@@ -90,9 +91,11 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         IDepartureRunwaySource? departureRunway = null,
         Core.Aircraft.Ofp.OfpStore? ofp = null,
         Core.Weather.HeroWeatherStore? weather = null,
-        FoHandoffTuneWindow? handoffWindow = null)
+        FoHandoffTuneWindow? handoffWindow = null,
+        HoldSignal? hold = null)
     {
         _handoffWindow = handoffWindow;
+        _hold = hold;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(monitor);
         ArgumentNullException.ThrowIfNull(arbiter);
@@ -387,6 +390,14 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
             // A heading or an approach clearance the FO reads back in the descent or on the
             // approach is remembered for the next check-in. A heading on the way out is not.
             var arrivalPhase = _phase?.Snapshot().Phase;
+
+            // A hold, or the clearance to leave it, heard in the air: the cabin's "ready for
+            // landing" report comes again after the hold (2026-12-10 EFHK, LAKUT).
+            if (arrivalPhase is null or FlightPhase.Cruise or FlightPhase.Descent or FlightPhase.Approach)
+            {
+                _hold?.Raise(HoldClearance.Classify(tx.Text));
+            }
+
             if (readback.Kind == ReadbackKind.Readback
                 && arrivalPhase is null or FlightPhase.Descent or FlightPhase.Approach)
             {

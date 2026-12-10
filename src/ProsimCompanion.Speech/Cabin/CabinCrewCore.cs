@@ -92,7 +92,8 @@ public sealed class CabinCrewCore
         bool CruiseQueryArmed,
         DateTimeOffset? CruiseQueryDueAtUtc,
         int CruiseQueryDelaySeconds,
-        bool BoardingReportDone = false)
+        bool BoardingReportDone = false,
+        bool Holding = false)
     {
         public static LatchState Empty { get; } = new(false, false, null, 0, false, false, false, false, null, 0);
     }
@@ -104,6 +105,8 @@ public sealed class CabinCrewCore
     private bool _secureArmed;
     private DateTimeOffset _secureDueAtUtc;
     private bool _readyDone;
+    // A hold clearance was heard and the clearance to leave it was not, yet.
+    private bool _holding;
     private bool _boardingRolled;
     private bool _boardingReportDone;
     private bool _cruiseQueryDone;
@@ -128,7 +131,33 @@ public sealed class CabinCrewCore
         _secureDone, _secureArmed, _secureArmed ? _secureDueAtUtc : null, SecureDelaySeconds,
         _readyDone, _boardingRolled,
         _cruiseQueryDone, _cruiseQueryArmed, _cruiseQueryArmed ? _cruiseQueryDueAtUtc : null, CruiseQueryDelaySeconds,
-        _boardingReportDone);
+        _boardingReportDone, _holding);
+
+    /// <summary>ATC cleared us into a hold. The report itself is not held back: it comes when
+    /// its conditions are met, in the hold too.</summary>
+    public void OnHoldEntered() => _holding = true;
+
+    /// <summary>ATC cleared us out of the hold. A "ready for landing" report given before or
+    /// in the hold is old by now — the approach starts again — so it is armed again and comes
+    /// in the next descent / approach window (2026-12-10 EFHK: hold read back 03:06:26Z,
+    /// "cabin is secure for landing" 03:08:37Z, left the hold 03:14:32Z, landed 03:3x with
+    /// no second report). True when the report was armed again. With no hold heard: nothing.</summary>
+    public bool OnHoldLeft()
+    {
+        if (!_holding)
+        {
+            return false;
+        }
+
+        _holding = false;
+        if (!_readyDone)
+        {
+            return false;
+        }
+
+        _readyDone = false;
+        return true;
+    }
 
     /// <summary>Takes persisted latches back. A due time in the past still fires on the next
     /// qualifying tick — the report is late, not lost.</summary>
@@ -140,6 +169,7 @@ public sealed class CabinCrewCore
         _secureDueAtUtc = state.SecureDueAtUtc ?? default;
         SecureDelaySeconds = state.SecureDelaySeconds;
         _readyDone = state.ReadyDone;
+        _holding = state.Holding;
         _boardingRolled = state.BoardingRolled;
         _cruiseQueryDone = state.CruiseQueryDone;
         _cruiseQueryArmed = state.CruiseQueryArmed;
@@ -157,6 +187,7 @@ public sealed class CabinCrewCore
             _secureArmed = false;
             SecureDelaySeconds = 0;
             _readyDone = false;
+            _holding = false;
             _boardingRolled = false;
             _boardingReportDone = false;
             _cruiseQueryDone = false;

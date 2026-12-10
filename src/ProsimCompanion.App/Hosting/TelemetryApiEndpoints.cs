@@ -152,7 +152,10 @@ public static class TelemetryApiEndpoints
         return new TelemetrySummary(
             build.Version,
             sessions.Count,
-            sessions.FirstOrDefault(),
+            // The folder also holds each session's .debrief.txt, written after the log: the
+            // newest FILE was a debrief text on 2026-12-10 and the summary named it.
+            sessions.FirstOrDefault(file => file.Name.StartsWith("session-", StringComparison.OrdinalIgnoreCase)
+                && file.Name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)),
             // The wire trace also lives here — the newest APP log is the one the probes read.
             logs.FirstOrDefault(log => !log.Name.Contains("-wire-", StringComparison.OrdinalIgnoreCase)));
     }

@@ -31,7 +31,8 @@ public sealed record DaySnapshot(
     IReadOnlyList<DayLegView> Legs,
     string? DebriefContextLine,
     FdpStatus? Fdp = null,
-    string? DayId = null)
+    string? DayId = null,
+    DateTimeOffset? OpenDutyStartUtc = null)
 {
     public static DaySnapshot Empty { get; } = new(null, [], null);
 }

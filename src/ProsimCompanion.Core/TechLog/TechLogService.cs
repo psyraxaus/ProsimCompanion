@@ -100,8 +100,10 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
         JsonlEventLog eventLog,
         IFlightPhaseSource flight,
         ILogger<TechLogService> logger,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        Day.DayStatusStore? day = null)
     {
+        _day = day;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(eventLog);
         ArgumentNullException.ThrowIfNull(flight);
@@ -113,6 +115,9 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
         _logger = logger;
         _time = time ?? TimeProvider.System;
     }
+
+    // The open duty day, when the day engine runs: MEL days count from its start date.
+    private readonly Day.DayStatusStore? _day;
 
     public event Action? Changed;
 
@@ -231,7 +236,7 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
             MelReference = $"MEL (SIM) CAT {category}",
             Category = category,
             RepairIntervalDays = days,
-            DueDate = UtcToday().AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            DueDate = CountDate().AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Status = DefectStatus.Deferred,
         };
     }
@@ -308,7 +313,7 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
             return int.MaxValue;
         }
 
-        return (int)(due.Date - UtcToday()).TotalDays;
+        return (int)(due.Date - CountDate()).TotalDays;
     }
 
     public bool IsOverdue(TechLogDefect defect) => defect.IsOpen && DaysRemaining(defect) < 0;
@@ -626,6 +631,11 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
     private string? CurrentSessionId() => Path.GetFileNameWithoutExtension(_eventLog.Path);
 
     private DateTime UtcToday() => _time.GetUtcNow().UtcDateTime.Date;
+
+    /// <summary>The date MEL days are counted from: the open duty day's start date, so "3 days
+    /// remaining" at the first briefing is still 3 after midnight UTC on the same duty
+    /// (2026-12-10: a 23:44Z report, the last leg flown on the 10th). No open day: today.</summary>
+    private DateTime CountDate() => _day?.Snapshot().OpenDutyStartUtc?.UtcDateTime.Date ?? UtcToday();
 
     private string Today() => UtcToday().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

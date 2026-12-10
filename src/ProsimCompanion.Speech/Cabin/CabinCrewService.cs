@@ -105,9 +105,11 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         IMicOwnership? mic = null,
         CabinCruiseQueryDialogue? cruiseQuery = null,
         ILegBoundaryEvents? legBoundary = null,
-        IOptionsMonitor<GsxOptions>? gsxOptions = null)
+        IOptionsMonitor<GsxOptions>? gsxOptions = null,
+        SayIntentions.HoldSignal? hold = null)
     {
         _gsxOptions = gsxOptions;
+        _hold = hold;
         ArgumentNullException.ThrowIfNull(dataRefs);
         ArgumentNullException.ThrowIfNull(flightData);
         ArgumentNullException.ThrowIfNull(flight);
@@ -138,6 +140,36 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         _mic = mic;
         _cruiseQuery = cruiseQuery;
         _legBoundary = legBoundary;
+    }
+
+    private readonly SayIntentions.HoldSignal? _hold;
+
+    /// <summary>A hold clearance, or the clearance to leave the hold, from the FO's radio
+    /// work: after the hold the "ready for landing" report comes again. Internal for tests.</summary>
+    internal void OnHoldHeard(SayIntentions.HoldClearanceKind kind)
+    {
+        var before = _core.Capture();
+        var rearmed = false;
+        if (kind == SayIntentions.HoldClearanceKind.Enter)
+        {
+            _core.OnHoldEntered();
+        }
+        else if (kind == SayIntentions.HoldClearanceKind.Leave)
+        {
+            rearmed = _core.OnHoldLeft();
+        }
+
+        if (before == _core.Capture())
+        {
+            return;
+        }
+
+        _eventLog.Record("cabin.hold", new
+        {
+            state = kind == SayIntentions.HoldClearanceKind.Enter ? "entered" : "left",
+            readyRearmed = rearmed,
+        });
+        Changed?.Invoke();
     }
 
     public void Start()
@@ -176,6 +208,11 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         {
             _legBoundary.LegBegan += OnLegBegan;
         }
+
+        if (_hold is not null)
+        {
+            _hold.Heard += OnHoldHeard;
+        }
     }
 
     public void Dispose()
@@ -191,6 +228,11 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         if (_legBoundary is not null)
         {
             _legBoundary.LegBegan -= OnLegBegan;
+        }
+
+        if (_hold is not null)
+        {
+            _hold.Heard -= OnHoldHeard;
         }
 
         _timer?.Dispose();

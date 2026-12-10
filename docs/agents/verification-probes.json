@@ -6313,6 +6313,26 @@
         "watch: a connect trigger followed by the same submenu with 'Dock …' entries has a 'picked 'Dock …'' record (not seen live yet: arrival at EFHK W46 needed no submenu)."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL stand 545L, session-20261209-234414 + wire trace: 00:32:16.643Z app sent service.trigger OperateJetways (decision 'requested by jetway/stairs removal', NoConfirm); 00:32:16.926Z main menu 'Activate Services at EGLL/Heathrow'; 00:32:17.257Z /menu {title 'Operate Jetways', entries ['Undock Door Front Left', 'Back']}; the app sent nothing; menu closed 00:32:47Z; jetway stayed until the pushback request 00:36:10Z (gsx-handler jetwayDisconnected 00:36:11Z). Fix: GsxJetwayStairsService tells GsxJetwayMenuExpectation before each OperateJetways trigger (Undock for a removal, Dock for a connect; 20 s window); GsxQuestionCatalog registers 'Operate Jetways' and GsxJetwayMenuPicker picks every matching entry through GsxMenuIntentExecutor (exact entry text, one at a time, menu re-read, at most 4), then closes a submenu still shown. A submenu the app did not open is left for the user. Removal stays NoConfirm."
+    },
+    {
+      "id": "housekeeping-rc14",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Telemetry summary (GET /api/telemetry/summary): currentSession.name starts with 'session-' and ends with '.jsonl' — never a '.debrief.txt'.",
+        "Weather: after the arrival ('gate-status-changed' / deboarding complete, phase Shutdown → Preflight with the same OFP) the local weather card is the OFP DESTINATION until the next 'ofp.loaded' with another plan — log 'Hero weather: probing <destination> and …'; assert-absent: a probe of the ORIGIN as the local station between the landing and the new plan.",
+        "MEL: within one duty day ('day.started' … 'day.ended') every spoken or logged 'N days remaining' for one defect is the same N, across midnight UTC.",
+        "Cabin: with a 'cabin.hold' {state: 'entered'} and a 'cabin.hold' {state: 'left', readyRearmed: true} in the flight there are two 'cabin.report' {report: 'cabin.ready'} — one before 'left', one after. A flight with no 'cabin.hold' has exactly one.",
+        "Gate: 'gate-status-changed' {state: 'ClosedAfterBoarding'}.paxBoarded equals the number in the cabin's 'Boarding complete, N on board' ('cabin.report' boarding-complete); when the counter moved after the close the event also has paxAtClose (the lower count) and closedAtUtc.",
+        "watch: 'gate-status-changed' ClosedAfterBoarding with paxBoarded still below paxTarget (the counter did not reach the target in 60 s) — report the counts.",
+        "watch: 'cabin.hold' {state: 'entered'} with no 'left' before landing (the clearance to leave the hold was not recognised) — report the ATC line."
+      ],
+      "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence, rc.13 EGLL→EFHK 2026-12-10: (1) summary.currentSession was a .debrief.txt (newest file in the sessions folder); TelemetryApiEndpoints.BuildSummary now takes the newest session-*.jsonl. (2) 03:47:38Z Shutdown → Preflight at EFHK showed EGLL on the local card; WeatherCardPlanner.Plan(legComplete) + WeatherLegState: the plan's leg is flown from its arrival (service latch) or while the leg boundary is in a turnaround of the same plan id, until another plan arrives. (3) MEL days counted from UtcToday; TechLogService counts from DaySnapshot.OpenDutyStartUtc (today when no day is open). (4) hold read back 03:06:26Z, cabin.ready 03:08:37Z, leave hold 03:14:32Z, no second report; HoldClearance.Classify + HoldSignal from FoRadiosService (Cruise / Descent / Approach), CabinCrewCore.OnHoldEntered / OnHoldLeft arm the report again when the hold is left, new event cabin.hold {state, readyRearmed}. (5) 00:08:09Z ClosedAfterBoarding paxBoarded 124/127, cabin 127; GateClosePaxSettle holds the RECORD (not the state) until the counter reaches the target, is quiet 10 s, or 60 s. (6) RegionFactCore.NoFalseHereInstruction added to FoQuestionCore.PlaceSystemPrompt (no-source variant), ChatSystemPrompt and SmallTalkBank.SystemPrompt."
     }
   ]
 }

@@ -39,6 +39,10 @@ public sealed class GateMonitorService : IDisposable
     private readonly object _gate = new();
     private readonly Timer _timer;
     private GateState _lastLogged = GateState.Closed;
+    // The "closed after boarding" record waiting for GSX's boarded counter to stop.
+    private GateClosePaxSettle? _closeSettle;
+    private GateStatusSnapshot? _closeSnapshot;
+    private GateState _closePrevious;
 
     public GateMonitorService(
         GsxDiagnosticsStore diagnostics,
@@ -128,23 +132,34 @@ public sealed class GateMonitorService : IDisposable
                     _options.CurrentValue.GateFinalCallPaxPercent,
                     _options.CurrentValue.GateFinalCallMinutesBeforeStd);
 
+                var now = _clock.UtcNowOrReal;
                 if (snapshot.State != _lastLogged)
                 {
+                    FlushCloseRecord(); // a held record goes out before the next edge
                     _logger.LogInformation(
                         "Gate monitor: {State} (was {Previous}) — {Detail}, pax {Boarded}/{Target}, STD in {MinutesToStd} min",
                         snapshot.State, _lastLogged, snapshot.Detail,
                         snapshot.PaxBoarded, snapshot.PaxTarget, snapshot.MinutesToStd);
-                    _eventLog.Record("gate-status-changed", new
+                    if (snapshot.State == GateState.ClosedAfterBoarding
+                        && GateClosePaxSettle.Needed(snapshot.PaxBoarded, snapshot.PaxTarget))
                     {
-                        state = snapshot.State.ToString(),
-                        previous = _lastLogged.ToString(),
-                        detail = snapshot.Detail,
-                        paxBoarded = snapshot.PaxBoarded,
-                        paxTarget = snapshot.PaxTarget,
-                        minutesToStd = snapshot.MinutesToStd,
-                        gate = snapshot.GateId,
-                    });
+                        // GSX's counter is still running (2026-12-10: 124 of 127 at this edge,
+                        // 127 in the cabin report): the record waits for it, the state does not.
+                        _closeSettle = new GateClosePaxSettle(snapshot.PaxBoarded!.Value, now);
+                        _closeSnapshot = snapshot;
+                        _closePrevious = _lastLogged;
+                    }
+                    else
+                    {
+                        RecordChange(snapshot, _lastLogged, snapshot.PaxBoarded, paxAtClose: null, closedAtUtc: null);
+                    }
+
                     _lastLogged = snapshot.State;
+                }
+                else if (_closeSettle is { } settle
+                    && settle.Poll(_diagnostics.Snapshot().BoardingCounters?.PaxBoarded, _closeSnapshot?.PaxTarget, now))
+                {
+                    FlushCloseRecord();
                 }
             }
 
@@ -156,6 +171,36 @@ public sealed class GateMonitorService : IDisposable
             _logger.LogWarning(ex, "Gate monitor evaluation failed");
         }
     }
+
+    /// <summary>Writes the held "closed after boarding" record with the count the counter
+    /// reached; <c>paxAtClose</c> and <c>closedAtUtc</c> are there only when it moved.</summary>
+    private void FlushCloseRecord()
+    {
+        if (_closeSettle is not { } settle || _closeSnapshot is not { } closed)
+        {
+            return;
+        }
+
+        _closeSettle = null;
+        _closeSnapshot = null;
+        var moved = settle.PaxNow != settle.PaxAtClose;
+        RecordChange(closed, _closePrevious, settle.PaxNow, moved ? settle.PaxAtClose : null, settle.ClosedAtUtc);
+    }
+
+    private void RecordChange(
+        GateStatusSnapshot snapshot, GateState previous, int? paxBoarded, int? paxAtClose, DateTimeOffset? closedAtUtc)
+        => _eventLog.Record("gate-status-changed", new
+        {
+            state = snapshot.State.ToString(),
+            previous = previous.ToString(),
+            detail = snapshot.Detail,
+            paxBoarded,
+            paxTarget = snapshot.PaxTarget,
+            minutesToStd = snapshot.MinutesToStd,
+            gate = snapshot.GateId,
+            paxAtClose,
+            closedAtUtc,
+        });
 
     private GateMonitorInputs ReadInputs()
     {

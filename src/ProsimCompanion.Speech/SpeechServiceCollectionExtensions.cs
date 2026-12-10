@@ -200,6 +200,7 @@ public static class SpeechServiceCollectionExtensions
         // what the FO says — the statement or the "Shall I tune it?" question (2026-11-16).
         services.AddSingleton<SayIntentions.Com1TuneOfferService>();
         services.AddSingleton<SayIntentions.FoHandoffTuneWindow>();
+        services.AddSingleton<SayIntentions.HoldSignal>();
         services.AddSingleton(SayIntentions.Com1TuneOfferPhrases.Table);
         services.AddStartupModule<SayIntentions.SayIntentionsFrequencyMonitor>();
         // The FO works the radios (owner request 2026-10-25): read-backs, hand-off tune, check-in.

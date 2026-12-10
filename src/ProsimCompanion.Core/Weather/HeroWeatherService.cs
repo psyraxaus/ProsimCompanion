@@ -31,6 +31,10 @@ public sealed class HeroWeatherService : IDisposable
     private readonly SemaphoreSlim _fetchGate = new(1, 1);
     private readonly CancellationTokenSource _shutdown = new();
     private WeatherCardPlan _lastPlan = WeatherCardPlan.None;
+    private readonly LegBoundaryStore? _legBoundary;
+    private readonly IDisposable? _legBoundaryWatch;
+    // The plan whose arrival this service saw: its leg is flown until another plan arrives.
+    private volatile string? _arrivedPlanId;
     private int _rearm;
 
     public HeroWeatherService(
@@ -41,8 +45,10 @@ public sealed class HeroWeatherService : IDisposable
         HeroWeatherStore store,
         JsonlEventLog eventLog,
         ILogger<HeroWeatherService> logger,
-        State.IWeatherControl? stationWeather = null)
+        State.IWeatherControl? stationWeather = null,
+        LegBoundaryStore? legBoundary = null)
     {
+        _legBoundary = legBoundary;
         ArgumentNullException.ThrowIfNull(weather);
         ArgumentNullException.ThrowIfNull(ofp);
         ArgumentNullException.ThrowIfNull(flight);
@@ -62,6 +68,8 @@ public sealed class HeroWeatherService : IDisposable
 
         _ofp.Changed += OnOfpChanged;
         _flight.PhaseChanged += OnPhaseChanged;
+        NoteArrival(_flight.CurrentPhase);
+        _legBoundaryWatch = _legBoundary?.Observe(_ => RefreshIfPlanMoved("the leg boundary changed the local station"));
         _timer = new Timer(_ => Refresh("interval"), null, TimeSpan.FromSeconds(5), RefreshInterval());
     }
 
@@ -75,11 +83,36 @@ public sealed class HeroWeatherService : IDisposable
 
     private void OnPhaseChanged(object? sender, FlightPhaseChangedEventArgs e)
     {
+        NoteArrival(e.Current);
         // Only the plan matters: re-probe when the stations change, not on every phase edge.
-        if (WeatherCardPlanner.Plan(_ofp.Current, _flight.CurrentPhase) != _lastPlan)
+        RefreshIfPlanMoved("phase changed the local station");
+    }
+
+    private void RefreshIfPlanMoved(string reason)
+    {
+        if (CurrentPlan() != _lastPlan)
         {
-            Refresh("phase changed the local station");
+            Refresh(reason);
         }
+    }
+
+    private void NoteArrival(FlightPhase phase)
+    {
+        if (WeatherLegState.IsArrival(phase) && OfpPlanIdentity.PlanId(_ofp.Current) is { Length: > 0 } planId)
+        {
+            _arrivedPlanId = planId;
+        }
+    }
+
+    /// <summary>The stations for now: the plan's leg stays "flown" from its arrival until a
+    /// different plan arrives (a turnaround reads Preflight with the old plan still loaded).</summary>
+    private WeatherCardPlan CurrentPlan()
+    {
+        var ofp = _ofp.Current;
+        return WeatherCardPlanner.Plan(
+            ofp,
+            _flight.CurrentPhase,
+            WeatherLegState.LegComplete(_legBoundary?.Snapshot(), _arrivedPlanId, OfpPlanIdentity.PlanId(ofp)));
     }
 
     private void Refresh(string reason)
@@ -127,7 +160,7 @@ public sealed class HeroWeatherService : IDisposable
 
     private async Task FetchOnceAsync(string reason, CancellationToken cancellationToken)
     {
-        var plan = WeatherCardPlanner.Plan(_ofp.Current, _flight.CurrentPhase);
+        var plan = CurrentPlan();
         _lastPlan = plan;
         if (plan.LocalIcao.Length == 0)
         {
@@ -198,6 +231,7 @@ public sealed class HeroWeatherService : IDisposable
         _timer.Dispose();
         _ofp.Changed -= OnOfpChanged;
         _flight.PhaseChanged -= OnPhaseChanged;
+        _legBoundaryWatch?.Dispose();
         _shutdown.Dispose();
     }
 }

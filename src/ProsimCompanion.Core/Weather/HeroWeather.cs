@@ -102,7 +102,10 @@ public sealed record WeatherCardPlan(
 /// </summary>
 public static class WeatherCardPlanner
 {
-    public static WeatherCardPlan Plan(OfpData? ofp, FlightPhase phase)
+    /// <param name="legComplete">This plan's leg is flown: the aircraft is at the destination
+    /// until a new plan arrives, whatever the phase reads (2026-12-10 03:47:38Z: Shutdown →
+    /// Preflight at EFHK put EGLL back on the local card).</param>
+    public static WeatherCardPlan Plan(OfpData? ofp, FlightPhase phase, bool legComplete = false)
     {
         if (ofp is null || ofp.OriginIcao.Length == 0)
         {
@@ -111,7 +114,7 @@ public static class WeatherCardPlanner
 
         var arriving = phase is FlightPhase.Descent or FlightPhase.Approach
             or FlightPhase.LandingRollout or FlightPhase.TaxiIn or FlightPhase.Shutdown;
-        if (!arriving)
+        if (!arriving && !legComplete)
         {
             return new WeatherCardPlan(
                 ofp.OriginIcao, AirportNameFormat.TitleCase(ofp.OriginName),
@@ -125,6 +128,31 @@ public static class WeatherCardPlanner
             : new WeatherCardPlan(
                 ofp.DestinationIcao, AirportNameFormat.TitleCase(ofp.DestinationName),
                 WeatherCardRole.Destination, ofp.DestinationIcao, AirportNameFormat.TitleCase(ofp.DestinationName));
+    }
+}
+
+/// <summary>Whether the current plan's leg is already flown — the weather cards' "we are at
+/// the destination" rule between the arrival and the next plan.</summary>
+public static class WeatherLegState
+{
+    /// <summary>True in the arrival phases (the latch the service sets for the plan).</summary>
+    public static bool IsArrival(FlightPhase phase)
+        => phase is FlightPhase.Descent or FlightPhase.Approach
+            or FlightPhase.LandingRollout or FlightPhase.TaxiIn or FlightPhase.Shutdown;
+
+    /// <summary>The leg of <paramref name="planId"/> is flown when the service saw its arrival
+    /// (<paramref name="arrivedPlanId"/>), or the leg boundary is in a turnaround that began
+    /// with this plan (kept across a restart). A different plan is a new leg.</summary>
+    public static bool LegComplete(LegBoundarySnapshot? boundary, string? arrivedPlanId, string? planId)
+    {
+        if (string.IsNullOrEmpty(planId))
+        {
+            return false;
+        }
+
+        return string.Equals(arrivedPlanId, planId, StringComparison.Ordinal)
+            || (boundary is { State: not LegBoundaryState.None }
+                && string.Equals(boundary.PlanId, planId, StringComparison.Ordinal));
     }
 }
 

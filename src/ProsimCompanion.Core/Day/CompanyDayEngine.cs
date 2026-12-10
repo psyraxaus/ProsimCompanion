@@ -372,7 +372,10 @@ public sealed class CompanyDayEngine
                 l.Index, l.From, l.To, l.FlightNo, l.ScheduledOffUtc, l.ScheduledOnUtc,
                 l.ActualOffUtc, l.ActualOnUtc, l.BlockMinutes, l.Landed, l.Stabilized, l.Deviation, l.FoName))
             .ToList();
-        return new DaySnapshot(DayMath.BuildView(day, nowUtc), legs, DebriefContextLine, Fdp(nowUtc), day.DayId);
+        return new DaySnapshot(
+            DayMath.BuildView(day, nowUtc), legs, DebriefContextLine, Fdp(nowUtc), day.DayId,
+            // The tech log counts MEL days from here while the day is open.
+            day.IsOpen ? DayMath.ParseUtc(day.DutyStartUtc) ?? DayMath.ParseUtc(day.StartedUtc) : null);
     }
 
     private static string Iso(DateTimeOffset t) => t.ToString("O", CultureInfo.InvariantCulture);
