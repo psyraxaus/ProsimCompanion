@@ -372,11 +372,18 @@ instruction is read back and closed with your callsign (*"Climb FL140, Speedbird
 then swap), and four seconds later the FO checks in on the new frequency: *"Good evening,
 Finnair 962, climbing through FL180 for FL210 on KEMA5C."* — the greeting from the sim's local
 clock, the level from ProSim, the cleared level from ATC's last instruction, the SID or STAR from
-SayIntentions. Broadcasts to all aircraft (an ATIS change) get no read-back; ATC's own plans and
+SayIntentions. In the descent and on the approach, once the FO has read back a heading or the
+approach clearance, the check-in names the approach and not the arrival route: *"… descending
+through 2,100 for 2,000 feet on the ILS runway 15."* (after a heading only: *"on vectors for
+the ILS runway 15"*). Broadcasts to all aircraft (an ATIS change) get no read-back; ATC's own plans and
 explanations ("I'll have you descending in about five minutes", "this will give you room to
-descend") are answered *"Roger"* or left out of the read-back, and *"have you got information
+descend", "notify if you're ready to descend") are answered *"Roger"* or left out of the read-back, and *"have you got information
 Victor?"* is answered from the ATIS letter the weather cards hold. Stands are always
 spelled digit by digit on the radio (*"stand three one one"*, never "three hundred and eleven").
+A flight level ATC writes in words (*"flight level one hundred"*) is read back as a level
+(*"FL100"*), *"You're cleared to leave the hold"* is read back *"Cleared to leave the hold"*,
+*"resume your arrival"* as *"resume the arrival"*, and every taxiway after "via" is spelled,
+two-letter ones too (*"via Yankee, Alpha Charlie, Alpha Victor"*).
 Your own calls (clearance, push, taxi, takeoff requests) stay the voice requests below; at the
 holding point say *"ready for departure"*, *"request departure"* or *"request takeoff"* and the
 FO calls Tower: *"Tower, Speedbird 850, holding point runway 27R, ready for departure."* Say

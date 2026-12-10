@@ -56,7 +56,9 @@ public static partial class ReadbackComposer
     // else is left the FO answers "Roger".
     // "This will give you room to descend" (EHAM 2026-11-01 01:07Z) is ATC explaining itself —
     // the same family: dropped, never read back.
-    [GeneratedRegex(@"\b(?:I\s?'?ll|I will|I'?m going to|we\s?'?ll|we will|you\s?'?ll|you will|say the word|let me know|let us know|if you (?:want|need|would|prefer|like)|in about \d+|shortly|be advised|no delay expected|I'?ll call|I'?ll get back|th(?:is|at) (?:will|should|is going to|gives|is for)|to give you|room to|for (?:spacing|sequencing|separation)|due to traffic|because)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // "Notify if you're ready to descend before that" (EFHK 2026-12-10 02:37Z) is the same
+    // invitation with another verb; "advise ready" (no if / when) stays an instruction.
+    [GeneratedRegex(@"\b(?:notify (?:if|when)|advise (?:if|when)|I\s?'?ll|I will|I'?m going to|we\s?'?ll|we will|you\s?'?ll|you will|say the word|let me know|let us know|if you (?:want|need|would|prefer|like)|in about \d+|shortly|be advised|no delay expected|I'?ll call|I'?ll get back|th(?:is|at) (?:will|should|is going to|gives|is for)|to give you|room to|for (?:spacing|sequencing|separation)|due to traffic|because)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Advisory();
 
     // "have you got information Victor?" (EHAM 2026-11-01 01:05Z, owner report): ATC's question
@@ -70,6 +72,27 @@ public static partial class ReadbackComposer
     // "All aircraft be advised, information Sierra is now current. QNH 1028" back as "QNH 1028").
     [GeneratedRegex(@"^\s*(?:attention[,\s]+)?all\s+(?:aircraft|stations)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Broadcast();
+
+    // "You're cleared to leave the hold" (EFHK 2026-12-10 03:14Z) was read back with the
+    // "You're": a pilot reads back "Cleared to leave the hold". At the front of the read-back
+    // and after a comma.
+    [GeneratedRegex(@"(?<lead>^|,\s+)(?:you\s?['’]re|you are)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LeadingYouAre();
+
+    // ATC's "your arrival" is the crew's "the arrival". "At your discretion" stays as said.
+    [GeneratedRegex(@"\byour\b(?!\s+(?:discretion|own)\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Your();
+
+    // The taxi route after "via" (EFHK 2026-12-10 03:30Z: "via Y, AC, AV, AT" was read back
+    // "via Yankee, AC, AV, AT" — the shared table spells single letters only, because "on ND"
+    // is prose). After "via" a token of one or two capitals with up to two digits is a taxiway.
+    private const string ViaTokenPattern = @"[A-Z]{1,2}\d{0,2}\b";
+
+    [GeneratedRegex(@"(?<lead>\b(?i:via)\s+)(?<list>" + ViaTokenPattern + @"(?:(?:\s*,\s*(?:(?:and|then)\s+)?|\s+(?:and|then)\s+|\s+)" + ViaTokenPattern + @")*)", RegexOptions.CultureInvariant)]
+    private static partial Regex ViaList();
+
+    [GeneratedRegex(@"\b" + ViaTokenPattern, RegexOptions.CultureInvariant)]
+    private static partial Regex ViaToken();
 
     private const char ThousandsMark = '\u0001';
 
@@ -109,6 +132,9 @@ public static partial class ReadbackComposer
         {
             return null; // "All aircraft be advised …" — an ATIS-style broadcast, not for us
         }
+
+        // "Flight-level-1-hundred" / "flight level one hundred" → FL100, before anything is split.
+        text = SpokenFlightLevel.Normalize(text);
 
         // The ATIS question is answered, never read back: the clause goes, the answer closes
         // the transmission (EHAM 2026-11-01).
@@ -365,6 +391,12 @@ public static partial class ReadbackComposer
             .Replace("Cross-runway", "Cross runway", StringComparison.OrdinalIgnoreCase)
             .Replace("cross-runway", "cross runway", StringComparison.OrdinalIgnoreCase)
             .Replace("line-up", "line up", StringComparison.OrdinalIgnoreCase);
+        text = LeadingYouAre().Replace(text, "${lead}");
+        text = Your().Replace(text, "the");
+        // Two-letter taxiways in the "via" list, from the same table, joined as the single
+        // letters are ("Alpha-Charlie").
+        text = ViaList().Replace(text, m => m.Groups["lead"].Value
+            + ViaToken().Replace(m.Groups["list"].Value, t => Core.Speech.Phraseology.Spell(t.Value, "-")));
         // Taxiway letters (LKPR/EGLL 2026-10-31) come from the one phraseology table (issue #200),
         // hyphenated in SI's callsign style; the FO voice gets the same table with spaces.
         text = Core.Speech.Phraseology.Letters(text, "-");
@@ -423,7 +455,7 @@ public static partial class ClearedLevelParser
             return null;
         }
 
-        var match = Level().Match(atcText);
+        var match = Level().Match(SpokenFlightLevel.Normalize(atcText));
         if (!match.Success)
         {
             return null;
@@ -450,6 +482,10 @@ public static partial class ClearedLevelParser
 /// <param name="GroundSpeedKt">Ground speed, to tell "at" from "approaching" the holding point.</param>
 /// <param name="HoldingPointDistanceNm">Within this distance of the runway the aircraft is at
 /// the holding point — the comms hand-over rule's figure.</param>
+/// <param name="Approach">What the FO has read back about the approach in this arrival, as
+/// <see cref="ArrivalApproach.CheckInPhrase"/> writes it ("the ILS runway 15", "vectors for
+/// the ILS runway 15"); null when nothing was. In the descent and on the approach the
+/// check-in then names this, not the arrival route.</param>
 public sealed record CheckInContext(
     string? Greeting,
     string Callsign,
@@ -468,7 +504,8 @@ public sealed record CheckInContext(
     double GroundSpeedKt = 0,
     double HoldingPointDistanceNm = 0.3,
     double? VerticalSpeedFpm = null,
-    Core.Speech.RadioPhraseology Style = Core.Speech.RadioPhraseology.Icao);
+    Core.Speech.RadioPhraseology Style = Core.Speech.RadioPhraseology.Icao,
+    string? Approach = null);
 
 /// <summary>
 /// The check-in call after a hand-off, shaped on the SI copilot's own (2026-10-25 transcript):
@@ -539,8 +576,15 @@ public static class CheckInComposer
                 case FlightPhase.Approach:
                     // The crew's name for the procedure when known ("on Brookmans Park seven
                     // Foxtrot", 2026-10-29); the bare identifier otherwise, as the copilot said it.
-                    var star = (c.StarSpoken is { Length: > 0 } ? c.StarSpoken : c.Star) is { Length: > 0 } s ? $" on {s}" : "";
-                    var inbound = c.Phase == FlightPhase.Approach && c.ArrivalRunway is { Length: > 0 } r ? $", inbound runway {r}" : "";
+                    // Once a heading or the approach clearance was read back, we are no longer
+                    // on the arrival route (EFHK 2026-12-10: "on Lakut eight Mike, inbound
+                    // runway 15" four minutes after the ILS clearance). The approach names its
+                    // runway, so "inbound runway" goes with the route.
+                    var onApproach = c.Approach is { Length: > 0 };
+                    var star = onApproach
+                        ? $" on {c.Approach}"
+                        : (c.StarSpoken is { Length: > 0 } ? c.StarSpoken : c.Star) is { Length: > 0 } s ? $" on {s}" : "";
+                    var inbound = !onApproach && c.Phase == FlightPhase.Approach && c.ArrivalRunway is { Length: > 0 } r ? $", inbound runway {r}" : "";
                     body = $"descending through {level}{cleared}{star}{inbound}.";
                     break;
                 default:

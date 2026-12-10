@@ -6235,6 +6235,25 @@
         "watch: an on-ground 'fo.answer' mode 'geo' at the origin or destination that starts \"We're in\" and not \"We're at\" — the airport had no spoken name (config/airport-names.json or the nav database) or no position."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: three 'fo.region-fact' events with source 'model' — North Sea (55.385N 5.197E), Denmark (56.921N 9.649E) 'The Little Belt bridge here…' (the bridge is about 90 nm to the south-east), Sweden (57.976N 13.11E) 'near Gothenburg…'; 03:33:06Z 'fo.answer' mode geo, factSource wikipedia, TaxiIn at EFHK: \"We're over southern Finland, about 9 miles north of Helsinki. Nearest town is Vantaa, 3 miles out on the left.\" Fix: RegionFactCore.SystemPrompt (both variants) ends with the fence on 'here' / 'below' / 'beneath us' / 'near' (only the NEARBY names); 'fo.region-fact' gains 'nearby'; PlaceFixText.Spoken(fix, onGround, airportName) has an on-ground form, fed by FoFactSource.GroundPlace (on ground + the flight-plan airport within 5 nm) and IAirportNames. A prompt fence is not a proof: this probe is a watch. Other prompts that can place something at the aircraft without a source were listed, not changed: FoQuestionCore.PlaceSystemPrompt (unsourced variant), FoQuestionCore.ChatSystemPrompt, SmallTalkBank.SystemPrompt (View)."
+    },
+    {
+      "id": "readback-phrasing",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'sayintentions.readback' (payload.kind 'readback') whose payload.transmit starts \"You're\" or \"You are\" (also after a comma: ', you're cleared').",
+        "assert-absent: 'Flight-level-' or 'flight level <words>' in a payload.transmit of 'sayintentions.readback' or 'sayintentions.checkin' (a level is 'FL' and digits; payload.atc 'Flight-level-1-hundred' gives transmit 'FL100').",
+        "assert-absent: a payload.transmit of 'sayintentions.readback' that contains 'notify if', 'notify when', 'advise if' or 'advise when' (such a clause is dropped; alone it gets kind 'acknowledge', 'Roger, <callsign>.').",
+        "Every 'sayintentions.readback' whose payload.atc has a 'via' list: in payload.transmit every token of one or two letters with up to two digits after 'via' is spelled in NATO words ('via Y, AC, AV2' → 'via Yankee, Alpha-Charlie, Alpha-Victor-two'). assert-absent: a bare one- or two-capital token left in the 'via' list.",
+        "assert-absent: ILS, QNH, ATC, RNAV, a runway designator (22R) or a waypoint spelled out in a payload.transmit where payload.atc has them as written.",
+        "watch: a 'sayintentions.checkin' (sent true) in the descent or on the approach after a 'sayintentions.readback' whose payload.atc cleared an approach ('cleared … ILS runway 15 approach') has payload.transmit 'on the <approach> runway <NN>' and no STAR name and no 'inbound runway'; after a read-back with a heading only: 'on vectors for …'. Report each check-in after an approach clearance that still names the arrival route.",
+        "watch: payload.atc with 'your' — the read-back says 'the' ('Resume the arrival'); 'at your discretion' stays."
+      ],
+      "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: 02:37:40Z 'Expect the LAKU8M arrival. I'll have you descending in about twenty minutes. Notify if you're ready to descend before that.' read back with the 'Notify if …' clause; 03:00:15Z 'descend Flight-level-1-hundred' read back 'Descend Flight-level-1-hundred'; 03:06:26Z hold clearance with 'maintain Flight-level-1-hundred'; 03:14:32Z 'You're cleared to leave the hold at LAKUT. Resume your arrival.' read back word for word; 03:21:38Z cleared for the ILS runway 15 approach; 03:25:08Z Tower check-in '… on Lakut eight Mike, inbound runway 15.'; 03:30:14Z 'Taxi to Terminal 2 Gate W46 via Y, AC, AV, AT.' read back '… via Yankee, AC, AV, AT'. Fix: SpokenFlightLevel.Normalize (pure) before the read-back is split, and in ClearedLevelParser; Advisory() gains 'notify (if|when)' and 'advise (if|when)'; ReadbackComposer.Normalize drops a leading \"you're\" / 'you are', writes 'your' as 'the', and spells the 'via' list from the shared Phraseology.Spell table; ArrivalApproach (pure state in FoRadiosService, fed from read-backs in Descent / Approach, reset with a new flight) gives CheckInContext.Approach."
     }
   ]
 }

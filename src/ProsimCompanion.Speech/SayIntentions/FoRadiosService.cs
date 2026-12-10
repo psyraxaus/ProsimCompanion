@@ -50,6 +50,9 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
     private Timer? _timer;
     private bool _captainOwns;
     private string? _clearedLevel;
+    // What the FO has read back about the approach in this arrival (2026-12-10) — the check-in
+    // names it instead of the arrival route. Guarded by _state, reset with _clearedLevel.
+    private ArrivalApproach _approach = ArrivalApproach.None;
     private long _handoffSerial;
     private DateTimeOffset _copilotAssertedUtc = DateTimeOffset.MinValue;
     private bool _copilotSentThisFlight;
@@ -185,6 +188,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
                     if (!_flight.IsActive && context.IsActive)
                     {
                         _clearedLevel = null; // a new flight: the last clearance was the old one's
+                        _approach = ArrivalApproach.None;
                     }
 
                     _flight = context;
@@ -378,6 +382,18 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
                     sent = false,
                 });
                 return;
+            }
+
+            // A heading or an approach clearance the FO reads back in the descent or on the
+            // approach is remembered for the next check-in. A heading on the way out is not.
+            var arrivalPhase = _phase?.Snapshot().Phase;
+            if (readback.Kind == ReadbackKind.Readback
+                && arrivalPhase is null or FlightPhase.Descent or FlightPhase.Approach)
+            {
+                lock (_state)
+                {
+                    _approach = _approach.After(tx.Text);
+                }
             }
 
             _ = RespondAsync(tx, readback, flight);
@@ -620,12 +636,15 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         var phase = view?.Phase ?? FlightPhase.Unknown;
         var onGround = data?.OnGround ?? !phase.IsAirborne();
         string? cleared;
+        ArrivalApproach approach;
         lock (_state)
         {
             cleared = _clearedLevel;
+            approach = _approach;
         }
 
         return new CheckInContext(
+            Approach: approach.CheckInPhrase(flight.ArrivalRunway),
             Greeting: Core.Aircraft.TimeOfDayGreeting.Greeting(_localTime?.LocalTimeOfDay),
             Callsign: flight.Callsign ?? "",
             Phase: phase,
