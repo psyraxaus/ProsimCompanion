@@ -1235,6 +1235,11 @@
           "hint": "Le copilote demande, relit et arme les annonces de minimums.",
           "more": "Une valeur déjà fixée dans la section État saute la question. Fonctionne mieux avec un serveur de transcription."
         },
+        "heightCheck": {
+          "label": "Vérifier les minimums par rapport à la piste",
+          "hint": "Le copilote redemande quand une altitude de décision est à moins de 200 ft ou à plus de 1 500 ft au-dessus de la piste.",
+          "more": "Nécessite l’altitude de la piste de la base de données de navigation. Une hauteur de décision de plus de 1 000 ft est aussi remise en question. Confirmez de nouveau pour garder la valeur."
+        },
         "listenTimeout": {
           "label": "Délai d'écoute",
           "hint": "Combien de temps le copilote attend ta réponse."

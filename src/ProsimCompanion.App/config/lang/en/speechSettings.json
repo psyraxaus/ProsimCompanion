@@ -1235,6 +1235,11 @@
           "hint": "The FO asks, reads back, and arms the minimums callouts.",
           "more": "A value already set on the Status section skips the question. Works best with a transcription server."
         },
+        "heightCheck": {
+          "label": "Check minimums against the runway",
+          "hint": "The FO asks again when a decision altitude is less than 200 ft or more than 1,500 ft above the runway.",
+          "more": "Needs the runway elevation from the navigation database. A decision height above 1,000 ft is also questioned. Say confirmed again to keep the value."
+        },
         "listenTimeout": {
           "label": "Listen timeout",
           "hint": "How long the FO waits for your answer."

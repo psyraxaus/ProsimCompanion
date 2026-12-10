@@ -1235,6 +1235,11 @@
           "hint": "Der FO fragt, liest zurück und schaltet die Minimums-Callouts scharf.",
           "more": "Ein im Abschnitt Status bereits gesetzter Wert überspringt die Frage. Funktioniert am besten mit einem Transkriptionsserver."
         },
+        "heightCheck": {
+          "label": "Minimums gegen die Piste prüfen",
+          "hint": "Der FO fragt nach, wenn eine Decision Altitude weniger als 200 ft oder mehr als 1.500 ft über der Piste liegt.",
+          "more": "Benötigt die Pistenhöhe aus der Navigationsdatenbank. Auch eine Decision Height über 1.000 ft wird hinterfragt. Noch einmal bestätigen, um den Wert zu behalten."
+        },
         "listenTimeout": {
           "label": "Hör-Timeout",
           "hint": "Wie lange der FO auf deine Antwort wartet."

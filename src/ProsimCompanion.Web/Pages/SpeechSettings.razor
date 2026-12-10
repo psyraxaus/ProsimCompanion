@@ -768,6 +768,7 @@ else if (CurrentSection == "briefing")
 
     <Section Title="@T["speechSettings.briefing.minima.title"]" Hint="@T["speechSettings.briefing.minima.hint"]">
         <OptionField Draft="_briefing" For="o => o.MinimaCaptureEnabled" />
+        <OptionField Draft="_briefing" For="o => o.MinimaHeightCheckEnabled" />
         <AdvancedFields>
             <OptionField Draft="_briefing" For="o => o.MinimaListenTimeoutSeconds" />
             <OptionField Draft="_briefing" For="o => o.MinimaMaxRetries" />

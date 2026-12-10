@@ -3288,6 +3288,32 @@
       "notes": "Added 2026-12-10 (rc.13 EGLL→EFHK, session-20261209-234414: three ISA notes at 01:16:25Z, 01:21:38Z and 02:56:38Z; the second and third were answered from the styled-line cache with the first one's 'minus 10' line while the figure was 13). StyledSpeechService's cache entry now carries the deterministic text, and a hit is checked against that text's numbers. FlowMonitor re-arms the ISA note on the ground only, and the cold text is 'ISA minus N today — colder than standard.'"
     },
     {
+      "id": "minima-height-check",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "minima.captured",
+        "fields": [
+          "kind",
+          "altitudeFt",
+          "heard"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Every 'minima.captured' has 'heard' (the utterance the value was parsed from), and every listen turn of the capture has a 'minima.heard' event (turn 'value' | 'confirm' | 'height check', heard, and kind/altitudeFt when the utterance parses to a minimum; a turn with nothing heard has no 'heard' field).",
+        "With the option on ('minima.captured' heightCheck true) and a known elevation (runwayElevationFt present): a captured DecisionAltitude or MinimumDescentAltitude whose altitudeFt is less than 200 ft or more than 1,500 ft above runwayElevationFt is preceded by a 'speech.spoken' that contains 'above the runway. Confirm, or say the minimums again.' (or 'below the runway…') and carries how 'confirmed after height check'. The same for a DecisionHeight above 1,000 ft ('that is high for a decision height').",
+        "assert-absent: how 'confirmed after height check' on a 'minima.captured' with heightCheck false.",
+        "watch: report each captured value (kind, altitudeFt, heard, runwayElevationFt) and ask the pilot for the chart value. EFHK ILS 15, 2026-12-10: captured 263 ft, chart 363 ft, runway 163 ft.",
+        "watch: heightCheck true with no runwayElevationFt on a DA/MDA capture means the DFD lookup gave no elevation (or the capture ran from the checklist, which passes none): report it."
+      ],
+      "notes": "Added 2026-12-10 (rc.13 EGLL→EFHK, session-20261209-234414: 02:41:21Z minima.captured DecisionAltitude 263 for a chart DA of 363 ft; 'minimums' was called about 100 ft above the runway; what recognition heard was in no event). MinimaHeightCheck (pure) judges DA/MDA minus the runway elevation (200–1,500 ft) and a DH (at most 1,000 ft). Option briefing.minimaHeightCheckEnabled, off by default; BriefingService passes the DFD runway elevation to the capture. The logging is always on. The web entry and the minima commands are not checked."
+    },
+    {
       "id": "si-comms-handover",
       "issue": 171,
       "state": "closed-regression-watch",

@@ -1235,6 +1235,11 @@
           "hint": "De FO vraagt, leest terug en stelt de minimums-callouts scherp.",
           "more": "Een waarde die al in de sectie Status is ingesteld slaat de vraag over. Werkt het best met een transcriptieserver."
         },
+        "heightCheck": {
+          "label": "Minimums tegen de baan controleren",
+          "hint": "De FO vraagt het opnieuw wanneer een decision altitude minder dan 200 ft of meer dan 1.500 ft boven de baan ligt.",
+          "more": "Heeft de baanhoogte uit de navigatiedatabase nodig. Ook een decision height boven 1.000 ft wordt bevraagd. Bevestig nogmaals om de waarde te houden."
+        },
         "listenTimeout": {
           "label": "Luistertime-out",
           "hint": "Hoe lang de FO op je antwoord wacht."

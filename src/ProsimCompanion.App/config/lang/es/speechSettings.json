@@ -1235,6 +1235,11 @@
           "hint": "El FO pregunta, colaciona y arma los avisos de mínimos.",
           "more": "Un valor ya fijado en la sección Estado se salta la pregunta. Funciona mejor con un servidor de transcripción."
         },
+        "heightCheck": {
+          "label": "Comprobar los mínimos con la pista",
+          "hint": "El FO vuelve a preguntar cuando una altitud de decisión está a menos de 200 ft o a más de 1.500 ft sobre la pista.",
+          "more": "Necesita la elevación de la pista de la base de datos de navegación. También se cuestiona una altura de decisión de más de 1.000 ft. Confirme otra vez para mantener el valor."
+        },
         "listenTimeout": {
           "label": "Tiempo de escucha",
           "hint": "Cuánto espera el FO tu respuesta."

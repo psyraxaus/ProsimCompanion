@@ -222,7 +222,11 @@ Settings → Crew & Company → Tech Log & Logbook → **Flag checklist lines**.
 SOP callouts (thrust set, one hundred, V1, rotate, positive climb, transition, one-thousand-
 to-go, approach 1000/500, minimums, rollout calls) fire from live data; minimums arm only
 from the minima you enter on Settings → Voice First Officer → Status or confirm to the FO in
-the arrival briefing. Stabilized-approach gates call
+the arrival briefing. With *Check minimums against the runway* on (Settings → Flight Deck →
+Briefings & LLM → Minima Capture, off by default) the FO asks a second time when the decision
+altitude you gave is less than 200 ft or more than 1,500 ft above the runway: *"Decision
+altitude two six three feet — that is one zero zero feet above the runway. Confirm, or say the
+minimums again."* Say *"confirmed"* to keep it, or say the minimums again. Stabilized-approach gates call
 *"stabilized"* or *"unstable, go around"* at the 1000 ft gate. The gates are yours to set —
 airlines differ — on **Settings → Flight Deck → Callouts & Placards → Approach
 Gates**: per gate the height, whether the gear must be down, the minimum flap lever, the

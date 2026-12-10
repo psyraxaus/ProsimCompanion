@@ -227,7 +227,7 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
                 // Interactive minima sub-dialogue: capture → read back → confirm. Never
                 // proceed past minima on an unconfirmed value — confirmed or "not briefed"
                 // only; the confirmed value lands in the store BuildFactsAsync reads.
-                await _minimaCapture.RunAsync(CancellationToken.None).ConfigureAwait(false);
+                await _minimaCapture.RunAsync(ArrivalRunwayElevationFt(), CancellationToken.None).ConfigureAwait(false);
             }
 
             var facts = await BuildFactsAsync(departure).ConfigureAwait(false);
@@ -432,6 +432,30 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
         foreach (var read in _reads.Values)
         {
             read.Dispose();
+        }
+    }
+
+    /// <summary>The arrival runway's elevation for the minima height check, looked up before
+    /// the capture (the briefing's own lookup runs after it). Null when the check is off, when
+    /// no arrival airport is known, or when the lookup fails: the capture then runs as before.</summary>
+    private double? ArrivalRunwayElevationFt()
+    {
+        if (!_options.CurrentValue.MinimaHeightCheckEnabled)
+        {
+            return null;
+        }
+
+        try
+        {
+            var ids = _procedures.Resolve(departure: false);
+            return ids.Airport is null
+                ? null
+                : _navData.Lookup(ids.Airport, ids.Runway, ids.Sid, ids.Star, ids.Approach).RunwayElevationFt;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Runway elevation for the minima height check not available");
+            return null;
         }
     }
 

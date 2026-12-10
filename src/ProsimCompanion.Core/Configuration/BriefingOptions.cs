@@ -164,6 +164,14 @@ public sealed class BriefingOptions : IOptionSection
     [OptionField(FieldKind.Number, "speechSettings.briefing.minima.maxRetries", Min = "0", DependsOn = "MinimaCaptureEnabled", Advanced = true)]
     public int MinimaMaxRetries { get; set; } = 2;
 
+    /// <summary>Ask a second time when the captured minimum is not plausible for the runway: a
+    /// decision altitude or MDA less than 200 ft or more than 1,500 ft above the runway
+    /// elevation, a decision height above 1,000 ft (EFHK 2026-12-10: 263 ft was captured for a
+    /// chart 363 ft at a 163 ft runway). A second "confirmed" keeps the value. Off by default:
+    /// an upgrade changes nothing.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.briefing.minima.heightCheck", DependsOn = "MinimaCaptureEnabled")]
+    public bool MinimaHeightCheckEnabled { get; set; }
+
     /// <summary>Verify every number in LLM output against the source facts; a failed retry
     /// falls back to the deterministic template.</summary>
     [OptionField(FieldKind.Bool, "speechSettings.briefing.verify")]
