@@ -1537,13 +1537,13 @@
           "hint": "Kleinere Abweichungen sind 'on plan' statt einer Zahl"
         },
         "fuelBurnCheck": {
-          "label": "$_",
-          "hint": "$_",
-          "more": "$_"
+          "label": "Kraftstoffverbrauch mit dem Plan vergleichen",
+          "hint": "Im Reiseflug vergleicht der FO den Verbrauch zwischen zwei Fixes mit dem SimBrief-Plan und sagt einmal pro Flug, wenn er weit vom Plan abweicht.",
+          "more": "Braucht ein SimBrief-OFP mit Navlog. Jede Strecke von 20 Minuten oder mehr zwischen zwei Fixes des Fuel Logs wird verglichen. Zwei Strecken in Folge außerhalb der Toleranz lassen den FO es sagen. Jeder Vergleich steht im Sitzungsprotokoll, auch wenn dies aus ist."
         },
         "fuelBurnTolerance": {
-          "label": "$_",
-          "hint": "$_"
+          "label": "Toleranz für den Kraftstoffverbrauch",
+          "hint": "Ein Reiseflugverbrauch, der so weit vom Plan abweicht (mehr oder weniger), gilt als außerhalb"
         },
         "grossError": {
           "label": "Grobfehlerprüfung vor dem Start",

@@ -46,6 +46,30 @@ public sealed partial class ShippedLanguagePackGuardTests
         Assert.Empty(Directory.EnumerateFiles(PackRoot, "*.json")); // no stray single-file packs beside the folders
     }
 
+    /// <summary>
+    /// 1.0.0-rc.14 (2026-12-11): a script replacement wrote the PowerShell pipeline variable
+    /// <c>$_</c> in place of the fuel burn check texts in all seven packs. Ids and placeholders
+    /// matched English, so no other guard saw it and the Speech settings page showed "$_". An empty text is allowed
+    /// (de, ja and ko need no word after the phrase in voiceReference.footer.sayAfter).
+    /// </summary>
+    [Fact]
+    public void NoText_IsAScriptPlaceholder()
+    {
+        var problems = new List<string>();
+        foreach (var folder in LanguageFolders())
+        {
+            foreach (var (id, text) in LoadFolder(folder).Strings)
+            {
+                if (text.Contains("$_", StringComparison.Ordinal))
+                {
+                    problems.Add($"{Path.GetFileName(folder)}: {id} = \"{text}\"");
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, "Texts that are a script placeholder:\n" + string.Join('\n', problems));
+    }
+
     [Fact]
     public void EveryLanguage_HasTheSamePageFiles_AsEnglish()
     {

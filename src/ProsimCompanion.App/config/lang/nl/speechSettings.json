@@ -1537,13 +1537,13 @@
           "hint": "Kleinere verschillen zijn 'on plan' in plaats van een cijfer"
         },
         "fuelBurnCheck": {
-          "label": "$_",
-          "hint": "$_",
-          "more": "$_"
+          "label": "Brandstofverbruik met het plan vergelijken",
+          "hint": "In de cruise vergelijkt de FO het verbruik tussen twee fixes met het SimBrief-plan en zegt, één keer per vlucht, wanneer het ver van het plan ligt.",
+          "more": "Heeft een SimBrief-OFP met navlog nodig. Elk stuk van 20 minuten of meer tussen twee fixes van het fuel log wordt vergeleken. Twee stukken achter elkaar buiten de tolerantie en de FO zegt het. Elke vergelijking staat in het sessielog, ook als dit uit staat."
         },
         "fuelBurnTolerance": {
-          "label": "$_",
-          "hint": "$_"
+          "label": "Tolerantie brandstofverbruik",
+          "hint": "Een cruiseverbruik dat zo ver van het plan ligt (meer of minder) telt als erbuiten"
         },
         "grossError": {
           "label": "Grove-foutcontrole voor de start",

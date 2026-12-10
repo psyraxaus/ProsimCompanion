@@ -1537,13 +1537,13 @@
           "hint": "Las diferencias menores son 'on plan' en lugar de una cifra"
         },
         "fuelBurnCheck": {
-          "label": "$_",
-          "hint": "$_",
-          "more": "$_"
+          "label": "Comparar el consumo de combustible con el plan",
+          "hint": "En crucero el FO compara el combustible consumido entre dos fijos con el plan de SimBrief y dice, una vez por vuelo, cuando está lejos del plan.",
+          "more": "Necesita un OFP de SimBrief con navlog. Se compara cada tramo de 20 minutos o más entre dos fijos del registro de combustible. Dos tramos seguidos fuera de la tolerancia hacen que el FO lo diga. Cada comparación queda en el registro de la sesión, también con esto apagado."
         },
         "fuelBurnTolerance": {
-          "label": "$_",
-          "hint": "$_"
+          "label": "Tolerancia del consumo de combustible",
+          "hint": "Un consumo en crucero a esta distancia del plan (por encima o por debajo) cuenta como fuera"
         },
         "grossError": {
           "label": "Comprobación de error grosero de despegue",

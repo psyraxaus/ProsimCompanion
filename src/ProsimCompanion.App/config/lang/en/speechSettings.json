@@ -1537,13 +1537,13 @@
           "hint": "Smaller differences are 'on plan' instead of a figure"
         },
         "fuelBurnCheck": {
-          "label": "$_",
-          "hint": "$_",
-          "more": "$_"
+          "label": "Check the fuel burn against the plan",
+          "hint": "In the cruise the FO compares the fuel burned between two fixes with the SimBrief plan and says, once per flight, when it is far from the plan.",
+          "more": "Needs a SimBrief OFP with a navlog. Each stretch of 20 minutes or more between two fixes of the fuel log is compared. Two stretches in a row outside the tolerance make the FO say so. Every comparison is in the session log, also with this off."
         },
         "fuelBurnTolerance": {
-          "label": "$_",
-          "hint": "$_"
+          "label": "Fuel burn tolerance",
+          "hint": "A cruise burn this far from the plan (more or less) counts as outside"
         },
         "grossError": {
           "label": "Takeoff gross error check",

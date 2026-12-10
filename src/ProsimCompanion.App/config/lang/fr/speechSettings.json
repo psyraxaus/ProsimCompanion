@@ -1537,13 +1537,13 @@
           "hint": "Les écarts plus petits sont 'on plan' au lieu d'un chiffre"
         },
         "fuelBurnCheck": {
-          "label": "$_",
-          "hint": "$_",
-          "more": "$_"
+          "label": "Comparer la consommation de carburant au plan",
+          "hint": "En croisière le copilote compare le carburant consommé entre deux points au plan SimBrief et dit, une fois par vol, quand elle est loin du plan.",
+          "more": "Nécessite un OFP SimBrief avec navlog. Chaque tronçon de 20 minutes ou plus entre deux points du journal carburant est comparé. Deux tronçons de suite hors tolérance et le copilote le dit. Chaque comparaison est dans le journal de session, même avec ceci désactivé."
         },
         "fuelBurnTolerance": {
-          "label": "$_",
-          "hint": "$_"
+          "label": "Tolérance de consommation de carburant",
+          "hint": "Une consommation en croisière à cette distance du plan (en plus ou en moins) compte comme hors tolérance"
         },
         "grossError": {
           "label": "Contrôle d'erreur grossière au décollage",
