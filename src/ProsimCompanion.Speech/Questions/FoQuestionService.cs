@@ -74,6 +74,8 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
     private readonly Persona.PersonaService? _persona;
     private readonly IPlaceLookup? _places;
     private readonly IPlaceSummarySource? _summaries;
+    // Optional: the spoken airport name for the on-ground place answer (2026-12-10).
+    private readonly Core.Airports.IAirportNames? _airportNames;
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private Task? _inFlight;
 
@@ -90,8 +92,10 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
         ILogger<FoQuestionService> logger,
         Persona.PersonaService? persona = null,
         IPlaceLookup? places = null,
-        IPlaceSummarySource? summaries = null)
+        IPlaceSummarySource? summaries = null,
+        Core.Airports.IAirportNames? airportNames = null)
     {
+        _airportNames = airportNames;
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(briefing);
         ArgumentNullException.ThrowIfNull(llm);
@@ -345,7 +349,9 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
         }
 
         var fix = _places!.Locate(located.Value.Position, located.Value.TrackTrueDeg);
-        var position = PlaceFixText.Spoken(fix);
+        // On the ground we are AT an airport or IN a place, never "over" (EFHK 2026-12-10).
+        var (onGround, airportIcao) = _facts.GroundPlace();
+        var position = PlaceFixText.Spoken(fix, onGround, onGround ? _airportNames?.SpokenName(airportIcao) : null);
         Speak(position);
         if (fix.IsEmpty)
         {

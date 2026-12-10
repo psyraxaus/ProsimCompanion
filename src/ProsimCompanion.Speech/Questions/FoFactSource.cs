@@ -1,5 +1,6 @@
 using ProsimCompanion.Core.Aircraft;
 using ProsimCompanion.Core.Aircraft.Ofp;
+using ProsimCompanion.Core.Airports;
 using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.Speech;
 using ProsimCompanion.Core.State;
@@ -92,6 +93,49 @@ public sealed class FoFactSource : ILiveAircraftFacts, IDisposable
     {
         var progress = Safe(() => _progress.Snapshot());
         return progress?.Position is { } p ? (p, progress.TrackTrueDeg) : null;
+    }
+
+    /// <summary>How close to a flight-plan airport's reference point the aircraft must be to
+    /// be "at" it on the ground. Large airports reach 3 nm from their reference point.</summary>
+    internal const double AtAirportNm = 5;
+
+    /// <summary>Whether we are on the ground, and at which flight-plan airport (ICAO) when
+    /// we are within <see cref="AtAirportNm"/> of the origin or the destination — for the
+    /// on-ground form of the place answer (2026-12-10). Not on the ground while the sim data
+    /// is not valid.</summary>
+    public (bool OnGround, string? AirportIcao) GroundPlace()
+    {
+        var view = Safe(() => _flight.Snapshot());
+        if (view?.Data is not { IsValid: true, OnGround: true })
+        {
+            return (false, null);
+        }
+
+        var progress = Safe(() => _progress.Snapshot());
+        return (true, progress?.Position is { } position ? AirportAt(position, progress.Origin, progress.Destination) : null);
+    }
+
+    /// <summary>The nearer of the two airports when it is within <see cref="AtAirportNm"/>. Pure.</summary>
+    internal static string? AirportAt(GeoPoint position, AirportLocation? origin, AirportLocation? destination)
+    {
+        string? icao = null;
+        var best = AtAirportNm;
+        foreach (var airport in new[] { origin, destination })
+        {
+            if (airport is null)
+            {
+                continue;
+            }
+
+            var nm = GreatCircle.DistanceNm(position, airport.Position);
+            if (nm <= best)
+            {
+                best = nm;
+                icao = airport.Icao;
+            }
+        }
+
+        return icao;
     }
 
     public void Dispose()

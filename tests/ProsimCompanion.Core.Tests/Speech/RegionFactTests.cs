@@ -212,6 +212,45 @@ public sealed class RegionFactCoreTests
         Assert.DoesNotContain("  ", unsourced, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SystemPrompt_BothVariants_FenceHereBelowAndNear_AndKeepTheOldSentences(bool hasSource)
+    {
+        // EGLL→EFHK on rc.13, 2026-12-10, over Jutland (56.921N 9.649E): "The Little Belt
+        // bridge here…" — about 90 nm away; over Sweden (57.976N 13.11E): "near Gothenburg…".
+        var prompt = RegionFactCore.SystemPrompt("PERSONA ", hasSource);
+
+        Assert.EndsWith(
+            " Do not say that a landmark, town or feature is 'here', 'below', 'beneath us' or 'near' us "
+            + "unless it is one of the NEARBY names in the user turn. A fact about something elsewhere in the "
+            + "region names where it is ('In the south of the country, …').",
+            prompt,
+            StringComparison.Ordinal);
+
+        // The rest of the prompt, word for word.
+        var before = prompt[..^RegionFactCore.NoFalseHereInstruction.Length];
+        Assert.StartsWith(
+            "PERSONA You are the First Officer of an Airbus A320 in the cruise, making light conversation with the "
+            + "Captain. Offer ONE short, interesting fact about the REGION we are flying over, as a friendly "
+            + "aside — the kind of thing a well-travelled crew member mentions to passengers. Keep it to two "
+            + "sentences, aviation-passenger tone. You may open with the region's name ('We're over France now'). ",
+            before,
+            StringComparison.Ordinal);
+        Assert.EndsWith(
+            "Plain English for text-to-speech: no markdown, no lists, no emoji, no preamble. Do not give any distance, direction, "
+            + "position or coordinate, and never say anything about this flight's fuel, weights, speeds, "
+            + "altitudes, times, weather or route. Never tell the Captain to do anything.",
+            before,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            hasSource
+                ? ProsimCompanion.Speech.Questions.FoQuestionCore.SourceOnlyInstruction + "If it has nothing interesting, say one sentence about the region from the source. " + ProsimCompanion.Speech.Questions.FoQuestionCore.NumbersAsWordsInstruction
+                : "Use general knowledge; prefer well-known facts over precise figures. " + ProsimCompanion.Speech.Questions.FoQuestionCore.HedgeInstruction,
+            before,
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public void UserPrompt_CarriesTheSource_OnlyWhenGiven()
     {

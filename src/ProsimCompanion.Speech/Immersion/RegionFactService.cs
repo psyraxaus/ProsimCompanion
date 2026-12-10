@@ -294,7 +294,7 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
                     var result = await ModelFactAsync(name, fix, sourceText).ConfigureAwait(false);
                     if (result.Preempted)
                     {
-                        Record(key, name, position, modelSource, "preempted", result.Text);
+                        Record(key, name, position, modelSource, "preempted", result.Text, PlaceFixText.PlaceNames(fix));
                         return;
                     }
 
@@ -332,7 +332,7 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
                 _core.Remember(spoken);
             }
 
-            Record(key, name, position, source, outcome, spoken);
+            Record(key, name, position, source, outcome, spoken, PlaceFixText.PlaceNames(fix));
         }
         catch (OperationCanceledException)
         {
@@ -450,7 +450,9 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
         Record(key, name, position, null, outcome, null);
     }
 
-    private void Record(string? key, string? name, GeoPoint? position, string? source, string outcome, string? text)
+    /// <param name="nearby">The atlas names the model was given as NEARBY (2026-12-10): with
+    /// them in the event a review can tell whether a "here" in the text is true.</param>
+    private void Record(string? key, string? name, GeoPoint? position, string? source, string outcome, string? text, string? nearby = null)
     {
         if (text is not null)
         {
@@ -472,6 +474,7 @@ public sealed class RegionFactService : Core.Hosting.IStartupModule, IDisposable
             source,
             outcome,
             text,
+            nearby,
             lat = position is { } p ? Math.Round(p.LatitudeDeg, 3) : (double?)null,
             lon = position is { } q ? Math.Round(q.LongitudeDeg, 3) : (double?)null,
             phase = _flight.CurrentPhase.ToString(),

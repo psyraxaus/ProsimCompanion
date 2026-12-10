@@ -96,7 +96,9 @@ public sealed class FoQuestionServiceTests : IDisposable
         }
     }
 
-    private FoQuestionService Service(SequenceHandler handler, IPlaceLookup? places = null, IPlaceSummarySource? summaries = null, GeoPoint? position = null)
+    private FoQuestionService Service(
+        SequenceHandler handler, IPlaceLookup? places = null, IPlaceSummarySource? summaries = null, GeoPoint? position = null,
+        ProsimCompanion.Core.Airports.IAirportNames? airportNames = null, ProsimCompanion.Core.Airports.AirportLocation? destination = null)
     {
         var briefing = SpeechTestSupport.BriefingMonitor(_briefing);
         var client = new OpenAiChatClient(briefing, new HttpClient(handler), _health) { StreamTimeoutFloorSeconds = 20 };
@@ -109,7 +111,7 @@ public sealed class FoQuestionServiceTests : IDisposable
         var progress = new FlightProgressStore();
         if (position is { } at)
         {
-            progress.Update(s => s with { Position = at, TrackTrueDeg = 90 });
+            progress.Update(s => s with { Position = at, TrackTrueDeg = 90, Destination = destination });
         }
 
         var facts = new FoFactSource(
@@ -117,7 +119,7 @@ public sealed class FoQuestionServiceTests : IDisposable
             new HeroWeatherStore(), new ArrivalMinimaStore(), _refs);
         return new FoQuestionService(
             SpeechTestSupport.SpeechMonitor(_speech), briefing, client, narrator, _arbiter, _phases, facts, _health,
-            _eventLog, NullLogger<FoQuestionService>.Instance, places: places, summaries: summaries);
+            _eventLog, NullLogger<FoQuestionService>.Instance, places: places, summaries: summaries, airportNames: airportNames);
     }
 
     private static async Task Settle(FoQuestionService service)
@@ -690,6 +692,66 @@ public sealed class FoQuestionServiceTests : IDisposable
         // Switch off: the ordinary rules (lead-in + four words) decide.
         Assert.Equal(question.Split(' ').Length >= 4 && (question.StartsWith("what", StringComparison.Ordinal) || question.StartsWith("where", StringComparison.Ordinal) || question.StartsWith("which", StringComparison.Ordinal) || question.StartsWith("tell me", StringComparison.Ordinal)),
             FoQuestionCore.IsQuestion(question, new FoQuestionOptions()));
+    }
+
+    private sealed class OneAirport(string icao, string name) : ProsimCompanion.Core.Airports.IAirportNames
+    {
+        public string? SpokenName(string? asked) => string.Equals(asked, icao, StringComparison.OrdinalIgnoreCase) ? name : null;
+    }
+
+    [Fact]
+    public async Task Place_OnTheGroundAtTheDestination_SaysWeAreAtTheAirport_NeverOver()
+    {
+        // EFHK 2026-12-10, 03:33:06Z, TaxiIn: fo.answer mode geo "We're over southern Finland, …".
+        _speech.FoQuestions.WhereAreWe = true;
+        _phases.SetPhase(FlightPhase.TaxiIn);
+        _phases.Data = new FlightDataSnapshot { IsValid = true, OnGround = true, GroundSpeedKt = 12 };
+        var at = new GeoPoint(45.3, 2.6);
+        var handler = new SequenceHandler(Streamed("Testville is famous for its clock tower, Captain."));
+        using var service = Service(
+            handler, FakePlaces(), position: at,
+            airportNames: new OneAirport("TLTV", "Testville International"),
+            destination: new ProsimCompanion.Core.Airports.AirportLocation("TLTV", new GeoPoint(45.32, 2.63), 100, "test"));
+
+        Assert.True(service.TryAsk("where are we"));
+        await Settle(service);
+
+        var position = _arbiter.Requests[0].Text;
+        Assert.StartsWith("We're at Testville International, in western Testland.", position, StringComparison.Ordinal);
+        Assert.DoesNotContain("over", position, StringComparison.Ordinal);
+        var answer = Assert.Single(Events("fo.answer")).GetProperty("payload");
+        Assert.Equal("geo", answer.GetProperty("mode").GetString());
+    }
+
+    [Fact]
+    public async Task Place_OnTheGroundWithNoAirportKnown_SaysWeAreInThePlace_NeverOver()
+    {
+        _speech.FoQuestions.WhereAreWe = true;
+        _phases.SetPhase(FlightPhase.TaxiIn);
+        _phases.Data = new FlightDataSnapshot { IsValid = true, OnGround = true };
+        var handler = new SequenceHandler(Streamed("Testville is famous for its clock tower, Captain."));
+        using var service = Service(handler, FakePlaces(), position: new GeoPoint(45.3, 2.6));
+
+        Assert.True(service.TryAsk("where are we"));
+        await Settle(service);
+
+        var position = _arbiter.Requests[0].Text;
+        Assert.StartsWith("We're in western Testland, about 30 miles north-east of Testville.", position, StringComparison.Ordinal);
+        Assert.DoesNotContain("over", position, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AirportAt_TheNearerFlightPlanAirportWithinFiveMiles_ElseNone()
+    {
+        var here = new GeoPoint(60.317, 24.963);
+        var efhk = new ProsimCompanion.Core.Airports.AirportLocation("EFHK", new GeoPoint(60.3172, 24.9633), 179, "test");
+        var egll = new ProsimCompanion.Core.Airports.AirportLocation("EGLL", new GeoPoint(51.4775, -0.4614), 83, "test");
+
+        Assert.Equal("EFHK", FoFactSource.AirportAt(here, egll, efhk));
+        Assert.Equal("EFHK", FoFactSource.AirportAt(here, efhk, null));
+        Assert.Null(FoFactSource.AirportAt(here, egll, null));
+        Assert.Null(FoFactSource.AirportAt(here, null, null));
+        Assert.Null(FoFactSource.AirportAt(new GeoPoint(60.45, 24.963), egll, efhk)); // 8 nm north
     }
 
     [Fact]

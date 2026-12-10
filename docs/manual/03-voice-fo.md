@@ -91,7 +91,9 @@ city on the left"*, *"what country is this"*. The FO answers at once from an **a
 into the app** — no internet needed — naming the country (and which part of it), the
 mountains, desert or sea below, and the nearest notable towns with distance and which side
 they are on: *"We're over the Alps in northern Italy, about 30 miles north of Turin. Nearest
-town is Aosta, 12 miles out on the left."* Then the language model adds a fact or two about
+town is Aosta, 12 miles out on the left."* On the ground the FO does not say "over": at an
+airport of your flight plan you hear *"We're at Helsinki, in southern Finland. Nearest town
+is Vantaa, 3 miles away."*, anywhere else *"We're in …"*. Then the language model adds a fact or two about
 those places. These phrases need no lead-in word and no minimum length, and they work with
 small talk off. The position line never comes from the model, so it is always the same for the
 same spot; "left" and "right" are relative to the track, so in a strong crosswind a town

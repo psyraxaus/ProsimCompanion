@@ -16,11 +16,25 @@ public static class PlaceFixText
     /// <summary>Spoken when the atlas has nothing at all for the position.</summary>
     public const string NothingNearby = "We're over open water, nothing on the chart for miles.";
 
+    /// <summary>Spoken on the ground when the atlas has nothing and no airport is known.</summary>
+    public const string OnGroundNothingNearby = "We're on the ground, nothing on the chart for miles.";
+
     /// <summary>"We're over the Alps in northern Italy, about 30 miles north of Turin. Nearest
     /// town is Aosta, 12 miles out on the left."</summary>
-    public static string Spoken(PlaceFix fix)
+    /// <param name="fix">The atlas's answer for the position.</param>
+    /// <param name="onGround">True on the ground: the first sentence is then never "over"
+    /// (EFHK 2026-12-10, taxiing in: "We're over southern Finland, about 9 miles north of
+    /// Helsinki."). Default false — the airborne wording.</param>
+    /// <param name="airportName">On the ground, the spoken name of the airport we are at, when
+    /// one is known: "We're at Helsinki, in southern Finland." Without it: "We're in …".</param>
+    public static string Spoken(PlaceFix fix, bool onGround = false, string? airportName = null)
     {
         ArgumentNullException.ThrowIfNull(fix);
+        if (onGround)
+        {
+            return SpokenOnGround(fix, airportName);
+        }
+
         if (fix.IsEmpty)
         {
             return NothingNearby;
@@ -63,6 +77,48 @@ public static class PlaceFixText
             ? ""
             : $" Nearest town is {nearest.Town.Name}, {Miles(nearest.DistanceNm)} {SidePhrase(nearest.Side)}.";
         return first + second;
+    }
+
+    /// <summary>The on-ground form: "We're at {airport}, in {country}." when the airport is
+    /// known, else "We're in {town or place}…". The nearest town keeps its distance but loses
+    /// its side — on the ground the track that "left" and "right" come from means nothing.</summary>
+    private static string SpokenOnGround(PlaceFix fix, string? airportName)
+    {
+        var countryOnly = fix.Country is null ? "" : (fix.CountryPart is { } cp ? cp + " " : "") + CountryName(fix.Country);
+        var inCountry = countryOnly.Length > 0 ? $", in {countryOnly}." : ".";
+        var reference = fix.Reference;
+        var nearest = fix.Nearest;
+        var place = Place(fix);
+
+        string first;
+        if (!string.IsNullOrWhiteSpace(airportName))
+        {
+            first = $"We're at {airportName.Trim()}" + inCountry;
+        }
+        else if (reference is { DistanceNm: < 3 })
+        {
+            first = $"We're in {reference.Town.Name}" + inCountry;
+            reference = null;
+        }
+        else if (nearest is { DistanceNm: < 3 } && reference is null)
+        {
+            first = $"We're in {nearest.Town.Name}" + inCountry;
+            nearest = null;
+        }
+        else if (place.Length > 0)
+        {
+            first = $"We're in {place}" + (reference is null ? "." : $", about {Miles(reference.DistanceNm)} {CompassFrom(reference.BearingDeg)} of {reference.Town.Name}.");
+        }
+        else if (reference is not null)
+        {
+            first = $"We're about {Miles(reference.DistanceNm)} {CompassFrom(reference.BearingDeg)} of {reference.Town.Name}.";
+        }
+        else
+        {
+            return OnGroundNothingNearby;
+        }
+
+        return first + (nearest is null ? "" : $" Nearest town is {nearest.Town.Name}, {Miles(nearest.DistanceNm)} away.");
     }
 
     /// <summary>Names only, for the model's prompt: "northern France; the Alps; Turin, Aosta".</summary>

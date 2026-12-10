@@ -48,6 +48,54 @@ public sealed class PlaceLookupTests
         Assert.Contains("Nearest town is Orléans, 15 miles behind us.", spoken, StringComparison.Ordinal);
     }
 
+    private static readonly PlaceFix NoPlace = new(new GeoPoint(0, -30), null, null, null, null, null, null);
+
+    [Fact]
+    public void OnTheGround_AtAnAirport_SaysAt_NeverOver()
+    {
+        // EFHK 2026-12-10, taxiing in (03:33:06Z): "We're over southern Finland, about 9 miles
+        // north of Helsinki. Nearest town is Vantaa, 3 miles out on the left."
+        var fix = Shipped.Value.Locate(new GeoPoint(60.317, 24.963), headingDeg: 150);
+        Assert.StartsWith("We're over southern Finland", PlaceFixText.Spoken(fix), StringComparison.Ordinal);
+
+        var atAirport = PlaceFixText.Spoken(fix, onGround: true, airportName: "Helsinki");
+        Assert.StartsWith("We're at Helsinki, in southern Finland.", atAirport, StringComparison.Ordinal);
+        Assert.DoesNotContain("over", atAirport, StringComparison.Ordinal);
+        Assert.DoesNotContain("on the left", atAirport, StringComparison.Ordinal);
+        Assert.DoesNotContain("on the right", atAirport, StringComparison.Ordinal);
+
+        var noAirport = PlaceFixText.Spoken(fix, onGround: true);
+        Assert.StartsWith("We're in ", noAirport, StringComparison.Ordinal);
+        Assert.Contains("Finland", noAirport, StringComparison.Ordinal);
+        Assert.DoesNotContain("over", noAirport, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OnTheGround_InATown_SaysInTheTown_AndWithNothingOnTheChart_SaysSo()
+    {
+        var amsterdam = Shipped.Value.Locate(new GeoPoint(52.37, 4.90), headingDeg: null);
+        Assert.StartsWith("We're in Amsterdam, in the Netherlands.", PlaceFixText.Spoken(amsterdam, onGround: true), StringComparison.Ordinal);
+
+        Assert.Equal(PlaceFixText.OnGroundNothingNearby, PlaceFixText.Spoken(NoPlace, onGround: true));
+        Assert.Equal("We're at Testport.", PlaceFixText.Spoken(NoPlace, onGround: true, airportName: "Testport"));
+    }
+
+    [Fact]
+    public void Airborne_TheWordingIsUnchanged_AndTheAirportNameIsNotUsed()
+    {
+        foreach (var point in new[] { new GeoPoint(47.65, 1.90), new GeoPoint(46.02, 7.75), new GeoPoint(52.37, 4.90), new GeoPoint(60.317, 24.963) })
+        {
+            var fix = Shipped.Value.Locate(point, headingDeg: 180);
+            var spoken = PlaceFixText.Spoken(fix);
+
+            Assert.StartsWith("We're ", spoken, StringComparison.Ordinal);
+            Assert.Contains("over", spoken, StringComparison.Ordinal);
+            Assert.Equal(spoken, PlaceFixText.Spoken(fix, onGround: false, airportName: "Helsinki"));
+        }
+
+        Assert.Equal(PlaceFixText.NothingNearby, PlaceFixText.Spoken(NoPlace));
+    }
+
     [Fact]
     public void OverTheAlps_NamesTheRangeAndTheCountry()
     {

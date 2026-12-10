@@ -195,6 +195,9 @@ public sealed class RegionFactCore
     /// Wikipedia summary): the model may then use only that text, as on the sourced place
     /// answer (<see cref="FoQuestionCore.PlaceSystemPrompt"/>), and the "not sure" line is
     /// left out — a grounded prompt has nothing to guess.</param>
+    /// <remarks>Both variants end with <see cref="NoFalseHereInstruction"/> (EGLL→EFHK on
+    /// rc.13, 2026-12-10: over Jutland at 56.9N 9.6E the fact said "The Little Belt bridge
+    /// here…" — the bridge is about 90 nm to the south-east).</remarks>
     public static string SystemPrompt(string personaFragment, bool hasSource = false)
         => (personaFragment ?? "")
             + "You are the First Officer of an Airbus A320 in the cruise, making light conversation with the "
@@ -206,7 +209,15 @@ public sealed class RegionFactCore
                 : "Use general knowledge; prefer well-known facts over precise figures. " + FoQuestionCore.HedgeInstruction)
             + "Plain English for text-to-speech: no markdown, no lists, no emoji, no preamble. Do not give any distance, direction, "
             + "position or coordinate, and never say anything about this flight's fuel, weights, speeds, "
-            + "altitudes, times, weather or route. Never tell the Captain to do anything.";
+            + "altitudes, times, weather or route. Never tell the Captain to do anything."
+            + NoFalseHereInstruction;
+
+    /// <summary>The fence against a moved landmark: only the atlas's NEARBY names are near the
+    /// aircraft; anything else of the region is somewhere else in it, and the fact says where.</summary>
+    internal const string NoFalseHereInstruction =
+        " Do not say that a landmark, town or feature is 'here', 'below', 'beneath us' or 'near' us "
+        + "unless it is one of the NEARBY names in the user turn. A fact about something elsewhere in the "
+        + "region names where it is ('In the south of the country, …').";
 
     /// <summary>The user turn: the region, the atlas's nearby names for colour, the SOURCE
     /// text when the fact is grounded, and the facts already given this flight so the model

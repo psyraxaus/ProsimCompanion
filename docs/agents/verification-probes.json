@@ -6219,6 +6219,22 @@
         "watch: 'checklist.voice' phase 'resume' with how 'line-answer' — report the item and ask the pilot whether the answer was meant (a short utterance with an accepted phrase ends the hold)."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: 00:51:09Z hold at Lineup 'Strobe'; 00:52:45Z 'Continue checklist.' → 'Say again — did you mean Landing checklist?' (voice.unmatched score 0.81, confirm-declined); 00:52:55Z 'Strobon.' rejected in the hold; 00:53:02Z Lineup start and Lineup cancelled in the same second. 03:31:36Z (TaxiIn) Taxi start; 03:31:47Z 'Taxi in checklist.' not-an-answer on 'Flight Controls'; 03:31:50Z Taxi cancelled; 03:31:56Z Taxi In start. 03:23:51Z flow.advisory icingConditions; 03:24:00Z 'No anti-ice.' → voice.intent outcome none, reject, 'Repeat please.'; 03:24:17Z resolved, 03:24:18Z advisory again (rate-limited), 03:24:20Z resolved. Fix: VoiceCommands gains 'continue checklist' / 'continue the checklist' / 'resume the checklist' (resume words, and at the edge of a longer transcript); ChecklistStartResolver (pure) reads a checklist name for the phase and the words of a held checklist; the hold window takes the held checklist's name (ResumeNamed) and a short answer to the held line (HeldAnswer); a replaced run finishes before the new one starts; a different checklist's full name on a waiting line asks 'Cancel X and run Y?'; FlowMonitor.TryAcknowledge (IFlowAdvisoryDecline) takes a decline within 20 s. 'checklist.voice' hold / resume now carry name, item and (resume) how. Not fixed: 'Strobon.' is not an accepted phrase and is still not an answer."
+    },
+    {
+      "id": "region-fact-no-false-here",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "watch",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "watch: every 'fo.region-fact' with outcome 'spoken' (source 'model' or 'wikipedia') whose text contains 'here', 'below', 'beneath us' or 'near' names, next to that word, one of the names in the event's 'nearby' field (the atlas names the model was given as NEARBY). Report each text that puts a landmark, town or feature at the aircraft that is not in 'nearby', with lat / lon.",
+        "watch: a fact about something elsewhere in the region says where it is ('In the south of the country, …').",
+        "assert-absent: an 'fo.answer' with mode 'geo' whose text starts \"We're over\" or \"We're right over\" while the aircraft is on the ground (flight phase ColdAndDark, Preflight, Departure, PushbackAndStart, TaxiOut, TaxiIn or Shutdown at the event time). On the ground the text starts \"We're at <airport>\" (within 5 nm of the flight plan's origin or destination, and the airport has a spoken name) or \"We're in <place>\".",
+        "watch: an on-ground 'fo.answer' mode 'geo' at the origin or destination that starts \"We're in\" and not \"We're at\" — the airport had no spoken name (config/airport-names.json or the nav database) or no position."
+      ],
+      "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence: rc.13 EGLL→EFHK, session-20261209-234414: three 'fo.region-fact' events with source 'model' — North Sea (55.385N 5.197E), Denmark (56.921N 9.649E) 'The Little Belt bridge here…' (the bridge is about 90 nm to the south-east), Sweden (57.976N 13.11E) 'near Gothenburg…'; 03:33:06Z 'fo.answer' mode geo, factSource wikipedia, TaxiIn at EFHK: \"We're over southern Finland, about 9 miles north of Helsinki. Nearest town is Vantaa, 3 miles out on the left.\" Fix: RegionFactCore.SystemPrompt (both variants) ends with the fence on 'here' / 'below' / 'beneath us' / 'near' (only the NEARBY names); 'fo.region-fact' gains 'nearby'; PlaceFixText.Spoken(fix, onGround, airportName) has an on-ground form, fed by FoFactSource.GroundPlace (on ground + the flight-plan airport within 5 nm) and IAirportNames. A prompt fence is not a proof: this probe is a watch. Other prompts that can place something at the aircraft without a source were listed, not changed: FoQuestionCore.PlaceSystemPrompt (unsourced variant), FoQuestionCore.ChatSystemPrompt, SmallTalkBank.SystemPrompt (View)."
     }
   ]
 }
