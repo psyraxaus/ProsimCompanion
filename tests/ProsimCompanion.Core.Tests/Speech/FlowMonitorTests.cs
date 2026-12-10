@@ -186,7 +186,7 @@ public sealed class FlowMonitorTests : IDisposable
     }
 
     [Fact]
-    public void IsaDeviation_OncePerEpisode_StepClimbStaysQuiet_DescentRearms()
+    public void IsaDeviation_OncePerFlight_StepClimbAndDescentStayQuiet_GroundRearms()
     {
         _phase.SetPhase(FlightPhase.Cruise);
         // ISA at 35,000 ft = 15 − 1.98×35 = −54.3 °C; OAT −40 → deviation +14.3 → "plus 14".
@@ -205,20 +205,85 @@ public sealed class FlowMonitorTests : IDisposable
         Tick(cruise); // latched
         Assert.Single(_arbiter.Requests);
 
-        // A step climb stays inside the climb+cruise episode (issue #73) — no repeat, unlike
-        // the predecessor's once-per-cruise reset.
+        // A step climb stays inside the flight (issue #73) — no repeat, unlike the
+        // predecessor's once-per-cruise reset.
         _phase.SetPhase(FlightPhase.Climb);
         Tick(cruise with { AltitudeFt = 36_000 });
         _phase.SetPhase(FlightPhase.Cruise);
         Tick(cruise with { AltitudeFt = 37_000, OatC = -45 });
         Assert.Single(_arbiter.Requests);
 
-        // Descending ends the episode; the next cruise announces again.
+        // A descent does not re-arm the note (2026-12-10: it did, and a level-off in the
+        // descent announced again).
         _phase.SetPhase(FlightPhase.Descent);
         Tick(cruise with { AltitudeFt = 20_000 });
         _phase.SetPhase(FlightPhase.Cruise);
         Tick(cruise);
+        Assert.Single(_arbiter.Requests);
+
+        // The ground does: the next flight's cruise announces again.
+        _phase.SetPhase(FlightPhase.TaxiIn);
+        Tick(cruise with { OnGround = true, AltitudeFt = 100, OatC = 10 });
+        _phase.SetPhase(FlightPhase.Cruise);
+        Tick(cruise);
         Assert.Equal(2, _arbiter.Requests.Count);
+    }
+
+    // EGLL→EFHK on rc.13, 2026-12-10: the note came three times in one flight (top of climb,
+    // after a false Descent in turbulence, after a level-off at FL280 in the descent).
+    [Fact]
+    public void IsaDeviation_OneFlightWithTwoDescents_AnnouncesOnce_TheNextFlightAgain()
+    {
+        // ISA at 37,000 ft = −56.5 °C; OAT −66.5 → deviation −10.
+        var level = new FlightDataSnapshot
+        {
+            IsValid = true, OnGround = false, AltitudeFt = 37_000, OatC = -66.5,
+        };
+
+        foreach (var phase in new[]
+        {
+            FlightPhase.Climb, FlightPhase.Cruise, FlightPhase.Descent,
+            FlightPhase.Cruise, FlightPhase.Descent, FlightPhase.Approach,
+        })
+        {
+            _phase.SetPhase(phase);
+            Tick(level);
+            Tick(level with { OatC = -69.5 }); // minus 13 now: still the same flight
+        }
+
+        var only = Assert.Single(_arbiter.Requests);
+        Assert.Equal("ISA minus 10 today — colder than standard.", only.Text);
+
+        foreach (var phase in new[] { FlightPhase.LandingRollout, FlightPhase.TaxiIn, FlightPhase.Shutdown, FlightPhase.Preflight })
+        {
+            _phase.SetPhase(phase);
+            Tick(level with { OnGround = true, AltitudeFt = 180, OatC = 2 });
+        }
+
+        Assert.Single(_arbiter.Requests);
+
+        _phase.SetPhase(FlightPhase.Cruise);
+        Tick(level with { OatC = -69.5 });
+        Assert.Equal(2, _arbiter.Requests.Count);
+        Assert.Equal("ISA minus 13 today — colder than standard.", _arbiter.Requests[1].Text);
+    }
+
+    [Fact]
+    public void IsaDeviation_UnknownPhase_DoesNotRearm()
+    {
+        var level = new FlightDataSnapshot
+        {
+            IsValid = true, OnGround = false, AltitudeFt = 37_000, OatC = -66.5,
+        };
+
+        _phase.SetPhase(FlightPhase.Cruise);
+        Tick(level);
+        _phase.SetPhase(FlightPhase.Unknown);
+        Tick(level);
+        _phase.SetPhase(FlightPhase.Cruise);
+        Tick(level);
+
+        Assert.Single(_arbiter.Requests);
     }
 
     [Fact]
@@ -259,13 +324,14 @@ public sealed class FlowMonitorTests : IDisposable
     [InlineData(14, FlightPhase.Climb, "ISA plus 14 — expect reduced climb performance.")]
     [InlineData(14, FlightPhase.Cruise,
         "ISA plus 14 today — expect reduced step-climb performance and a lower optimum level.")]
-    [InlineData(-12, FlightPhase.Climb, "ISA minus 12 today. Colder than standard; watch for icing.")]
-    [InlineData(-12, FlightPhase.Cruise, "ISA minus 12 today. Colder than standard; watch for icing.")]
+    [InlineData(-12, FlightPhase.Climb, "ISA minus 12 today — colder than standard.")]
+    [InlineData(-12, FlightPhase.Cruise, "ISA minus 12 today — colder than standard.")]
+    [InlineData(-13, FlightPhase.Cruise, "ISA minus 13 today — colder than standard.")]
     public void IsaAdvisoryText_PhaseAndSignAware(int deviation, FlightPhase phase, string expected)
         => Assert.Equal(expected, FlowMonitor.IsaAdvisoryText(deviation, phase));
 
     [Fact]
-    public void IsaDeviation_Cold_UsesIcingSentence()
+    public void IsaDeviation_Cold_SaysColderThanStandard_WithoutIcing()
     {
         _phase.SetPhase(FlightPhase.Cruise);
         // ISA at 30,000 ft = 15 − 59.4 = −44.4; OAT −56 → deviation −11.6 → "minus 12".
@@ -275,7 +341,8 @@ public sealed class FlowMonitorTests : IDisposable
         });
 
         var isa = Assert.Single(_arbiter.Requests);
-        Assert.Equal("ISA minus 12 today. Colder than standard; watch for icing.", isa.Text);
+        Assert.Equal("ISA minus 12 today — colder than standard.", isa.Text);
+        Assert.DoesNotContain("icing", isa.Text, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

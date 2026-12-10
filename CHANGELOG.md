@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fixed: **ATC hears the stand GSX shows** - at stands with left and right positions (EGLL 545L) the request to Ground named the scenery's nearest stand (545W). It now uses GSX's stand name, and the parking list only when GSX has none.
+- Fixed: **The First Officer never repeats an old number** - a reworded advisory was reused from memory, so the second ISA note said "minus 10" when the figure was 13. The ISA note now comes once per flight and no longer warns about icing in cold cruise air; the icing advisory does that job.
 
 ## 1.0.0-rc.13
 

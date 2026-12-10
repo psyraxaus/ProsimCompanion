@@ -74,10 +74,16 @@ public sealed class StyledSpeechService
             return deterministicText;
         }
 
-        var cacheEntry = $"{category}:{cacheKey}";
+        // The entry carries the text itself, not only the caller's name for the line
+        // (2026-12-10, EGLL→EFHK on rc.13: FlowMonitor styles every ISA note under the constant
+        // "isaDeviation", so the second note, "ISA minus 13 today…", was answered with the first
+        // one's styled line and the FO said "minus 10"). A hit is also checked against this
+        // text's numbers: a line that carries any other figure is a miss and is styled afresh.
+        var cacheEntry = CacheEntry(category, cacheKey, deterministicText);
+        var allowed = ExtractNumbers(deterministicText);
         lock (_cacheGate)
         {
-            if (_cache.TryGetValue(cacheEntry, out var cached))
+            if (_cache.TryGetValue(cacheEntry, out var cached) && NumberVerifier.Check(cached, allowed).Ok)
             {
                 Record(category, cacheKey, "cached", 0, null);
                 return cached;
@@ -100,7 +106,6 @@ public sealed class StyledSpeechService
 
             var system = _persona.SystemPromptFragment(category) + Instruction(category);
             var user = "REPHRASE (keep all facts and numbers):\n" + deterministicText;
-            var allowed = ExtractNumbers(deterministicText);
 
             var styled = Clean(await _llm.CompleteAsync(system, user, cts.Token).ConfigureAwait(false));
             if (!string.IsNullOrWhiteSpace(styled) && !NumberVerifier.Check(styled, allowed).Ok)
@@ -156,6 +161,15 @@ public sealed class StyledSpeechService
 
     private static string? Clean(string? text)
         => text?.Trim().Trim('"', '\'', '`');
+
+    private static string CacheEntry(PersonaStyleCategory category, string lineId, string deterministicText)
+        => $"{category}:{lineId}:{deterministicText}";
+
+    /// <summary>Puts a styled line in the cache as if it had been styled for
+    /// <paramref name="deterministicText"/> — for tests of the cache-hit number check, which no
+    /// caller can reach while the entry carries the text.</summary>
+    internal void Remember(PersonaStyleCategory category, string lineId, string deterministicText, string styled)
+        => Cache(CacheEntry(category, lineId, deterministicText), styled);
 
     private void Cache(string cacheEntry, string value)
     {

@@ -3264,6 +3264,30 @@
       "notes": "Added 2026-12-10 (rc.13 EGLL→EFHK, session-20261209-234414: GSX parked at 'Terminal 5B (531-548)|Stand 545L', both Ground requests said 'stand five-four-five-Whiskey' with standFrom 'gsx'). The pushback advisor's stand came first, and PushbackSuggestionService.FindStand had taken the scenery's nearest parking by position ('Gate 545W') because GSX's context did not resolve Exact. SayIntentionsService.DepartureStandName (pure) now takes GSX's gate context first and the advisor's stand only when the context is blank; the event's gsxStand field ('gate-context' | 'pushback-advisor', null when standFrom is not 'gsx') says which. The advisor itself is unchanged: its 'pushback-suggestion' event can still name 545W."
     },
     {
+      "id": "styled-advisory-fresh-figures",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "signature",
+        "signature": {
+          "source": "session",
+          "type": "flow.advisory",
+          "contains": "\"id\":\"isaDeviation\""
+        }
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "For every 'flow.advisory' with spoken true that is followed by a 'speech.spoken' whose tag equals the advisory's id: every number in the spoken text is a number of the advisory's text (the 2026-12-10 fault: advisory 'ISA minus 13 today…', spoken 'Temperature is ISA minus 10 today…'). Compare one- and two-digit numbers by hand too: NumberVerifier only checks numbers of three digits or more.",
+        "assert-absent: a 'styling.decision' with outcome 'cached' for an advisory whose text differs from the text of the earlier advisory with the same cacheKey.",
+        "'flow.advisory' with id 'isaDeviation' at most once per flight: between two of them there is a 'phase-changed' into a ground phase (LandingRollout, TaxiIn, Shutdown, Preflight, …). A false Descent or a level-off in the descent must not bring a second note.",
+        "assert-absent: a 'flow.advisory' with id 'isaDeviation' whose text contains 'icing'. Icing is the 'icingConditions' advisory's job."
+      ],
+      "notes": "Added 2026-12-10 (rc.13 EGLL→EFHK, session-20261209-234414: three ISA notes at 01:16:25Z, 01:21:38Z and 02:56:38Z; the second and third were answered from the styled-line cache with the first one's 'minus 10' line while the figure was 13). StyledSpeechService's cache entry now carries the deterministic text, and a hit is checked against that text's numbers. FlowMonitor re-arms the ISA note on the ground only, and the cold text is 'ISA minus N today — colder than standard.'"
+    },
+    {
       "id": "si-comms-handover",
       "issue": 171,
       "state": "closed-regression-watch",

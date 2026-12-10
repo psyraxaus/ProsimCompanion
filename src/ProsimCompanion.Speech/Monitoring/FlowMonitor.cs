@@ -13,10 +13,10 @@ namespace ProsimCompanion.Speech.Monitoring;
 /// true (edge-triggered), then stays quiet until it resolves; a per-key rate limit stops nags,
 /// stamped on SPEAK (not attempt — deliberately different from the callouts placards).
 /// Weather extras: icing-conditions advisory, anti-ice-left-on with a sustain dwell so brief
-/// warm layers don't trigger it, and a phase-aware ISA-deviation note (once per climb+cruise
-/// episode: high climb or cruise, whichever comes first — issue #73). Advisory only —
-/// never commands. Active/rate-limit state deliberately persists across phase changes and
-/// flights (predecessor behavior; no PhaseChanged subscription). The persona styling layer is
+/// warm layers don't trigger it, and a phase-aware ISA-deviation note (once per flight:
+/// high climb or cruise, whichever comes first — issue #73; re-armed on the ground only since
+/// 2026-12-10). Advisory only — never commands. Active/rate-limit state deliberately persists
+/// across phase changes and flights (predecessor behavior; no PhaseChanged subscription). The persona styling layer is
 /// not ported yet — the deterministic texts speak directly (they were the fallback anyway).
 /// <see cref="ProcessSample"/> takes its clock as a parameter so tests can step rate-limit and
 /// dwell windows deterministically.
@@ -43,7 +43,7 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
     private readonly HashSet<string> _active = [];
     private readonly Dictionary<string, long> _lastSpoken = [];
     private readonly Dictionary<string, long> _sustainedSince = [];
-    private bool _isaAnnouncedThisEpisode;
+    private bool _isaAnnouncedThisFlight;
 
     private Timer? _timer;
     private int _ticking;
@@ -149,13 +149,15 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
         SopWeatherOptions w, long rateLimitMs, long nowMs, FlightDataSnapshot s,
         FlightPhase phase, bool airborne)
     {
-        // ONE ISA note per climb+cruise episode (issue #73): a step climb between cruise
-        // segments stays inside the episode (unlike the predecessor's once-per-cruise reset,
-        // which re-announced after every step climb); descending/landing ends the episode and
-        // re-arms the note for the next flight. Runs even while the weather block is disabled.
-        if (phase is not (FlightPhase.InitialClimb or FlightPhase.Climb or FlightPhase.Cruise))
+        // ONE ISA note per FLIGHT (issue #73: a step climb between cruise segments never
+        // re-announced). Only a ground phase re-arms it. Until 2026-12-10 every exit from
+        // climb/cruise did, and EGLL→EFHK on rc.13 heard the note three times: at the top of
+        // climb, after a false Descent in turbulence, and after a level-off at FL280 in the
+        // descent. Unknown (a restart in flight, the session not classified yet) is not the
+        // ground. Runs even while the weather block is disabled.
+        if (phase != FlightPhase.Unknown && !phase.IsAirborne())
         {
-            _isaAnnouncedThisEpisode = false;
+            _isaAnnouncedThisFlight = false;
         }
 
         if (!w.Enabled)
@@ -178,17 +180,17 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
         Check("antiIceLeftOn", w.AntiIceLeftOn, rateLimitMs, nowMs, s,
             c => dwellMet && AnyAntiIceOn(c) && c.TatC > w.AntiIceClearC);
 
-        // ISA bypasses Check(): no edge state, no rate limit, its own once-per-episode latch.
+        // ISA bypasses Check(): no edge state, no rate limit, its own once-per-flight latch.
         // Eligible in cruise, or in the high climb (above the thermal-noise floor) so the
         // "expect reduced climb performance" note arrives while it is still actionable.
         var isaEligible = phase == FlightPhase.Cruise
             || (phase == FlightPhase.Climb && s.AltitudeFt >= IsaClimbMinAltFt);
-        if (isaEligible && w.IsaDeviation.Enabled && !_isaAnnouncedThisEpisode)
+        if (isaEligible && w.IsaDeviation.Enabled && !_isaAnnouncedThisFlight)
         {
             var deviation = s.OatC - IsaTempC(s.AltitudeFt);
             if (Math.Abs(deviation) >= w.IsaDeviationThresholdC)
             {
-                _isaAnnouncedThisEpisode = true;
+                _isaAnnouncedThisFlight = true;
                 var text = IsaAdvisoryText((int)Math.Round(deviation), phase);
                 var priority = ParsePriority(w.IsaDeviation.Priority);
                 _eventLog.Record("flow.advisory", new
@@ -315,14 +317,16 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable
     /// <summary>Phase-aware ISA advisory wording (issue #73 — the old text always said
     /// "climb performance will be reduced", which sounds wrong when already level in cruise).
     /// Warm in the climb points at climb performance; warm in cruise points at step-climb
-    /// capability and optimum level; cold keeps the icing note regardless of phase. Pure and
-    /// public so tests pin every branch without a monitor.</summary>
+    /// capability and optimum level; cold says only that it is colder than standard. The cold
+    /// text warned about icing until 2026-12-10: at FL370 ISA −13 is about −66 °C, far too cold
+    /// for icing, and the icingConditions advisory (TAT and visible moisture) is the one that
+    /// knows. Pure and public so tests pin every branch without a monitor.</summary>
     public static string IsaAdvisoryText(int deviation, FlightPhase phase)
     {
         var signed = $"{(deviation >= 0 ? "plus" : "minus")} {Math.Abs(deviation)}";
         if (deviation <= 0)
         {
-            return $"ISA {signed} today. Colder than standard; watch for icing.";
+            return $"ISA {signed} today — colder than standard.";
         }
 
         return phase == FlightPhase.Climb
