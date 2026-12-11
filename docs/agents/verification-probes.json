@@ -6554,6 +6554,21 @@
         "watch (this is why the event exists - report the answers): WHEN the route fills against the ATC lines and the phase (at the taxi clearance? at the gate assignment? before the pushback?); whether a departure taxi has a route at all; whether 'points' goes down as the aircraft moves along the path; whether the route text matches the taxiways of the ATC clearance read back in 'sayintentions.readback'; when it is cleared (route: null)."
       ],
       "notes": "New 2026-12-12 (rc.16 batch 2, commit X, list F1b; unverified live). Recording only, for a later feature: no option, no speech. Evidence: flight.json after the LGTS arrival of 2026-12-11 (FIN1897), scratchpad/joshua/20261212-taxi-data/flightjson-taxi-fields.json - current_flight.taxi_route 'A, RWY28, A4, D' (not in the SayIntentions documentation), taxi_path 50 x {heading, point: {lat, lon}} about 28 m apart, 1362 m; flight_plan_origin_hold_point_* of EFHK. TaxiRouteReader.Read (both path shapes, numbers as text, never throws), TaxiRouteReader.ToEvent (haversine length, at most 60 points evenly thinned with both ends kept, 5 decimals), TaxiRouteTracker (an event when the route text or the point count changes; an empty or cleared route once; the hold point once per change, only when present); SayIntentionsService.RecordTaxiRoute writes the events from the taxi reading, the assigned gate and the departure runway only - never from the FlightContext record, which carries the API key (TaxiRouteRecorderTests.TheRecordingMethod_TakesTheTaxiFields_NotTheFlightContext reads the source to hold that). Deviation: the hold point has its own event, 'sayintentions.hold-point' (the prompt names no event for it). docs/integrations/sayintentions.md has the field table."
+    },
+    {
+      "id": "greeting-never-swallows-command",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'voice.crew-call' with kind 'greeting' whose 'heard' has, after 'welcome aboard' / 'welcome on board' / 'welcome onboard', any word other than the name of the FO on duty (persona.rosterDraw) or: captain, mate, my friend, today, again, to the team, with us, thanks, thank you.",
+        "To try on the ground with 'Answer lookout calls and greetings' on: say 'Welcome aboard, <FO name>' -> voice.crew-call greeting and a short reply; say 'Welcome aboard, flaps one' -> NO voice.crew-call; the utterance goes on to the router (a command match, the intent tier, or a say-again), as it would without the first two words.",
+        "watch: a greeting the pilot really says that the list refuses (it then gets a say-again or small talk) - report the words."
+      ],
+      "notes": "Fix 2026-12-12 (rc.16 follow-up, commit Y; unverified live; found in the batch 2 review, not on a flight). CrewCallCore.GreetingReply (from U cfffdb99) took a welcome form plus up to two more words of ANYTHING, and UtteranceRouter.TryAnswerCrewCall runs before the intent tier: 'welcome aboard, gear down' would have got 'Thank you, Captain.' (or silence with the switch off) and no gear. Now a strict allow-list after the welcome form (the rule of AdvisoryDecline): the words of the FO-on-duty's name (PersonaService.FoOnDutyName: roster active and someone drawn) and the courtesy items captain / mate / my friend / today / again / to the team / with us / thanks / thank you, four items at most. The name is the FO ON DUTY, not any roster name. HowAreYouForms and MeetForms are exact matches on the whole utterance; TryLookout's two patterns are anchored at both ends. No option: a fix."
     }
   ]
 }

@@ -98,9 +98,21 @@ public static partial class CrewCallCore
     /// <summary>The FO's side of the lookout call: the other side.</summary>
     public static string LookoutReply(bool captainCalledLeft) => captainCalledLeft ? "Clear right side." : "Clear left side.";
 
-    /// <summary>The reply for a greeting, or null when the words are not one. A welcome may
-    /// carry one or two more words ("welcome aboard Marcus"); the other forms are exact.</summary>
-    public static string? GreetingReply(string normalized, int index)
+    // What may follow a welcome form, and nothing else (2026-12-12): until then ANY one or two
+    // words passed, and this step runs before the intent tier - "welcome aboard, gear down"
+    // would have got "Thank you, Captain." and no gear. The FO's own name is added per call.
+    private static readonly string[] WelcomeTails =
+    [
+        "captain", "mate", "my friend", "today", "again", "to the team", "with us", "thanks", "thank you",
+    ];
+
+    /// <summary>The reply for a greeting, or null when the words are not one. After a welcome
+    /// form only courtesy words and the name of the FO on duty may follow ("welcome aboard
+    /// Marcus", "welcome aboard again my friend") - a strict allow-list, the rule of
+    /// <see cref="Monitoring.AdvisoryDecline"/>: "welcome aboard flaps one" is not a greeting
+    /// and goes on to the router unchanged. The other forms are exact.</summary>
+    /// <param name="foName">The name of the FO on duty ("Marcus", "Marcus Lind"); null when there is none.</param>
+    public static string? GreetingReply(string normalized, int index, string? foName = null)
     {
         ArgumentNullException.ThrowIfNull(normalized);
         var text = normalized.Trim();
@@ -108,8 +120,7 @@ public static partial class CrewCallCore
         foreach (var form in WelcomeForms)
         {
             if (text == form
-                || (text.StartsWith(form + " ", StringComparison.Ordinal)
-                    && text[(form.Length + 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 2))
+                || (text.StartsWith(form + " ", StringComparison.Ordinal) && IsWelcomeTail(text[(form.Length + 1)..], foName)))
             {
                 return WelcomeReplies[turn % WelcomeReplies.Length];
             }
@@ -123,6 +134,37 @@ public static partial class CrewCallCore
         return Array.IndexOf(MeetForms, text) >= 0 ? MeetReplies[turn % MeetReplies.Length] : null;
     }
 
+    private static bool IsWelcomeTail(string tail, string? foName)
+    {
+        var nameWords = string.IsNullOrWhiteSpace(foName)
+            ? []
+            : CommandMatcher.Normalize(foName).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var rest = " " + string.Join(' ', tail.Split(' ', StringSplitOptions.RemoveEmptyEntries)) + " ";
+        var taken = 0;
+        while (rest.Length > 1)
+        {
+            string? hit = null;
+            foreach (var allowed in WelcomeTails.Concat(nameWords))
+            {
+                if (rest.StartsWith(" " + allowed + " ", StringComparison.Ordinal))
+                {
+                    hit = allowed;
+                    break;
+                }
+            }
+
+            // Four items at most: "again my friend marcus thanks" is a greeting, a sentence is not.
+            if (hit is null || ++taken > 4)
+            {
+                return false;
+            }
+
+            rest = rest[(hit.Length + 1)..];
+        }
+
+        return true;
+    }
+
     /// <summary>Decides for one utterance.</summary>
     /// <param name="normalized">The heard text in <see cref="CommandMatcher.Normalize"/> form.</param>
     /// <param name="enabled"><c>speech.answerCrewCalls</c>.</param>
@@ -131,6 +173,7 @@ public static partial class CrewCallCore
     /// <param name="foAway">The FO is not in the cockpit (the walkaround).</param>
     /// <param name="acousticConfidence">The engine's confidence, when it gives one.</param>
     /// <param name="index">Which wording of a greeting reply - the router counts.</param>
+    /// <param name="foName">The name of the FO on duty, for "welcome aboard Marcus"; null when none.</param>
     public static CrewCallVerdict Decide(
         string normalized,
         bool enabled,
@@ -138,7 +181,8 @@ public static partial class CrewCallCore
         bool sterile,
         bool foAway,
         double? acousticConfidence,
-        int index)
+        int index,
+        string? foName = null)
     {
         ArgumentNullException.ThrowIfNull(normalized);
 
@@ -149,7 +193,7 @@ public static partial class CrewCallCore
             kind = CrewCallKind.Lookout;
             reply = LookoutReply(left);
         }
-        else if (GreetingReply(normalized, index) is { } greeting)
+        else if (GreetingReply(normalized, index, foName) is { } greeting)
         {
             kind = CrewCallKind.Greeting;
             reply = greeting;

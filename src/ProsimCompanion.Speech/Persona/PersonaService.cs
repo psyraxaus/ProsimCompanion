@@ -76,6 +76,10 @@ public sealed class PersonaService
 
     public bool Enabled => _options.CurrentValue.Enabled;
 
+    /// <summary>The name of the roster FO on duty; null with the roster off or nobody drawn.
+    /// For "welcome aboard Marcus" (<see cref="Recognition.CrewCallCore"/>).</summary>
+    public string? FoOnDutyName => _roster is { IsActive: true } roster ? roster.Current?.Name : null;
+
     /// <summary>The persona in force: the roster FO's axes when the roster is active and
     /// someone is on duty, else the options'. Chattiness here is the configured figure — see
     /// <see cref="Chattiness"/> for the quiet-latched one.</summary>

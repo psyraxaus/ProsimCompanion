@@ -13,8 +13,54 @@ namespace ProsimCompanion.Core.Tests.Speech;
 public class CrewCallCoreTests
 {
     private static CrewCallVerdict Decide(string heard, bool enabled = true, bool onGround = true, bool sterile = false,
-        bool foAway = false, double? confidence = null, int index = 0)
-        => CrewCallCore.Decide(CommandMatcher.Normalize(heard), enabled, onGround, sterile, foAway, confidence, index);
+        bool foAway = false, double? confidence = null, int index = 0, string? foName = "Marcus Lind")
+        => CrewCallCore.Decide(CommandMatcher.Normalize(heard), enabled, onGround, sterile, foAway, confidence, index, foName);
+
+    // 2026-12-12: after a welcome form only the FO's name and courtesy words - never a command.
+    [Theory]
+    [InlineData("Welcome aboard")]
+    [InlineData("Welcome aboard Marcus")]
+    [InlineData("Welcome aboard, Marcus Lind.")]
+    [InlineData("Welcome aboard captain")]
+    [InlineData("Welcome on board, mate.")]
+    [InlineData("Welcome aboard again my friend")]
+    [InlineData("Welcome onboard Marcus, thank you")]
+    [InlineData("Welcome aboard to the team")]
+    [InlineData("Welcome aboard with us today")]
+    public void AWelcome_WithTheFoNameOrCourtesyWords_IsAGreeting(string heard)
+        => Assert.Equal(CrewCallKind.Greeting, Decide(heard).Kind);
+
+    [Theory]
+    [InlineData("Welcome aboard gear down")]
+    [InlineData("Welcome aboard flaps one")]
+    [InlineData("Welcome aboard set QNH")]
+    [InlineData("Welcome aboard Marcus gear down")]
+    [InlineData("Welcome aboard captain flaps one")]
+    [InlineData("Welcome aboard Stefan")]                                   // not the FO on duty
+    [InlineData("Welcome aboard today today today today today")]           // a sentence, not a greeting
+    [InlineData("Welcome aboard everyone")]
+    public void AWelcome_WithAnyOtherWord_IsNotAGreeting(string heard)
+        => Assert.Equal(CrewCallDecision.NotACrewCall, Decide(heard).Decision);
+
+    [Fact]
+    public void WithNoFoOnDuty_ANameIsNotAGreeting_ButTheBareWelcomeIs()
+    {
+        Assert.Equal(CrewCallDecision.NotACrewCall, Decide("Welcome aboard Marcus", foName: null).Decision);
+        Assert.Equal(CrewCallKind.Greeting, Decide("Welcome aboard", foName: null).Kind);
+        Assert.Equal(CrewCallKind.Greeting, Decide("Welcome aboard captain", foName: " ").Kind);
+    }
+
+    // The other forms are exact (HowAreYouForms, MeetForms) and the lookout is anchored at both ends.
+    [Theory]
+    [InlineData("How are you gear down")]
+    [InlineData("How you doing flaps one")]
+    [InlineData("Nice to meet you set QNH")]
+    [InlineData("Gear down nice to meet you")]
+    [InlineData("Clear left side gear up")]
+    [InlineData("Gear up clear left side")]
+    [InlineData("Left side clear flaps one")]
+    public void TheOtherGreetings_AndTheLookout_TakeNoExtraWord(string heard)
+        => Assert.Equal(CrewCallDecision.NotACrewCall, Decide(heard).Decision);
 
     [Theory]
     [InlineData("Clear left side.", "Clear right side.")] // the flight's own line

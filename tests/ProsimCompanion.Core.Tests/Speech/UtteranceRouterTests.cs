@@ -902,6 +902,27 @@ public sealed class UtteranceRouterTests
         Assert.Null(CrewCallReply);
     }
 
+    // 2026-12-12: the greeting step runs before the intent tier and must not take a command.
+    [Theory]
+    [InlineData("Welcome aboard, gear down.", "gear down")]
+    [InlineData("Welcome aboard flaps one", "flaps one")]
+    public async Task AWelcomeWithACommand_IsNotAGreeting_AndReachesTheCommand(string heard, string command)
+    {
+        _window.FreeFormCapable = true;
+        _intent = new FakeIntentResolver { Tier = "auto" };
+        _intent.Picks[heard] = command;   // the resolver is asked with the words as heard
+        var feature = new ScriptedFeature(command);
+        _phases.SetPhase(FlightPhase.Preflight);
+        using var router = CreateRouter(null, new SpeechOptions { AnswerCrewCalls = true, IntentTier = "auto" }, feature);
+
+        _window.Hear(heard);
+        await WaitUntil(() => feature.Handled.Count > 0);
+
+        Assert.Equal([command], feature.Handled);
+        Assert.Equal([heard], _intent.Asked);
+        Assert.Null(CrewCallReply);
+    }
+
     // ---- the intent tier (owner request 2026-11-07) ----
 
     [Fact]

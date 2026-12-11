@@ -1024,7 +1024,8 @@ public sealed class UtteranceRouter : IDisposable
             IsSterileForClarifier(),
             _foAvailability?.IsAway == true,
             e.AcousticConfidence,
-            _crewCallReplies);
+            _crewCallReplies,
+            _persona.FoOnDutyName);
         if (verdict.Decision == CrewCallDecision.NotACrewCall)
         {
             return false;
