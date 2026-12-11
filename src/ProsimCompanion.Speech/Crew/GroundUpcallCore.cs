@@ -129,10 +129,13 @@ internal static class GroundUpcallCore
         return (state, null);
     }
 
-    /// <summary>GSX de-icing completed (owner request 2026-11-07, plan V3): the crew reports it
-    /// once per cycle — the signal is a completion edge already, the latch guards a repeat.</summary>
+    /// <summary>GSX de-icing completed (owner request 2026-11-07, plan V3): the crew reports
+    /// every treatment. Until 2026-12-12 a latch made it once per cycle; the signal is once per
+    /// treatment since then (the relay's two-witness rule), and the second treatment of EFHK
+    /// 2026-12-11 must be reported like the first - its holdover time is the one that counts.
+    /// <c>DeiceCalled</c> stays as the record that a treatment was reported this cycle.</summary>
     internal static (UpcallState State, bool Speak) OnDeiceCompleted(UpcallState state)
-        => state.DeiceCalled ? (state, false) : (state with { DeiceCalled = true }, true);
+        => (state with { DeiceCalled = true }, true);
 
     /// <summary>The GSX fluid enum as the crew says it; empty when unknown (0) so the clause drops.</summary>
     internal static string FluidSpoken(int fluidType) => fluidType switch

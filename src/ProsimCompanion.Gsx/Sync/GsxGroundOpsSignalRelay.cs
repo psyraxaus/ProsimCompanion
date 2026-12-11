@@ -28,6 +28,8 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
     private readonly DeiceActivityStore _activity;
     private readonly JsonlEventLog _eventLog;
     private readonly IDataRefSubscription<double> _deiceFluidType;
+    private readonly IDataRefSubscription<double> _deiceState;
+    private readonly DeiceRequestStore? _deiceRequest;
     private readonly GroundOpsSignalRelayCore _core = new();
     private readonly object _gate = new();
 
@@ -37,7 +39,8 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
         ISimVars simVars,
         DeiceActivityStore activity,
         JsonlEventLog eventLog,
-        ILogger<GsxGroundOpsSignalRelay> logger)
+        ILogger<GsxGroundOpsSignalRelay> logger,
+        DeiceRequestStore? deiceRequest = null)
     {
         ArgumentNullException.ThrowIfNull(lifecycle);
         ArgumentNullException.ThrowIfNull(signals);
@@ -54,6 +57,10 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
         // (0 = Type I … 3 = Type IV — DeiceAppliedFluid.FromLvar; until 2026-11-14 it was read
         // as 1 = Type I … 4 = Type IV). GSX exposes the type but not the concentration.
         _deiceFluidType = simVars.Subscribe(GsxLvarNames.DeicingType);
+        _deiceRequest = deiceRequest;
+        // The second witness of a completed treatment (see GroundOpsSignalRelayCore.OnDeiceLvar).
+        _deiceState = simVars.Subscribe(GsxLvarNames.DeicingState);
+        _deiceState.ValueChanged += OnDeiceStateChanged;
         _lifecycle.ServiceEvent += OnServiceEvent;
         _signals.FlightCycleReset += OnFlightCycleReset;
     }
@@ -62,6 +69,8 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
     {
         _lifecycle.ServiceEvent -= OnServiceEvent;
         _signals.FlightCycleReset -= OnFlightCycleReset;
+        _deiceState.ValueChanged -= OnDeiceStateChanged;
+        _deiceState.Dispose();
         _deiceFluidType.Dispose();
     }
 
@@ -72,6 +81,49 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
         {
             _core.Reset();
         }
+    }
+
+    private void OnDeiceStateChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (_deiceState.RawValue is null)
+            {
+                return; // the simulator never delivered it
+            }
+
+            bool completed;
+            lock (_gate)
+            {
+                completed = _core.OnDeiceLvar((int)_deiceState.Value);
+            }
+
+            if (completed)
+            {
+                RaiseDeiceCompleted("lvar");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "De-icing state LVAR handling failed");
+        }
+    }
+
+    /// <summary>One completed treatment: remembered for the departure (GSX's own offer at
+    /// pushback is then answered No), written as <c>deice.completed</c>, and signalled - the
+    /// holdover card arms and the ground crew reports on it, so the holdover time starts at
+    /// the moment the first witness saw the treatment complete.</summary>
+    private void RaiseDeiceCompleted(string source)
+    {
+        var fluidType = ResolveDeiceFluid();
+        var concentration = _activity.Snapshot().MenuConcentration;
+        var atUtc = DateTimeOffset.UtcNow;
+        _logger.LogInformation(
+            "De-icing treatment completed (first witness: {Source}; fluid type {FluidType}, concentration {Concentration}) — holdover time starts now",
+            source == "lvar" ? "L:FSDT_GSX_DEICING_STATE = 6" : "the Remote API's Completed edge", fluidType, concentration?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "not known");
+        _eventLog.Record("deice.completed", new { atUtc, fluidType, concentration, source });
+        _deiceRequest?.MarkCompleted(new DeiceCompletion(atUtc, fluidType, concentration, source));
+        _signals.RaiseDeiceCompleted(fluidType);
     }
 
     private void OnServiceEvent(string serviceId, GsxServiceLifecycleEvent lifecycleEvent)
@@ -88,7 +140,7 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
             // The leak paths of issue #90 land here: a mirror-vanish re-fire or a second
             // de-ice spelling. Logged so the flight report can count the absorbed edges.
             _logger.LogInformation(
-                "GSX service {Service}: {Event} edge not relayed — its signal already went out this cycle (issue #90)",
+                "GSX service {Service}: {Event} edge not relayed — its signal already went out (this cycle, issue #90; for de-icing: this treatment)",
                 serviceId, lifecycleEvent);
             return;
         }
@@ -120,7 +172,7 @@ public sealed class GsxGroundOpsSignalRelay : IDisposable
                 break;
 
             case GroundOpsRelaySignal.DeiceCompleted:
-                _signals.RaiseDeiceCompleted(ResolveDeiceFluid());
+                RaiseDeiceCompleted("services");
                 break;
         }
     }

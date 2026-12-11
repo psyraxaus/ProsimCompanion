@@ -156,6 +156,22 @@ public sealed class DeiceMenuAnswerTests : IDisposable
     }
 
     [Fact]
+    public async Task IceWarning_AfterACompletedTreatment_IsAnsweredNo_AndTheMenuIsClosed_Efhk20261211()
+    {
+        // 02:36:30Z the captain's yes; 02:40:08Z completed; 02:46:34Z at pushback the offer was
+        // answered "picked 'Yes' — de-icing is requested this departure" and a second treatment ran.
+        _deice.Publish(DeicePolicyVerdict.Ask, "snow", -1, "snow", "EFHK", "Request it?");
+        _deice.Accept("voice");
+        _deice.MarkCompleted(new DeiceCompletion(new DateTimeOffset(2026, 12, 11, 2, 40, 8, TimeSpan.Zero), 4, 75, "lvar"));
+
+        await ShowAsync("Ice warning: do you request the de-icing treatment?", "Yes", "No");
+
+        Assert.Equal(1, PickedIndex());
+        Assert.Contains(_api.Commands, c => c.Verb == "menu.close");
+        Assert.Contains(_diagnostics.Snapshot().RecentDecisions, d => d.Action == "de-icing offer" && d.Reason.Contains("completed at 02:40:08Z", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task IceWarning_WhileTheQuestionStands_IsLeftForTheUser()
     {
         _deice.Publish(DeicePolicyVerdict.Ask, "snow", -2, "snow", "EFHK", "Request it?");

@@ -273,6 +273,135 @@ public sealed class GsxTriggerSlotTests : IDisposable
         Assert.Equal(["GPU", "GPU"], _sentServices);
     }
 
+    // ---- De-icing: the LVAR is the second witness (EFHK 2026-12-11) ----
+
+    private void SetDeiceLvar(int state)
+        => _diagnostics.UpdateDeiceLvars(new GsxDeiceLvarView(DateTimeOffset.UtcNow, state, state.ToString(), 0));
+
+    [Fact]
+    public async Task DeIce_LvarReachesRequested_ServicesUnchanged_Confirmed_NoRetry_NoDrop()
+    {
+        // 02:36:30Z trigger DeIce; 02:36:32Z the LVAR 0 -> 4 Requested; /services kept DeIce
+        // "available" until 02:40:48Z. The app retried at 02:36:40Z and called it dropped.
+        using var slot = CreateSlot();
+        SeedService("DeIce", "available");
+        SetDeiceLvar(0);
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await slot.TryDispatchAsync(new GsxTriggerRequest("DeIce", "command")
+        {
+            ConfirmWindow = TimeSpan.FromSeconds(5),
+            RetryOnce = true,
+            OnResolved = tcs.SetResult,
+        });
+        SetDeiceLvar(4);
+
+        Assert.Equal(GsxTriggerResolution.Confirmed, await WaitForResolutionAsync(tcs));
+        Assert.Equal(["DeIce"], _sentServices);
+        Assert.Null(_diagnostics.Snapshot().DroppedCall);
+        Assert.Null(slot.InFlightServiceId);
+    }
+
+    [Fact]
+    public async Task DeIce_NeitherWitnessMoves_RetriesOnce_ThenDropped_AsBefore()
+    {
+        using var slot = CreateSlot();
+        SeedService("DeIce", "available");
+        SetDeiceLvar(0);
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await slot.TryDispatchAsync(new GsxTriggerRequest("DeIce", "command")
+        {
+            ConfirmWindow = ShortWindow,
+            RetryOnce = true,
+            OnResolved = tcs.SetResult,
+        });
+
+        Assert.Equal(GsxTriggerResolution.Dropped, await WaitForResolutionAsync(tcs));
+        Assert.Equal(["DeIce", "DeIce"], _sentServices);
+        Assert.Equal("DeIce", _diagnostics.Snapshot().DroppedCall?.ServiceId);
+    }
+
+    [Fact]
+    public async Task DeIce_AnOldCompletedState_DoesNotConfirmANewCall()
+    {
+        // State 6 of the treatment before stands for about 50 s (02:40:08Z - 02:40:58Z): it
+        // was reached before this send, so it says nothing about this call.
+        using var slot = CreateSlot();
+        _diagnostics.UpdateDeiceLvars(new GsxDeiceLvarView(DateTimeOffset.UtcNow.AddSeconds(-30), 6, "6", 3));
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await slot.TryDispatchAsync(new GsxTriggerRequest("DeIce", "command")
+        {
+            ConfirmWindow = ShortWindow,
+            OnResolved = tcs.SetResult,
+        });
+
+        Assert.Equal(GsxTriggerResolution.Dropped, await WaitForResolutionAsync(tcs));
+    }
+
+    [Fact]
+    public async Task DeIce_LvarLeftRestWithoutAConfirmingState_IsNotRetried()
+    {
+        using var slot = CreateSlot();
+        SetDeiceLvar(0);
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await slot.TryDispatchAsync(new GsxTriggerRequest("DeIce", "command")
+        {
+            ConfirmWindow = ShortWindow,
+            RetryOnce = true,
+            OnResolved = tcs.SetResult,
+        });
+        SetDeiceLvar(3); // bypassed: GSX took the call some way - a retry can only disturb it
+
+        Assert.Equal(GsxTriggerResolution.Dropped, await WaitForResolutionAsync(tcs));
+        Assert.Equal(["DeIce"], _sentServices);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    public async Task DeIce_AlreadyInHand_IsNotSentAgain(int lvarState)
+    {
+        using var slot = CreateSlot();
+        _diagnostics.UpdateDeiceLvars(new GsxDeiceLvarView(DateTimeOffset.UtcNow.AddMinutes(-1), lvarState, lvarState.ToString(), 3));
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var dispatch = await slot.TryDispatchAsync(new GsxTriggerRequest("DeIce", "command") { OnResolved = tcs.SetResult });
+
+        Assert.Equal(GsxTriggerDispatchStatus.Dispatched, dispatch.Status);
+        Assert.Equal(GsxTriggerResolution.Confirmed, await WaitForResolutionAsync(tcs));
+        Assert.Empty(_sentServices);
+        Assert.Null(slot.InFlightServiceId);
+    }
+
+    [Fact]
+    public async Task ServiceInProgressMenu_AfterTheCall_IsGsxsConfirmation_NoRetry()
+    {
+        // 02:36:41Z, after the second trigger: /menu {"title":"Service in progress",
+        // "entries":["Complete now","Abort service","Back"]}. A further trigger opens it again.
+        using var slot = CreateSlot();
+        var tcs = new TaskCompletionSource<GsxTriggerResolution>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await slot.TryDispatchAsync(new GsxTriggerRequest("GPU", "test")
+        {
+            ConfirmWindow = ShortWindow,
+            RetryOnce = true,
+            OnResolved = tcs.SetResult,
+        });
+        _mirror.ApplyState("menu", new JsonObject
+        {
+            ["title"] = "Service in progress",
+            ["entries"] = new JsonArray("Complete now", "Abort service", "Back"),
+        });
+        _mirror.ApplyState("menuShown", JsonValue.Create(true));
+
+        Assert.Equal(GsxTriggerResolution.Confirmed, await WaitForResolutionAsync(tcs));
+        Assert.Equal(["GPU"], _sentServices);
+        Assert.Null(_diagnostics.Snapshot().DroppedCall);
+    }
+
     [Fact]
     public async Task NoConfirmSend_HoldsTheSlotForSpacing_ThenFrees()
     {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: **De-icing happens once** - the app no longer orders a second treatment when GSX asks again at pushback, no longer calls a de-ice request "dropped" when GSX is already sending the trucks, and announces the holdover start for every treatment.
+
 ## 1.0.0-rc.15
 
 Pre-release build, 2026-12-11, over 1.0.0-rc.14. 1.0.0-rc.14 was never published: the check before its release found that the two new fuel burn options had no text. This build has everything in 1.0.0-rc.14 and the fix below. It is tested by the unit tests, not flown yet.

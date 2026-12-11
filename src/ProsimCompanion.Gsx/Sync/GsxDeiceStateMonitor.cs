@@ -9,9 +9,12 @@ namespace ProsimCompanion.Gsx.Sync;
 /// <summary>
 /// Reads GSX's de-icing LVAR pair — <c>L:FSDT_GSX_DEICING_STATE</c> (first read in this app,
 /// 2026-10-09) and <c>L:FSDT_GSX_DEICING_TYPE</c> — and publishes every transition to the GSX
-/// diagnostics page, the decision log and a <c>gsx-deice-state</c> session event. Evidence
-/// only: the holdover card keeps arming from the Remote API Completed edge (the relay) —
-/// the recorded treatments (docs/integrations/gsx.md §2) show state 6 some 43 s ahead of it.
+/// diagnostics page, the decision log and a <c>gsx-deice-state</c> session event. This class
+/// is the evidence; since 2026-12-12 the state acts in two other places: the trigger slot
+/// takes a state of 4 or more as GSX's confirmation of a DeIce call, and the signal relay
+/// takes state 6 as the completed treatment (the holdover card arms on it - the recorded
+/// treatments, docs/integrations/gsx.md §2, show state 6 some 43 s ahead of the Remote API's
+/// Completed edge, and on 2026-12-11 that edge did not come at all for a second treatment).
 /// Also reads <c>L:FSDT_GSX_DEICE_STATE</c>, the name the manual prints for the same state
 /// (GSX manual 4.1.2 p.106): its value rides on every event and its own changes are a Debug
 /// line, so one de-iced departure shows which name GSX drives. Nothing depends on it.
@@ -132,12 +135,12 @@ public sealed class GsxDeiceStateMonitor : Core.Hosting.IStartupModule, IDisposa
                 _eventLog.Record("gsx-deice-state", new { state, label = Label(state), fluidType = type, fluidAssumed = assumed, previousState = previous, deiceStateManualName = ManualNameValue() });
 
                 // EFHK 2026-10-10 (issue #166): state 6 arrived 43 s BEFORE the Remote API's
-                // Completed edge and the fluid type read 0 throughout. Logged as the early
-                // signal it is; the holdover card still arms once, on the API edge.
+                // Completed edge and the fluid type read 0 throughout. Until 2026-12-12 it was
+                // logged only; the signal relay now completes the treatment on it.
                 if (state == 6)
                 {
                     _logger.LogInformation(
-                        "GSX de-icing LVAR reports Completed (state 6) ahead of the Remote API edge — early-completed signal only; the holdover card arms on the API Completed edge (fluid type LVAR {Type})",
+                        "GSX de-icing LVAR reports Completed (state 6) — the treatment is complete; the holdover card arms on the first of this and the Remote API Completed edge (fluid type LVAR {Type})",
                         type);
                 }
             }

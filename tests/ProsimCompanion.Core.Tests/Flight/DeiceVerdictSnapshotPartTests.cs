@@ -82,6 +82,79 @@ public sealed class DeiceVerdictSnapshotPartTests : IAsyncDisposable
         return JsonNode.Parse(captured.ToJsonString(FlightStateSnapshotStore.JsonOptions))!;
     }
 
+    // ---- The completed treatment (EFHK 2026-12-11: a second de-icing at pushback) ----
+
+    private static readonly DeiceCompletion FirstTreatment = new(new DateTimeOffset(2026, 12, 11, 2, 40, 8, TimeSpan.Zero), 4, 75, "lvar");
+    private static readonly DateTimeOffset PushbackOfferUtc = new(2026, 12, 11, 2, 46, 34, TimeSpan.Zero);
+
+    [Fact]
+    public void ACompletedTreatment_AnswersNoToGsxsOfferAtPushback()
+    {
+        // 02:36:30Z "requested by command" (the captain's yes), completed 02:40:08Z; 02:46:34Z
+        // the offer was answered Yes: "de-icing is requested this departure".
+        var session = NewSession(Ofp("196419102"));
+        DeiceCommandHandlers.Accept(session.Store, "voice");
+        Assert.True(GsxQuestionCatalog.IceWarningAnswer(session.Store.Snapshot(), PushbackOfferUtc));
+
+        session.Store.MarkCompleted(FirstTreatment);
+
+        Assert.False(GsxQuestionCatalog.IceWarningAnswer(session.Store.Snapshot(), PushbackOfferUtc));
+    }
+
+    [Fact]
+    public void ACompletedTreatment_WithTheHoldoverExpired_LeavesTheOfferForTheCaptain()
+    {
+        var session = NewSession(Ofp("196419102"));
+        DeiceCommandHandlers.Accept(session.Store, "voice");
+        session.Store.MarkCompleted(FirstTreatment);
+
+        Assert.Null(GsxQuestionCatalog.IceWarningAnswer(session.Store.Snapshot(), PushbackOfferUtc, holdoverExpired: true));
+    }
+
+    [Fact]
+    public void TheCompletedTreatment_SurvivesARestart_BetweenCompletionAndPushback()
+    {
+        var first = NewSession(Ofp("196419102"));
+        DeiceCommandHandlers.Accept(first.Store, "voice");
+        first.Store.MarkCompleted(FirstTreatment);
+        var saved = ThroughTheFile(first.Part.Capture());
+
+        var restarted = NewSession(Ofp("196419102"));
+        restarted.Part.Restore(saved);
+
+        Assert.Equal(FirstTreatment, restarted.Store.Snapshot().Completed);
+        Assert.True(restarted.Store.Snapshot().RequestThisCycle);
+        Assert.False(GsxQuestionCatalog.IceWarningAnswer(restarted.Store.Snapshot(), PushbackOfferUtc));
+    }
+
+    [Fact]
+    public void ATreatmentCalledOnGsxsOwnMenu_WithoutAnAnswerOfTheCycle_IsKeptToo()
+    {
+        var first = NewSession(Ofp("196419102"));
+        first.Store.MarkCompleted(FirstTreatment);
+        var saved = ThroughTheFile(first.Part.Capture());
+
+        var restarted = NewSession(Ofp("196419102"));
+        restarted.Part.Restore(saved);
+
+        Assert.Equal(FirstTreatment, restarted.Store.Snapshot().Completed);
+        Assert.Null(restarted.Store.Snapshot().Asking.Answer);
+        Assert.False(GsxQuestionCatalog.IceWarningAnswer(restarted.Store.Snapshot(), PushbackOfferUtc));
+    }
+
+    [Fact]
+    public void TheCompletedTreatment_DoesNotCrossToAnotherPlan()
+    {
+        var first = NewSession(Ofp("196419102"));
+        first.Store.MarkCompleted(FirstTreatment);
+        var saved = ThroughTheFile(first.Part.Capture());
+
+        var nextLeg = NewSession(Ofp("196500000"));
+        nextLeg.Part.Restore(saved);
+
+        Assert.Null(nextLeg.Store.Snapshot().Completed);
+    }
+
     [Fact]
     public void ThePart_IsNamed_AndRestoresAfterTheOfpAndTheDepartureCycle()
     {

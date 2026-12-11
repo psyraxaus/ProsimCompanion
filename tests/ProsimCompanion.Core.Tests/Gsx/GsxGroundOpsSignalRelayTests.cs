@@ -117,6 +117,91 @@ public sealed class GsxGroundOpsSignalRelayTests : IDisposable
             _raised);
     }
 
+    // ---- De-icing completes once per treatment, on the first of two witnesses (EFHK 2026-12-11) ----
+
+    [Fact]
+    public void Deice_LvarState6_CompletesTheTreatment_AndTheLateServicesEdgeAddsNothing()
+    {
+        // 02:36:32Z 0 -> 4, 02:37:59Z 5, 02:40:08Z 6; the Remote API's Completed came at 02:40:48Z.
+        _simVars.SetDeiceState(0);
+        _simVars.SetDeiceState(4);
+        _simVars.SetDeiceState(5);
+        Assert.Empty(_raised);
+
+        _simVars.SetDeiceState(6);
+        Assert.Equal(["deice-completed:2"], _raised);
+
+        _tracker.Process(Services(("DeIce", GsxServiceState.Completed)));
+        _simVars.SetDeiceState(0);
+        Assert.Equal(["deice-completed:2"], _raised);
+    }
+
+    [Fact]
+    public void Deice_ASecondTreatment_WithoutAServicesEdge_CompletesToo()
+    {
+        // The second treatment of the flight: 02:46:34Z state 4, 02:48:03Z 5, 02:50:15Z 6 -
+        // and no gsx-service DeIce Completed after it.
+        foreach (var state in new[] { 0, 4, 5, 6 })
+        {
+            _simVars.SetDeiceState(state);
+        }
+
+        _tracker.Process(Services(("DeIce", GsxServiceState.Completed)));
+        foreach (var state in new[] { 0, 1, 4, 5, 6, 0 })
+        {
+            _simVars.SetDeiceState(state);
+        }
+
+        Assert.Equal(["deice-completed:2", "deice-completed:2"], _raised);
+    }
+
+    [Fact]
+    public void Deice_TheCompletedTreatment_IsRememberedForTheDeparture_AndRecorded()
+    {
+        using var store = new DeiceRequestStore(_signals);
+        using var relay = new GsxGroundOpsSignalRelay(_tracker, _signals, _simVars, _activity, _eventLog,
+            NullLogger<GsxGroundOpsSignalRelay>.Instance, store);
+        _activity.RecordMenuAnswer(4, 75);
+        foreach (var state in new[] { 0, 4, 5, 6 })
+        {
+            _simVars.SetDeiceState(state);
+        }
+
+        var completed = store.Snapshot().Completed;
+        Assert.NotNull(completed);
+        Assert.Equal(4, completed.FluidType);
+        Assert.Equal(75, completed.Concentration);
+        Assert.Equal("lvar", completed.Source);
+    }
+
+    [Fact]
+    public void Core_DeiceLvar_TheFirstReadingIsAStateNotAnEdge()
+    {
+        // The app starts with the treatment already complete: the session that saw it reported it.
+        var core = new GroundOpsSignalRelayCore();
+        Assert.False(core.OnDeiceLvar(6));
+        Assert.Null(core.TryTake("DeIce", GsxServiceLifecycleEvent.Completed, out var suppressed));
+        Assert.True(suppressed);
+
+        // A new treatment under way re-arms it.
+        Assert.False(core.OnDeiceLvar(0));
+        Assert.False(core.OnDeiceLvar(4));
+        Assert.True(core.OnDeiceLvar(6));
+        Assert.False(core.OnDeiceLvar(6));
+    }
+
+    [Fact]
+    public void Core_DeiceWithoutTheLvar_IsOncePerCycle_AsBefore()
+    {
+        var core = new GroundOpsSignalRelayCore();
+        Assert.Equal(GroundOpsRelaySignal.DeiceCompleted, core.TryTake("DeIce", GsxServiceLifecycleEvent.Completed, out _));
+        Assert.Null(core.TryTake("De-Ice", GsxServiceLifecycleEvent.Completed, out var suppressed));
+        Assert.True(suppressed);
+
+        core.Reset();
+        Assert.Equal(GroundOpsRelaySignal.DeiceCompleted, core.TryTake("DeIce", GsxServiceLifecycleEvent.Completed, out _));
+    }
+
     // ---- The de-icing fluid on the completed edge (issue #166, EGLL 2026-11-14) ----
 
     [Fact]
@@ -209,11 +294,31 @@ public sealed class GsxGroundOpsSignalRelayTests : IDisposable
 
     private sealed class StubSimVars(double? fluidType) : ISimVars
     {
+        private StubSubscription? _state;
+
         /// <summary>L:FSDT_GSX_DEICING_TYPE as the sim reports it; null = not delivered.</summary>
         public double? FluidType { get; set; } = fluidType;
 
+        /// <summary>L:FSDT_GSX_DEICING_STATE; null = not delivered.</summary>
+        public double? DeiceState { get; private set; }
+
+        /// <summary>The sim delivers a new L:FSDT_GSX_DEICING_STATE.</summary>
+        public void SetDeiceState(int state)
+        {
+            DeiceState = state;
+            _state?.Raise();
+        }
+
         public IDataRefSubscription SubscribeDynamic(string simVarName, string unit, DataRefTier tier)
-            => new StubSubscription { Name = simVarName, Source = this };
+        {
+            var subscription = new StubSubscription { Name = simVarName, Source = this };
+            if (simVarName == ProsimCompanion.Gsx.GsxLvarNames.DeicingState.Name)
+            {
+                _state = subscription;
+            }
+
+            return subscription;
+        }
 
         public Task WriteAsync(string simVarName, double value, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
@@ -222,10 +327,11 @@ public sealed class GsxGroundOpsSignalRelayTests : IDisposable
     {
         public required string Name { get; init; }
         public required StubSimVars Source { get; init; }
-        public object? RawValue => Source.FluidType;
+        public object? RawValue => Name == ProsimCompanion.Gsx.GsxLvarNames.DeicingState.Name ? Source.DeiceState : Source.FluidType;
         public bool IsStale => false;
         public DateTimeOffset? LastUpdatedUtc => null;
-        public event EventHandler? ValueChanged { add { } remove { } }
+        public event EventHandler? ValueChanged;
+        public void Raise() => ValueChanged?.Invoke(this, EventArgs.Empty);
         public T GetValue<T>(T fallback) => RawValue is T typed ? typed : fallback;
         public void Dispose() { }
     }

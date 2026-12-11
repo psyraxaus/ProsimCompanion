@@ -6333,6 +6333,27 @@
         "watch: 'cabin.hold' {state: 'entered'} with no 'left' before landing (the clearance to leave the hold was not recognised) — report the ATC line."
       ],
       "notes": "Fixed 2026-12-11 (rc.14, no issue number; unverified live). Evidence, rc.13 EGLL→EFHK 2026-12-10: (1) summary.currentSession was a .debrief.txt (newest file in the sessions folder); TelemetryApiEndpoints.BuildSummary now takes the newest session-*.jsonl. (2) 03:47:38Z Shutdown → Preflight at EFHK showed EGLL on the local card; WeatherCardPlanner.Plan(legComplete) + WeatherLegState: the plan's leg is flown from its arrival (service latch) or while the leg boundary is in a turnaround of the same plan id, until another plan arrives. (3) MEL days counted from UtcToday; TechLogService counts from DaySnapshot.OpenDutyStartUtc (today when no day is open). (4) hold read back 03:06:26Z, cabin.ready 03:08:37Z, leave hold 03:14:32Z, no second report; HoldClearance.Classify + HoldSignal from FoRadiosService (Cruise / Descent / Approach), CabinCrewCore.OnHoldEntered / OnHoldLeft arm the report again when the hold is left, new event cabin.hold {state, readyRearmed}. (5) 00:08:09Z ClosedAfterBoarding paxBoarded 124/127, cabin 127; GateClosePaxSettle holds the RECORD (not the state) until the counter reaches the target, is quiet 10 s, or 60 s. (6) RegionFactCore.NoFalseHereInstruction added to FoQuestionCore.PlaceSystemPrompt (no-source variant), ChatSystemPrompt and SmallTalkBank.SystemPrompt."
+    },
+    {
+      "id": "deice-single-treatment",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log",
+        "wire"
+      ],
+      "checks": [
+        "Per plan cycle (between two 'ofp.loaded' events with a different plan, or two flight-cycle resets): at most one 'gsx-deice-state' {state: 5, label: 'Active'}. A second one is correct only when the captain asked again: a 'command' / 'gsx-decision' 'trigger DeIce' with 'requested by command' or 'requested by voice' AFTER the first 'deice.completed', or a 'gsx-question' {action: 'de-icing offer', reason: 'left for the captain — … holdover time has expired …'} followed by the pilot's own pick on GSX's menu.",
+        "assert-present: every 'gsx-deice-state' {state: 6} that follows a state 4 or 5 in the same session has one 'deice.completed' {atUtc, fluidType, concentration, source} within 2 s (source 'lvar'), and one 'ground.upcall' {call: 'ground.upcall.deice'} after it (only with speechSettings.groundCrew call on de-ice complete ON and the flight live). A 'gsx-service' DeIce Completed that comes later (about 40 s on the recorded treatments) adds no second 'deice.completed' and no second upcall.",
+        "assert-absent: a 'gsx-call-dropped' {service: 'DeIce'} when a 'gsx-deice-state' with state >= 4 follows within 10 s of the 'gsx-decision' 'trigger DeIce' / wire 'service.trigger DeIce'. The decision reads 'confirmed by GSX (de-ice LVAR state 4)' instead.",
+        "assert-absent: two wire 'service.trigger DeIce' within 15 s of each other while 'gsx-deice-state' is 4 or 5, and a GSX menu titled 'Service in progress' (wire '/menu') within 5 s after an app 'service.trigger DeIce'.",
+        "assert-absent (the EFHK 2026-12-11 signature): after a 'deice.completed', a 'gsx-question' {action: 'de-icing offer', reason: \"answered: picked 'Yes' …\"} in the same plan cycle. Expected: \"answered: picked 'No' — de-icing was completed at HH:mm:ssZ this departure and its holdover time has not expired\" and a wire 'menu.close'.",
+        "watch: an app restart between 'deice.completed' and pushback - the log line 'De-icing treatment restored from the flight-state snapshot: completed …' is present and the offer is answered No.",
+        "watch: gsx-decision 'trigger DeIce' with reason 'not sent (…) — GSX already has the de-icing in hand' or 'not retried — the de-ice LVAR left rest' - report each with the 'gsx-deice-state' sequence around it."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 1, commit M, no issue number; unverified live). Evidence: rc.15 EFHK, FIN1897, 2026-12-11 (scratchpad CONTEXT.md, no recording file): 02:36:30Z trigger DeIce; 02:36:32Z L:FSDT_GSX_DEICING_STATE 0 -> 4 while /services kept DeIce 'available'; 02:36:40Z the app retried, GSX opened 'Service in progress' [Complete now, Abort service, Back] and the FO reported a dropped call; 02:40:08Z state 6, /services Completed 02:40:48Z; 02:46:34Z at pushback GSX's 'Ice warning' offer was answered Yes ('de-icing is requested this departure') and a second treatment ran 02:48:03-02:50:15Z with no 'de-icing complete' call. Fix: GsxTriggerSlot takes de-ice LVAR state 4-6 reached after the send as the confirmation, does not retry DeIce once the LVAR left 0/1, sends nothing while the LVAR is 4/5, and takes GSX's 'Service in progress' menu as the confirmation for any service; GroundOpsSignalRelayCore completes a treatment once on the first of LVAR state 6 and the Remote API Completed edge (a new treatment = LVAR 4/5); GsxGroundOpsSignalRelay records 'deice.completed' and DeiceRequestStore.MarkCompleted; DeiceVerdictMemory keeps it across a restart for the plan; GsxQuestionCatalog.IceWarningAnswer answers No after a completed treatment unless DeiceHoldoverService reports the holdover expired (then the offer stays for the captain; with no holdover figure the app never repeats); GroundUpcallCore speaks for every treatment. Owner decision: no new option."
     }
   ]
 }

@@ -10,6 +10,10 @@ namespace ProsimCompanion.Core.State;
 /// Only an ANSWER is kept: the captain's yes or no, the timeout's no, the policy's own
 /// <c>auto</c> request. A verdict without an answer (not required, no data, a question still
 /// open) is re-reached by the policy when the step's turn comes again.
+/// <para>Since 2026-12-12 the completed treatment is kept too (<see cref="Completed"/>; EFHK
+/// 2026-12-11: a second de-icing was ordered at pushback because nothing remembered the
+/// first). It can stand without an answer - a de-icing the pilot called on GSX's own menu -
+/// and then <see cref="Source"/> is empty.</para>
 /// </summary>
 /// <param name="PlanId">The plan the answer was given for (<see cref="OfpPlanIdentity"/>);
 /// null when no plan was loaded then. An answer never crosses to another plan.</param>
@@ -23,6 +27,7 @@ namespace ProsimCompanion.Core.State;
 /// <param name="Precip">The departure METAR's precipitation word.</param>
 /// <param name="Icao">The departure airport the weather was read for.</param>
 /// <param name="StepNext">The DeIce step's turn had come on the departure sequence.</param>
+/// <param name="Completed">The treatment GSX completed for this departure; null when none.</param>
 public sealed record DeiceVerdictMemory(
     string? PlanId,
     bool Accepted,
@@ -34,16 +39,23 @@ public sealed record DeiceVerdictMemory(
     double? OatC,
     string? Precip,
     string? Icao,
-    bool StepNext)
+    bool StepNext,
+    DeiceCompletion? Completed = null)
 {
-    /// <summary>What to keep of a snapshot: null while the cycle has no answer.</summary>
+    /// <summary>What to keep of a snapshot: null while the cycle has no answer and no completed treatment.</summary>
     /// <param name="planId">The plan the answer was given for.</param>
     public static DeiceVerdictMemory? Of(DeiceRequestSnapshot snapshot, string? planId)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         if (snapshot.Asking.Answer is not { } answer)
         {
-            return null;
+            // A treatment without an answer of the cycle (called on GSX's own menu): only the
+            // treatment is kept; the empty source says "no answer" to ApplyTo.
+            return snapshot.Completed is null
+                ? null
+                : new DeiceVerdictMemory(
+                    planId, false, "", null, snapshot.Completed.AtUtc, snapshot.Verdict, snapshot.Reason,
+                    snapshot.OatC, snapshot.Precip, snapshot.Icao, snapshot.StepNext, snapshot.Completed);
         }
 
         return new DeiceVerdictMemory(
@@ -57,7 +69,8 @@ public sealed record DeiceVerdictMemory(
             snapshot.OatC,
             snapshot.Precip,
             snapshot.Icao,
-            snapshot.StepNext);
+            snapshot.StepNext,
+            snapshot.Completed);
     }
 
     /// <summary>True when the kept answer and the plan now loaded are the same departure: the
@@ -73,10 +86,16 @@ public sealed record DeiceVerdictMemory(
 
     /// <summary>The snapshot with this answer put back. A session that already has an answer
     /// keeps its own (the captain spoke again before the restore ran); the question part
-    /// comes back closed — an answered question is not asked again.</summary>
+    /// comes back closed — an answered question is not asked again. The completed treatment
+    /// comes back on its own rule: a session that saw a treatment complete keeps its own.</summary>
     public DeiceRequestSnapshot ApplyTo(DeiceRequestSnapshot current)
     {
         ArgumentNullException.ThrowIfNull(current);
+        if (Completed is not null && current.Completed is null)
+        {
+            current = current with { Completed = Completed };
+        }
+
         if (current.Asking.Answer is not null || string.IsNullOrWhiteSpace(Source))
         {
             return current;

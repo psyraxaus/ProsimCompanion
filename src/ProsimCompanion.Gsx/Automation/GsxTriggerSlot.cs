@@ -145,6 +145,21 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
             await Task.Delay(PollInterval, cancellationToken).ConfigureAwait(false);
         }
 
+        // A de-icing GSX already has in hand is not called again (EFHK 2026-12-11 02:36:40Z: a
+        // second DeIce trigger 10 s after the first opened GSX's "Service in progress" menu -
+        // [Complete now, Abort service, Back]). The LVAR is the witness: 4 Requested, 5 Active.
+        if (!request.NoConfirm && IsDeIce(request.ServiceId) && DeiceLvarState() is 4 or 5)
+        {
+            _lifecycle.MarkCalled(request.ServiceId);
+            ClearIfOwned(request.ServiceId);
+            RecordDecision(
+                $"trigger {request.ServiceId}",
+                $"not sent ({request.Source}) — GSX already has the de-icing in hand (de-ice LVAR state {DeiceLvarState()})");
+            SafeResolve(request, GsxTriggerResolution.Confirmed);
+            Changed?.Invoke();
+            return new(GsxTriggerDispatchStatus.Dispatched);
+        }
+
         RecordDecision($"trigger {request.ServiceId}", $"requested by {request.Source}");
         var result = await SendTriggerAsync(request.ServiceId, cancellationToken).ConfigureAwait(false);
         if (!result.Ok)
@@ -203,6 +218,7 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
         {
             var window = request.ConfirmWindow
                 ?? TimeSpan.FromMilliseconds(_options.CurrentValue.TriggerConfirmTimeoutMs);
+            var sentAt = _inFlight?.SentAt ?? DateTimeOffset.UtcNow;
             var deadline = DateTimeOffset.UtcNow + window;
             while (DateTimeOffset.UtcNow < deadline)
             {
@@ -211,7 +227,7 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
                     return; // reset or superseded — nothing left to own
                 }
 
-                if (IsConfirmed(serviceId, out var confirmedBy))
+                if (IsConfirmed(serviceId, sentAt, out var confirmedBy))
                 {
                     _lifecycle.MarkCalled(serviceId);
                     ClearIfOwned(serviceId);
@@ -232,7 +248,27 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
                 return;
             }
 
-            if (request.RetryOnce && !isRetry)
+            // GSX's own "Service in progress" menu after our call says the service runs: it is
+            // the answer to a second trigger, and a third would only open it again.
+            if (ServiceInProgressMenuShown())
+            {
+                _lifecycle.MarkCalled(serviceId);
+                ClearIfOwned(serviceId);
+                RecordDecision($"trigger {serviceId}", "confirmed by GSX (its 'Service in progress' menu is open) — no further trigger");
+                SafeResolve(request, GsxTriggerResolution.Confirmed);
+                Changed?.Invoke();
+                return;
+            }
+
+            // De-icing is never retried once its LVAR has left rest (0) / callable (1): GSX
+            // took the call in some way, and a retry can only disturb it.
+            var deiceMoved = IsDeIce(serviceId) && DeiceLvarState() is { } deiceState && deiceState is not (0 or 1);
+            if (request.RetryOnce && !isRetry && deiceMoved)
+            {
+                RecordDecision($"trigger {serviceId}", $"not retried — the de-ice LVAR left rest (state {DeiceLvarState()})");
+            }
+
+            if (request.RetryOnce && !isRetry && !deiceMoved)
             {
                 // Keep owning the slot with a fresh timestamp and fire the trigger once more.
                 _inFlight = new InFlightTrigger(serviceId, DateTimeOffset.UtcNow, Watched: true);
@@ -288,7 +324,19 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
         }
     }
 
-    private bool IsConfirmed(string serviceId, out string confirmedBy)
+    /// <summary>GSX has shipped "DeIce", "Deice", "De-Ice" and "Deicing" as the service id.</summary>
+    private static bool IsDeIce(string serviceId)
+        => serviceId.Replace("-", "", StringComparison.Ordinal).Contains("deic", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary><c>L:FSDT_GSX_DEICING_STATE</c> as <c>GsxDeiceStateMonitor</c> last published it;
+    /// null when the simulator never delivered it.</summary>
+    private int? DeiceLvarState() => _diagnostics.Snapshot().DeiceLvars?.State;
+
+    private bool ServiceInProgressMenuShown()
+        => _api.Mirror.MenuShown
+            && _api.Mirror.Menu?.Title?.TrimStart().StartsWith("Service in progress", StringComparison.OrdinalIgnoreCase) == true;
+
+    private bool IsConfirmed(string serviceId, DateTimeOffset sentAt, out string confirmedBy)
     {
         var cycles = _lifecycle.SnapshotCycles();
         cycles.TryGetValue(serviceId, out var cycle);
@@ -303,6 +351,18 @@ public sealed class GsxTriggerSlot : IGsxTriggerSlot, IDisposable
         if (cycle.Requested || cycle.Active || cycle.Completed)
         {
             confirmedBy = "lifecycle edge";
+            return true;
+        }
+
+        // De-icing has a second witness (EFHK 2026-12-11): the LVAR went 0 -> 4 Requested 2 s
+        // after the trigger while the Remote API's service list kept DeIce "available" for four
+        // minutes - the call was declared dropped with the trucks on their way. A state of 4, 5
+        // or 6 that the LVAR reached after the send confirms the call like a list edge does.
+        if (IsDeIce(serviceId)
+            && _diagnostics.Snapshot().DeiceLvars is { State: >= 4 and <= 6 } lvar
+            && lvar.Timestamp >= sentAt - TimeSpan.FromSeconds(1))
+        {
+            confirmedBy = $"de-ice LVAR state {lvar.State}";
             return true;
         }
         confirmedBy = string.Empty;

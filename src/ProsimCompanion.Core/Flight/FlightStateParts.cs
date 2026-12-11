@@ -205,6 +205,8 @@ public sealed class DeiceVerdictSnapshotPart : IFlightStatePart, IDisposable
     private readonly object _gate = new();
     private CaptainsAnswer? _answer;
     private string? _answerPlanId;
+    private DeiceCompletion? _completed;
+    private string? _completedPlanId;
 
     public DeiceVerdictSnapshotPart(
         DeiceRequestStore store,
@@ -243,7 +245,10 @@ public sealed class DeiceVerdictSnapshotPart : IFlightStatePart, IDisposable
         string? planId;
         lock (_gate)
         {
-            planId = ReferenceEquals(snapshot.Asking.Answer, _answer) ? _answerPlanId : OfpPlanIdentity.PlanId(_ofp.Current);
+            planId = snapshot.Asking.Answer is null
+                // A treatment without an answer of the cycle: the plan it completed under.
+                ? (ReferenceEquals(snapshot.Completed, _completed) ? _completedPlanId : OfpPlanIdentity.PlanId(_ofp.Current))
+                : ReferenceEquals(snapshot.Asking.Answer, _answer) ? _answerPlanId : OfpPlanIdentity.PlanId(_ofp.Current);
         }
 
         var memory = DeiceVerdictMemory.Of(snapshot, planId);
@@ -259,7 +264,7 @@ public sealed class DeiceVerdictSnapshotPart : IFlightStatePart, IDisposable
     {
         ArgumentNullException.ThrowIfNull(node);
         var saved = node.Deserialize<DeiceVerdictMemory>(FlightStateSnapshotStore.JsonOptions);
-        if (saved is null || string.IsNullOrWhiteSpace(saved.Source))
+        if (saved is null || (string.IsNullOrWhiteSpace(saved.Source) && saved.Completed is null))
         {
             return;
         }
@@ -273,10 +278,23 @@ public sealed class DeiceVerdictSnapshotPart : IFlightStatePart, IDisposable
             return;
         }
 
+        var hadAnswer = _store.Snapshot().Asking.Answer is not null;
         if (!_store.Restore(saved))
         {
             _logger.LogInformation("De-icing answer in the flight-state snapshot not restored — this session already has one");
             return;
+        }
+
+        if (saved.Completed is { } completed && ReferenceEquals(_store.Snapshot().Completed, completed))
+        {
+            _logger.LogInformation(
+                "De-icing treatment restored from the flight-state snapshot: completed {CompletedAtUtc:HH:mm:ss}Z (fluid type {FluidType}, from {Source}, plan {PlanId}) — GSX's own de-icing offer is answered No while the holdover time runs",
+                completed.AtUtc, completed.FluidType, completed.Source, saved.PlanId ?? "none");
+        }
+
+        if (hadAnswer || string.IsNullOrWhiteSpace(saved.Source))
+        {
+            return; // only the treatment came back: no answer edge to log
         }
 
         lock (_gate)
@@ -315,6 +333,13 @@ public sealed class DeiceVerdictSnapshotPart : IFlightStatePart, IDisposable
                 // Stamped once, when the answer appears: a plan loaded later is not its plan.
                 _answer = answer;
                 _answerPlanId = OfpPlanIdentity.PlanId(_ofp.Current);
+            }
+
+            if (!ReferenceEquals(snapshot.Completed, _completed))
+            {
+                // The same rule for the completed treatment.
+                _completed = snapshot.Completed;
+                _completedPlanId = _completed is null ? null : OfpPlanIdentity.PlanId(_ofp.Current);
             }
         }
 

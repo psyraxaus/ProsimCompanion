@@ -184,7 +184,7 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
     }
 
     /// <summary>GSX de-icing completed (owner request 2026-11-07, plan V3): "de-icing complete,
-    /// Type four — holdover time starts now", once per cycle. Not a tick edge — the signal's
+    /// Type four — holdover time starts now", once per treatment (since 2026-12-12; once per cycle before). Not a tick edge — the signal's
     /// fluid type rides along; the holdover card arms on the same edge.</summary>
     private void OnDeiceCompleted(int fluidType)
     {

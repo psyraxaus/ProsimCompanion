@@ -37,6 +37,8 @@ public enum DeicePolicyVerdict
 /// <param name="StepNext">True once the departure sequencer reported the DeIce step's turn
 /// has come (issue #166): the policy runs no earlier than this in <c>whenStepIsNext</c>
 /// mode, and a question asked earlier (<c>afterBoardingComplete</c>) is re-asked once here.</param>
+/// <param name="Completed">The last de-icing treatment GSX completed for this departure; null
+/// when none was (see <see cref="DeiceCompletion"/>).</param>
 public sealed record DeiceRequestSnapshot(
     DeicePolicyVerdict Verdict,
     string Reason,
@@ -45,7 +47,8 @@ public sealed record DeiceRequestSnapshot(
     string? Icao,
     CaptainsQuestionState Asking,
     DateTimeOffset? DecidedAtUtc,
-    bool StepNext = false) : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
+    bool StepNext = false,
+    DeiceCompletion? Completed = null) : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
 {
     public static DeiceRequestSnapshot Empty { get; } =
         new(DeicePolicyVerdict.Pending, "not evaluated yet", null, "unknown", null, CaptainsQuestionState.Empty, null);
@@ -82,6 +85,20 @@ public sealed record DeiceRequestSnapshot(
         return this with { Asking = asking };
     }
 }
+
+/// <summary>
+/// One completed de-icing treatment (EFHK 2026-12-11: de-icing completed at 02:40:08Z, GSX
+/// raised its own "Ice warning" offer at pushback at 02:46:34Z, the app answered Yes because
+/// de-icing was "requested this departure", and a second treatment ran - nothing said the
+/// first was done). The holdover time counts from <see cref="AtUtc"/>.
+/// </summary>
+/// <param name="AtUtc">When GSX completed it: the de-ice LVAR's state 6, or the Remote API's
+/// Completed edge, whichever came first.</param>
+/// <param name="FluidType">1 = Type I … 4 = Type IV; 0 = not known.</param>
+/// <param name="Concentration">The fluid concentration in percent as the app answered GSX's
+/// menu; null when the app did not answer it.</param>
+/// <param name="Source">Which witness completed it: "lvar" or "services".</param>
+public sealed record DeiceCompletion(DateTimeOffset AtUtc, int FluidType, int? Concentration, string Source);
 
 /// <summary>
 /// Per-departure de-icing decision (2026-10-09). Written by the GSX pillar's policy service
@@ -178,6 +195,15 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
             return next;
         });
         return taken;
+    }
+
+    /// <summary>GSX completed a de-icing treatment (the relay reports it, once per treatment).
+    /// A later treatment replaces the earlier one: the holdover time counts from the last.
+    /// No question edge - the answer of the cycle stands as it was.</summary>
+    public void MarkCompleted(DeiceCompletion completion)
+    {
+        ArgumentNullException.ThrowIfNull(completion);
+        Update(s => s with { Completed = completion });
     }
 
     /// <summary>The departure sequencer reports the DeIce step's turn has come (every earlier

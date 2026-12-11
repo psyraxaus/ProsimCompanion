@@ -227,12 +227,15 @@ public sealed class GroundUpcallCoreTests
     }
 
     [Fact]
-    public void DeiceCompleted_SpeaksOncePerCycle()
+    public void DeiceCompleted_SpeaksForEveryTreatment()
     {
+        // EFHK 2026-12-11: two treatments in one departure (completed 02:40:08Z and 02:50:15Z);
+        // the second had no call. The signal is once per treatment, so every signal speaks.
         var (state, first) = GroundUpcallCore.OnDeiceCompleted(GroundUpcallCore.UpcallState.Initial);
         var (again, second) = GroundUpcallCore.OnDeiceCompleted(state);
         Assert.True(first);
-        Assert.False(second);
+        Assert.True(second);
+        Assert.True(again.DeiceCalled);
         Assert.False(GroundUpcallCore.OnFlightCycleReset(again).DeiceCalled);
     }
 

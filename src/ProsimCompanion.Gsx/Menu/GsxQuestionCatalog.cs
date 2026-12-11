@@ -28,6 +28,7 @@ public sealed class GsxQuestionCatalog
     private readonly Gate.IGsxAssignedGateSource? _assignedGate;
     private readonly DeiceRequestStore? _deiceRequest;
     private readonly DeiceActivityStore? _deiceActivity;
+    private readonly Core.Deice.DeiceHoldoverService? _holdover;
     private readonly GsxJetwayMenuPicker? _jetwayMenu;
     private volatile bool _directionAutoSelected;
     private volatile bool _selectPositionSeenWhileMoving;
@@ -56,7 +57,8 @@ public sealed class GsxQuestionCatalog
         Gate.IGsxAssignedGateSource? assignedGate = null,
         DeiceRequestStore? deiceRequest = null,
         DeiceActivityStore? deiceActivity = null,
-        GsxJetwayMenuExpectation? jetwayMenu = null)
+        GsxJetwayMenuExpectation? jetwayMenu = null,
+        Core.Deice.DeiceHoldoverService? holdover = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(executor);
@@ -77,6 +79,7 @@ public sealed class GsxQuestionCatalog
         _assignedGate = assignedGate;
         _deiceRequest = deiceRequest;
         _deiceActivity = deiceActivity;
+        _holdover = holdover;
         _jetwayMenu = jetwayMenu is null ? null : new GsxJetwayMenuPicker(api, executor, jetwayMenu, RecordDecision);
 
         // App-lifetime singleton — no unsubscribe needed. A Couatl engine restart starts a new
@@ -531,6 +534,11 @@ public sealed class GsxQuestionCatalog
     /// GSX's menu is then their answer — a direct call counts as "yes"); an accepted or
     /// auto-requested de-ice answers Yes. With the policy off, or a verdict that never asked
     /// (not required / no data), GSX's own icing judgement stands and the legacy Yes applies.
+    /// <para>A treatment already completed this departure answers <b>No</b> (EFHK 2026-12-11:
+    /// de-icing completed at 02:40:08Z; at pushback, 02:46:34Z, GSX asked again and the app
+    /// picked Yes because de-icing was still "requested this departure" - a second treatment
+    /// ran 02:48:03-02:50:15Z). Only when the holdover time of that treatment has expired is
+    /// the offer left on GSX's menu: a second treatment is then the captain's decision.</para>
     /// </summary>
     private async Task HandleIceWarningAsync(CancellationToken cancellationToken)
     {
@@ -542,7 +550,16 @@ public sealed class GsxQuestionCatalog
         }
 
         var deice = _deiceRequest?.Snapshot() ?? DeiceRequestSnapshot.Empty;
-        var answer = IceWarningAnswer(deice, DateTimeOffset.UtcNow);
+        var holdoverExpired = _holdover?.Snapshot().Expired == true;
+        var answer = IceWarningAnswer(deice, DateTimeOffset.UtcNow, holdoverExpired);
+        if (answer is null && deice.Completed is { } done)
+        {
+            RecordDecision(
+                "de-icing offer",
+                $"left for the captain — the treatment completed at {done.AtUtc:HH:mm:ss}Z and its holdover time has expired (pick Yes on GSX's menu for a second treatment)");
+            return;
+        }
+
         if (answer is null)
         {
             RecordDecision(
@@ -560,7 +577,9 @@ public sealed class GsxQuestionCatalog
             },
             cancellationToken).ConfigureAwait(false);
 
-        var why = deice.Declined is not null
+        var why = deice.Completed is { } completed
+            ? $"de-icing was completed at {completed.AtUtc:HH:mm:ss}Z this departure and its holdover time has not expired"
+            : deice.Declined is not null
             ? $"the captain declined de-icing ({deice.Declined})"
             : deice.RequestThisCycle
                 ? "de-icing is requested this departure"
@@ -577,9 +596,19 @@ public sealed class GsxQuestionCatalog
     }
 
     /// <summary>true = Yes, false = No, null = leave the offer for the user. Pure, for tests.</summary>
-    public static bool? IceWarningAnswer(DeiceRequestSnapshot deice, DateTimeOffset nowUtc)
+    /// <param name="holdoverExpired">The holdover card reports the time of the completed
+    /// treatment as expired (no holdover figure = never expired: the app never repeats a
+    /// treatment by itself).</param>
+    public static bool? IceWarningAnswer(DeiceRequestSnapshot deice, DateTimeOffset nowUtc, bool holdoverExpired = false)
     {
         ArgumentNullException.ThrowIfNull(deice);
+
+        // One treatment per departure: done is done, whatever the answer of the cycle was.
+        if (deice.Completed is not null)
+        {
+            return holdoverExpired ? null : false;
+        }
+
         if (deice.RequestThisCycle)
         {
             return true;
