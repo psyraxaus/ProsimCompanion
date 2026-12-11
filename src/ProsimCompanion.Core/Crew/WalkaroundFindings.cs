@@ -44,7 +44,8 @@ public sealed record WalkaroundFinding(
     MelCategory TechLogCategory,
     WalkaroundConditions Conditions,
     double Weight,
-    bool Deice = false);
+    bool Deice = false,
+    string? KnownSpoken = null);
 
 /// <summary>Pure parsing of <c>walkaround-findings.json</c>: an object with a <c>findings</c>
 /// array (or a bare array). Severity and category are normalised; an entry without an id or
@@ -122,10 +123,14 @@ public static class WalkaroundFindingsFile
             var weight = item.TryGetProperty("weight", out var w) && w.ValueKind == JsonValueKind.Number && w.TryGetDouble(out var wd) ? Math.Max(0, wd) : 1.0;
             var deice = item.TryGetProperty("deice", out var d) && d.ValueKind == JsonValueKind.True;
             var title = Text(item, "techLogTitle");
+            // What the FO says when the item is already open in the tech log (2026-12-12);
+            // optional - without it the title is said.
+            var known = Text(item, "knownSpoken");
             entries.Add(new WalkaroundFinding(
                 id.Trim(), spoken.Trim(), severity,
                 string.IsNullOrWhiteSpace(title) ? null : title.Trim(),
-                category, conditions, weight, deice));
+                category, conditions, weight, deice,
+                string.IsNullOrWhiteSpace(known) ? null : known.Trim()));
         }
 
         return new(entries, problems);

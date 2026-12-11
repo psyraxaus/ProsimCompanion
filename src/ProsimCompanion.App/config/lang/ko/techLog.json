@@ -39,6 +39,7 @@
       "system": "시스템",
       "systemPlaceholder": "선택 태그, 예: apu, gear, autobrake",
       "systemHint": "음성 체크리스트 항목의 시스템 태그와 일치하면 FO가 그 항목에서 결함을 언급합니다. 비워 두면 제목의 단어로 대신 맞춥니다.",
+      "duplicate": "이미 테크 로그에 있습니다: {0}",
       "enter": "Tech Log에 기입"
     }
   }

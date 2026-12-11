@@ -1,9 +1,10 @@
 {
-  "_comment": "Findings the First Officer may bring back from the exterior walkaround (Settings → Voice First Officer → Ground Crew → Walkaround). Each: id (unique), spoken (what the FO says after 'Walkaround complete, captain.'), severity cosmetic|deferrable|noGo, techLogTitle + techLogCategory (A|B|C|D) for the tech-log item (deferrable: the captain is asked; noGo: raised regardless — only drawn when allowNoGo is on), conditions (any of icing, precipitation, night, afterLanding — all listed must hold), weight (relative draw weight), deice: true for a finding that leads into the de-icing question instead of a tech-log item. At most one finding per walkaround, with the configured chance. Edits are picked up live.",
+  "_comment": "Findings the First Officer may bring back from the exterior walkaround (Settings → Voice First Officer → Ground Crew → Walkaround). Each: id (unique), knownSpoken (optional: what the FO says when the item is already open in the tech log - then it is reported as known, with no question and no second entry), spoken (what the FO says after 'Walkaround complete, captain.'), severity cosmetic|deferrable|noGo, techLogTitle + techLogCategory (A|B|C|D) for the tech-log item (deferrable: the captain is asked; noGo: raised regardless — only drawn when allowNoGo is on), conditions (any of icing, precipitation, night, afterLanding — all listed must hold), weight (relative draw weight), deice: true for a finding that leads into the de-icing question instead of a tech-log item. At most one finding per walkaround, with the configured chance. Edits are picked up live.",
   "findings": [
     {
       "id": "tyre-wear-limit",
       "spoken": "One thing — the number two main tyre is wearing close to the limit, cords not showing yet.",
+      "knownSpoken": "The number two main tyre is still close to the limit.",
       "severity": "deferrable",
       "techLogTitle": "No. 2 main wheel tyre worn near limit",
       "techLogCategory": "C",
@@ -12,6 +13,7 @@
     {
       "id": "hydraulic-weep",
       "spoken": "There's a slight hydraulic weep on the left main strut, nothing dripping.",
+      "knownSpoken": "The hydraulic weep on the left main strut is still there.",
       "severity": "deferrable",
       "techLogTitle": "Hydraulic weep, left main landing gear strut",
       "techLogCategory": "C",
@@ -20,6 +22,7 @@
     {
       "id": "static-wick-missing",
       "spoken": "We're missing a static wick on the right elevator.",
+      "knownSpoken": "The static wick on the right elevator is still missing.",
       "severity": "deferrable",
       "techLogTitle": "Static discharger missing, right elevator",
       "techLogCategory": "D",
@@ -28,6 +31,7 @@
     {
       "id": "nav-light-us",
       "spoken": "The right navigation light is unserviceable — the lens is cracked.",
+      "knownSpoken": "The right navigation light is still out.",
       "severity": "deferrable",
       "techLogTitle": "Right navigation light unserviceable",
       "techLogCategory": "C",
@@ -36,6 +40,7 @@
     {
       "id": "cargo-door-seal",
       "spoken": "The aft cargo door seal is frayed along the bottom edge.",
+      "knownSpoken": "The aft cargo door seal is still frayed.",
       "severity": "deferrable",
       "techLogTitle": "Aft cargo door seal damaged",
       "techLogCategory": "C",
@@ -44,6 +49,7 @@
     {
       "id": "bird-strike-evidence",
       "spoken": "There's bird strike evidence on the number one nacelle lip — no damage I can see, but worth a look by engineering.",
+      "knownSpoken": "The bird strike marks on the number one nacelle are still there.",
       "severity": "deferrable",
       "techLogTitle": "Bird strike evidence, engine 1 inlet — inspection required",
       "techLogCategory": "B",
@@ -53,6 +59,7 @@
     {
       "id": "brake-wear-pin",
       "spoken": "The number three brake wear pin is right down at the limit.",
+      "knownSpoken": "The number three brake wear pin is still at the limit.",
       "severity": "deferrable",
       "techLogTitle": "No. 3 brake wear indicator at limit",
       "techLogCategory": "C",
@@ -61,6 +68,7 @@
     {
       "id": "taxi-light-us",
       "spoken": "The nose gear taxi light isn't working.",
+      "knownSpoken": "The nose gear taxi light is still out.",
       "severity": "deferrable",
       "techLogTitle": "Taxi light unserviceable",
       "techLogCategory": "C",
@@ -90,6 +98,7 @@
     {
       "id": "oil-streak-nacelle",
       "spoken": "A fresh oil streak under the number two nacelle — looks like a weeping drain, I've noted it.",
+      "knownSpoken": "The oil streak under the number two nacelle is still there.",
       "severity": "deferrable",
       "techLogTitle": "Oil streak, engine 2 nacelle drain — leak check required",
       "techLogCategory": "C",
@@ -105,6 +114,7 @@
     {
       "id": "hydraulic-leak-nogo",
       "spoken": "We've got a steady hydraulic drip from the green system at the right main — that one's a no-go for me, I'm raising it.",
+      "knownSpoken": "The green hydraulic leak at the right main is still there.",
       "severity": "noGo",
       "techLogTitle": "Hydraulic leak, green system, right main landing gear bay",
       "techLogCategory": "A",
@@ -113,6 +123,7 @@
     {
       "id": "tyre-cords-nogo",
       "spoken": "The number one main tyre has cords showing — that's a no-go, I'm raising it.",
+      "knownSpoken": "The number one main tyre still has cords showing.",
       "severity": "noGo",
       "techLogTitle": "No. 1 main wheel tyre worn beyond limit (cords visible)",
       "techLogCategory": "A",

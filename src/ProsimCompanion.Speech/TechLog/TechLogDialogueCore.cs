@@ -58,6 +58,9 @@ public sealed class TechLogDialogueCore
         _eventLog = eventLog;
     }
 
+    /// <summary>What the FO says to a raise of a defect that is already open (2026-12-12).</summary>
+    public const string AlreadyInTheTechLog = "That's already in the tech log.";
+
     /// <summary>Guided defect raise: free-form title → MEL category → read-back confirm →
     /// raise. Any non-affirm (negative, unrelated, timeout) discards without side effects.</summary>
     public async Task RunRaiseAsync(CancellationToken cancellationToken)
@@ -71,6 +74,13 @@ public sealed class TechLogDialogueCore
             await _io.SpeakAsync(
                 "I didn't catch that — you can enter it on the tech log page.", cancellationToken)
                 .ConfigureAwait(false);
+            return;
+        }
+
+        // The tech log never gets the same defect twice (2026-12-12).
+        if (_techLog.IgnoreDuplicate(title, "manual") is not null)
+        {
+            await _io.SpeakAsync(AlreadyInTheTechLog, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -104,6 +114,15 @@ public sealed class TechLogDialogueCore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
+
+        // LGTS 2026-12-12: "Yes, please." to the walkaround's question raised the nav light a
+        // second time. An item that is already open is said so, and nothing is asked.
+        if (_techLog.IgnoreDuplicate(title, source) is not null)
+        {
+            await _io.SpeakAsync(AlreadyInTheTechLog, cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
         var days = _techLog.RepairDaysForCategory(category);
         await _io.SpeakAsync(
             $"Logging {title}. M E L category {SpokenCategory(category)}, {days} day interval. Confirm?",
@@ -188,8 +207,11 @@ public sealed class TechLogDialogueCore
                 continue;
             }
 
-            _techLog.RaiseDefect(_techLog.NewDraft(source, title, MelCategory.C));
-            await _io.SpeakAsync("Entered in the tech log, category Charlie.", cancellationToken)
+            // The offer itself stays (a carry-over from another flight does not mute it), but
+            // the item open from that flight is not entered a second time (2026-12-12).
+            var draft = _techLog.NewDraft(source, title, MelCategory.C);
+            var entered = ReferenceEquals(_techLog.RaiseDefect(draft), draft);
+            await _io.SpeakAsync(entered ? "Entered in the tech log, category Charlie." : AlreadyInTheTechLog, cancellationToken)
                 .ConfigureAwait(false);
         }
     }

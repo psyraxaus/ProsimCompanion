@@ -39,6 +39,7 @@
       "system": "Sistema",
       "systemPlaceholder": "etiqueta opcional, p. ej. apu, gear, autobrake",
       "systemHint": "Coincide con la etiqueta de sistema de una línea de checklist hablada, para que el FO mencione el ítem en esa línea. Vacío: se usan las palabras del título.",
+      "duplicate": "Eso ya está en el tech log: {0}",
       "enter": "Anotar en el tech log"
     }
   }

@@ -39,6 +39,7 @@
       "system": "システム",
       "systemPlaceholder": "任意のタグ、例: apu, gear, autobrake",
       "systemHint": "読み上げチェックリスト行のシステムタグと一致させると、FO がその行で項目に触れます。空欄の場合はタイトルの語で照合します。",
+      "duplicate": "すでにテックログにあります: {0}",
       "enter": "Tech Log に記入"
     }
   }

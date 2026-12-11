@@ -39,6 +39,7 @@
       "system": "System",
       "systemPlaceholder": "optionaler Tag, z. B. apu, gear, autobrake",
       "systemHint": "Entspricht dem System-Tag einer gesprochenen Checklistenzeile, damit der FO den Punkt bei dieser Zeile nennt. Leer: stattdessen passen die Wörter des Titels.",
+      "duplicate": "Das steht schon im Tech Log: {0}",
       "enter": "Ins Tech Log eintragen"
     }
   }

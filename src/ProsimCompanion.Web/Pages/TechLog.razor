@@ -131,6 +131,10 @@
                 <button type="button" class="btn primary" disabled="@string.IsNullOrWhiteSpace(_title)" @onclick="Raise">
                     @T["techLog.form.enter"]
                 </button>
+                @if (_duplicateOf is not null)
+                {
+                    <span class="pill tone-warn">@T["techLog.form.duplicate", _duplicateOf]</span>
+                }
             </div>
         </section>
     }
@@ -171,6 +175,8 @@
         _open = _techLog.OpenDefects;
     }
 
+    private string? _duplicateOf;
+
     private void Raise()
     {
         if (_techLog is null || string.IsNullOrWhiteSpace(_title))
@@ -185,6 +191,14 @@
             "D" => MelCategory.D,
             _ => MelCategory.C,
         };
+        // The tech log never gets the same defect twice (2026-12-12): say so, keep the form.
+        if (_techLog.IgnoreDuplicate(_title, "manual") is { } open)
+        {
+            _duplicateOf = open.Title;
+            return;
+        }
+
+        _duplicateOf = null;
         var draft = _techLog.NewDraft("manual", _title, category);
         if (!string.IsNullOrWhiteSpace(_melReference))
         {

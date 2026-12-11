@@ -39,6 +39,7 @@
       "system": "System",
       "systemPlaceholder": "optional tag, e.g. apu, gear, autobrake",
       "systemHint": "Matches a spoken checklist line's system tag, so the FO notes the item on that line. Blank: the title's words match instead.",
+      "duplicate": "That's already in the tech log: {0}",
       "enter": "Enter in tech log"
     }
   }

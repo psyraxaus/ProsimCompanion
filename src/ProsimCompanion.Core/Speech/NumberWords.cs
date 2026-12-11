@@ -43,6 +43,33 @@ public static class NumberWords
     private static readonly string[] Tens =
         ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
+    private static readonly string[] SmallOrdinals =
+    [
+        "zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
+        "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth",
+    ];
+
+    private static readonly string[] TensOrdinals =
+        ["", "", "twentieth", "thirtieth", "fortieth", "fiftieth", "sixtieth", "seventieth", "eightieth", "ninetieth"];
+
+    /// <summary>The day of a date, as said: 1 → "first", 21 → "twenty-first", 30 → "thirtieth".
+    /// For 0 to 99 (2026-12-12: "due the twenty-first"); anything else falls back to
+    /// <see cref="Cardinal"/>.</summary>
+    public static string Ordinal(int value)
+    {
+        if (value is < 0 or > 99)
+        {
+            return Cardinal(value);
+        }
+
+        if (value < 20)
+        {
+            return SmallOrdinals[value];
+        }
+
+        return value % 10 == 0 ? TensOrdinals[value / 10] : Tens[value / 10] + "-" + SmallOrdinals[value % 10];
+    }
+
     /// <summary>8700 → "eight thousand seven hundred"; 148 → "one hundred forty eight";
     /// -180 → "minus one hundred eighty"; 0 → "zero".</summary>
     public static string Cardinal(long value)

@@ -39,6 +39,7 @@
       "system": "Systeem",
       "systemPlaceholder": "optionele tag, bijv. apu, gear, autobrake",
       "systemHint": "Komt overeen met de systeemtag van een uitgesproken checklistregel, zodat de FO het punt bij die regel noemt. Leeg: de woorden van de titel bepalen het.",
+      "duplicate": "Dat staat al in het tech log: {0}",
       "enter": "In tech log opnemen"
     }
   }

@@ -411,7 +411,14 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
             var options = Options;
             var conditions = CurrentConditions(sample);
             var finding = WalkaroundFindingDraw.Draw(_bank.Findings, conditions, options.FindingChance, options.AllowNoGo, Roll);
-            var report = ReportText(finding);
+
+            // A finding that is already an open defect is not a new one (LGTS 2026-12-12: the
+            // nav light briefed at 22:57Z was "found" at 23:04Z and raised a second time). It
+            // keeps its place in the draw, and the FO reports it as known: no question, no raise.
+            var known = finding?.TechLogTitle is { } knownTitle
+                ? _techLog.OpenDuplicateOf(knownTitle, "walkaround:" + finding.Id)
+                : null;
+            var report = known is null ? ReportText(finding) : KnownReportText(finding!, known);
             var styled = await _styled.StyleAsync(report, PersonaStyleCategory.Advisory, "walkaround:report:" + (finding?.Id ?? "clean"), _shutdown.Token)
                 .ConfigureAwait(false);
             var text = string.IsNullOrWhiteSpace(styled) ? report : styled;
@@ -435,8 +442,15 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
                 severity = finding?.Severity.ToString().ToLowerInvariant(),
                 onInterphone = options.OnInterphone,
                 text,
+                knownDefect = known?.Id,
             });
             _logger.LogInformation("FO walkaround reported ({Finding})", finding?.Id ?? "no finding");
+
+            if (known is not null)
+            {
+                _eventLog.Record("walkaround.finding", new { finding = finding!.Id, outcome = "known", defect = known.Id });
+                return;
+            }
 
             await HandleFindingAsync(finding, sample).ConfigureAwait(false);
         }
@@ -453,6 +467,19 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
     /// <summary>The report line — the template plus the finding's words. Pure, for tests.</summary>
     public static string ReportText(WalkaroundFinding? finding)
         => finding is null ? ReportTemplate : ReportTemplate + " " + finding.Spoken;
+
+    /// <summary>The report line for a finding that is already open in the tech log: "... The
+    /// right navigation light is still out - that's already in the tech log, due the
+    /// twenty-first of December." The finding's own <c>knownSpoken</c> when it has one, else
+    /// its tech-log title. Pure, for tests.</summary>
+    public static string KnownReportText(WalkaroundFinding finding, TechLogDefect open)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        ArgumentNullException.ThrowIfNull(open);
+        var item = (finding.KnownSpoken ?? (finding.TechLogTitle ?? open.Title) + ", as before").Trim().TrimEnd('.', '!', ' ');
+        var due = TechLogDuplicates.DuePhrase(open.DueDate);
+        return $"{ReportTemplate} {item} - that's already in the tech log{(due is null ? "" : ", " + due)}.";
+    }
 
     /// <summary>What a finding leads to after the report. Pure for the routing decision; the
     /// side effects follow in <see cref="HandleFindingAsync"/>.</summary>
@@ -500,6 +527,7 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
                 break;
 
             case WalkaroundOutcome.Raise:
+                // Never a second entry: RaiseDefect returns the open one when there is one.
                 var defect = _techLog.RaiseDefect(_techLog.NewDraft("walkaround:" + finding!.Id, finding.TechLogTitle!, finding.TechLogCategory));
                 _eventLog.Record("walkaround.techLogRaised", new { finding = finding.Id, title = finding.TechLogTitle, category = finding.TechLogCategory.ToString(), defectId = defect.Id, confirmed = false });
                 await _arbiter.EnqueueAsync(new SpeechRequest(

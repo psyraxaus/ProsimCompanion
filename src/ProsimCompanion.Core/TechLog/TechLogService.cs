@@ -37,6 +37,16 @@ public interface ITechLogService
     /// <summary>Adds a defect, or replaces the defect with the same id (idempotent update).</summary>
     TechLogDefect RaiseDefect(TechLogDefect defect);
 
+    /// <summary>The open defect a raise of this title from this source would double
+    /// (<see cref="TechLogDuplicates.Match"/>); null when none. A look, nothing logged.</summary>
+    TechLogDefect? OpenDuplicateOf(string? title, string? source) => null;
+
+    /// <summary>The same look for a raise that is about to happen: when the defect is already
+    /// open, <c>techlog.duplicate-ignored {title, existingId, source}</c> is logged and the
+    /// open one returned - the caller says "That's already in the tech log." and raises
+    /// nothing. Null when the raise may go on.</summary>
+    TechLogDefect? IgnoreDuplicate(string? title, string? source) => null;
+
     /// <summary>Builds a ready-to-raise draft with the category-derived due date and the
     /// simulated MEL reference filled in.</summary>
     TechLogDefect NewDraft(string source, string title, MelCategory category);
@@ -183,6 +193,37 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
 
     // ---- raise / rectify / remove ----
 
+    public TechLogDefect? OpenDuplicateOf(string? title, string? source)
+    {
+        lock (_gate)
+        {
+            return TechLogDuplicates.Match(_store.Defects, title, source);
+        }
+    }
+
+    public TechLogDefect? IgnoreDuplicate(string? title, string? source)
+    {
+        var existing = OpenDuplicateOf(title, source);
+        if (existing is not null)
+        {
+            NoteDuplicate(existing, title, source);
+        }
+
+        return existing;
+    }
+
+    private void NoteDuplicate(TechLogDefect existing, string? title, string? source)
+    {
+        _eventLog.Record("techlog.duplicate-ignored", new { title = title?.Trim(), existingId = existing.Id, source });
+        _logger.LogInformation(
+            "Tech log: '{Title}' is already open as {Id} (due {Due}) - no second entry",
+            (title ?? "").Trim().ReplaceLineEndings(" "), existing.Id, existing.DueDate);
+    }
+
+    /// <remarks>The tech log never gets the same defect twice (2026-12-12): a raise whose title
+    /// matches an open defect - or whose source names the same origin - creates nothing and
+    /// returns the open one; the caller sees it by the id. An update of an entry by its own id
+    /// is not a duplicate. Existing duplicates are left alone.</remarks>
     public TechLogDefect RaiseDefect(TechLogDefect defect)
     {
         ArgumentNullException.ThrowIfNull(defect);
@@ -190,6 +231,20 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
         if (string.IsNullOrWhiteSpace(defect.Id))
         {
             defect.Id = NewId();
+        }
+
+        TechLogDefect? duplicate;
+        lock (_gate)
+        {
+            duplicate = TechLogDuplicates.Match(
+                _store.Defects.Where(d => !string.Equals(d.Id, defect.Id, StringComparison.OrdinalIgnoreCase)),
+                defect.Title, defect.Source);
+        }
+
+        if (duplicate is not null && defect.IsOpen)
+        {
+            NoteDuplicate(duplicate, defect.Title, defect.Source);
+            return duplicate;
         }
 
         lock (_gate)
@@ -470,7 +525,10 @@ public sealed class TechLogService : ITechLogService, ISessionFinalizationStep, 
 
         defect.OperationalImplications = entry.Implications?.Trim() ?? "";
         defect.Placard = string.IsNullOrWhiteSpace(entry.Placard) ? null : entry.Placard.Trim();
-        RaiseDefect(defect);
+        if (!ReferenceEquals(RaiseDefect(defect), defect))
+        {
+            return null; // that wear item is already open: no second entry, no wear call
+        }
 
         _eventLog.Record("techlog.wear", new { id = defect.Id, title = defect.Title, sessionId });
         try
