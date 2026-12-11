@@ -8,6 +8,7 @@
 - Fixed: **The cabin only reports a boarding delay while boarding** - and after you end the duty day the crew stays quiet until the next flight plan.
 - Fixed: **Your own words are not dropped as the First Officer's echo** - an answer on the push-to-talk, an order that begins with "Set", an answer to a question of the First Officer, and anything you say more than about two seconds after the First Officer has finished are yours.
 - Fixed: **A new ATIS letter shows at once** - when ATC broadcasts "information Kilo is now current", the weather card, the First Officer's answers, the briefings and the check-in use the new letter and QNH immediately, not at the next weather refresh.
+- Fixed: **The First Officer of the day is there from the start of the duty day** - the day's First Officer is drawn when you start the duty day (or at the first power-up of a new day), not when the flight plan loads. Yesterday's First Officer no longer does the walkaround and the first briefings.
 - New: **Repeat ATIS changes from ATC** (Settings → Flight Deck → Callouts & Placards, In-flight monitoring; off) - the First Officer says each new ATIS letter and QNH once, and your altimeter setting when it is another QNH.
 
 ## 1.0.0-rc.15

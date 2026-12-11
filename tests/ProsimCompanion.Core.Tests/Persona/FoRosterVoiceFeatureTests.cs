@@ -98,6 +98,64 @@ public sealed class FoRosterVoiceFeatureTests : IDisposable
         return feature;
     }
 
+    // ---- EFHK 2026-12-11 (rc.15): the day's FO is drawn at duty start, before the walkaround ----
+
+    [Fact]
+    public async Task TheDutyDayStarting_DrawsTheDaysFo_ColdAndDark_BeforeThePlan()
+    {
+        // Two sim days ago: Sam flew. The state file keeps him.
+        _clock.LocalDate = new DateOnly(2026, 12, 9);
+        var feature = Create();
+        _phases.SetPhase(FlightPhase.Preflight);
+        await AwaitIntro(feature);
+        Assert.Equal("sam", _roster.Current!.Id);
+        PlanLoaded("req:0");
+        _phases.SetPhase(FlightPhase.Shutdown);
+        Turnaround("req:0");
+        NoDay();
+
+        // 02:03:29Z day.started, the aircraft cold and dark, no OFP.
+        _clock.LocalDate = new DateOnly(2026, 12, 11);
+        _phases.SetPhase(FlightPhase.ColdAndDark);
+        OpenDay(0, "day-20261211-020329");
+        feature.HandleDayStarted();
+        await AwaitIntro(feature);
+
+        Assert.Equal("tom", _roster.Current!.Id);
+        Assert.Equal("sim:2026-12-11", _roster.State.DrawnFor);
+        Assert.Equal("day-20261211-020329", _roster.State.DrawnDayId);
+        Assert.Equal(2, Intros); // Tom greets at once: the walkaround began 45 s later, still cold and dark
+
+        // 02:04:20Z Preflight, 02:13:37Z the OFP: Tom stays, nothing is said again.
+        _phases.SetPhase(FlightPhase.Preflight);
+        PlanLoaded("req:1");
+        _legEvents.RaiseLegBegan("req:1", "req:0");
+        await AwaitIntro(feature);
+        Assert.Equal("tom", _roster.Current!.Id);
+        Assert.Equal(2, Intros);
+
+        // The second leg of the same duty day, the sim date rolled over in the turnaround: Tom stays.
+        _phases.SetPhase(FlightPhase.Shutdown);
+        Turnaround("req:1");
+        OpenDay(1, "day-20261211-020329");
+        _clock.LocalDate = new DateOnly(2026, 12, 12);
+        _phases.SetPhase(FlightPhase.Preflight);
+        PlanLoaded("req:2");
+        _legEvents.RaiseLegBegan("req:2", "req:1");
+        await AwaitIntro(feature);
+        Assert.Equal("tom", _roster.Current!.Id);
+        Assert.Equal(2, Intros);
+
+        // The app restarts mid-day (open day, Preflight, the plan not read yet), then sees the edge again: Tom stays.
+        feature.Dispose();
+        _legStore.Update(_ => LegBoundarySnapshot.Empty);
+        var restarted = Create();
+        restarted.HandlePreflightEdge();
+        await AwaitIntro(restarted);
+        Assert.Equal("tom", _roster.Current!.Id);
+        Assert.Equal(2, Intros);
+    }
+
     private static async Task AwaitIntro(FoRosterVoiceFeature feature)
     {
         if (feature.IntroInFlight is { } task)
@@ -113,17 +171,19 @@ public sealed class FoRosterVoiceFeatureTests : IDisposable
     {
         var feature = Create();
 
-        // Powered, parked, no plan yet: nothing to draw for.
+        // Powered, parked, no plan yet: the Preflight edge on a new sim date is the start of the
+        // day - the draw and the intro (since 2026-12-12; before, both waited for the plan).
         _phases.SetPhase(FlightPhase.Preflight);
         await AwaitIntro(feature);
-        Assert.Null(_roster.Current);
+        Assert.NotNull(_roster.Current);
+        Assert.Equal(1, Intros);
 
-        // The day's first plan lands: the draw, and the intro at once (already in Preflight).
+        // The day's first plan lands: nobody new, no second intro.
         PlanLoaded("req:1");
         _legEvents.RaiseLegBegan("req:1", null, LegBoundaryState.None);
         await AwaitIntro(feature);
 
-        Assert.NotNull(_roster.Current);
+        Assert.Equal("sam", _roster.Current!.Id);
         Assert.Equal(1, Intros);
         var intro = _arbiter.Requests.Single(r => r.Tag == FoRosterVoiceFeature.IntroTag);
         Assert.Equal(SpeechPriority.Low, intro.Priority);

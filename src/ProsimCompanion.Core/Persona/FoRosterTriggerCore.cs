@@ -26,6 +26,13 @@ namespace ProsimCompanion.Core.Persona;
 /// <param name="HasCurrent">An FO is on duty after any draw this evaluation makes.</param>
 /// <param name="IntroDone">The gate intro has been spoken for the current draw.</param>
 /// <param name="IntroEnabled"><c>persona.roster.gateIntro</c>.</param>
+/// <param name="DayStarted">This evaluation is the "duty day started" edge
+/// (<c>DutyDaySignals.DayStarted</c>): the day's FO is drawn here, plan or no plan, and
+/// introduces himself at once — before the walkaround, which may begin cold and dark.</param>
+/// <param name="PreflightEdge">This evaluation is the committed edge into Preflight.</param>
+/// <param name="BetweenLegs">The leg boundary is Turnaround or Awaiting plan: the aircraft
+/// has flown a leg in this session and the next plan is not in yet. A Preflight edge there
+/// is the turnaround's, not the start of a day.</param>
 public sealed record FoRosterTriggerInputs(
     bool RosterActive,
     bool Pinned,
@@ -40,12 +47,15 @@ public sealed record FoRosterTriggerInputs(
     string? DrawnFor,
     bool HasCurrent,
     bool IntroDone,
-    bool IntroEnabled);
+    bool IntroEnabled,
+    bool DayStarted = false,
+    bool PreflightEdge = false,
+    bool BetweenLegs = false);
 
 /// <summary>What one evaluation decided, in order: a new day stamp to draw (or adopt, when
 /// pinned) for, then whether the gate intro is due.</summary>
 /// <param name="NewStamp">The stamp a new draw is for; null = no new day.</param>
-/// <param name="Reason">The draw reason for the event ("new-leg" | "preflight").</param>
+/// <param name="Reason">The draw reason for the event ("new-leg" | "day-start" | "preflight").</param>
 /// <param name="Intro">Speak the gate intro now.</param>
 public sealed record FoRosterTriggerDecision(string? NewStamp, string? Reason, bool Intro)
 {
@@ -65,6 +75,13 @@ public sealed record FoRosterTriggerDecision(string? NewStamp, string? Reason, b
 /// (the sim's own date, the rc.23 greeting clock, not wall time). The intro is due once per
 /// stamp, in Preflight, whether the draw happened at this edge or earlier (a plan loaded cold
 /// and dark greets at the Preflight edge).
+/// <para>Since 2026-12-12 (EFHK 2026-12-11 on rc.15: the day started 02:03:29Z, yesterday's FO
+/// did the walkaround, the MEL brief and the cabin call, and the day's FO was drawn only when
+/// the OFP loaded at 02:13:37Z) two more opportunities need no plan: the duty day starting,
+/// and the Preflight edge outside a turnaround. The other two conditions are unchanged, so an
+/// FO drawn at the day's start is the day's FO: the plan that loads afterwards finds the stamp
+/// of today and the day pin, and draws nobody. At the day's start the intro does not wait for
+/// Preflight.</para>
 /// </summary>
 public static class FoRosterTriggerCore
 {
@@ -78,7 +95,8 @@ public static class FoRosterTriggerCore
 
         string? newStamp = null;
         string? reason = null;
-        var opportunity = inputs.LegBegan || (inputs.InPreflight && inputs.LegPlanned);
+        var opportunity = inputs.LegBegan || (inputs.InPreflight && inputs.LegPlanned)
+            || inputs.DayStarted || (inputs.PreflightEdge && !inputs.BetweenLegs);
         // An open day pins its FO: once a leg has been flown, or from the moment the FO on
         // duty is this day's (drawn in it, or bound to it on the same sim date). A day that
         // opened with yesterday's FO still on file is not that FO's day — the first leg of a
@@ -92,13 +110,13 @@ public static class FoRosterTriggerCore
             if (!string.Equals(stamp, inputs.DrawnFor, StringComparison.Ordinal))
             {
                 newStamp = stamp;
-                reason = inputs.LegBegan ? "new-leg" : "preflight";
+                reason = inputs.LegBegan ? "new-leg" : inputs.DayStarted ? "day-start" : "preflight";
             }
         }
 
         var hasStamp = newStamp is not null || inputs.DrawnFor is not null;
         var introPending = newStamp is not null || !inputs.IntroDone;
-        var intro = inputs.IntroEnabled && inputs.InPreflight && hasStamp && introPending && inputs.HasCurrent;
+        var intro = inputs.IntroEnabled && (inputs.InPreflight || inputs.DayStarted) && hasStamp && introPending && inputs.HasCurrent;
         return new FoRosterTriggerDecision(newStamp, reason, intro);
     }
 

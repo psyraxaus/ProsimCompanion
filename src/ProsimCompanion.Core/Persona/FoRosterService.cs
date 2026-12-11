@@ -320,6 +320,9 @@ public sealed class FoRosterService : IFoRosterService
         CurrentId = state.CurrentId,
         PreviousId = state.PreviousId,
         DrawnFor = state.DrawnFor,
+        // Was left out until 2026-12-12: every reader saw null, so "the FO is this day's" never
+        // pinned before the first leg was flown (the 2026-11-05 review rule had no effect live).
+        DrawnDayId = state.DrawnDayId,
         IntroDone = state.IntroDone,
         PinnedId = state.PinnedId,
     };

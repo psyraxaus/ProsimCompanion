@@ -6450,6 +6450,24 @@
         "watch: the letter on the Flight Status weather card against SayIntentions' own ATIS after the next 'hero-weather-refreshed' reason 'interval' - when the SI cache carries the new letter the broadcast note is dropped and nothing changes on the card."
       ],
       "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit R, lists #13 / #81; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT B). Cause: the letter came only from the SayIntentions weather cache (CompositeWxProvider.Backfill, WeatherCacheMinutes 10) on the hero interval (WeatherRefreshMinutes 10). Fix: AtisBroadcastParser reads the broadcast; AtisBroadcastService (Speech/SayIntentions, every ATC line of the frequency monitor) notes it in AtisBroadcastStore (Core/Weather), which CompositeWxProvider lays over every observation - the letter and, when given, the QNH - while the cache carries a letter the broadcast replaced or none; the cache carrying anything else drops the note. The service clears WeatherStore.FetchedAtUtc (the next getWX goes past the TTL; the debounce stays) and calls HeroWeatherService.RequestRefresh('ATIS broadcast'). A new OFP clears the notes. New option sop.monitoring.destinationWeather.announceAtisBroadcast (off): AtisBroadcastCall.Compose. Deviations: 'below the transition altitude' is read as 'the captain's altimeter is on a QNH in hPa, not STD' (no transition altitude is read); the station is chosen by on-ground / airborne, not from the station name of the line. With the destination weather watch's 'Announce ATIS letter changes' also on, an airborne change may be spoken by both. Tests AtisBroadcastTests."
+    },
+    {
+      "id": "roster-draw-at-day-start",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "With the roster on 'daily' and the sim date other than the last draw's: a 'day.started' is followed within 2 s by 'persona.rosterDraw' {reason: 'day-start', drawnFor: 'sim:<today>'}, 'persona.foOnDuty' with the same id and (gate introduction on) 'persona.gateIntro' {trigger: 'day-start'} - with or without an 'ofp.loaded' before it, in any phase.",
+        "Without a duty day: the first 'phase-changed' to Preflight of a new sim date, outside a turnaround, is followed by 'persona.rosterDraw' {reason: 'preflight'} and 'persona.gateIntro' {trigger: 'gate'}.",
+        "assert-absent: between that draw and the 'day.ended' of the same day, another 'persona.rosterDraw' with reason 'new-leg', 'preflight' or 'day-start' - not at the 'ofp.loaded' that follows (EFHK 2026-12-11: marcus-vale was drawn 'new-leg' at 02:13:37Z, ten minutes after day.started), not at the second leg, not after a sim-date rollover in the turnaround, not after an app restart mid-day. A 'persona.rosterDraw' with reason 'voice' / 'web' is the captain's own change.",
+        "assert-absent: 'walkaround.started', 'techlog.briefed' or 'cabin.calling' after a 'day.started' while the last 'persona.foOnDuty' / 'persona.rosterDraw' still names an FO with drawnFor of an earlier sim date (EFHK 2026-12-11 02:04:14Z-02:12:31Z: priya-nair, drawnFor sim:2026-12-09).",
+        "watch: a walkaround that begins BEFORE 'day.started' (or with no duty day, before the Preflight edge - it can begin cold and dark) is still done by the FO on file; report it."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit S, list #14; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT D): 02:03:29Z day.started; 02:04:14Z walkaround.started (phase ColdAndDark); 02:04:20Z Preflight, persona.foOnDuty priya-nair drawnFor sim:2026-12-09; 02:13:37Z persona.rosterDraw marcus-vale 'new-leg', gate intro, ofp.loaded. Cause: FoRosterTriggerCore.Evaluate knew two opportunities, both with a plan (LegBegan; InPreflight && LegPlanned). Fix: FoRosterTriggerInputs.DayStarted (DutyDaySignals.DayStarted -> FoRosterVoiceFeature.HandleDayStarted) and PreflightEdge && !BetweenLegs (leg boundary None) are opportunities without a plan; the stamp test and the day pin are unchanged; at the day's start the intro does not wait for Preflight (the walkaround began cold and dark, 45 s after day.started). Also repaired: FoRosterService.State left DrawnDayId out of its copy, so 'the FO is this day's' (review 2026-11-05) never pinned before the first flown leg. ADR-0019 section 8 holds: one FO per duty day. Changed test: FoRosterVoiceFeatureTests.FirstPlanInPreflight_... (a Preflight edge without a plan now draws). A fix to an existing rule: no option. Tests FoRosterTests (Trigger_TheDayStarting_..., Trigger_ThePreflightEdge_...), FoRosterVoiceFeatureTests.TheDutyDayStarting_DrawsTheDaysFo_ColdAndDark_BeforeThePlan."
     }
   ]
 }

@@ -496,11 +496,13 @@ Off by default — the **Roster** card on the same page. With it on
 **daily**, a different FO is drawn each **sim calendar day** from
 `%LOCALAPPDATA%\ProsimCompanion\config\fo-roster.json` (six are shipped; edit the file to
 make your own crew — each entry has an `id`, `name`, `experience`, `formality`, `chattiness`,
-`confidence`, `hoursOnType`, `base` and an optional `voice`). The draw happens when the day's
-first leg begins — the first OFP of the day is loaded (or, for an app started after the plan,
-at the first preflight) — on the sim's own date, not your PC's clock; it never repeats
-yesterday's FO and survives an app restart mid-day. **One FO per duty day**: once a
-duty day has flown a leg, its FO stays until you end the duty, whatever the sim's calendar
+`confidence`, `hoursOnType`, `base` and an optional `voice`). The draw happens when the day
+starts: when you start the duty day, or, without a duty day, when the aircraft is first
+powered at the gate (preflight) or the first OFP of the day is loaded. No flight plan is
+necessary. The FO of the day greets you then, and does the walkaround and the first
+briefings. The draw uses the sim's own date, not your PC's clock; it never repeats
+yesterday's FO and survives an app restart mid-day. **One FO per duty day**: the FO drawn
+for a duty day stays until you end the duty, whatever the sim's calendar
 does in a turnaround (a midnight rollover between legs does not swap your First Officer);
 a new plan after "end duty day" on the same sim date keeps the same FO, a new sim date draws
 a new one. **Pinned** keeps the FO you pin on the card until you press Release; **Draw

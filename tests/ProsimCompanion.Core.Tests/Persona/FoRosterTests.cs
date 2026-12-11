@@ -185,9 +185,53 @@ public sealed class FoRosterTests : IDisposable
     private static FoRosterTriggerInputs Inputs(
         bool active = true, bool pinned = false, int? legsCompleted = null, bool legBegan = false,
         bool legPlanned = false, bool inPreflight = false, DateOnly? simDate = null, string? drawnFor = null,
-        bool hasCurrent = true, bool introDone = false, bool introEnabled = true, string? openDayId = null, string? drawnDayId = null)
+        bool hasCurrent = true, bool introDone = false, bool introEnabled = true, string? openDayId = null, string? drawnDayId = null,
+        bool dayStarted = false, bool preflightEdge = false, bool betweenLegs = false)
         => new(active, pinned, legsCompleted, openDayId ?? (legsCompleted is not null ? "day-open" : null), drawnDayId,
-            legBegan, legPlanned, inPreflight, simDate, new DateOnly(2026, 11, 1), drawnFor, hasCurrent, introDone, introEnabled);
+            legBegan, legPlanned, inPreflight, simDate, new DateOnly(2026, 11, 1), drawnFor, hasCurrent, introDone, introEnabled,
+            dayStarted, preflightEdge, betweenLegs);
+
+    // EFHK 2026-12-11 (rc.15): day.started 02:03:29Z, Preflight 02:04:20Z with the FO of sim:2026-12-09,
+    // the OFP and the draw only at 02:13:37Z - after the walkaround, the MEL brief and the cabin call.
+    [Fact]
+    public void Trigger_TheDayStarting_DrawsTheDaysFo_WithoutAPlan_AndGreetsAtOnce()
+    {
+        var today = new DateOnly(2026, 12, 11);
+        var started = FoRosterTriggerCore.Evaluate(Inputs(dayStarted: true, legsCompleted: 0, openDayId: "day-20261211-020329", drawnDayId: "day-old",
+            simDate: today, drawnFor: "sim:2026-12-09", introDone: true));
+        Assert.Equal(("sim:2026-12-11", "day-start", true), (started.NewStamp, started.Reason, started.Intro)); // cold and dark: the intro does not wait
+
+        // Drawn and bound to the day: the Preflight edge and the plan that loads ten minutes later draw nobody.
+        Assert.Equal(FoRosterTriggerDecision.Nothing, FoRosterTriggerCore.Evaluate(Inputs(preflightEdge: true, inPreflight: true, legsCompleted: 0,
+            openDayId: "day-20261211-020329", drawnDayId: "day-20261211-020329", simDate: today, drawnFor: "sim:2026-12-11", introDone: true)));
+        Assert.Equal(FoRosterTriggerDecision.Nothing, FoRosterTriggerCore.Evaluate(Inputs(legBegan: true, inPreflight: true, legPlanned: true, legsCompleted: 0,
+            openDayId: "day-20261211-020329", drawnDayId: "day-20261211-020329", simDate: today, drawnFor: "sim:2026-12-11", introDone: true)));
+
+        // A second day started on the same sim date keeps the FO (one FO per sim calendar day).
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(dayStarted: true, legsCompleted: 0, openDayId: "day-b", drawnDayId: "day-a",
+            simDate: today, drawnFor: "sim:2026-12-11", introDone: true)).NewStamp);
+        // The day starts between two legs of the session (the last plan still in the store): it is still the day's start.
+        Assert.Equal("sim:2026-12-11", FoRosterTriggerCore.Evaluate(Inputs(dayStarted: true, betweenLegs: true, legsCompleted: 0, openDayId: "day-b", drawnDayId: "day-a",
+            simDate: today, drawnFor: "sim:2026-12-09")).NewStamp);
+    }
+
+    [Fact]
+    public void Trigger_ThePreflightEdge_OnANewSimDate_Draws_WithoutAPlan_ButNotInATurnaround()
+    {
+        // No duty day: powering up on a new sim date is the start of the day.
+        var edge = FoRosterTriggerCore.Evaluate(Inputs(preflightEdge: true, inPreflight: true, simDate: new DateOnly(2026, 12, 11), drawnFor: "sim:2026-12-09", introDone: true));
+        Assert.Equal(("sim:2026-12-11", "preflight", true), (edge.NewStamp, edge.Reason, edge.Intro));
+        // The same sim date: nobody.
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(preflightEdge: true, inPreflight: true, simDate: new DateOnly(2026, 12, 9), drawnFor: "sim:2026-12-09", introDone: true)).NewStamp);
+        // The turnaround's Preflight edge after a sim-date rollover: no draw (EHAM 2026-11-01, Hanna -> Sam).
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(preflightEdge: true, betweenLegs: true, inPreflight: true, simDate: new DateOnly(2026, 12, 11), drawnFor: "sim:2026-12-09", introDone: true)).NewStamp);
+        // The second leg of the same duty day, the sim date rolled over: the day pins the FO, at the edge and at the new plan.
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(preflightEdge: true, inPreflight: true, legsCompleted: 1, simDate: new DateOnly(2026, 12, 11), drawnFor: "sim:2026-12-09", introDone: true)).NewStamp);
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(legBegan: true, inPreflight: true, legsCompleted: 1, simDate: new DateOnly(2026, 12, 11), drawnFor: "sim:2026-12-09", introDone: true)).NewStamp);
+        // An app start mid-day (no edge: the phase is already Preflight, no plan read yet): nobody.
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(inPreflight: true, legsCompleted: 0, openDayId: "d1", drawnDayId: "d1", simDate: new DateOnly(2026, 12, 11), drawnFor: "sim:2026-12-09", introDone: true)).NewStamp);
+        Assert.Null(FoRosterTriggerCore.Evaluate(Inputs(inPreflight: true, simDate: new DateOnly(2026, 12, 11), drawnFor: "sim:2026-12-09", introDone: true)).NewStamp);
+    }
 
     // Review 2026-11-05: an open day pins its FO from the moment the FO is that day's — not only
     // after a flown leg (an open leg-1 day restarted after a sim-date rollover used to redraw).

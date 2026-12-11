@@ -56,6 +56,9 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
     // No gate introduction after the end of the duty day (2026-12-12).
     private readonly Core.Day.AfterDutyQuiet? _afterDuty;
 
+    // The duty day starting is a draw opportunity of its own (2026-12-12).
+    private readonly Core.Day.DutyDaySignals? _daySignals;
+
     public FoRosterVoiceFeature(
         IFoRosterService roster,
         FoRosterChangeStore change,
@@ -70,9 +73,11 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
         ILogger<FoRosterVoiceFeature> logger,
         ISimLocalTime? localTime = null,
         ISimClock? clock = null,
-        Core.Day.AfterDutyQuiet? afterDuty = null)
+        Core.Day.AfterDutyQuiet? afterDuty = null,
+        Core.Day.DutyDaySignals? daySignals = null)
     {
         _afterDuty = afterDuty;
+        _daySignals = daySignals;
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(change);
         ArgumentNullException.ThrowIfNull(options);
@@ -141,6 +146,11 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
         _dayStore.Changed += OnDayChanged;
         _legEvents.LegBegan += OnLegBegan;
         _change.Answered += OnChangeAnswered;
+        if (_daySignals is not null)
+        {
+            _daySignals.DayStarted += HandleDayStarted;
+        }
+
         if (!_roster.IsActive)
         {
             _logger.LogInformation("FO roster off (persona.roster.mode) — the persona settings describe the First Officer");
@@ -156,6 +166,11 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
         _dayStore.Changed -= OnDayChanged;
         _legEvents.LegBegan -= OnLegBegan;
         _change.Answered -= OnChangeAnswered;
+        if (_daySignals is not null)
+        {
+            _daySignals.DayStarted -= HandleDayStarted;
+        }
+
         _shutdown.Cancel();
         _shutdown.Dispose();
     }
@@ -206,6 +221,10 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
 
     private void OnLegBegan(object? sender, LegBeganEventArgs e) => HandleLegBegan();
 
+    /// <summary>The duty day started: the day's FO is drawn now and greets at once, before the
+    /// walkaround (EFHK 2026-12-11: yesterday's FO did it) — exposed for tests.</summary>
+    public void HandleDayStarted() => Evaluate(preflightEdge: false, legBegan: false, dayStarted: true);
+
     /// <summary>The committed edge into Preflight — exposed for tests.</summary>
     public void HandlePreflightEdge() => Evaluate(preflightEdge: true, legBegan: false);
 
@@ -215,13 +234,13 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
     /// <summary>One evaluation of the trigger rule: a new stamp draws (or, pinned, adopts),
     /// the Preflight edge and the leg-began edge stamp the FO on the leg, and the intro speaks
     /// when due.</summary>
-    public void Evaluate(bool preflightEdge, bool legBegan)
+    public void Evaluate(bool preflightEdge, bool legBegan, bool dayStarted = false)
     {
         try
         {
             lock (_gate)
             {
-                var decision = FoRosterTriggerCore.Evaluate(Inputs(legBegan));
+                var decision = FoRosterTriggerCore.Evaluate(Inputs(legBegan, preflightEdge, dayStarted));
                 if (decision.NewStamp is { } stamp)
                 {
                     var openDayId = _dayStore.Snapshot() is { View: { Active: true }, DayId: { } id } ? id : null;
@@ -235,18 +254,18 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
                     }
 
                     // Re-read with the draw in place: the intro is due for the new stamp.
-                    decision = FoRosterTriggerCore.Evaluate(Inputs(legBegan));
+                    decision = FoRosterTriggerCore.Evaluate(Inputs(legBegan, preflightEdge, dayStarted));
                 }
 
                 var current = _roster.Current;
-                if ((preflightEdge || legBegan) && current is not null)
+                if ((preflightEdge || legBegan || dayStarted) && current is not null)
                 {
                     _eventLog.Record("persona.foOnDuty", new { id = current.Id, name = current.Name, drawnFor = _roster.State.DrawnFor });
                 }
 
                 if (decision.Intro && current is not null)
                 {
-                    SpeakIntro(current, "gate");
+                    SpeakIntro(current, dayStarted ? "day-start" : "gate");
                 }
             }
         }
@@ -285,7 +304,7 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
         return localTime?.LocalDate;
     }
 
-    private FoRosterTriggerInputs Inputs(bool legBegan)
+    private FoRosterTriggerInputs Inputs(bool legBegan, bool preflightEdge = false, bool dayStarted = false)
     {
         var options = _options.CurrentValue;
         var state = _roster.State;
@@ -314,7 +333,11 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
             DrawnFor: state.DrawnFor,
             HasCurrent: _roster.Current is not null,
             IntroDone: state.IntroDone,
-            IntroEnabled: options.Roster.GateIntro && _afterDuty?.IsQuiet != true);
+            // The day's start ends the quiet time after the last day, whichever handler hears it first.
+            IntroEnabled: options.Roster.GateIntro && (dayStarted || _afterDuty?.IsQuiet != true),
+            DayStarted: dayStarted,
+            PreflightEdge: preflightEdge,
+            BetweenLegs: leg.State != LegBoundaryState.None);
     }
 
     private void SpeakIntro(FoRosterEntry fo, string trigger)
