@@ -12,6 +12,12 @@ public interface IExpectedReplyProvider
 {
     /// <summary>The replies expected now, as said (not normalized). Empty when nothing is pending.</summary>
     IReadOnlyList<string> ExpectedReplies { get; }
+
+    /// <summary>True while a captain's question stands (2026-12-11: the pilot's "Arrange for
+    /// de-icing, please." after the FO's "… conditions call for de-icing … Request it?" was
+    /// dropped as the question heard back). The answer is free speech, so there is no phrase
+    /// to exempt: the guard keeps whatever began after the FO's line had finished.</summary>
+    bool AnswerAwaited => false;
 }
 
 /// <summary>The one registered <see cref="IExpectedReplyProvider"/>: a clarifier candidate
@@ -24,6 +30,39 @@ public sealed class ExpectedReplyStore : IExpectedReplyProvider
     private string? _clarifierCandidate;
     private Func<IEnumerable<string>>? _awaitingSource;
     private Func<IEnumerable<string>>? _listenSource;
+    private Func<bool>? _questionSource;
+
+    /// <summary>Registers where "a captain's question stands" is read from (the question
+    /// stores, in the composition). A later call replaces the source.</summary>
+    public void RegisterQuestionSource(Func<bool> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        lock (_gate)
+        {
+            _questionSource = source;
+        }
+    }
+
+    public bool AnswerAwaited
+    {
+        get
+        {
+            Func<bool>? source;
+            lock (_gate)
+            {
+                source = _questionSource;
+            }
+
+            try
+            {
+                return source?.Invoke() ?? false;
+            }
+            catch (Exception)
+            {
+                return false; // a store mid-transition: no exemption this time
+            }
+        }
+    }
 
     /// <summary>Registers the grammar of a borrowed-mic listen (<see cref="MicOwnership"/>):
     /// what a sub-dialogue is waiting to hear is the pilot's answer, however much of it the

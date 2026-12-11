@@ -256,7 +256,7 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
             // the end of the FO line the transcript resembles. The length is the buffer's own
             // (pre-roll and closing silence included), so this is the capture clock's answer.
             var beganUtc = DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(e.Stats.DurationMs);
-            _ = TranscribeAsync(e.Pcm, beganUtc);
+            _ = TranscribeAsync(e.Pcm, beganUtc, e.Stats.EndReason);
         };
         segmenter.UtteranceDropped += (_, e) =>
         {
@@ -274,14 +274,20 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
     /// workflow — keep them stable.</summary>
     private void RecordUtterance(UtteranceStats stats, string engine)
     {
-        var reason = stats.EndReason.ToString();
         _eventLog?.Record("asr.utterance", new
         {
             durationMs = stats.DurationMs,
             peakSpeechProb = Math.Round(stats.PeakProbability, 3),
-            endReason = char.ToLowerInvariant(reason[0]) + reason[1..],
+            endReason = EndReasonName(stats.EndReason),
             vadEngine = engine,
         });
+    }
+
+    /// <summary>silence | hardCap | pttRelease — the one spelling for both events.</summary>
+    private static string EndReasonName(UtteranceEndReason endReason)
+    {
+        var reason = endReason.ToString();
+        return char.ToLowerInvariant(reason[0]) + reason[1..];
     }
 
     /// <summary>One Silero session for the recognizer's lifetime; any initialisation failure
@@ -389,7 +395,7 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
         _signals?.Rejected(DateTimeOffset.UtcNow);
     }
 
-    private async Task TranscribeAsync(byte[] pcm, DateTimeOffset beganUtc)
+    private async Task TranscribeAsync(byte[] pcm, DateTimeOffset beganUtc, UtteranceEndReason endReason)
     {
         try
         {
@@ -454,14 +460,22 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
                     TimeSpan.FromSeconds(Math.Max(0, options.SelfEchoWindowSeconds)),
                     _expectedReplies?.ExpectedReplies ?? [],
                     new SelfEchoGuard.HeardUtterance(
-                        beganUtc, SelfEchoGuard.EchoTailFor(options.MicTailAfterSpeakingMs), grammar)) is { } echoed)
+                        beganUtc, SelfEchoGuard.EchoTailFor(options.MicTailAfterSpeakingMs), grammar,
+                        EndedByPushToTalk: endReason == UtteranceEndReason.PttRelease,
+                        AnswerAwaited: _expectedReplies?.AnswerAwaited ?? false)) is { } echoed)
             {
                 // Negative = the utterance began while the line was still playing.
                 var afterPlaybackMs = echoed.StillPlaying ? (int?)null : (int)(beganUtc - echoed.SpokenAtUtc).TotalMilliseconds;
                 _logger.LogInformation(
                     "ASR dropped the FO's own words heard back from the speakers: {Text} (utterance began {AfterPlaybackMs} ms after the line's playback ended)",
                     transcript.Text, afterPlaybackMs);
-                _eventLog?.Record("asr.self-echo", new { text = transcript.Text, windowSeconds = options.SelfEchoWindowSeconds, afterPlaybackMs });
+                _eventLog?.Record("asr.self-echo", new
+                {
+                    text = transcript.Text,
+                    windowSeconds = options.SelfEchoWindowSeconds,
+                    afterPlaybackMs,
+                    endReason = EndReasonName(endReason),
+                });
                 NoteRejected();
                 Rejected?.Invoke(this, new RecognizedEventArgs("", 0, null, transcript.NoSpeechProb));
                 return;

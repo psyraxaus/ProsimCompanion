@@ -89,7 +89,14 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<IMicOwnership, MicOwnership>();
         // What the FO is waiting to hear (issue #172): the router writes the clarifier
         // candidate and the open checklist item, the LAN recognizer's self-echo guard reads.
-        services.AddSingleton<ExpectedReplyStore>();
+        // It also reads "a captain's question stands" from every question store (2026-12-11).
+        services.AddSingleton(p =>
+        {
+            var store = new ExpectedReplyStore();
+            var questions = p.GetServices<ICaptainsQuestionStore>().ToList();
+            store.RegisterQuestionSource(() => questions.Any(q => q.Asking.QuestionOpen(DateTimeOffset.UtcNow)));
+            return store;
+        });
         services.AddSingleton<IExpectedReplyProvider>(p => p.GetRequiredService<ExpectedReplyStore>());
         services.AddSingleton<UtteranceInterpreter>();
         services.AddSingleton<ControlMonitor>();

@@ -6,6 +6,7 @@
 - Fixed: **The arrival gate from ATC reaches GSX** - "Terminal 2 Gate 10B" now finds GSX's "Gate 10B", a stand you pick yourself in GSX is kept, and the First Officer no longer reports a parking problem at the right stand.
 - Fixed: **The front door opens at stairs stands** - at stands without a jetway (LGTS Gate 10B) the app no longer asks GSX for a jetway, and opens the front door when the stairs arrive.
 - Fixed: **The cabin only reports a boarding delay while boarding** - and after you end the duty day the crew stays quiet until the next flight plan.
+- Fixed: **Your own words are not dropped as the First Officer's echo** - an answer on the push-to-talk, an order that begins with "Set", an answer to a question of the First Officer, and anything you say more than about two seconds after the First Officer has finished are yours.
 
 ## 1.0.0-rc.15
 

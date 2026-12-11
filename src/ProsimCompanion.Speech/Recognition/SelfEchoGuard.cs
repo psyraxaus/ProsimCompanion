@@ -89,7 +89,29 @@ public sealed class SelfEchoGuard
     /// <param name="CommandPhrases">The phrases the live listening window is open for (checklist
     /// starts, global commands, feature phrases). A transcript that IS one of them is a command
     /// unless it began before the matching line's playback ended.</param>
-    public sealed record HeardUtterance(DateTimeOffset BeganUtc, TimeSpan EchoTail, IReadOnlyList<string> CommandPhrases);
+    /// <param name="EndedByPushToTalk">The pilot's push-to-talk release closed the utterance:
+    /// the pilot keyed the mic, so the words are the pilot's (EFHK 2026-12-11: "Arrange for
+    /// de-icing, please." on the PTT, 3.5 s after the FO's de-icing question, was dropped).</param>
+    /// <param name="AnswerAwaited">A captain's question stands: what the pilot says after the
+    /// FO's line has finished is the answer, however many of the question's words it uses.</param>
+    public sealed record HeardUtterance(
+        DateTimeOffset BeganUtc,
+        TimeSpan EchoTail,
+        IReadOnlyList<string> CommandPhrases,
+        bool EndedByPushToTalk = false,
+        bool AnswerAwaited = false);
+
+    /// <summary>True for the captain's order to the FO's side: a transcript that begins with
+    /// "set" and says what to set, or a QNH with its value (EFHK–LGTS 2026-12-11: "Set QNH
+    /// nine nine one." 1.4 s after the FO's weather answer and "Set one zero one three." 0.9 s
+    /// after "Transition level. QNH one zero one three, please." were dropped as echo). The FO's
+    /// own lines end in "set" ("Flaps one set"), they do not begin with it.</summary>
+    public static bool IsSetCommand(string heard)
+    {
+        var tokens = Tokens(heard);
+        return (tokens.Count >= 2 && tokens[0] == "set")
+            || (!string.IsNullOrWhiteSpace(heard) && FoSide.FoSidePhrases.TryParseQnh(heard, out _));
+    }
 
     /// <summary>Convenience for callers (and the original tests) with no clock: every line
     /// counts as played aloud just now, with nothing expected.</summary>
@@ -127,8 +149,15 @@ public sealed class SelfEchoGuard
     /// <see cref="HeardUtterance.EchoTail"/> after it (an echo overlaps the playback or trails
     /// it at once; a pilot repeating the FO's words speaks later), and a transcript that is
     /// exactly one of the <see cref="HeardUtterance.CommandPhrases"/> is an echo candidate only
-    /// when the utterance began before the playback ended. The longer-transcript overlap test
-    /// keeps the whole window — it is the last defence against the 2026-10-10 answer loop.</para>
+    /// when the utterance began before the playback ended.</para>
+    /// <para>Since 2026-12-11 (rc.16 list items 16 and 82, EFHK–LGTS: three pilot lines of five words
+    /// dropped by the overlap test, which had no timing): an utterance closed by the pilot's
+    /// push-to-talk release is never an echo; a longer transcript is an echo candidate only
+    /// when the utterance began no later than the echo tail after the LAST line that finished
+    /// playing (the FO had been silent for the tail: nothing of its voice is left in the
+    /// room); and an order to the FO's side (<see cref="IsSetCommand"/>) or any transcript
+    /// while a captain's question stands is treated as a command phrase is — an echo candidate
+    /// only of a line that was still playing when the utterance began.</para>
     /// Returns the line the transcript was matched to, or null when it is not the FO's own.</summary>
     public static SpokenLine? MatchOwnSpeech(
         string heard,
@@ -142,6 +171,11 @@ public sealed class SelfEchoGuard
         ArgumentNullException.ThrowIfNull(expectedReplies);
         var heardTokens = Tokens(heard);
         if (heardTokens.Count < 2)
+        {
+            return null;
+        }
+
+        if (utterance is { EndedByPushToTalk: true })
         {
             return null;
         }
@@ -164,10 +198,21 @@ public sealed class SelfEchoGuard
         }
 
         var isCommand = utterance is not null
-            && utterance.CommandPhrases.Any(phrase => " " + string.Join(' ', Tokens(phrase)) + " " == heardPhrase);
+            && (utterance.AnswerAwaited
+                || utterance.CommandPhrases.Any(phrase => " " + string.Join(' ', Tokens(phrase)) + " " == heardPhrase)
+                || IsSetCommand(heard));
 
         var cutoff = nowUtc - (window < TimeSpan.Zero ? TimeSpan.Zero : window);
-        foreach (var line in recentlySpoken)
+        var lines = recentlySpoken as IReadOnlyCollection<SpokenLine> ?? [.. recentlySpoken];
+
+        // The longer transcript's timing rule: silent for the echo tail before the utterance
+        // began. Measured from the last line that finished playing, not from the line the
+        // words resemble — the parts of one long answer carry stamps of their own.
+        var lastEnded = lines.Where(l => !l.StillPlaying && l.SpokenAtUtc >= cutoff)
+            .Select(l => (DateTimeOffset?)l.SpokenAtUtc).Max();
+        var beganInSilence = utterance is not null && lastEnded is { } ended && utterance.BeganUtc > ended + utterance.EchoTail;
+
+        foreach (var line in lines)
         {
             if (line.SpokenAtUtc < cutoff)
             {
@@ -208,6 +253,12 @@ public sealed class SelfEchoGuard
                     return line;
                 }
 
+                continue;
+            }
+
+            // The FO had been silent for the echo tail when the utterance began: the pilot.
+            if (timed && beganInSilence)
+            {
                 continue;
             }
 
