@@ -62,6 +62,16 @@ card **In-flight monitoring**. Tick it and, from the cruise on, the FO tells you
 destination goes below your limits: **Visibility limit** (`1500` m), **Ceiling limit**
 (`500` ft) and **Tailwind limit** (`5` kt). **Announce ATIS letter changes** is on.
 
+**Repeat ATIS changes from ATC** (off) is on the same card. It does not need the weather watch.
+When ATC broadcasts *"information Kilo is now current, QNH 991"*, the weather card shows the
+new letter at once, and the FO uses it for the check-in and the briefings. Tick the option
+and the FO also says it once: *"Information Kilo is now current, QNH niner niner one."* If
+your altimeter is on another QNH, the FO adds *"Our altimeter shows one zero one three."*
+
+| Option | Default | What it does |
+|---|---|---|
+| **Repeat ATIS changes from ATC** | off | The FO says each new ATIS letter that ATC broadcasts, once, with the QNH. |
+
 **Check.** Load a flight plan and open the Flight Status page. Each weather card shows the
 METAR time, the ATIS letter and how many minutes ago it was updated.
 

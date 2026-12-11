@@ -1579,6 +1579,10 @@
         },
         "quiet": "変化ごとの静穏期間",
         "atis": "ATIS 文字の変更を告知",
+        "atisBroadcast": {
+          "label": "ATC の ATIS 変更を復唱",
+          "hint": "ATC が 'information Kilo is now current' と放送すると、FO が新しい文字と QNH を一度だけ伝えます。高度計が別の QNH の場合は、その表示値も伝えます。地上でも動作し、目的地気象の監視は不要です。"
+        },
         "readbacks": {
           "label": "リードバック",
           "hint": "'altimeter one zero one three'、'V speeds one four one, one four four, one four seven'、'runway two seven right'、'minimums two one zero' と言うと FO が機体と照合します。",

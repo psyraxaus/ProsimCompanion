@@ -1579,6 +1579,10 @@
         },
         "quiet": "Période de silence par changement",
         "atis": "Annoncer les changements de lettre ATIS",
+        "atisBroadcast": {
+          "label": "Répéter les changements d'ATIS de l'ATC",
+          "hint": "Quand l'ATC diffuse 'information Kilo is now current', le FO annonce une fois la nouvelle lettre et le QNH. Si votre altimètre est réglé sur un autre QNH, le FO dit ce qu'il affiche. Fonctionne aussi au sol et n'a pas besoin de la veille météo de destination."
+        },
         "readbacks": {
           "label": "Collationnements",
           "hint": "Dis 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' ou 'minimums two one zero' et le copilote le vérifie contre l'avion.",

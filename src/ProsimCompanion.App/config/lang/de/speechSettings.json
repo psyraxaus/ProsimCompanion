@@ -1579,6 +1579,10 @@
         },
         "quiet": "Ruhezeit pro Änderung",
         "atis": "ATIS-Buchstabenwechsel ansagen",
+        "atisBroadcast": {
+          "label": "ATIS-Wechsel von ATC wiederholen",
+          "hint": "Wenn ATC 'information Kilo is now current' durchsagt, nennt der FO einmal den neuen Buchstaben und das QNH. Steht Ihr Höhenmesser auf einem anderen QNH, sagt der FO, was er anzeigt. Funktioniert auch am Boden und braucht die Zielwetter-Überwachung nicht."
+        },
         "readbacks": {
           "label": "Read-backs",
           "hint": "Sag 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' oder 'minimums two one zero', und der FO prüft es gegen das Flugzeug.",

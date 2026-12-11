@@ -1579,6 +1579,10 @@
         },
         "quiet": "Periodo de silencio por cambio",
         "atis": "Anunciar cambios de letra ATIS",
+        "atisBroadcast": {
+          "label": "Repetir los cambios de ATIS de ATC",
+          "hint": "Cuando ATC emite 'information Kilo is now current', el FO dice una vez la nueva letra y el QNH. Si su altímetro está en otro QNH, el FO dice lo que indica. Funciona también en tierra y no necesita la vigilancia del tiempo en destino."
+        },
         "readbacks": {
           "label": "Colaciones",
           "hint": "Di 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' o 'minimums two one zero' y el FO lo comprueba contra el avión.",

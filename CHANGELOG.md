@@ -7,6 +7,8 @@
 - Fixed: **The front door opens at stairs stands** - at stands without a jetway (LGTS Gate 10B) the app no longer asks GSX for a jetway, and opens the front door when the stairs arrive.
 - Fixed: **The cabin only reports a boarding delay while boarding** - and after you end the duty day the crew stays quiet until the next flight plan.
 - Fixed: **Your own words are not dropped as the First Officer's echo** - an answer on the push-to-talk, an order that begins with "Set", an answer to a question of the First Officer, and anything you say more than about two seconds after the First Officer has finished are yours.
+- Fixed: **A new ATIS letter shows at once** - when ATC broadcasts "information Kilo is now current", the weather card, the First Officer's answers, the briefings and the check-in use the new letter and QNH immediately, not at the next weather refresh.
+- New: **Repeat ATIS changes from ATC** (Settings → Flight Deck → Callouts & Placards, In-flight monitoring; off) - the First Officer says each new ATIS letter and QNH once, and your altimeter setting when it is another QNH.
 
 ## 1.0.0-rc.15
 

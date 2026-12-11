@@ -11,6 +11,8 @@ namespace ProsimCompanion.Core.Weather;
 /// <para>Merge rule: when the winning tier lacks ATIS letter / active runway (only SI carries
 /// them), they are backfilled from the <see cref="WeatherStore"/> if SI weather has already
 /// been fetched — a free read, never an extra network call.</para>
+/// <para>An ATIS letter heard on the frequency (<see cref="AtisBroadcastStore"/>) is laid over
+/// the result while the cache still carries the letter it replaced (EFHK 2026-12-11).</para>
 /// Never throws.
 /// </summary>
 public sealed class CompositeWxProvider : IWxProvider
@@ -18,14 +20,17 @@ public sealed class CompositeWxProvider : IWxProvider
     private readonly IReadOnlyList<IWxProvider> _providers;
     private readonly WeatherStore _store;
     private readonly ILogger<CompositeWxProvider> _logger;
+    private readonly AtisBroadcastStore? _broadcasts;
 
     /// <param name="providers">The tiers, highest priority first.</param>
     /// <param name="store">SayIntentions weather cache used for the ATIS/runway backfill.</param>
     /// <param name="logger">Diagnostics only — a throwing tier is logged and skipped.</param>
+    /// <param name="broadcasts">ATIS letters heard on the frequency; null = none are applied.</param>
     public CompositeWxProvider(
         IReadOnlyList<IWxProvider> providers,
         WeatherStore store,
-        ILogger<CompositeWxProvider> logger)
+        ILogger<CompositeWxProvider> logger,
+        AtisBroadcastStore? broadcasts = null)
     {
         ArgumentNullException.ThrowIfNull(providers);
         ArgumentNullException.ThrowIfNull(store);
@@ -34,6 +39,7 @@ public sealed class CompositeWxProvider : IWxProvider
         _providers = providers;
         _store = store;
         _logger = logger;
+        _broadcasts = broadcasts;
     }
 
     public async Task<WxProbe> ProbeAsync(string? icao, CancellationToken cancellationToken = default)
@@ -80,6 +86,12 @@ public sealed class CompositeWxProvider : IWxProvider
     }
 
     private WxFacts Backfill(WxFacts facts, string? icao)
+    {
+        var filled = FromCache(facts, icao);
+        return _broadcasts?.Apply(icao, filled) ?? filled;
+    }
+
+    private WxFacts FromCache(WxFacts facts, string? icao)
     {
         if (facts.AtisLetter is not null && facts.ActiveRunway is not null)
         {

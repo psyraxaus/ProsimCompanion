@@ -1579,6 +1579,10 @@
         },
         "quiet": "Rustperiode per verandering",
         "atis": "ATIS-letterwijzigingen aankondigen",
+        "atisBroadcast": {
+          "label": "ATIS-wijzigingen van ATC herhalen",
+          "hint": "Als ATC 'information Kilo is now current' uitzendt, zegt de FO één keer de nieuwe letter en de QNH. Staat uw hoogtemeter op een andere QNH, dan zegt de FO wat hij aangeeft. Werkt ook op de grond en heeft de bestemmingsweerbewaking niet nodig."
+        },
         "readbacks": {
           "label": "Read-backs",
           "hint": "Zeg 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' of 'minimums two one zero' en de FO toetst het aan het vliegtuig.",

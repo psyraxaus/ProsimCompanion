@@ -121,6 +121,13 @@ public sealed class DestinationWeatherWatchOptions
     /// <summary>Announce an ATIS information letter change at the destination.</summary>
     [OptionField(FieldKind.Bool, "speechSettings.callouts.monitoring.atis", DependsOn = "Enabled")]
     public bool AnnounceAtisChange { get; set; } = true;
+
+    /// <summary>The FO repeats an ATIS change that ATC broadcasts on the frequency
+    /// ("Information Kilo is now current, QNH niner niner one"), once per change, with the
+    /// captain's altimeter setting when it is another QNH. Independent of the watch above:
+    /// it works on the ground at the departure too. Off by default (2026-12-12).</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.callouts.monitoring.atisBroadcast")]
+    public bool AnnounceAtisBroadcast { get; set; }
 }
 
 /// <summary>Voice read-backs outside a checklist: "altimeter one zero one three", "V speeds

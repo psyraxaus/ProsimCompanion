@@ -129,6 +129,8 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Weather.ActiveSkyWxProvider>();
         services.AddSingleton<Weather.GatewayWxProvider>();
         services.AddSingleton<Weather.SayIntentionsStoreWxProvider>();
+        // ATIS letters heard on the frequency, laid over every observation (2026-12-11).
+        services.AddSingleton<Weather.AtisBroadcastStore>();
         services.AddSingleton<Weather.IWxProvider>(p => new Weather.CompositeWxProvider(
             [
                 p.GetRequiredService<Weather.ActiveSkyWxProvider>(),
@@ -136,7 +138,8 @@ public static class CoreServiceCollectionExtensions
                 p.GetRequiredService<Weather.SayIntentionsStoreWxProvider>(),
             ],
             p.GetRequiredService<WeatherStore>(),
-            p.GetRequiredService<ILogger<Weather.CompositeWxProvider>>()));
+            p.GetRequiredService<ILogger<Weather.CompositeWxProvider>>(),
+            p.GetRequiredService<Weather.AtisBroadcastStore>()));
         // Flight Status hero widgets (2026-09-22): the two weather cards and the gate monitor.
         // Both modules degrade to "no data" without GSX / ProSim / a flight plan.
         services.AddSingleton<Weather.HeroWeatherStore>();

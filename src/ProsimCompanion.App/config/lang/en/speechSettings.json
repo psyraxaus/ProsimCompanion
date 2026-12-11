@@ -1579,6 +1579,10 @@
         },
         "quiet": "Quiet period per change",
         "atis": "Announce ATIS letter changes",
+        "atisBroadcast": {
+          "label": "Repeat ATIS changes from ATC",
+          "hint": "When ATC broadcasts 'information Kilo is now current', the FO says the new letter and the QNH once. If your altimeter is on another QNH, the FO says what it shows. Works on the ground too, and does not need the destination weather watch."
+        },
         "readbacks": {
           "label": "Read-backs",
           "hint": "Say 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' or 'minimums two one zero' and the FO checks it against the aircraft.",

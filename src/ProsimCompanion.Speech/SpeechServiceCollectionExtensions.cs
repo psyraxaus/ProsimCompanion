@@ -212,6 +212,8 @@ public static class SpeechServiceCollectionExtensions
         services.AddStartupModule<SayIntentions.SayIntentionsFrequencyMonitor>();
         // The FO works the radios (owner request 2026-10-25): read-backs, hand-off tune, check-in.
         services.AddStartupModule<SayIntentions.FoRadiosService>();
+        // "Information Kilo is now current": the letter reaches the board at once (2026-12-11).
+        services.AddStartupModule<SayIntentions.AtisBroadcastService>();
         // The push-and-start clearance for the beacon-orchestrated pushback (owner request
         // 2026-11-07): the GSX sequence asks ATC through this Core seam before it calls the tug.
         services.AddStartupModule<SayIntentions.PushClearanceRadio>();

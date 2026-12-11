@@ -1579,6 +1579,10 @@
         },
         "quiet": "변화별 조용한 기간",
         "atis": "ATIS 문자 변경 알림",
+        "atisBroadcast": {
+          "label": "ATC의 ATIS 변경 복창",
+          "hint": "ATC가 'information Kilo is now current'라고 방송하면 FO가 새 문자와 QNH를 한 번 말합니다. 고도계가 다른 QNH에 맞춰져 있으면 FO가 표시 값을 말합니다. 지상에서도 작동하며 목적지 기상 감시가 필요하지 않습니다."
+        },
         "readbacks": {
           "label": "리드백",
           "hint": "'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' 또는 'minimums two one zero'라고 말하면 FO가 항공기와 대조합니다.",
