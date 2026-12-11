@@ -245,6 +245,46 @@ public sealed class FoRadiosComposerTests
             CheckInComposer.Compose(stopped with { DepartureRunway = null })!.Transmit);
     }
 
+    [Theory]
+    // LGTS 2026-12-11 (rc.15, FIN1897): instructions always, advice never. The first four are the
+    // flight's own lines; the next three are its good read-backs, which must stay as they were.
+    [InlineData("Finnair-one-eight-niner-seven, Speed 210 knots or less for sequencing.",
+        "Speed 210 knots or less, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, Cleared ALIK2F arrival, rest of clearance unchanged. When you're a little closer, grab the ATIS at MAKEDONIA for your arrival runway.",
+        "Cleared ALIK2F arrival, rest of clearance unchanged, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, 10 miles from FI16. Turn right heading 140. Descend altitude 3,500 feet until established on the localizer. Cleared for the ILS runway 16 approach.",
+        "Turn right heading 140. Descend altitude 3,500 feet until established on the localizer. Cleared for the ILS runway 16 approach, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, Traffic, twelve o'clock, 3 miles, Airbus, 5,000.",
+        "Looking out, Finnair-one-eight-niner-seven.", ReadbackKind.Acknowledge)]
+    [InlineData("Finnair-one-eight-niner-seven, climb Flight-level-170",
+        "Climb FL170, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, Taxi to Terminal 2 Gate 10B via Alpha, hold-short-of runway 28.",
+        "Taxi to Terminal 2 Gate one-zero-Bravo via Alpha, hold short of runway 28, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)] // sayintentions.readback 06:11:29Z, as transmitted
+    // The same rules on lines of the same kind.
+    [InlineData("Finnair-one-eight-niner-seven, Reduce speed to 180 knots due to traffic.",
+        "Reduce speed to 180 knots, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, Turn left heading 270 for spacing, descend FL090.",
+        "Turn left heading 270, descend FL90, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, Traffic, two o'clock, 5 miles, opposite direction. Turn right heading 090.",
+        "Turn right heading 090, looking out, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, 12 miles from touchdown.",
+        "Roger, Finnair-one-eight-niner-seven.", ReadbackKind.Acknowledge)]
+    [InlineData("Finnair-one-eight-niner-seven, Climb FL100, report when you're level.",
+        "Climb FL100, report when you're level, Finnair-one-eight-niner-seven.", ReadbackKind.Readback)]
+    [InlineData("Finnair-one-eight-niner-seven, Expect vectors for spacing.",
+        "Roger, Finnair-one-eight-niner-seven.", ReadbackKind.Acknowledge)]
+    public void InstructionsAlways_AdviceNever(string atc, string expected, ReadbackKind kind)
+    {
+        var readback = ReadbackComposer.Compose(atc, "Finnair-one-eight-niner-seven", "Makedonia Approach");
+        Assert.NotNull(readback);
+        Assert.Equal(expected, readback.Transmit);
+        Assert.Equal(kind, readback.Kind);
+    }
+
+    [Fact]
+    public void IdentifiedAndAGreeting_StillNeedNoTransmission()
+        => Assert.Null(ReadbackComposer.Compose("Finnair-one-eight-niner-seven, Identified. Good morning", "Finnair-one-eight-niner-seven", "Helsinki Radar"));
+
     // EGLL→EHAM 2026-11-01 00:51Z (owner report): ATC's own intentions are not read back.
     [Theory]
     [InlineData("Speedbird-four-three-two, Expect the REDF1A arrival. I'll have you descending in about 5 minutes. Say the word if you want to descend sooner.",

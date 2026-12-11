@@ -6468,6 +6468,22 @@
         "watch: a walkaround that begins BEFORE 'day.started' (or with no duty day, before the Preflight edge - it can begin cold and dark) is still done by the FO on file; report it."
       ],
       "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit S, list #14; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT D): 02:03:29Z day.started; 02:04:14Z walkaround.started (phase ColdAndDark); 02:04:20Z Preflight, persona.foOnDuty priya-nair drawnFor sim:2026-12-09; 02:13:37Z persona.rosterDraw marcus-vale 'new-leg', gate intro, ofp.loaded. Cause: FoRosterTriggerCore.Evaluate knew two opportunities, both with a plan (LegBegan; InPreflight && LegPlanned). Fix: FoRosterTriggerInputs.DayStarted (DutyDaySignals.DayStarted -> FoRosterVoiceFeature.HandleDayStarted) and PreflightEdge && !BetweenLegs (leg boundary None) are opportunities without a plan; the stamp test and the day pin are unchanged; at the day's start the intro does not wait for Preflight (the walkaround began cold and dark, 45 s after day.started). Also repaired: FoRosterService.State left DrawnDayId out of its copy, so 'the FO is this day's' (review 2026-11-05) never pinned before the first flown leg. ADR-0019 section 8 holds: one FO per duty day. Changed test: FoRosterVoiceFeatureTests.FirstPlanInPreflight_... (a Preflight edge without a plan now draws). A fix to an existing rule: no option. Tests FoRosterTests (Trigger_TheDayStarting_..., Trigger_ThePreflightEdge_...), FoRosterVoiceFeatureTests.TheDutyDayStarting_DrawsTheDaysFo_ColdAndDark_BeforeThePlan."
+    },
+    {
+      "id": "readback-instructions-not-advice",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'sayintentions.readback' with payload.kind 'acknowledge' and transmit 'Roger, ...' whose payload.atc carries an instruction verb with a value (speed, heading, climb / descend, altitude, squawk, contact, hold short, cross, line up, cleared) - LGTS 2026-12-11 06:00:01Z: 'Speed 210 knots or less for sequencing.' -> 'Roger'. Expected now: kind 'readback', transmit 'Speed 210 knots or less, <callsign>.' - the reason ('for sequencing / spacing / separation', 'due to traffic', 'because ...') is not in the transmit.",
+        "assert-absent: a 'sayintentions.readback' whose payload.transmit carries advice words of payload.atc - 'when you're', 'grab the ATIS', 'pick up the ATIS', 'check the weather' (05:25:30Z: 'When you're a little closer, grab the ATIS at MAKEDONIA ...' was transmitted) - or a position statement ('<n> miles from <fix>', 06:02:21Z '10 miles from FI16.').",
+        "assert-absent: a 'sayintentions.readback' whose payload.atc begins (after the callsign) with 'Traffic,' and a clock position or a distance, and whose transmit repeats the position (06:02:59Z: 'Twelve o'clock, 3 miles, Airbus, 5,000, ...'). Expected now: kind 'acknowledge', transmit 'Looking out, <callsign>.'; with an instruction in the same line, the instruction and ', looking out'.",
+        "watch: every 'sayintentions.readback' with kind 'acknowledge' or 'none' against its payload.atc - an instruction that was not read back is a miss of this rule; and every transmit against SayIntentions' own 'Readback correct' / correction in the next 'sayintentions.atc-line'."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit T, lists #63 / #52 / #65; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT C, exact payloads). ReadbackComposer (FoRadiosComposer.cs): InstructionVerb + ReasonTail strip the reason from a segment that carries an instruction verb before the Advisory filter; Advice (front of a segment: 'when / once you', 'grab', 'pick up', 'go ahead and'; anywhere: 'grab / get / pick up / check / listen to / copy the ATIS / weather') drops the segment; TrafficInformation (a clause that begins 'Traffic' with a clock position or miles) -> 'Looking out' (ReadbackKind.Acknowledge), or ', looking out' after the instructions of the same line; PositionStatement ('<n> miles from / to / north ...' as a whole clause) is dropped, alone it is 'Roger'. A fix to an existing rule: no option. Tests FoRadiosComposerTests.InstructionsAlways_AdviceNever (the four lines of the flight, its three good read-backs as transmitted, six more of the same kind)."
     }
   ]
 }

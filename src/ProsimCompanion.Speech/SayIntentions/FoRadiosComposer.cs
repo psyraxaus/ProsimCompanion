@@ -15,7 +15,8 @@ public enum ReadbackKind
     Handoff,
 
     /// <summary>"Roger." — ATC told us something that needs no read-back (owner report
-    /// 2026-11-01: "I'll have you descending in about 5 minutes").</summary>
+    /// 2026-11-01: "I'll have you descending in about 5 minutes"); "Looking out." for traffic
+    /// information (2026-12-11).</summary>
     Acknowledge,
 }
 
@@ -60,6 +61,34 @@ public static partial class ReadbackComposer
     // invitation with another verb; "advise ready" (no if / when) stays an instruction.
     [GeneratedRegex(@"\b(?:notify (?:if|when)|advise (?:if|when)|I\s?'?ll|I will|I'?m going to|we\s?'?ll|we will|you\s?'?ll|you will|say the word|let me know|let us know|if you (?:want|need|would|prefer|like)|in about \d+|shortly|be advised|no delay expected|I'?ll call|I'?ll get back|th(?:is|at) (?:will|should|is going to|gives|is for)|to give you|room to|for (?:spacing|sequencing|separation)|due to traffic|because)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Advisory();
+
+    // An instruction stays an instruction whatever reason ATC gives for it (LGTS 2026-12-11
+    // 06:00:01Z: "Speed 210 knots or less for sequencing." was answered "Roger" - the reason
+    // matched the advisory list above). The reason at the end of a segment that carries an
+    // instruction verb is dropped, and the instruction is read back without it.
+    [GeneratedRegex(@"\b(?:speed|heading|climb|descend|altitude|squawk|contact|hold[- ]short|cross|line[- ]up|cleared|maintain|turn|reduce|increase)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex InstructionVerb();
+
+    [GeneratedRegex(@"\s+(?:for\s+(?:spacing|sequencing|separation)|due\s+to\s+traffic|because\b.*)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ReasonTail();
+
+    // Advice is not an instruction and is not read back (LGTS 2026-12-11 05:25:30Z: "When
+    // you're a little closer, grab the ATIS at MAKEDONIA for your arrival runway." went out
+    // word for word - "runway" made it look like one). At the front of a segment only, so
+    // "report when you're established" stays.
+    [GeneratedRegex(@"^(?:when|once)\s+you\b|^(?:grab|pick\s+up|go\s+ahead\s+and)\b|\b(?:grab|get|pick\s+up|check|listen\s+to|copy)\s+the\s+(?:latest\s+|current\s+)?(?:ATIS|weather)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Advice();
+
+    // Traffic information is answered "Looking out", never read back (LGTS 2026-12-11
+    // 06:02:59Z: "Traffic, twelve o'clock, 3 miles, Airbus, 5,000." came back as "Twelve
+    // o'clock, 3 miles, Airbus, 5,000").
+    [GeneratedRegex(@"^traffic\b(?=.*(?:o\s?['’]?\s?clock|\bmiles?\b))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TrafficInformation();
+
+    // ATC telling us where we are ("10 miles from FI16.", same flight 06:02:21Z) is not read
+    // back; the instructions in the rest of the line are.
+    [GeneratedRegex(@"^\d+\s+(?:nautical\s+)?miles?\s+(?:from|to|north|south|east|west|out)\b[^,]*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PositionStatement();
 
     // "have you got information Victor?" (EHAM 2026-11-01 01:05Z, owner report): ATC's question
     // about the ATIS is answered, not ignored — "information Victor" when it is the letter we
@@ -155,10 +184,23 @@ public static partial class ReadbackComposer
 
         var clauses = new List<string>();
         var advisory = false;
+        var traffic = false;
         foreach (var raw in SplitClauses(text))
         {
             var clause = StripCallsign(raw, callsign);
             clause = StripStation(clause, station);
+            if (TrafficInformation().IsMatch(clause.Trim()))
+            {
+                traffic = true;
+                continue;
+            }
+
+            if (PositionStatement().IsMatch(clause.Trim()))
+            {
+                advisory = true;
+                continue;
+            }
+
             clause = Winds().Replace(clause, "");
             clause = WindsCalm().Replace(clause, "");
             clause = Thousands().Replace(clause, $"$1{ThousandsMark}$2");
@@ -170,8 +212,9 @@ public static partial class ReadbackComposer
             var segments = clause.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(s => s.Replace(ThousandsMark, ','))
                 .Where(s => s.Length > 0 && !IsNoise(s))
+                .Select(s => InstructionVerb().IsMatch(s) ? ReasonTail().Replace(s, "") : s)
                 .ToList();
-            var kept = segments.Where(s => !Advisory().IsMatch(s)).ToList();
+            var kept = segments.Where(s => !Advisory().IsMatch(s) && !Advice().IsMatch(s)).ToList();
             advisory |= kept.Count < segments.Count;
             segments = kept;
             if (segments.Count > 1 && !LooksLikeInstruction(segments[0]) && segments[0].Split(' ').Length <= 3)
@@ -201,6 +244,12 @@ public static partial class ReadbackComposer
                 return new Readback(answer, RadioSpeech.Spoken(answer, style, callsign), ReadbackKind.Readback);
             }
 
+            if (traffic)
+            {
+                var looking = WithCallsign("Looking out.", callsign);
+                return new Readback(looking, RadioSpeech.Spoken(looking, style, callsign), ReadbackKind.Acknowledge);
+            }
+
             if (!advisory)
             {
                 return null;
@@ -214,6 +263,11 @@ public static partial class ReadbackComposer
         if (atisAnswer is not null)
         {
             body = body.TrimEnd().TrimEnd('.', ',', ';') + ", " + atisAnswer + ".";
+        }
+
+        if (traffic)
+        {
+            body = body.TrimEnd().TrimEnd('.', ',', ';') + ", looking out.";
         }
 
         var joined = WithCallsign(body, callsign);
