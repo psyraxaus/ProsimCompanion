@@ -125,6 +125,7 @@ public sealed class UtteranceRouter : IDisposable
     /// <see cref="CourtesyReplyCore.ReplyWindow"/> of it is about that, anything later is a breath.</summary>
     private DateTimeOffset? _lastFoActivityUtc;
     private int _courtesyReplies;
+    private int _crewCallReplies;
     private IChecklistRoutingHost? _host;
     private bool _started;
     private bool _llmOfflineAdvisoryGiven; // once per session (issue #66)
@@ -429,6 +430,18 @@ public sealed class UtteranceRouter : IDisposable
         if (!responsePending && awaiting is null
             && interpretation.Kind is InterpretKind.Hallucination or InterpretKind.Reject
             && TryAnswerCourtesy(e))
+        {
+            return;
+        }
+
+        // A lookout call or a greeting (EFHK 2026-12-11: "Clear left side." got the place
+        // answer, "Welcome aboard." got "Repeat please."): answered with the switch on,
+        // otherwise absorbed. Idle only, and never a phrase somebody owns. The gray band is
+        // included - "did you mean ...?" is no answer to "clear left side" either.
+        if (!responsePending && awaiting is null
+            && interpretation.Kind is InterpretKind.Hallucination or InterpretKind.Reject or InterpretKind.Confirm
+            && !IsExactKnownPhrase(e.Text)
+            && TryAnswerCrewCall(e))
         {
             return;
         }
@@ -989,6 +1002,65 @@ public sealed class UtteranceRouter : IDisposable
     }
 
     private const string CourtesyTag = "courtesy";
+
+    private const string CrewCallTag = "crew-call";
+
+    /// <summary>True when the words were a lookout call or a greeting and have been dealt with
+    /// (answered or absorbed). The gate is <see cref="CrewCallCore"/>; this only speaks and
+    /// logs. A greeting that small talk would take is left to it (the pilot chose a chatty FO).</summary>
+    private bool TryAnswerCrewCall(RecognizedEventArgs e)
+    {
+        var normalized = CommandMatcher.Normalize(e.Text);
+        var speech = _options?.CurrentValue;
+        var view = _flightPhase?.Snapshot();
+        var onGround = view is { } v
+            && (v.Data is { IsValid: true } data
+                ? data.OnGround
+                : v.Phase != Core.Flight.FlightPhase.Unknown && !v.Phase.IsAirborne());
+        var verdict = CrewCallCore.Decide(
+            normalized,
+            speech?.AnswerCrewCalls ?? false,
+            onGround,
+            IsSterileForClarifier(),
+            _foAvailability?.IsAway == true,
+            e.AcousticConfidence,
+            _crewCallReplies);
+        if (verdict.Decision == CrewCallDecision.NotACrewCall)
+        {
+            return false;
+        }
+
+        if (verdict.Kind == CrewCallKind.Greeting
+            && speech is { FoQuestions: { Enabled: true, SmallTalk: true } ask }
+            && _questions is { Enabled: true } && _recognition.FreeFormCapable
+            && normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= Math.Max(1, ask.MinimumWords))
+        {
+            return false;
+        }
+
+        var kind = verdict.Kind == CrewCallKind.Lookout ? "lookout" : "greeting";
+        _eventLog?.Record("voice.crew-call", new
+        {
+            heard = e.Text,
+            kind,
+            decision = verdict.Decision == CrewCallDecision.Reply ? "reply" : "absorb",
+            reason = verdict.Reason,
+            reply = verdict.Reply ?? "",
+        });
+        if (verdict.Decision == CrewCallDecision.Reply && verdict.Reply is { } text)
+        {
+            _crewCallReplies++;
+            _logger.LogInformation("Crew call \"{Heard}\" answered: {Reply}", e.Text, text);
+            _ = _arbiter.EnqueueAsync(new SpeechRequest(
+                text, SpeechPriority.Normal, Ttl: TimeSpan.FromSeconds(6), Tag: CrewCallTag));
+        }
+        else
+        {
+            _logger.LogDebug("Crew call \"{Heard}\" absorbed ({Reason})", e.Text, verdict.Reason);
+        }
+
+        return true;
+    }
 
     /// <summary>True when the words were a bare courtesy and have been dealt with (answered or
     /// absorbed). The gate is <see cref="CourtesyReplyCore"/>; this only speaks and logs.</summary>

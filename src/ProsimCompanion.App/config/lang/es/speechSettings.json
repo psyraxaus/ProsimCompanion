@@ -55,6 +55,11 @@
         "hint": "Una línea de checklist cuyo interruptor ya está correcto se dice con su respuesta y se completa. No hace falta responder.",
         "more": "El FO dice la línea y la respuesta de una vez, p. ej. \"Flaps, retracted.\" Las líneas con readback (números, configuración de flaps), las líneas sin valor en vivo de ProSim y las líneas sin dataref siguen esperando tu respuesta. Desactivado: cada línea espera tu respuesta."
       },
+      "answerCrewCalls": {
+        "label": "Responder a llamadas de vigilancia y saludos",
+        "hint": "El FO responde «Clear right side» a tu «Clear left side» en tierra y da una respuesta corta a «Welcome aboard» o «How are you doing?».",
+        "more": "El FO no mira fuera: la respuesta es solo la llamada de tripulación. Solo cuando toda tu frase es una de estas llamadas, nunca en la carrera de despegue, en el ascenso inicial ni en la carrera de aterrizaje, y nunca con una transcripción de baja confianza. Desactivado: el FO guarda silencio ante estas llamadas. Nunca se toman como una pregunta sobre el lugar que sobrevolamos y nunca reciben «Repeat please»."
+      },
       "answerCourtesies": {
         "label": "Responder a gracias",
         "hint": "El FO dice «De nada, Capitán» cuando le das las gracias justo después de que haya hecho algo.",

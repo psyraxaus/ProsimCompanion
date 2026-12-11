@@ -55,6 +55,11 @@
         "hint": "Een checklistregel waarvan de schakelaar al goed staat, wordt met het antwoord uitgesproken en afgerond. Geen antwoord nodig.",
         "more": "De FO zegt regel en antwoord in één adem, bijv. \"Flaps, retracted.\" Regels met een readback (getallen, flapconfiguratie), regels zonder live waarde uit ProSim en regels zonder dataref wachten nog op jouw antwoord. Uit: elke regel wacht op jou."
       },
+      "answerCrewCalls": {
+        "label": "Uitkijk-calls en begroetingen beantwoorden",
+        "hint": "De FO antwoordt op de grond “Clear right side” op jouw “Clear left side” en geeft een kort antwoord op “Welcome aboard” of “How are you doing?”.",
+        "more": "De FO kijkt niet echt naar buiten: het antwoord is alleen de crew-call. Alleen als je hele zin een van deze calls is, nooit tijdens de startrol, de eerste klim of de uitrol, en nooit bij een onzeker transcript. Uit: de FO blijft stil bij deze calls. Ze worden nooit gezien als een vraag over de plaats onder ons en krijgen nooit “Repeat please”."
+      },
       "answerCourtesies": {
         "label": "Antwoorden op dank je",
         "hint": "De FO zegt “Graag gedaan, Captain” als je hem bedankt direct na een actie.",

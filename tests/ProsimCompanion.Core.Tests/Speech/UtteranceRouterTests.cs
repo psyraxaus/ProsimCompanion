@@ -805,6 +805,103 @@ public sealed class UtteranceRouterTests
         Assert.False(CourtesyAnswered);
     }
 
+    // ---- EFHK 2026-12-11 (rc.15): the lookout call and the greetings ----
+
+    private string? CrewCallReply => _arbiter.Requests.SingleOrDefault(r => r.Tag == "crew-call")?.Text;
+
+    [Fact]
+    public void ClearLeftSide_InTheTaxi_WithTheSwitchOn_IsAnsweredClearRightSide()
+    {
+        // 02:58:01Z "Clear left side." -> fo.query mode geo, "We're at Helsinki Vantaa, in southern Finland ...".
+        var questions = new ScriptedQuestions();
+        _phases.SetPhase(FlightPhase.TaxiOut);
+        using var router = CreateRouter(questions, new SpeechOptions { AnswerCrewCalls = true }, new ScriptedFeature("gear up"));
+
+        _window.Hear("Clear left side.");
+
+        Assert.Equal("Clear right side.", CrewCallReply);
+        Assert.Empty(questions.Asked);
+        Assert.Empty(_unmatched.Snapshot().Recent);
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "did-not-catch");
+    }
+
+    [Fact]
+    public void ClearLeftSide_WithTheSwitchOff_IsNeitherAQuestionNorASayAgain()
+    {
+        var questions = new ScriptedQuestions();
+        _phases.SetPhase(FlightPhase.TaxiOut);
+        using var router = CreateRouter(questions, new ScriptedFeature("gear up"));
+
+        _window.Hear("Clear left side.");
+
+        Assert.Empty(_arbiter.Requests);
+        Assert.Empty(questions.Asked);
+    }
+
+    [Fact]
+    public void ClearLeftSide_InTheAir_IsAbsorbed_EvenWithTheSwitchOn()
+    {
+        var questions = new ScriptedQuestions();
+        _phases.SetPhase(FlightPhase.Cruise);
+        using var router = CreateRouter(questions, new SpeechOptions { AnswerCrewCalls = true }, new ScriptedFeature("gear up"));
+
+        _window.Hear("Clear left side.");
+
+        Assert.Empty(_arbiter.Requests);
+        Assert.Empty(questions.Asked);
+    }
+
+    [Theory]
+    [InlineData("Welcome aboard.", "Thank you, Captain.")]   // 02:13:54Z -> "Repeat please."
+    [InlineData("How you doing?", "Good, thanks, Captain.")] // 02:48:31Z -> "Didn't catch that."
+    public void AGreeting_WithTheSwitchOn_GetsAShortReply_AndOffIsSilent(string heard, string reply)
+    {
+        _phases.SetPhase(FlightPhase.Preflight);
+        using (CreateRouter(null, new SpeechOptions { AnswerCrewCalls = true }, new ScriptedFeature("gear up")))
+        {
+            _window.Hear(heard);
+            Assert.Equal(reply, CrewCallReply);
+            Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "did-not-catch");
+        }
+
+        _arbiter.Requests.Clear();
+        using (CreateRouter(new ScriptedFeature("gear up")))
+        {
+            _window.Hear(heard);
+            Assert.Empty(_arbiter.Requests);
+        }
+    }
+
+    [Fact]
+    public void ACrewCall_NeverTakesAPhraseSomebodyOwns()
+    {
+        var owner = new ScriptedFeature("clear left side");
+        _phases.SetPhase(FlightPhase.TaxiOut);
+        using var router = CreateRouter(null, new SpeechOptions { AnswerCrewCalls = true }, owner);
+
+        _window.Hear("Clear left side.");
+
+        Assert.Equal(["clear left side"], owner.Handled);
+        Assert.Null(CrewCallReply);
+    }
+
+    [Fact]
+    public void AGreeting_LongEnoughForSmallTalk_IsLeftToSmallTalk()
+    {
+        _window.FreeFormCapable = true;
+        var questions = new ScriptedQuestions();
+        var speech = new SpeechOptions { AnswerCrewCalls = true };
+        speech.FoQuestions.Enabled = true;
+        speech.FoQuestions.SmallTalk = true;
+        _phases.SetPhase(FlightPhase.Cruise);
+        using var router = CreateRouter(questions, speech, new ScriptedFeature("gear up"));
+
+        _window.Hear("How are you doing today?");
+
+        Assert.Equal(["How are you doing today?"], questions.Asked);
+        Assert.Null(CrewCallReply);
+    }
+
     // ---- the intent tier (owner request 2026-11-07) ----
 
     [Fact]

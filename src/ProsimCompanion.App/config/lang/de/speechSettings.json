@@ -55,6 +55,11 @@
         "hint": "Eine Checklistenzeile, deren Schalter schon richtig steht, wird mit ihrer Antwort gesprochen und abgeschlossen. Keine Antwort nötig.",
         "more": "Der FO sagt Zeile und Antwort in einem Atemzug, z. B. \"Flaps, retracted.\" Zeilen mit Readback (Zahlen, Flap-Konfiguration), Zeilen ohne Live-Wert aus ProSim und Zeilen ohne Dataref warten weiter auf deine Antwort. Aus: jede Zeile wartet auf dich."
       },
+      "answerCrewCalls": {
+        "label": "Auf Lookout-Calls und Begrüßungen antworten",
+        "hint": "Der FO antwortet am Boden „Clear right side“ auf dein „Clear left side“ und gibt eine kurze Antwort auf „Welcome aboard“ oder „How are you doing?“.",
+        "more": "Der FO schaut nicht wirklich hinaus: die Antwort ist nur der Crew-Call. Nur wenn dein ganzer Satz einer dieser Calls ist, nie beim Startlauf, im Anfangssteigflug oder beim Ausrollen, und nie bei einem unsicheren Transkript. Aus: der FO bleibt bei diesen Calls still. Sie gelten nie als Frage nach dem Ort unter uns und bekommen nie „Repeat please“."
+      },
       "answerCourtesies": {
         "label": "Auf Danke antworten",
         "hint": "Der FO sagt „Gern geschehen, Captain“, wenn du dich direkt nach einer Aktion bedankst.",

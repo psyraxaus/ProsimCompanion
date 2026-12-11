@@ -1,0 +1,159 @@
+using System.Text.Json;
+using ProsimCompanion.Speech.Questions;
+using ProsimCompanion.Speech.Recognition;
+using Xunit;
+
+namespace ProsimCompanion.Core.Tests.Speech;
+
+/// <summary>
+/// The lookout call and the greetings (EFHK 2026-12-11 on rc.15, FIN1897): "Clear left side."
+/// at 02:58:01Z got the place answer, "Welcome aboard." at 02:13:54Z got "Repeat please.",
+/// "How you doing?" at 02:48:31Z got "Didn't catch that.".
+/// </summary>
+public class CrewCallCoreTests
+{
+    private static CrewCallVerdict Decide(string heard, bool enabled = true, bool onGround = true, bool sterile = false,
+        bool foAway = false, double? confidence = null, int index = 0)
+        => CrewCallCore.Decide(CommandMatcher.Normalize(heard), enabled, onGround, sterile, foAway, confidence, index);
+
+    [Theory]
+    [InlineData("Clear left side.", "Clear right side.")] // the flight's own line
+    [InlineData("Clear left.", "Clear right side.")]
+    [InlineData("Clear on the left.", "Clear right side.")]
+    [InlineData("It's clear on my left", "Clear right side.")]
+    [InlineData("Left side clear", "Clear right side.")]
+    [InlineData("Left side is clear.", "Clear right side.")]
+    [InlineData("Clear right side.", "Clear left side.")]
+    [InlineData("Clear right", "Clear left side.")]
+    [InlineData("And clear to the right.", "Clear left side.")]
+    public void TheLookoutCall_IsAnsweredWithTheOtherSide_OnTheGround(string heard, string reply)
+    {
+        var verdict = Decide(heard);
+
+        Assert.Equal(CrewCallDecision.Reply, verdict.Decision);
+        Assert.Equal(CrewCallKind.Lookout, verdict.Kind);
+        Assert.Equal(reply, verdict.Reply);
+    }
+
+    [Theory]
+    [InlineData("Welcome aboard.", "Thank you, Captain.")]   // the flight's own line
+    [InlineData("Welcome on board.", "Thank you, Captain.")]
+    [InlineData("Welcome aboard, Marcus.", "Thank you, Captain.")]
+    [InlineData("How you doing?", "Good, thanks, Captain.")] // the flight's own line
+    [InlineData("How are you doing?", "Good, thanks, Captain.")]
+    [InlineData("How are you today?", "Good, thanks, Captain.")]
+    [InlineData("Nice to meet you.", "Likewise, Captain.")]
+    public void AGreeting_GetsAShortReply(string heard, string reply)
+    {
+        var verdict = Decide(heard, onGround: false);
+
+        Assert.Equal(CrewCallDecision.Reply, verdict.Decision);
+        Assert.Equal(CrewCallKind.Greeting, verdict.Kind);
+        Assert.Equal(reply, verdict.Reply);
+    }
+
+    [Fact]
+    public void GreetingReplies_TakeTurns()
+    {
+        Assert.Equal("Good, thanks, Captain.", Decide("how are you", index: 0).Reply);
+        Assert.Equal("All good, thank you.", Decide("how are you", index: 1).Reply);
+        Assert.Equal("Doing well, thanks, Captain.", Decide("how are you", index: 2).Reply);
+        Assert.Equal("Good, thanks, Captain.", Decide("how are you", index: 3).Reply);
+    }
+
+    // The whole utterance, or nothing: a command, a question or a longer sentence is never a crew call.
+    [Theory]
+    [InlineData("Clear left side and set heading two seven zero")]
+    [InlineData("Clear")]
+    [InlineData("Clear the scratchpad")]
+    [InlineData("Cleared for takeoff")]
+    [InlineData("Clear of the runway")]
+    [InlineData("Left side")]
+    [InlineData("What is that on the left side")]
+    [InlineData("Traffic on the left")]
+    [InlineData("Turn left")]
+    [InlineData("Welcome aboard ladies and gentlemen this is your captain")]
+    [InlineData("How are you getting on with the performance")]
+    [InlineData("How is the fuel")]
+    [InlineData("How are we doing on fuel")]
+    [InlineData("Welcome")]
+    [InlineData("")]
+    public void AnythingElse_IsNotACrewCall(string heard)
+    {
+        var verdict = Decide(heard);
+
+        Assert.Equal(CrewCallDecision.NotACrewCall, verdict.Decision);
+        Assert.Null(verdict.Reply);
+    }
+
+    [Theory]
+    [InlineData(false, true, false, false, null, "switched-off")]
+    [InlineData(true, true, true, false, null, "sterile")]
+    [InlineData(true, true, false, true, null, "fo-away")]
+    [InlineData(true, false, false, false, null, "not-on-ground")]
+    [InlineData(true, true, false, false, 0.4, "low-confidence")]
+    public void TheLookoutCall_IsAbsorbedInSilence_OutsideItsGate(bool enabled, bool onGround, bool sterile, bool foAway, double? confidence, string reason)
+    {
+        var verdict = Decide("Clear left side.", enabled, onGround, sterile, foAway, confidence);
+
+        Assert.Equal(CrewCallDecision.Absorb, verdict.Decision);
+        Assert.Equal(reason, verdict.Reason);
+        Assert.Null(verdict.Reply);
+    }
+
+    [Fact]
+    public void AGreeting_NeedsNoGround_ButTheSwitch()
+    {
+        Assert.Equal(CrewCallDecision.Reply, Decide("Welcome aboard.", onGround: false).Decision);
+        Assert.Equal("switched-off", Decide("Welcome aboard.", enabled: false).Reason);
+        Assert.Equal("sterile", Decide("How you doing?", sterile: true).Reason);
+    }
+
+    // The routing fix, always on: a lookout call is never a place question.
+    [Theory]
+    [InlineData("Clear left side.", false)]
+    [InlineData("Clear right side.", false)]
+    [InlineData("Clear on the left.", false)]
+    [InlineData("Left side clear.", false)]
+    [InlineData("What is that city on the left side", true)]
+    [InlineData("What's out the window on the right side", true)]
+    public void TheLookoutCall_IsNotAPlaceQuestion(string heard, bool place)
+    {
+        var normalized = CommandMatcher.Normalize(heard);
+
+        Assert.Equal(place, FoQuestionCore.IsPlaceQuestion(normalized));
+        Assert.Equal(place, FoQuestionCore.IsQuestion(heard, new ProsimCompanion.Core.Configuration.FoQuestionOptions { Enabled = true, WhereAreWe = true }));
+    }
+
+    // 02:56:06Z "Neutral." to After Start "Rudder Trim" was not an answer; 02:59:04Z "Completed."
+    // to Taxi "Briefing" was not one either - on the sim PC's own edited copy of taxi.json
+    // (kept since 2026-09-27, ADR-0007); the shipped file has accepted it since 2026-11-01.
+    [Theory]
+    [InlineData("after-start.json", "Rudder Trim", "neutral")]
+    [InlineData("after-start.json", "Rudder Trim", "zero")]
+    [InlineData("taxi.json", "Briefing", "completed")]
+    [InlineData("taxi.json", "Briefing", "complete")]
+    [InlineData("taxi.json", "Briefing", "confirmed")]
+    public void TheShippedChecklists_AcceptTheAnswer(string file, string line, string answer)
+    {
+        var path = Path.Combine(RepoRoot(), "src", "ProsimCompanion.App", "config", "checklists", file);
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var item = document.RootElement.GetProperty("items").EnumerateArray()
+            .Single(i => i.GetProperty("say").GetString() == line);
+
+        Assert.Contains(answer, item.GetProperty("acceptedPhrases").EnumerateArray().Select(p => p.GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(item.GetProperty("confirmCallout").GetString()));
+    }
+
+    private static string RepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ProsimCompanion.sln"))
+            && !File.Exists(Path.Combine(directory.FullName, "ProsimCompanion.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Repo root not found");
+    }
+}

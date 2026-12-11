@@ -10,6 +10,8 @@
 - Fixed: **A new ATIS letter shows at once** - when ATC broadcasts "information Kilo is now current", the weather card, the First Officer's answers, the briefings and the check-in use the new letter and QNH immediately, not at the next weather refresh.
 - Fixed: **The First Officer of the day is there from the start of the duty day** - the day's First Officer is drawn when you start the duty day (or at the first power-up of a new day), not when the flight plan loads. Yesterday's First Officer no longer does the walkaround and the first briefings.
 - Fixed: **Read-backs: instructions always, advice never** - "Speed 210 knots or less for sequencing" is read back (without the reason), not answered "Roger"; advice such as "grab the ATIS when you're closer" and position statements such as "10 miles from FI16" are not read back; traffic information is answered "Looking out".
+- Fixed: **"Clear left side" is a lookout call, not a question about the place** - the First Officer no longer answers it with where you are, and no longer says "Repeat please" to it or to a greeting ("Welcome aboard", "How you doing?"). The After Start checklist accepts "neutral" for the rudder trim.
+- New: **Answer lookout calls and greetings** (Settings → Voice First Officer → General, off by default) - the First Officer answers "Clear right side" to your "Clear left side" on the ground, and gives a short reply to "Welcome aboard" or "How are you doing?".
 - New: **Repeat ATIS changes from ATC** (Settings → Flight Deck → Callouts & Placards, In-flight monitoring; off) - the First Officer says each new ATIS letter and QNH once, and your altimeter setting when it is another QNH.
 
 ## 1.0.0-rc.15

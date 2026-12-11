@@ -55,6 +55,11 @@
         "hint": "Une ligne de checklist dont l'interrupteur est déjà correct est lue avec sa réponse et validée. Aucune réponse nécessaire.",
         "more": "Le copilote dit la ligne et la réponse d'un trait, p. ex. \"Flaps, retracted.\" Les lignes à relire (nombres, configuration volets), les lignes sans valeur en direct de ProSim et les lignes sans dataref attendent toujours ta réponse. Désactivé : chaque ligne attend ta réponse."
       },
+      "answerCrewCalls": {
+        "label": "Répondre aux annonces de dégagement et aux salutations",
+        "hint": "Le FO répond « Clear right side » à votre « Clear left side » au sol, et donne une courte réponse à « Welcome aboard » ou « How are you doing? ».",
+        "more": "Le FO ne regarde pas dehors : la réponse est seulement l’annonce d’équipage. Uniquement quand toute votre phrase est l’une de ces annonces, jamais pendant la course au décollage, la montée initiale ou le roulage à l’atterrissage, et jamais pour une transcription peu sûre. Désactivé : le FO reste silencieux pour ces annonces. Elles ne sont jamais prises pour une question sur le lieu survolé et ne reçoivent jamais « Repeat please »."
+      },
       "answerCourtesies": {
         "label": "Répondre à merci",
         "hint": "L’OPL dit « Je vous en prie, Commandant » quand tu le remercies juste après une action.",

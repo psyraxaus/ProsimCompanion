@@ -184,6 +184,18 @@ climb or on the rollout, and never for a transcript the speech engine was unsure
 is off by default because Whisper writes *"Thank you."* for a breath — a bare
 courtesy outside the window is absorbed in silence, never a "say again".
 
+**Answer lookout calls and greetings** (Settings → Voice First Officer → General, off by
+default): on the ground, say *"Clear left side"* (or *"clear left"*, *"clear on the left"*,
+*"left side clear"*) and the FO answers *"Clear right side."* — the other side. Say *"Welcome
+aboard"*, *"How are you doing?"* or *"Nice to meet you"* and the FO gives a short reply
+(*"Thank you, Captain."*, *"Good, thanks, Captain."*). The FO does not look outside: the
+answer is the crew call only. It answers only when your whole sentence is one of these calls,
+never on the takeoff roll, in the initial climb or on the rollout, never while it is on the
+walkaround, and never for a transcript the speech engine was unsure of. With the switch off
+the FO stays silent for these calls. On or off, they are never taken as a question about the
+place below and never get "Repeat please". If **Small talk** is on, a longer greeting (four
+words or more) goes to small talk as before.
+
 A `confirmCallout` in your checklist file may carry a live value: `{fuel}` (or
 `{fuelQuantity}`), `{altimeter}`, `{qnh}`, `{v1}`, `{vr}`, `{v2}`, `{flex}`, `{runway}`,
 `{flightLevel}`, `{takeoffConfig}`. A brace word the app does not know is left out, never read

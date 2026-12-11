@@ -55,6 +55,11 @@
         "hint": "A checklist line whose switch is already correct is spoken with its answer and completed. No reply needed.",
         "more": "The FO says the line and the answer in one breath, e.g. \"Flaps, retracted.\" Lines that need a read-back (numbers, flap config), lines with no live value from ProSim, and lines without a dataref still wait for your reply. Off: every line waits for you."
       },
+      "answerCrewCalls": {
+        "label": "Answer lookout calls and greetings",
+        "hint": "The FO answers “Clear right side” to your “Clear left side” on the ground, and gives a short reply to “Welcome aboard” or “How are you doing?”.",
+        "more": "The FO does not look outside: the answer is the crew call only. Only when your whole sentence is one of these calls, never on the takeoff roll, in the initial climb or on the rollout, and never for a low-confidence transcript. Off: the FO stays silent for these calls. They are never taken as a question about the place below and never get “Repeat please”."
+      },
       "answerCourtesies": {
         "label": "Answer thank you",
         "hint": "The FO says “You’re welcome, Captain” when you thank it right after it did something.",

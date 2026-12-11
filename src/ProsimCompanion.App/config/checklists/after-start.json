@@ -5,6 +5,6 @@
     { "behavior": "acknowledge", "say": "Anti Ice", "system": "anti-ice", "expectedResponse": "AS REQUIRED", "acceptedPhrases": [ "as required", "set", "checked" ], "verify": null, "confirmCallout": "Anti ice, as required" },
     { "behavior": "acknowledge", "say": "ECAM Status", "expectedResponse": "CHECKED", "acceptedPhrases": [ "checked", "check" ], "verify": null, "confirmCallout": "ECAM status, checked" },
     { "behavior": "acknowledge", "say": "Pitch Trim", "expectedResponse": "SET", "acceptedPhrases": [ "set" ], "verify": null, "confirmCallout": "Pitch trim, set" },
-    { "behavior": "acknowledge", "say": "Rudder Trim", "expectedResponse": "ZERO", "acceptedPhrases": [ "zero", "set" ], "verify": null, "confirmCallout": "Rudder trim, zero" }
+    { "behavior": "acknowledge", "say": "Rudder Trim", "expectedResponse": "ZERO", "acceptedPhrases": [ "zero", "neutral", "set" ], "verify": null, "confirmCallout": "Rudder trim, zero" }
   ]
 }

@@ -6484,6 +6484,25 @@
         "watch: every 'sayintentions.readback' with kind 'acknowledge' or 'none' against its payload.atc - an instruction that was not read back is a miss of this rule; and every transmit against SayIntentions' own 'Readback correct' / correction in the next 'sayintentions.atc-line'."
       ],
       "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit T, lists #63 / #52 / #65; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT C, exact payloads). ReadbackComposer (FoRadiosComposer.cs): InstructionVerb + ReasonTail strip the reason from a segment that carries an instruction verb before the Advisory filter; Advice (front of a segment: 'when / once you', 'grab', 'pick up', 'go ahead and'; anywhere: 'grab / get / pick up / check / listen to / copy the ATIS / weather') drops the segment; TrafficInformation (a clause that begins 'Traffic' with a clock position or miles) -> 'Looking out' (ReadbackKind.Acknowledge), or ', looking out' after the instructions of the same line; PositionStatement ('<n> miles from / to / north ...' as a whole clause) is dropped, alone it is 'Roger'. A fix to an existing rule: no option. Tests FoRadiosComposerTests.InstructionsAlways_AdviceNever (the four lines of the flight, its three good read-backs as transmitted, six more of the same kind)."
+    },
+    {
+      "id": "crew-call-lookout-and-greeting",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "assert-absent: a 'fo.query' / 'fo.answer' with mode 'geo' whose question is a lookout call - 'clear left / right (side)', 'clear on the left', 'left side clear' (EFHK 2026-12-11 02:58:01Z: 'Clear left side.' -> 'We're at Helsinki Vantaa, in southern Finland ...', 24 s of place facts over the Taxi checklist).",
+        "assert-absent: a 'voice.unmatched' (and the 'did-not-catch' line after it) whose text is a lookout call or a greeting of the list - 'welcome aboard', 'how you doing', 'how are you (doing)', 'nice to meet you' (02:13:54Z 'Welcome aboard.' -> 'Repeat please.'; 02:48:31Z 'How you doing?' -> 'Didn't catch that.').",
+        "assert-present: each such utterance has a 'voice.crew-call' {heard, kind: 'lookout' | 'greeting', decision, reason, reply}. With speech.answerCrewCalls off: decision 'absorb', reason 'switched-off', no speech. With it on: decision 'reply' and a 'speech.enqueued' with tag 'crew-call' - 'Clear right side.' for a left call, 'Clear left side.' for a right call, only on the ground; in the air, in a sterile moment, with the FO on the walkaround or on a low-confidence transcript: 'absorb' with that reason.",
+        "assert-absent: a 'voice.unmatched' with context 'checklist: Rudder Trim' and normalized 'neutral' (02:56:06Z).",
+        "watch: a 'voice.unmatched' with context 'checklist: Briefing' and normalized 'completed' / 'complete' (02:59:04Z) - the shipped taxi.json has accepted both since 2026-11-01; the sim PC still runs its own edited copy of 2026-09-27 (%LOCALAPPDATA%\\ProsimCompanion\\config\\checklists\\taxi.json, kept by ADR-0007). It stays until that file is deleted or edited.",
+        "watch: a 'voice.crew-call' whose 'heard' was meant as a command, and any other short call that still gets a place answer (a 'fo.query' with mode 'geo' on the ground with no question word: 'traffic on the left', 'gate is on the right', 'turning to the left', 'what's that')."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit U, lists #79 / #30 / #33 / #4; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT E). Cause 1: 'left side' / 'right side' / 'on the left' are FoQuestionCore.PlacePhrases, and a place phrase makes any utterance a question. Fix (always on): CrewCallCore (Speech/Recognition) - a strict allow-list on the whole utterance; FoQuestionCore.IsPlaceQuestion is false for a lookout call; UtteranceRouter.TryAnswerCrewCall takes a lookout call or a greeting before the question and intent tiers, idle only, never a phrase a feature owns. New, default off: speech.answerCrewCalls ('Answer lookout calls and greetings', Voice First Officer -> General) for the spoken reply; a greeting of MinimumWords or more is left to small talk when that is on. Cause 2 (Rudder Trim): acceptedPhrases was [zero, set]; 'neutral' added to the shipped after-start.json. Cause 3 (Briefing): not the shipped file - the installed taxi.json differs from its last-seeded hash (one edit, 'V one' -> 'V 1', 2026-09-27), so UserConfigSeeder has kept it and four shipped revisions never arrived; before-start.json, cockpit-preparation.json and taxi-in.json are kept copies too. No code change for that. Tests CrewCallCoreTests, UtteranceRouterTests (ClearLeftSide_..., AGreeting_..., ACrewCall_NeverTakesAPhraseSomebodyOwns)."
     }
   ]
 }

@@ -250,6 +250,13 @@ public static class FoQuestionCore
             return false;
         }
 
+        // A lookout call is not a question (EFHK 2026-12-11: "Clear left side." in the taxi
+        // got "We're at Helsinki Vantaa ..." - "left side" is a place phrase).
+        if (Recognition.CrewCallCore.IsLookoutCall(normalizedQuestion))
+        {
+            return false;
+        }
+
         var text = " " + normalizedQuestion.Trim() + " ";
         foreach (var phrase in PlacePhrases)
         {

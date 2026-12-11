@@ -128,6 +128,15 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.general.answerCourtesies")]
     public bool AnswerCourtesies { get; set; }
 
+    /// <summary>The FO answers the lookout call ("Clear left side." - "Clear right side.", on
+    /// the ground only) and a greeting ("Welcome aboard.", "How are you doing?") with a short
+    /// line. Only when the whole utterance is one of these calls, never in a sterile moment,
+    /// never on a low-confidence transcript. Off by default (rc.16, 2026-12-12): such a call
+    /// is then absorbed in silence - it is never a place question and never a "say again",
+    /// whatever this switch says.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.general.answerCrewCalls")]
+    public bool AnswerCrewCalls { get; set; }
+
     // ---- Sterile cockpit (predecessor defaults; lived in the SOP profile in Prosim2FO —
     //      moves there if/when ProsimCompanion grows SOP profiles) ----
 
