@@ -58,6 +58,10 @@ public sealed class GsxDoorService : IDisposable
     private readonly IDataRefSubscription<double> _stairsState;
     private readonly IDataRefSubscription<double> _jetwayLvar;
 
+    // The stand's jetway answer, kept from before the app's own jetway/stairs calls
+    // (2026-12-12). Optional: without it the LVAR at the docking moment decides, as before.
+    private readonly GsxJetwayEvidence? _jetwayEvidence;
+
     private readonly Timer _reassertTimer;
     private double _lastToggleCargo1;
     private double _lastToggleCargo2;
@@ -88,8 +92,10 @@ public sealed class GsxDoorService : IDisposable
         IOptionsMonitor<GsxOptions> options,
         GsxDiagnosticsStore diagnostics,
         SettingsWriter settings,
-        ILogger<GsxDoorService> logger)
+        ILogger<GsxDoorService> logger,
+        GsxJetwayEvidence? jetwayEvidence = null)
     {
+        _jetwayEvidence = jetwayEvidence;
         ArgumentNullException.ThrowIfNull(prosim);
         ArgumentNullException.ThrowIfNull(simVars);
         ArgumentNullException.ThrowIfNull(writer);
@@ -516,7 +522,13 @@ public sealed class GsxDoorService : IDisposable
     }
 
     /// <summary>Stairs docked (state 5) open L4 — and L1 too at jetway-less stands (with a
-    /// jetway, ProSim's autoDoor owns L1). Stairs leaving close what we opened.</summary>
+    /// jetway, ProSim's autoDoor owns L1). Stairs leaving close what we opened.
+    /// <para>"Jetway-less" is the stand's answer from <see cref="GsxJetwayEvidence"/>, not the
+    /// LVAR of the docking moment (LGTS Gate 10B, 2026-12-11: the LVAR read 2 at 06:15:35Z,
+    /// the app triggered OperateJetways, and when the stairs docked at 06:17:51Z the LVAR
+    /// no longer read 2 - "stairs docked — opening L4", the front door stayed closed and 112
+    /// passengers left through 4L). A connected jetway is always "a jetway". The same rule
+    /// serves a departure stand: this handler does not know the flight phase.</para></summary>
     private void HandleStairs()
     {
         var active = (int)_stairsState.Value == StairsActiveState;
@@ -526,11 +538,14 @@ public sealed class GsxDoorService : IDisposable
         }
         _stairsWereActive = active;
 
-        var noJetway = (int)_jetwayLvar.Value == JetwayLvarNotPresent;
+        var jetwayLvar = (int)_jetwayLvar.Value;
+        var presence = _jetwayEvidence?.Read(jetwayLvar);
+        var noJetway = presence is { } answer ? !answer.Exists : jetwayLvar == JetwayLvarNotPresent;
         if (active)
         {
             _stairsOpenedL1 = noJetway;
-            RecordDecision("doors", $"stairs docked — opening L4{(noJetway ? " + L1 (no jetway at stand)" : "")}");
+            var why = presence is { } known ? $"{known.Source}; rule: {known.Rule}" : $"jetway LVAR={jetwayLvar}";
+            RecordDecision("doors", $"stairs docked — opening L4{(noJetway ? $" + L1 (no jetway at stand: {why})" : $" (L1 is left to ProSim: {why})")}");
             _ = OpenIfClosedAsync(_door4L, ProsimDataRefNames.Door4L, "4L", "stairs docked");
             if (noJetway)
             {

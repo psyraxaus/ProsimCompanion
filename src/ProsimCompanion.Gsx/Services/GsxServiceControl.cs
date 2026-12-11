@@ -55,6 +55,8 @@ public sealed class GsxServiceControl : IGsxServiceControl, IDisposable
     private readonly IDataRefSubscription<double> _fuelTotal;
     private readonly IDataRefSubscription<double> _plannedFuel;
 
+    private readonly Sync.GsxJetwayEvidence? _jetwayEvidence;
+
     public GsxServiceControl(
         IGsxRemoteApi api,
         GsxServiceLifecycleTracker lifecycle,
@@ -75,9 +77,11 @@ public sealed class GsxServiceControl : IGsxServiceControl, IDisposable
         IGroundPowerEquipment groundPower,
         IGsxJetwayRetraction jetwayRetraction,
         ILogger<GsxServiceControl> logger,
-        PushbackTickLatches? pushbackLatches = null)
+        PushbackTickLatches? pushbackLatches = null,
+        Sync.GsxJetwayEvidence? jetwayEvidence = null)
     {
         _pushbackLatches = pushbackLatches;
+        _jetwayEvidence = jetwayEvidence;
         ArgumentNullException.ThrowIfNull(departure);
         ArgumentNullException.ThrowIfNull(groundPower);
         ArgumentNullException.ThrowIfNull(jetwayRetraction);
@@ -366,7 +370,7 @@ public sealed class GsxServiceControl : IGsxServiceControl, IDisposable
         if (action is GsxServiceAction.RequestJetway or GsxServiceAction.RequestStairs)
         {
             if (action == GsxServiceAction.RequestJetway
-                && Sync.GsxJetwayPresence.Read(_api.Mirror.Services, (int)_jetwayLvar.Value) is { Exists: false } noJetway)
+                && (_jetwayEvidence?.Read((int)_jetwayLvar.Value) ?? Sync.GsxJetwayPresence.Read(_api.Mirror.Services, (int)_jetwayLvar.Value)) is { Exists: false } noJetway)
             {
                 // GSX's service list first, the jetway LVAR only without it (GsxJetwayPresence,
                 // 2026-12-09). Refuse instead of "succeeding" invisibly.

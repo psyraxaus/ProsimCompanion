@@ -6375,6 +6375,27 @@
         "watch: the spoken advisory text never holds two words run together from a '/' ('TerminalMain')."
       ],
       "notes": "Fixed 2026-12-12 (rc.16 batch 1, commit N, no issue number; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, 2026-12-11 (scratchpad CONTEXT.md, no recording file): 05:33:09Z sayintentions.arrival-gate 'TERMINAL 2 GATE 10B'; 'matches none of the 55 stands'; gate.select -> no_airport; 05:40Z Couatl restart with a new LGTS profile, still 'none of the 55 stands'; ~05:41Z the pilot picked Gate 10B in GSX; 05:43:36Z 'Change Facility [Terminal/Main Apron Gate 10B]' published as a conflict; 06:08:33 / 06:09:38 / 06:10:12Z gsx-gate-not-found with nearest ['Gate 10','Gate 10A','Gate 10B']; 06:15:26Z engines off, gsx-gate-too-late, advisory spoken ('TerminalMain Apron Gate 10B'); 06:15:35Z 'GSX identified the parking Terminal/Main Apron|Gate 10B'. Fix: GsxGateResolver.StandsWithDesignator / StandIn / SameStand (number + suffix letters, gate letter when both have one); GsxGateSelectionService.SendStandLadderAsync sends the one stand of GSX's list with the designator, then 'GATE 10B', '10B', then the text as typed (only for a facility-prefixed gate; the departure stand path is not changed); TryYieldTo (the 'Change Facility' text and the mirror's /parking): same stand = adopted, another stand with the destination loaded = arrival-gate-manual and the request is cancelled; a Couatl restart reads the catalogue again and runs a failed request again; a no_airport re-send without an airport patch is one per flight phase; ParkingConflictAdvisoryService waits 15 s (DefaultSettle) and speaks only a conflict that still stands; '/' is spoken as a space. Not done: the 'parked within the stand radius' rule (the flight data sample has no position)."
+    },
+    {
+      "id": "stairs-stand-doors",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log",
+        "wire"
+      ],
+      "checks": [
+        "At a stand where no 'gsx-handler' {event: 'jetwayConnected'} fires and no 'gsx-service' OperateJetways goes Active/Completed: every stairs docking - 'gsx-decision' {action: 'doors', reason: 'stairs docked — opening L4 + L1 (no jetway at stand: …; rule: …)'} - is followed within 5 s by the door writes for 1L and 4L ('gsx-decision' {action: 'doors'} 'stairs docked — opening 1L' and '… opening 4L', or the ProSim door datarefs reading open). Holds at an arrival stand and at a departure stand.",
+        "assert-absent (the LGTS 2026-12-11 signature): a 'gsx-decision' {action: 'doors', reason: 'stairs docked — opening L4 (L1 is left to ProSim: …)'} at a stand where no jetway connected in that gate session.",
+        "assert-absent: a 'gsx-decision' 'trigger OperateJetways' / wire 'service.trigger OperateJetways' from 'jetway/stairs' in a gate session whose 'gsx-decision' {action: 'jetway/stairs'} reads 'no jetway at this stand — …', or whose GSX menu (wire '/menu') showed the entry 'No Jetways here'.",
+        "assert-present: every 'gsx-decision' {action: 'jetway/stairs', reason: 'connecting …'} names the rule that decided ('rule: connected | services | menu | scenery | scenery+lvar | lvar').",
+        "watch: the log line 'Jetway evidence at <gate>: …' for each new gate session - report the text. 'the scenery does not say' at an airport with jetways means the stand of GSX was not found in the catalogue; then the service list and the LVAR decide as before rc.16.",
+        "watch (EGLL 546R, 2026-12-08): at a jetway stand with L:FSDT_GSX_JETWAY = 2 the decision reads 'connecting OperateJetways … rule: scenery' (or 'services') and the jetway connects; no stairs call before it.",
+        "watch: a scenery that draws jetways without JETWAY records - 'the scenery lists no jetway at <ICAO>' together with LVAR 2 at a stand that has a jetway. Report it: the rule would call stairs there."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 1, commit O, no issue number; unverified live). Evidence: rc.15 LGTS Gate 10B, FIN1897, 2026-12-11 (scratchpad CONTEXT.md, no recording file): 06:15:35.640Z 'connecting OperateJetways at Terminal/Main Apron|Gate 10B (GSX lists OperateJetways as available; jetway LVAR=2 ignored); LVARs jetway=2 stairs=1'; 06:15:37Z OperateJetways Requested; 06:16:10Z OperateStairs Active; 06:17:51Z 'stairs docked — opening L4' (no L1); no jetwayConnected at any time; 06:18:43Z deboarding, 112 pax through 4L; 06:25:40Z menu entry 'No Jetways here'. Owner decision 2026-12-12 (option A): menu text, then the scenery's jetway list, then the LVAR. Fix: GsxJetwayPresence order = service list 'not available' -> GSX's menu at the stand ('No Jetways here' / 'Operate Jetways') -> scenery (a jetway at the stand wins over LVAR 2 - EGLL 546R; no jetway at the stand or at the whole airport counts only with LVAR 2) -> service list -> LVAR; GsxJetwayEvidence keeps the menu verdict, the scenery verdict (IAirportParkingCatalog) and a 'no jetway' answer per gate session; GsxJetwayStairsService, GsxDoorService.HandleStairs, GsxGroundEquipmentService (PCA onlyJetway) and GsxServiceControl (RequestJetway) read it; the stairs fallback never calls the jetway at a no-jetway stand. Deviation from the prompt text: LVAR 2 alone does not win over the list (that would break EGLL 546R)."
     }
   ]
 }

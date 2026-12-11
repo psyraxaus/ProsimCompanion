@@ -68,6 +68,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
     private readonly IDataRefSubscription<bool> _gpuConnected;
     private readonly IDataRefSubscription<bool> _chocksPlaced;
     private readonly IDataRefSubscription<double> _jetwayState;
+    private readonly GsxJetwayEvidence? _jetwayEvidence;
     private bool _placedThisSession;
     private bool _removedThisSession;
 
@@ -90,8 +91,10 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
         IGroundFactsSource groundFacts,
         IOptionsMonitor<GsxOptions> options,
         GsxDiagnosticsStore diagnostics,
-        ILogger<GsxGroundEquipmentService> logger)
+        ILogger<GsxGroundEquipmentService> logger,
+        GsxJetwayEvidence? jetwayEvidence = null)
     {
+        _jetwayEvidence = jetwayEvidence;
         ArgumentNullException.ThrowIfNull(prosim);
         ArgumentNullException.ThrowIfNull(simVars);
         ArgumentNullException.ThrowIfNull(api);
@@ -156,7 +159,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
     public bool PcaAllowedHere => EffectivePcaMode.ToLowerInvariant() switch
     {
         "always" => true,
-        "onlyjetway" => GsxJetwayPresence.Read(_api.Mirror.Services, (int)_jetwayState.Value).Exists,
+        "onlyjetway" => (_jetwayEvidence?.Read((int)_jetwayState.Value) ?? GsxJetwayPresence.Read(_api.Mirror.Services, (int)_jetwayState.Value)).Exists,
         _ => false,
     };
 

@@ -48,6 +48,10 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
     // Tells the question catalogue that a jetway submenu shown in the next seconds is ours
     // (2026-12-10 EGLL 545L: GSX asked which door to undock). Optional: tests without it.
     private readonly Menu.GsxJetwayMenuExpectation? _jetwayMenu;
+
+    // The menu, the scenery and the kept "no jetway" answer for the stand (2026-12-12, LGTS
+    // Gate 10B). Optional: without it the service list and the LVAR decide, as before.
+    private readonly GsxJetwayEvidence? _jetwayEvidence;
     private readonly GroundOpsSignals _signals;
     private readonly IOptionsMonitor<GsxOptions> _options;
     private readonly GsxDiagnosticsStore _diagnostics;
@@ -78,9 +82,11 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         IOptionsMonitor<GsxOptions> options,
         GsxDiagnosticsStore diagnostics,
         ILogger<GsxJetwayStairsService> logger,
-        Menu.GsxJetwayMenuExpectation? jetwayMenu = null)
+        Menu.GsxJetwayMenuExpectation? jetwayMenu = null,
+        GsxJetwayEvidence? jetwayEvidence = null)
     {
         _jetwayMenu = jetwayMenu;
+        _jetwayEvidence = jetwayEvidence;
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(slot);
         ArgumentNullException.ThrowIfNull(simVars);
@@ -225,13 +231,19 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
                 return GsxPrepStatus.Waiting; // mirror not populated yet — try again next cycle
             }
 
-            // GSX's service list decides, the jetway LVAR only when the list has no state for
-            // OperateJetways (GsxJetwayPresence: 2026-12-08 EGLL 546R, the LVAR read 2 at a
-            // jetway stand). Live GSX 4 was also seen listing OperateJetways at a jetway-less
-            // stand and acking a trigger that does nothing (2026-08-02) — that case is the
-            // fallback's: no response within the connect window, then the stairs.
+            // GsxJetwayPresence decides: GSX's menu at the stand, the scenery, GSX's service
+            // list, the jetway LVAR (2026-12-08 EGLL 546R: the LVAR read 2 at a jetway stand;
+            // 2026-12-11 LGTS Gate 10B: the list offered OperateJetways at a stand without
+            // one, the app triggered it and GSX brought stairs). Live GSX 4 was also seen
+            // acking a trigger that does nothing (2026-08-02) — that case is the fallback's:
+            // no response within the connect window, then the stairs.
+            if (_jetwayEvidence is { Settled: false })
+            {
+                return GsxPrepStatus.Waiting; // the scenery is being asked about this stand
+            }
+
             var jetwayLvar = (int)_jetwayLvar.Value;
-            var presence = GsxJetwayPresence.Read(services, jetwayLvar);
+            var presence = _jetwayEvidence?.Read(jetwayLvar) ?? GsxJetwayPresence.Read(services, jetwayLvar);
             var jetwayExists = services.ContainsKey(JetwayServiceId) && presence.Exists;
             var targetId = jetwayExists ? JetwayServiceId
                 : services.ContainsKey(StairsServiceId) ? StairsServiceId
@@ -269,7 +281,7 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
 
             RecordDecision(
                 "jetway/stairs",
-                $"connecting {targetId} at {gateKey} ({(jetwayExists ? "" : "no jetway at this stand — ")}{presence.Source}); {lvarDetail}");
+                $"connecting {targetId} at {gateKey} ({(jetwayExists ? "" : "no jetway at this stand — ")}{presence.Source}; rule: {presence.Rule}); {lvarDetail}");
             StartTrigger(targetId);
             return GsxPrepStatus.Pending;
         }
@@ -336,6 +348,14 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
     private bool FallbackUsable(string serviceId)
     {
         var fallbackId = serviceId == JetwayServiceId ? StairsServiceId : JetwayServiceId;
+
+        // Never the jetway at a stand without one: stairs GSX did not pick up are not a
+        // reason to ask for a jetway that is not there (2026-12-12).
+        if (fallbackId == JetwayServiceId && _jetwayEvidence?.Read((int)_jetwayLvar.Value) is { Exists: false })
+        {
+            return false;
+        }
+
         return _api.Mirror.Services.TryGetValue(fallbackId, out var fallback)
             && fallback.State == GsxServiceState.Callable && fallback.CanTrigger;
     }
