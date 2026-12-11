@@ -1588,6 +1588,11 @@
           "label": "Répéter les changements d'ATIS de l'ATC",
           "hint": "Quand l'ATC diffuse 'information Kilo is now current', le FO annonce une fois la nouvelle lettre et le QNH. Si votre altimètre est réglé sur un autre QNH, le FO dit ce qu'il affiche. Fonctionne aussi au sol et n'a pas besoin de la veille météo de destination."
         },
+        "icingBeforeTakeoff": {
+          "label": "Rappel givrage avant le décollage",
+          "hint": "En conditions givrantes avec l’antigivrage moteur coupé, le FO dit une fois « Icing conditions, engine anti-ice is off » à l’alignement. Une ligne « Anti Ice » de check-list répondue dans ces conditions reçoit « Engine anti-ice is off ».",
+          "more": "À l’alignement signifie : l’ATC vous autorise à vous aligner ou à décoller (SayIntentions), ou vous lancez la check-list d’alignement. Seulement tant que l’avis de givrage est encore ouvert et que vous ne l’avez pas refusé. Les seuils sont ceux de l’avis de givrage. La ligne de check-list est quand même terminée : la réponse est votre décision."
+        },
         "readbacks": {
           "label": "Collationnements",
           "hint": "Dis 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' ou 'minimums two one zero' et le copilote le vérifie contre l'avion.",

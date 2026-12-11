@@ -1588,6 +1588,11 @@
           "label": "Repeat ATIS changes from ATC",
           "hint": "When ATC broadcasts 'information Kilo is now current', the FO says the new letter and the QNH once. If your altimeter is on another QNH, the FO says what it shows. Works on the ground too, and does not need the destination weather watch."
         },
+        "icingBeforeTakeoff": {
+          "label": "Icing reminder before takeoff",
+          "hint": "In icing conditions with engine anti-ice off, the FO says “Icing conditions, engine anti-ice is off” once at the line-up. An “Anti Ice” checklist line answered in these conditions gets “Engine anti-ice is off”.",
+          "more": "At the line-up means: ATC lines you up or clears you for takeoff (SayIntentions), or you start the line-up checklist. Only while the icing advisory is still open and you did not decline it. The thresholds are those of the icing advisory. The checklist line is still completed: the answer is your decision."
+        },
         "readbacks": {
           "label": "Read-backs",
           "hint": "Say 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' or 'minimums two one zero' and the FO checks it against the aircraft.",

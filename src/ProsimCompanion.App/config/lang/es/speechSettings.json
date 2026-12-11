@@ -1588,6 +1588,11 @@
           "label": "Repetir los cambios de ATIS de ATC",
           "hint": "Cuando ATC emite 'information Kilo is now current', el FO dice una vez la nueva letra y el QNH. Si su altímetro está en otro QNH, el FO dice lo que indica. Funciona también en tierra y no necesita la vigilancia del tiempo en destino."
         },
+        "icingBeforeTakeoff": {
+          "label": "Recordatorio de hielo antes del despegue",
+          "hint": "En condiciones de hielo con el antihielo de motor apagado, el FO dice una vez «Icing conditions, engine anti-ice is off» al alinear. Una línea «Anti Ice» de la lista respondida en estas condiciones recibe «Engine anti-ice is off».",
+          "more": "Al alinear significa: ATC le autoriza a alinear o a despegar (SayIntentions), o usted inicia la lista de alineación. Solo mientras el aviso de hielo sigue abierto y usted no lo ha rechazado. Los umbrales son los del aviso de hielo. La línea de la lista se completa igualmente: la respuesta es su decisión."
+        },
         "readbacks": {
           "label": "Colaciones",
           "hint": "Di 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' o 'minimums two one zero' y el FO lo comprueba contra el avión.",

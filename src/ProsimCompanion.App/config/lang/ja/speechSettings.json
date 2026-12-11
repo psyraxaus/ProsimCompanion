@@ -1588,6 +1588,11 @@
           "label": "ATC の ATIS 変更を復唱",
           "hint": "ATC が 'information Kilo is now current' と放送すると、FO が新しい文字と QNH を一度だけ伝えます。高度計が別の QNH の場合は、その表示値も伝えます。地上でも動作し、目的地気象の監視は不要です。"
         },
+        "icingBeforeTakeoff": {
+          "label": "離陸前の着氷リマインダー",
+          "hint": "着氷条件でエンジン防氷がオフのとき、ラインアップ時に FO が一度「Icing conditions, engine anti-ice is off」と言います。この条件で答えたチェックリストの「Anti Ice」行には「Engine anti-ice is off」と返します。",
+          "more": "ラインアップ時とは、ATC がラインアップまたは離陸を許可したとき（SayIntentions）、またはラインアップ・チェックリストを開始したときです。着氷アドバイザリーがまだ有効で、機長が断っていない場合のみです。しきい値は着氷アドバイザリーと同じです。チェックリストの行は完了します。答えは機長の判断です。"
+        },
         "readbacks": {
           "label": "リードバック",
           "hint": "'altimeter one zero one three'、'V speeds one four one, one four four, one four seven'、'runway two seven right'、'minimums two one zero' と言うと FO が機体と照合します。",

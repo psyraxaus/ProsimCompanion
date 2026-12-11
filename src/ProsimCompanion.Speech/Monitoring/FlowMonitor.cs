@@ -21,7 +21,7 @@ namespace ProsimCompanion.Speech.Monitoring;
 /// <see cref="ProcessSample"/> takes its clock as a parameter so tests can step rate-limit and
 /// dwell windows deterministically.
 /// </summary>
-public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlowAdvisoryDecline
+public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlowAdvisoryDecline, IChecklistLineCaution
 {
     /// <summary>How long an acknowledged advisory's condition must stay clear before the
     /// advisory may speak again (EGLL→EFHK on rc.13, 2026-12-10: the icing condition went
@@ -56,6 +56,7 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
     private readonly TimeProvider _time;
     private (string Id, DateTimeOffset At)? _lastAdvisory;
     private readonly HashSet<string> _acknowledged = [];
+    private bool _icingRemindedThisDeparture;
     private readonly Dictionary<string, long> _clearSince = [];
 
     private Timer? _timer;
@@ -185,9 +186,14 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
         // Icing checks the ENGINE switches only; "anti-ice left on" includes wing — the
         // asymmetry is deliberate (the icing advisory is about engine anti-ice).
         Check("icingConditions", w.IcingConditions, rateLimitMs, nowMs, s,
-            c => operating && c.TatC <= w.IcingTatMaxC
-                && (!w.RequireVisibleMoisture || c.InCloud || c.VisibilityM <= w.MoistureVisibilityM)
-                && !(c.EngineAntiIce1On || c.EngineAntiIce2On));
+            c => operating && IcingWithEngineAntiIceOff(w, c));
+
+        // The reminder before takeoff is once per departure: armed again when the advisory
+        // is no longer open (anti-ice on, out of the conditions, or after the flight).
+        if (!_active.Contains("icingConditions"))
+        {
+            _icingRemindedThisDeparture = false;
+        }
 
         var rawLeftOn = airborne && AnyAntiIceOn(s) && s.TatC > w.AntiIceClearC;
         var dwellMet = Dwell("antiIceLeftOn", rawLeftOn, w.AntiIceDwellSeconds, nowMs);
@@ -414,6 +420,119 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
         }
 
         return nowMs - since >= (long)(dwellSec * 1000);
+    }
+
+    /// <summary>The icing advisory's own condition without its phase gate: cold enough,
+    /// visible moisture (when required), both engine anti-ice switches off.</summary>
+    private static bool IcingWithEngineAntiIceOff(SopWeatherOptions w, FlightDataSnapshot c)
+        => c.TatC <= w.IcingTatMaxC
+            && (!w.RequireVisibleMoisture || c.InCloud || c.VisibilityM <= w.MoistureVisibilityM)
+            && !(c.EngineAntiIce1On || c.EngineAntiIce2On);
+
+    /// <summary>The reminder at the line-up.</summary>
+    public const string IcingBeforeTakeoffText = "Icing conditions, engine anti-ice is off.";
+
+    /// <summary>The note on an answered "Anti Ice" checklist line.</summary>
+    public const string EngineAntiIceOffText = "Engine anti-ice is off.";
+
+    /// <summary>The <c>system</c> tag of the checklist lines the note belongs to.</summary>
+    internal const string AntiIceSystem = "anti-ice";
+
+    private bool IcingReminderOn(out SopWeatherOptions weather)
+    {
+        var sop = _sop.CurrentValue;
+        weather = sop.Weather;
+        return sop.FlowMonitor.Enabled && weather.Enabled && weather.IcingBeforeTakeoff && _flight.IsLive;
+    }
+
+    /// <summary>The icing advisory once more, at the line-up (EFHK 2026-12-11 on rc.15: the
+    /// advisory of the taxi start was never raised again; engine anti-ice stayed off through
+    /// the takeoff clearance and the takeoff roll). Called when ATC lines us up or clears us
+    /// for takeoff, and when the line-up checklist starts. Speaks only when
+    /// <c>sop.weather.icingBeforeTakeoff</c> is on, in the taxi out, with the advisory still
+    /// open and not declined by the captain, and the condition still true on a fresh sample -
+    /// and once per departure. True when the reminder was spoken.</summary>
+    public bool RaiseIcingBeforeTakeoff(string trigger)
+    {
+        if (!IcingReminderOn(out var w) || _flight.CurrentPhase != FlightPhase.TaxiOut)
+        {
+            return false;
+        }
+
+        var s = _source.Sample();
+        if (!s.IsValid || !IcingWithEngineAntiIceOff(w, s))
+        {
+            return false;
+        }
+
+        lock (_lock)
+        {
+            if (_icingRemindedThisDeparture
+                || !_active.Contains("icingConditions")
+                || _acknowledged.Contains("icingConditions"))
+            {
+                return false;
+            }
+
+            _icingRemindedThisDeparture = true;
+
+            // A "negative" or "no anti-ice" now answers the icing advisory itself.
+            _lastAdvisory = ("icingConditions", _time.GetUtcNow());
+        }
+
+        _logger.LogInformation("Flow advisory: icingBeforeTakeoff \"{Text}\" ({Trigger})", IcingBeforeTakeoffText, trigger);
+        _eventLog.Record("flow.advisory", new
+        {
+            id = "icingBeforeTakeoff",
+            text = IcingBeforeTakeoffText,
+            priority = "high",
+            spoken = true,
+            trigger,
+        });
+        _ = _arbiter.EnqueueAsync(new SpeechRequest(
+            IcingBeforeTakeoffText, SpeechPriority.High, TimeSpan.FromSeconds(AdvisoryTtlSec),
+            () => IcingWithEngineAntiIceOff(w, _source.Sample()), Tag: "icingBeforeTakeoff"));
+        return true;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The After Start checklist runs before the taxi, and the advisory itself only
+    /// begins with the taxi - so this asks the advisory's CONDITION (cold, visible moisture,
+    /// both engine switches off), on the ground or in the air, not whether the advisory has
+    /// been spoken yet.</remarks>
+    public string? CautionFor(string? system)
+    {
+        if (!string.Equals(system, AntiIceSystem, StringComparison.OrdinalIgnoreCase) || !IcingReminderOn(out var w))
+        {
+            return null;
+        }
+
+        var s = _source.Sample();
+        if (!s.IsValid || !IcingWithEngineAntiIceOff(w, s))
+        {
+            return null;
+        }
+
+        _eventLog.Record("flow.advisory", new
+        {
+            id = "engineAntiIceOffAtChecklist",
+            text = EngineAntiIceOffText,
+            priority = "normal",
+            spoken = true,
+            trigger = "checklist-line",
+        });
+        return EngineAntiIceOffText;
+    }
+
+    /// <inheritdoc />
+    public void ChecklistStarted(string checklistName)
+    {
+        var name = (checklistName ?? "").Replace("-", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
+        if (name.Equals("lineup", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("beforetakeoff", StringComparison.OrdinalIgnoreCase))
+        {
+            RaiseIcingBeforeTakeoff("lineup-checklist");
+        }
     }
 
     private static bool AnyAntiIceOn(FlightDataSnapshot s)

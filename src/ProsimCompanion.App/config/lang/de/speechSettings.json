@@ -1588,6 +1588,11 @@
           "label": "ATIS-Wechsel von ATC wiederholen",
           "hint": "Wenn ATC 'information Kilo is now current' durchsagt, nennt der FO einmal den neuen Buchstaben und das QNH. Steht Ihr Höhenmesser auf einem anderen QNH, sagt der FO, was er anzeigt. Funktioniert auch am Boden und braucht die Zielwetter-Überwachung nicht."
         },
+        "icingBeforeTakeoff": {
+          "label": "Vereisungs-Erinnerung vor dem Start",
+          "hint": "Bei Vereisungsbedingungen und ausgeschaltetem Engine Anti-Ice sagt der FO beim Line-up einmal „Icing conditions, engine anti-ice is off“. Eine Checklistenzeile „Anti Ice“, die unter diesen Bedingungen beantwortet wird, bekommt „Engine anti-ice is off“.",
+          "more": "Beim Line-up heißt: ATC gibt Line-up oder Startfreigabe (SayIntentions), oder Sie starten die Line-up-Checkliste. Nur solange der Vereisungshinweis noch offen ist und Sie ihn nicht abgelehnt haben. Es gelten die Schwellen des Vereisungshinweises. Die Checklistenzeile wird trotzdem abgeschlossen: die Antwort ist Ihre Entscheidung."
+        },
         "readbacks": {
           "label": "Read-backs",
           "hint": "Sag 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' oder 'minimums two one zero', und der FO prüft es gegen das Flugzeug.",

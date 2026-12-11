@@ -71,6 +71,19 @@ your altimeter is on another QNH, the FO adds *"Our altimeter shows one zero one
 | Option | Default | What it does |
 |---|---|---|
 | **Repeat ATIS changes from ATC** | off | The FO says each new ATIS letter that ATC broadcasts, once, with the QNH. |
+| **Icing reminder before takeoff** | off | In icing conditions with engine anti-ice off: one reminder at the line-up, and a note on the "Anti Ice" checklist line. |
+
+**Icing reminder before takeoff** (off) is on the same card. The FO already tells you once,
+when the taxi starts, that there are icing conditions and engine anti-ice is off. Tick the
+option and the FO tells you one more time before takeoff: *"Icing conditions, engine anti-ice
+is off."* This comes when ATC lines you up or clears you for takeoff (SayIntentions), or when
+you start the line-up checklist — whichever is first. It does not come if you switched engine
+anti-ice on, or if you answered the first advisory with *"no anti-ice"* or *"negative"*.
+
+With the option on, the **Anti Ice** line of the After Start checklist also checks the
+switches. If you answer *"as required"* in icing conditions with both engine anti-ice switches
+off, the FO says *"Engine anti-ice is off."* in place of *"Anti ice, as required"*. The
+checklist continues: the answer is your decision.
 
 **Check.** Load a flight plan and open the Flight Status page. Each weather card shows the
 METAR time, the ATIS letter and how many minutes ago it was updated.

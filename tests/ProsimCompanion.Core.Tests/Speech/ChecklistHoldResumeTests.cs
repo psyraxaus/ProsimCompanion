@@ -37,7 +37,34 @@ public sealed class ChecklistHoldResumeTests : IAsyncDisposable
             Checklist = "Landing",
             Items = [new() { Behavior = "acknowledge", Say = "Gear", AcceptedPhrases = ["down"], ConfirmCallout = "Gear, down" }],
         },
+        new()
+        {
+            // The shipped After Start line (rc.16: the icing note on the answered line).
+            Checklist = "After Start",
+            Items =
+            [
+                new()
+                {
+                    Behavior = "acknowledge", Say = "Anti Ice", System = "anti-ice",
+                    AcceptedPhrases = ["as required", "set", "checked"], ConfirmCallout = "Anti ice, as required",
+                },
+            ],
+        },
     ];
+
+    /// <summary>The flow monitor's side of an answered line - silent unless a test sets it.</summary>
+    private sealed class FakeLineCaution : ProsimCompanion.Speech.Monitoring.IChecklistLineCaution
+    {
+        public string? Caution { get; set; }
+
+        public List<string> Started { get; } = [];
+
+        public string? CautionFor(string? system) => system == "anti-ice" ? Caution : null;
+
+        public void ChecklistStarted(string checklistName) => Started.Add(checklistName);
+    }
+
+    private readonly FakeLineCaution _caution = new();
 
     private readonly FakeRecognitionWindow _window = new();
     private readonly FakeArbiter _arbiter = new();
@@ -91,7 +118,8 @@ public sealed class ChecklistHoldResumeTests : IAsyncDisposable
             SpeechTestSupport.PhraseBank(),
             SpeechTestSupport.Persona(),
             new ProsimCompanion.Speech.Commands.SpokenTokenSource(
-                dataRefs, briefing, NullLogger<ProsimCompanion.Speech.Commands.SpokenTokenSource>.Instance));
+                dataRefs, briefing, NullLogger<ProsimCompanion.Speech.Commands.SpokenTokenSource>.Instance),
+            lineCaution: _caution);
         _engine.Start();
     }
 
@@ -156,6 +184,35 @@ public sealed class ChecklistHoldResumeTests : IAsyncDisposable
                 p.GetProperty("phase").GetString()!,
                 p.TryGetProperty("name", out var name) ? name.GetString() : null,
                 p.TryGetProperty("how", out var how) ? how.GetString() : null))];
+    }
+
+    // EFHK 2026-12-11 (rc.15): After Start "Anti Ice - as required" was accepted in snow with
+    // both engine anti-ice switches off.
+    [Fact]
+    public async Task AntiIce_AnsweredInIcingWithTheSwitchesOff_GetsTheCaution_InPlaceOfTheConfirmCallout()
+    {
+        _caution.Caution = "Engine anti-ice is off.";
+
+        _window.Hear("after start checklist");
+        await WaitUntil(() => Host.AwaitingItem?.Say == "Anti Ice", "the Anti Ice line");
+        _window.Hear("as required");
+        await WaitUntil(() => Spoken().Contains("After Start checklist complete."), "the end");
+
+        Assert.Contains("Engine anti-ice is off.", Spoken());
+        Assert.DoesNotContain("Anti ice, as required", Spoken());
+        Assert.Equal(["After Start"], _caution.Started);
+    }
+
+    [Fact]
+    public async Task AntiIce_WithNothingToSay_KeepsItsConfirmCallout()
+    {
+        _window.Hear("after start checklist");
+        await WaitUntil(() => Host.AwaitingItem?.Say == "Anti Ice", "the Anti Ice line");
+        _window.Hear("as required");
+        await WaitUntil(() => Spoken().Contains("After Start checklist complete."), "the end");
+
+        Assert.Contains("Anti ice, as required", Spoken());
+        Assert.DoesNotContain("Engine anti-ice is off.", Spoken());
     }
 
     [Fact]

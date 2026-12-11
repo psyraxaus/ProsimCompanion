@@ -176,6 +176,16 @@ public sealed class SopWeatherOptions
     /// <summary>In icing conditions with engine anti-ice off.</summary>
     public FlowCheckSetting IcingConditions { get; set; } = new("Icing conditions. Consider engine anti-ice.", "high");
 
+    /// <summary>The icing advisory once more before takeoff (rc.16, 2026-12-12; off by
+    /// default). With the icing advisory still open - icing conditions, both engine anti-ice
+    /// switches off, and the captain has not declined it - the FO says "Icing conditions,
+    /// engine anti-ice is off." once at the line-up (ATC's line-up or takeoff clearance, or
+    /// the start of the line-up checklist). And an "Anti Ice" checklist line answered in
+    /// icing conditions with both switches off gets "Engine anti-ice is off." in place of
+    /// its confirm callout. The advisory's own rule is unchanged.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.callouts.monitoring.icingBeforeTakeoff")]
+    public bool IcingBeforeTakeoff { get; set; }
+
     /// <summary>Anti-ice left on well clear of icing (fuel/perf penalty).</summary>
     public FlowCheckSetting AntiIceLeftOn { get; set; } = new("Anti-ice is still on, and we're clear of icing.", "low");
 

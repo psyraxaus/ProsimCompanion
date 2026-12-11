@@ -48,6 +48,7 @@ public static class SpeechServiceCollectionExtensions
         services.AddStartupModule<FlowMonitor>();
         // The captain's "no anti-ice" after an advisory (2026-12-10): the router asks the monitor.
         services.AddSingleton<IFlowAdvisoryDecline>(p => p.GetRequiredService<FlowMonitor>());
+        services.AddSingleton<IChecklistLineCaution>(p => p.GetRequiredService<FlowMonitor>());
         // Rejected takeoff (issue #187): the captain's "stop" must beat every other reading of
         // the word, so it dispatches first; the EFATO sequencer paces the drill's items. Both
         // register after the failure monitor they depend on (declared further up).
@@ -214,6 +215,7 @@ public static class SpeechServiceCollectionExtensions
         services.AddStartupModule<SayIntentions.FoRadiosService>();
         // "Information Kilo is now current": the letter reaches the board at once (2026-12-11).
         services.AddStartupModule<SayIntentions.AtisBroadcastService>();
+        services.AddStartupModule<SayIntentions.TakeoffClearanceWatch>();
         // The push-and-start clearance for the beacon-orchestrated pushback (owner request
         // 2026-11-07): the GSX sequence asks ATC through this Core seam before it calls the tug.
         services.AddStartupModule<SayIntentions.PushClearanceRadio>();

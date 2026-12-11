@@ -1588,6 +1588,11 @@
           "label": "ATC의 ATIS 변경 복창",
           "hint": "ATC가 'information Kilo is now current'라고 방송하면 FO가 새 문자와 QNH를 한 번 말합니다. 고도계가 다른 QNH에 맞춰져 있으면 FO가 표시 값을 말합니다. 지상에서도 작동하며 목적지 기상 감시가 필요하지 않습니다."
         },
+        "icingBeforeTakeoff": {
+          "label": "이륙 전 착빙 알림",
+          "hint": "착빙 조건에서 엔진 방빙이 꺼져 있으면 라인업 때 FO가 한 번 “Icing conditions, engine anti-ice is off”라고 말합니다. 이 조건에서 대답한 체크리스트 “Anti Ice” 항목에는 “Engine anti-ice is off”라고 답합니다.",
+          "more": "라인업 때란 ATC가 라인업이나 이륙을 허가했을 때(SayIntentions) 또는 라인업 체크리스트를 시작했을 때입니다. 착빙 권고가 아직 열려 있고 기장이 거절하지 않은 경우에만 말합니다. 임계값은 착빙 권고와 같습니다. 체크리스트 항목은 그대로 완료됩니다. 대답은 기장의 결정입니다."
+        },
         "readbacks": {
           "label": "리드백",
           "hint": "'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' 또는 'minimums two one zero'라고 말하면 FO가 항공기와 대조합니다.",

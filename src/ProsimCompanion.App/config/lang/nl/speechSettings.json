@@ -1588,6 +1588,11 @@
           "label": "ATIS-wijzigingen van ATC herhalen",
           "hint": "Als ATC 'information Kilo is now current' uitzendt, zegt de FO één keer de nieuwe letter en de QNH. Staat uw hoogtemeter op een andere QNH, dan zegt de FO wat hij aangeeft. Werkt ook op de grond en heeft de bestemmingsweerbewaking niet nodig."
         },
+        "icingBeforeTakeoff": {
+          "label": "IJsherinnering vóór de start",
+          "hint": "Bij ijsvorming met engine anti-ice uit zegt de FO bij de line-up één keer “Icing conditions, engine anti-ice is off”. Een checklistregel “Anti Ice” die onder deze omstandigheden wordt beantwoord, krijgt “Engine anti-ice is off”.",
+          "more": "Bij de line-up betekent: ATC geeft line-up of startklaring (SayIntentions), of u start de line-up-checklist. Alleen zolang het ijsadvies nog open is en u het niet hebt afgewezen. De drempels zijn die van het ijsadvies. De checklistregel wordt toch afgerond: het antwoord is uw beslissing."
+        },
         "readbacks": {
           "label": "Read-backs",
           "hint": "Zeg 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' of 'minimums two one zero' en de FO toetst het aan het vliegtuig.",

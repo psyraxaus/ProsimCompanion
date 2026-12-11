@@ -146,6 +146,137 @@ public sealed class FlowMonitorTests : IDisposable
         Assert.Single(_arbiter.Requests, r => r.Tag == "icingConditions");
     }
 
+    // ---- EFHK 2026-12-11 (rc.15): the icing advisory once more before takeoff ----
+
+    private static readonly FlightDataSnapshot Snow = new()
+    {
+        IsValid = true, OnGround = true, TatC = -1, VisibilityM = 1200,
+    };
+
+    private SpeechRequest? Reminder => _arbiter.Requests.SingleOrDefault(r => r.Tag == "icingBeforeTakeoff");
+
+    [Theory]
+    [InlineData("atc")]
+    [InlineData("lineup-checklist")]
+    public void IcingStillOpen_AtTheLineUp_IsRaisedOnceMore_AndOnlyOnce(string trigger)
+    {
+        // 02:58:32Z the advisory at the taxi start; 03:04:49Z the takeoff clearance, anti-ice off.
+        _sop.Weather.IcingBeforeTakeoff = true;
+        _phase.SetPhase(FlightPhase.TaxiOut);
+        Tick(Snow);
+        Assert.Single(_arbiter.Requests, r => r.Tag == "icingConditions");
+
+        Assert.True(_monitor.RaiseIcingBeforeTakeoff(trigger));
+
+        Assert.Equal("Icing conditions, engine anti-ice is off.", Reminder?.Text);
+        Assert.Equal(SpeechPriority.High, Reminder?.Priority);
+        Assert.True(Reminder!.IsStillValid!());
+
+        // "Line up and wait", then "cleared for takeoff", then the line-up checklist: one reminder.
+        Assert.False(_monitor.RaiseIcingBeforeTakeoff("atc"));
+        _monitor.ChecklistStarted("Lineup");
+        Assert.Single(_arbiter.Requests, r => r.Tag == "icingBeforeTakeoff");
+    }
+
+    [Fact]
+    public void IcingReminder_IsOffByDefault()
+    {
+        _phase.SetPhase(FlightPhase.TaxiOut);
+        Tick(Snow);
+
+        Assert.False(_monitor.RaiseIcingBeforeTakeoff("atc"));
+        _monitor.ChecklistStarted("Lineup");
+
+        Assert.Null(Reminder);
+        Assert.Null(_monitor.CautionFor("anti-ice"));
+    }
+
+    [Fact]
+    public void IcingReminder_NotWithAntiIceOn_NotAfterTheCaptainDeclined_NotOutsideTheTaxiOut()
+    {
+        _sop.Weather.IcingBeforeTakeoff = true;
+        _phase.SetPhase(FlightPhase.TaxiOut);
+
+        // Never raised: no advisory is open.
+        Assert.False(_monitor.RaiseIcingBeforeTakeoff("atc"));
+
+        // Open, then anti-ice on: resolved.
+        Tick(Snow);
+        Tick(Snow with { EngineAntiIce1On = true, EngineAntiIce2On = true });
+        Assert.False(_monitor.RaiseIcingBeforeTakeoff("atc"));
+
+        // Open again (past the rate limit), and the captain declines it.
+        Tick(Snow, advanceMs: 120_000);
+        Assert.True(_monitor.TryAcknowledge("no anti-ice"));
+        Assert.False(_monitor.RaiseIcingBeforeTakeoff("atc"));
+        Assert.Null(Reminder);
+    }
+
+    [Fact]
+    public void IcingReminder_IsArmedAgain_ForTheNextDeparture()
+    {
+        _sop.Weather.IcingBeforeTakeoff = true;
+        _phase.SetPhase(FlightPhase.TaxiOut);
+        Tick(Snow);
+        Assert.True(_monitor.RaiseIcingBeforeTakeoff("atc"));
+
+        // Anti-ice on for the flight; the next taxi out is in icing again.
+        Tick(Snow with { EngineAntiIce1On = true });
+        Tick(Snow, advanceMs: 120_000);
+
+        Assert.True(_monitor.RaiseIcingBeforeTakeoff("atc"));
+        Assert.Equal(2, _arbiter.Requests.Count(r => r.Tag == "icingBeforeTakeoff"));
+    }
+
+    [Fact]
+    public void ADeclineAfterTheReminder_AnswersTheIcingAdvisory()
+    {
+        _sop.Weather.IcingBeforeTakeoff = true;
+        _phase.SetPhase(FlightPhase.TaxiOut);
+        Tick(Snow);
+        _monitor.RaiseIcingBeforeTakeoff("atc");
+
+        Assert.Equal("icingConditions", _monitor.PendingAdvisory);
+        Assert.True(_monitor.TryAcknowledge("negative"));
+    }
+
+    [Theory]
+    [InlineData("anti-ice", true, false, "Engine anti-ice is off.")]  // After Start, before the taxi: the advisory has not begun
+    [InlineData("anti-ice", true, true, null)]                        // an engine switch is on
+    [InlineData("anti-ice", false, false, null)]                      // the option is off
+    [InlineData("flaps", true, false, null)]
+    [InlineData(null, true, false, null)]
+    public void TheAntiIceChecklistLine_InIcingWithBothSwitchesOff_GetsTheNote(string? system, bool option, bool antiIceOn, string? expected)
+    {
+        _sop.Weather.IcingBeforeTakeoff = option;
+        _phase.SetPhase(FlightPhase.PushbackAndStart);
+        _source.Snapshot = Snow with { EngineAntiIce2On = antiIceOn };
+
+        Assert.Equal(expected, _monitor.CautionFor(system));
+    }
+
+    [Fact]
+    public void TheAntiIceChecklistLine_OutOfIcing_GetsNoNote()
+    {
+        _sop.Weather.IcingBeforeTakeoff = true;
+        _source.Snapshot = Snow with { TatC = 14, VisibilityM = 9999 };
+
+        Assert.Null(_monitor.CautionFor("anti-ice"));
+    }
+
+    [Theory]
+    [InlineData("Finnair-one-eight-niner-seven, Runway 22R, Winds 240 at 8, cleared for takeoff.", true)]
+    [InlineData("Finnair-one-eight-niner-seven, line up and wait runway 22R.", true)]
+    [InlineData("Finnair-one-eight-niner-seven, behind the landing Airbus, line-up runway 04R behind.", true)]
+    [InlineData("Finnair-one-eight-niner-seven, cleared takeoff runway 22R.", true)]
+    [InlineData("Finnair-one-eight-niner-seven, hold short of runway 22R, expect line up after the landing traffic.", false)]
+    [InlineData("Finnair-one-eight-niner-seven, cancel takeoff clearance, hold position.", false)]
+    [InlineData("Finnair-one-eight-niner-seven, taxi to holding point runway 22R via Zulu.", false)]
+    [InlineData("Finnair-one-eight-niner-seven, cleared to Thessaloniki via the VALOX 2M departure.", false)]
+    [InlineData("", false)]
+    public void LineUpAndTakeoffClearance_AreReadFromTheAtcLine(string atc, bool expected)
+        => Assert.Equal(expected, ProsimCompanion.Speech.SayIntentions.TakeoffClearanceLine.IsLineUpOrTakeoff(atc));
+
     [Fact]
     public void Icing_NoVisibleMoisture_Silent()
     {

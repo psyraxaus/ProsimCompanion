@@ -93,6 +93,9 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// (tests) = no DA/MDA check, as before 2026-12-10.</summary>
     private readonly Core.State.IArrivalRunwayElevation? _runwayElevation;
 
+    /// <summary>The flow monitor's word on an answered line; null (tests) = none.</summary>
+    private readonly Monitoring.IChecklistLineCaution? _lineCaution;
+
     public SpokenChecklistEngine(
         IOptionsMonitor<SpeechOptions> options,
         ISpeechArbiter arbiter,
@@ -112,8 +115,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         Commands.SpokenTokenSource tokens,
         ITechLogService? techLog = null,
         IOptionsMonitor<TechLogOptions>? techLogOptions = null,
-        Core.State.IArrivalRunwayElevation? runwayElevation = null)
+        Core.State.IArrivalRunwayElevation? runwayElevation = null,
+        Monitoring.IChecklistLineCaution? lineCaution = null)
     {
+        _lineCaution = lineCaution;
         _runwayElevation = runwayElevation;
         _techLog = techLog;
         _techLogOptions = techLogOptions;
@@ -333,6 +338,15 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     {
         _store.Update(s => s with { SpokenChecklist = definition.Checklist, SpokenChecklistItem = "" });
         _eventLog.Record("checklist.voice", new { name = definition.Checklist, phase = "start" });
+        try
+        {
+            _lineCaution?.ChecklistStarted(definition.Checklist);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Checklist start hook failed for {Checklist}", definition.Checklist);
+        }
+
         lock (_gate)
         {
             // Once per item per run (tech-log hook): a restart re-notes, a say-again does not.
@@ -443,8 +457,32 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
             return false;
         }
 
+        // What the answer passed over (2026-12-12: "Anti Ice - as required" in icing with
+        // both engine switches off) is said in place of the confirm callout. The line is
+        // still done - the answer is the captain's decision.
+        if (LineCaution(item) is { } caution)
+        {
+            _logger.LogInformation("Checklist line \"{Item}\" answered - caution: {Caution}", item.Say, caution);
+            _eventLog.Record("checklist.caution", new { name = _runChecklistName, item = item.Say, text = caution });
+            await Speak(caution).ConfigureAwait(false);
+            return true;
+        }
+
         await SpeakConfirm(item).ConfigureAwait(false);
         return true;
+    }
+
+    private string? LineCaution(ChecklistItemDefinition item)
+    {
+        try
+        {
+            return _lineCaution?.CautionFor(item.System);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Line caution lookup failed for \"{Item}\"", item.Say);
+            return null;
+        }
     }
 
     /// <summary>The approach checklist's "Minimum" line: runs the interactive capture →
