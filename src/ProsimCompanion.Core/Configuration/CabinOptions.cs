@@ -112,7 +112,9 @@ public sealed class CabinOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.cabin.ambient", DependsOn = "Enabled")]
     public bool AmbientEvents { get; set; }
 
-    /// <summary>Probability (0–1) of a boarding-delay call at the gate, rolled once per flight.</summary>
+    /// <summary>Probability (0–1) of a boarding-delay call, rolled once per flight while GSX
+    /// boards and 50 % to 95 % of the passengers are on board (2026-12-12; before: on the
+    /// first Preflight sample, whatever GSX did).</summary>
     [OptionField(FieldKind.Number, "speechSettings.cabin.boardingDelayProb", Step = "0.05", Min = "0", Max = "1", DependsOn = "Enabled; AmbientEvents", Advanced = true)]
     public double BoardingDelayProbability { get; set; } = 0.15;
 
@@ -207,9 +209,12 @@ public sealed class CabinOptions : IOptionSection
     [OptionField(FieldKind.Text, "speechSettings.cabin.wording.readyAck")]
     public string CabinReadyAckText { get; set; } = "Thank you, cabin crew.";
 
+    /// <summary><c>{n}</c> = the passengers still to board (GSX's target minus its boarded
+    /// count); the clause drops when the count is not known. A text without <c>{n}</c> (the
+    /// wording before 2026-12-12, or your own) is spoken as it is.</summary>
     [OptionField(FieldKind.Text, "speechSettings.cabin.wording.boardingDelay")]
     public string BoardingDelayText { get; set; } =
-        "Flight deck, cabin crew. We have a short delay — a few passengers still to board.";
+        "Flight deck, cabin crew. We have a short delay, {n} passengers still to board.";
 
     /// <summary><c>{pax}</c> = GSX's boarded count, else the OFP figure; the clause drops when neither is known.</summary>
     [OptionField(FieldKind.Text, "speechSettings.cabin.wording.boardingComplete")]

@@ -1,3 +1,4 @@
+using ProsimCompanion.Core.Day;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,6 +36,8 @@ public sealed class GsxSimbriefReloadCommandTests : IAsyncDisposable
     private readonly GsxDiagnosticsStore _diagnostics = new();
     private readonly ProsimCompanion.Gsx.Automation.DepartureCycleLatches _latches = new();
     private readonly GsxSimbriefReloadService _service;
+    private readonly DutyDaySignals _dutyDay = new();
+    private bool _airborne;
     private string _commandRunCode = "ok";
     private bool _bumpGenOnCommand = true;
 
@@ -42,10 +45,10 @@ public sealed class GsxSimbriefReloadCommandTests : IAsyncDisposable
     {
         _eventLog = new JsonlEventLog(_dir, NullLogger<JsonlEventLog>.Instance);
         _flight.SetupGet(f => f.CurrentPhase).Returns(FlightPhase.Preflight);
-        _flight.Setup(f => f.Snapshot()).Returns(new FlightStateView(
+        _flight.Setup(f => f.Snapshot()).Returns(() => new FlightStateView(
             FlightPhase.Preflight,
             new FlightDataSnapshot { IsValid = true, OnGround = true, ParkBrakeSet = true },
-            false,
+            _airborne,
             true));
 
         var options = new FakeOptionsMonitor(_options);
@@ -58,7 +61,8 @@ public sealed class GsxSimbriefReloadCommandTests : IAsyncDisposable
             _diagnostics,
             _eventLog,
             NullLogger<GsxSimbriefReloadService>.Instance,
-            _latches)
+            _latches,
+            new AfterDutyQuiet(_dutyDay, _ofp))
         {
             CommandConfirmWindow = TimeSpan.FromMilliseconds(400),
         };
@@ -284,6 +288,52 @@ public sealed class GsxSimbriefReloadCommandTests : IAsyncDisposable
         _ofp.Set(new OfpData { RequestId = "B", OriginIcao = "EGLL" });
         await WaitForAsync(() => Count("command.run") == 2);
         Assert.Equal(0, Count("menu.open"));
+    }
+
+    [Fact]
+    public async Task Automatic_ThePlanJustFlown_IsNotANewOfp_AfterACouatlRestart_ANewPlanIdIs()
+    {
+        // 2026-12-11: plan 196419102 reloaded at EFHK; Couatl restarted in flight at 05:40Z
+        // (the plan became pending again); 06:25:40Z at LGTS 'gsx-simbrief-reload' trigger
+        // "new OFP" for the same 196419102.
+        _options.ReloadSimbriefOnNewOfp = true;
+        _api.Mirror.ApplyState("startup", new JsonObject { ["sid"] = 1657762767 });
+        _service.Start();
+        await WaitForAsync(() => Count("command.run") == 1);
+
+        _airborne = true; // the flight
+        _api.Mirror.ApplyState("startup", new JsonObject { ["sid"] = 1671276741 });
+        await Task.Delay(300);
+        Assert.Equal(1, Count("command.run"));
+
+        _ofp.Set(new OfpData { RequestId = "B", OriginIcao = "LGTS" });
+        await WaitForAsync(() => Count("command.run") == 2);
+    }
+
+    [Fact]
+    public async Task Automatic_ACouatlRestartBeforeTheFlight_ReadsTheSamePlanAgain()
+    {
+        _options.ReloadSimbriefOnNewOfp = true;
+        _api.Mirror.ApplyState("startup", new JsonObject { ["sid"] = 1 });
+        _service.Start();
+        await WaitForAsync(() => Count("command.run") == 1);
+
+        _api.Mirror.ApplyState("startup", new JsonObject { ["sid"] = 2 }); // a new GSX session at the departure stand
+
+        await WaitForAsync(() => Count("command.run") == 2);
+    }
+
+    [Fact]
+    public async Task Automatic_AfterTheEndOfDuty_NothingIsReloaded_UntilAnotherPlan()
+    {
+        _options.ReloadSimbriefOnNewOfp = true;
+        _dutyDay.RaiseDayEnded(new DutyDayEnded("day-20261211", "web", DateTimeOffset.UtcNow)); // plan "A" is the plan of the day that ended
+        _service.Start();
+        await Task.Delay(300);
+        Assert.Equal(0, Count("command.run"));
+
+        _ofp.Set(new OfpData { RequestId = "B", OriginIcao = "LGTS" });
+        await WaitForAsync(() => Count("command.run") == 1);
     }
 
     [Theory]

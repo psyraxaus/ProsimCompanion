@@ -38,6 +38,9 @@ public sealed class TechLogVoiceService : IVoiceFeature, IDisposable
 
     private readonly Dictionary<string, string> _flightAbnormals = new(StringComparer.OrdinalIgnoreCase);
     private bool _briefedThisFlight;
+
+    // No brief of its own after the end of the duty day (2026-12-12); "tech log" on command still answers.
+    private readonly Core.Day.AfterDutyQuiet? _afterDuty;
     private bool _started;
 
     public TechLogVoiceService(
@@ -47,8 +50,10 @@ public sealed class TechLogVoiceService : IVoiceFeature, IDisposable
         FailureMonitor failures,
         IOptionsMonitor<TechLogOptions> options,
         JsonlEventLog eventLog,
-        ILogger<TechLogVoiceService> logger)
+        ILogger<TechLogVoiceService> logger,
+        Core.Day.AfterDutyQuiet? afterDuty = null)
     {
+        _afterDuty = afterDuty;
         ArgumentNullException.ThrowIfNull(techLog);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(flight);
@@ -213,6 +218,13 @@ public sealed class TechLogVoiceService : IVoiceFeature, IDisposable
     private void MaybeAutoBrief()
     {
         if (!_options.CurrentValue.Enabled)
+        {
+            return;
+        }
+
+        // LGTS 2026-12-11: day.ended 06:22:46Z, techlog.briefed 06:25:39Z on the plan just
+        // flown. The latch is not taken: the brief comes with the next plan or duty day.
+        if (_afterDuty?.IsQuiet == true)
         {
             return;
         }

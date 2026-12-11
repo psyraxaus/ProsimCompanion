@@ -87,6 +87,9 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
     private Timer? _timer;
     private volatile bool _busy;
 
+    // After the end of the duty day the cabin does not call (2026-12-12). Optional: tests without it.
+    private readonly Core.Day.AfterDutyQuiet? _afterDuty;
+
     public CabinCrewService(
         IProsimDataRefs dataRefs,
         IFlightDataSource flightData,
@@ -106,8 +109,10 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         CabinCruiseQueryDialogue? cruiseQuery = null,
         ILegBoundaryEvents? legBoundary = null,
         IOptionsMonitor<GsxOptions>? gsxOptions = null,
-        SayIntentions.HoldSignal? hold = null)
+        SayIntentions.HoldSignal? hold = null,
+        Core.Day.AfterDutyQuiet? afterDuty = null)
     {
+        _afterDuty = afterDuty;
         _gsxOptions = gsxOptions;
         _hold = hold;
         ArgumentNullException.ThrowIfNull(dataRefs);
@@ -404,6 +409,16 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
                 return;
             }
 
+            // End of duty: no cabin call until another flight plan or a new duty day
+            // (LGTS 2026-12-11, 06:25:39Z: the delay call 3 minutes after day.ended).
+            var afterDuty = _afterDuty?.IsQuiet == true;
+            if (afterDuty)
+            {
+                return;
+            }
+
+            var gsx = _gsx.Snapshot();
+            var boarding = gsx.Services.FirstOrDefault(s => string.Equals(s.Id, GsxServiceIds.Boarding, StringComparison.OrdinalIgnoreCase));
             var flightData = _flightData.Sample();
             var sample = new CabinTickSample(
                 _flight.CurrentPhase,
@@ -419,7 +434,13 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
                 PaxOnBoard: PaxOnBoard(),
                 NowUtc: DateTimeOffset.UtcNow,
                 VoicePaused: _store.Snapshot().ListeningPaused,
-                BoardingCompleted: Volatile.Read(ref _boardingCompleted) == 1);
+                BoardingCompleted: Volatile.Read(ref _boardingCompleted) == 1,
+                BoardingActive: string.Equals(boarding?.MappedState, "Active", StringComparison.OrdinalIgnoreCase),
+                PaxBoarded: gsx.BoardingCounters?.PaxBoarded ?? 0,
+                // GSX's own target, else the plan's figure.
+                PaxTarget: gsx.BoardingCounters?.PaxTarget is > 0 and var target ? target : _ofp.Current?.PaxCount ?? 0,
+                OfpLoaded: _ofp.Current is not null,
+                AfterDuty: afterDuty);
 
             var before = _core.Capture();
             var action = _core.Evaluate(sample, options, () => Random.Shared.NextDouble());
@@ -488,7 +509,11 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
                     "cabin.ready", options.CabinReadyText,
                     options.FoAcknowledge ? options.CabinReadyAckText : null),
                 CabinAction.BoardingDelay => RunReportAsync(
-                    "cabin.boarding", options.BoardingDelayText, foAckText: null,
+                    "cabin.boarding",
+                    Crew.SpokenTemplate.FillOrDrop(
+                        options.BoardingDelayText, "{n}",
+                        sample.PaxTarget > sample.PaxBoarded ? (sample.PaxTarget - sample.PaxBoarded).ToString(System.Globalization.CultureInfo.InvariantCulture) : null),
+                    foAckText: null,
                     ttl: TimeSpan.FromSeconds(30)),
                 CabinAction.BoardingCompleteReport => RunReportAsync(
                     "cabin.boarding-complete",

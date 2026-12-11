@@ -20,6 +20,32 @@ public sealed class DutyDaySignals
     /// is cleared, the departure cycle starts over and ground preparation waits for a new OFP.</summary>
     public event Action<DutyDayEnded>? DayEnded;
 
+    /// <summary>A duty day started (2026-12-12): the quiet time after the end of the last
+    /// day is over (<see cref="AfterDutyQuiet"/>).</summary>
+    public event Action? DayStarted;
+
+    /// <summary>Raises <see cref="DayStarted"/>, each subscriber behind its own guard.</summary>
+    public void RaiseDayStarted()
+    {
+        var handlers = DayStarted;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        foreach (var handler in handlers.GetInvocationList().Cast<Action>())
+        {
+            try
+            {
+                handler();
+            }
+            catch (Exception)
+            {
+                // The subscriber's own catch logs it; the day still starts for everyone else.
+            }
+        }
+    }
+
     /// <summary>Raises <see cref="DayEnded"/> for every subscriber, each behind its own guard:
     /// the snapshot service does file IO in its handler, and one throwing subscriber must not
     /// stop the leg-boundary or the GSX reset behind it (review 2026-11-05). A fault is

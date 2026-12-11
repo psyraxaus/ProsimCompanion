@@ -574,7 +574,7 @@
       },
       "boardingDelayProb": {
         "label": "Probabilité de retard d'embarquement",
-        "hint": "0.2 est un vol sur cinq."
+        "hint": "0.2 est un vol sur cinq. L'appel ne vient que pendant l'embarquement GSX, avec la moitié à presque tous les passagers à bord. {n} dans le texte du retard d'embarquement est le nombre de passagers qui doivent encore embarquer."
       },
       "cruiseQuery": {
         "label": "Question du chef de cabine en croisière",

@@ -574,7 +574,7 @@
       },
       "boardingDelayProb": {
         "label": "Boarding-delay probability",
-        "hint": "0.2 is one flight in five."
+        "hint": "0.2 is one flight in five. The call comes only while GSX boards, with half to nearly all passengers on board. {n} in the boarding-delay text is the number of passengers still to board."
       },
       "cruiseQuery": {
         "label": "Purser cruise query",

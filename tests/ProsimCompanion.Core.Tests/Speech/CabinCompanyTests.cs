@@ -234,6 +234,17 @@ public sealed class CabinCrewCoreTests
             core.Evaluate(Sample(FlightPhase.PushbackAndStart), options, NeverRoll));
     }
 
+    /// <summary>A sample at the gate while GSX boards: <paramref name="boarded"/> of 112.</summary>
+    private static CabinTickSample Boarding(int boarded, bool active = true, bool ofp = true, bool afterDuty = false, FlightPhase phase = FlightPhase.Departure)
+        => Sample(phase, doorsClosed: false, beaconOn: false, airborne: false) with
+        {
+            BoardingActive = active,
+            PaxBoarded = boarded,
+            PaxTarget = 112,
+            OfpLoaded = ofp,
+            AfterDuty = afterDuty,
+        };
+
     [Fact]
     public void BoardingDelay_OneRollPerFlight_LosingRollConsumesIt()
     {
@@ -241,14 +252,61 @@ public sealed class CabinCrewCoreTests
         var options = new CabinOptions { AmbientEvents = true, BoardingDelayProbability = 0.5 };
 
         // Losing roll (1.0 ≥ 0.5) consumes the flight's one chance.
-        Assert.Equal(CabinAction.None,
-            core.Evaluate(Sample(FlightPhase.Preflight, beaconOn: false), options, NeverRoll));
-        Assert.Equal(CabinAction.None,
-            core.Evaluate(Sample(FlightPhase.Preflight, beaconOn: false), options, () => 0.0));
+        Assert.Equal(CabinAction.None, core.Evaluate(Boarding(60), options, NeverRoll));
+        Assert.Equal(CabinAction.None, core.Evaluate(Boarding(70), options, () => 0.0));
 
         core.OnPhaseChanged(FlightPhase.Shutdown, FlightPhase.ColdAndDark);
-        Assert.Equal(CabinAction.BoardingDelay,
-            core.Evaluate(Sample(FlightPhase.Preflight, beaconOn: false), options, () => 0.0));
+        Assert.Equal(CabinAction.BoardingDelay, core.Evaluate(Boarding(60), options, () => 0.0));
+    }
+
+    [Fact]
+    public void BoardingDelay_0To112Passengers_TheRollIsOnlyInsideTheWindow()
+    {
+        // 2026-12-11: the call came at 02:04:40Z, 22 minutes before boarding started.
+        var core = new CabinCrewCore();
+        var options = new CabinOptions { AmbientEvents = true, BoardingDelayProbability = 1.0 };
+        var rolls = 0;
+        double Roll()
+        {
+            rolls++;
+            return 0.0;
+        }
+
+        Assert.Equal(CabinAction.None, core.Evaluate(Boarding(0, active: false, phase: FlightPhase.Preflight), options, Roll)); // at the gate, no boarding
+        foreach (var boarded in new[] { 0, 10, 30, 55 })
+        {
+            Assert.Equal(CabinAction.None, core.Evaluate(Boarding(boarded), options, Roll)); // under 50 % (56 of 112)
+        }
+
+        Assert.Equal(0, rolls);
+        Assert.Equal(CabinAction.BoardingDelay, core.Evaluate(Boarding(56), options, Roll));
+        Assert.Equal(1, rolls);
+        foreach (var boarded in new[] { 80, 106, 107, 112 })
+        {
+            Assert.Equal(CabinAction.None, core.Evaluate(Boarding(boarded), options, Roll)); // one call per flight
+        }
+
+        Assert.Equal(1, rolls);
+    }
+
+    [Theory]
+    [InlineData(55, false)]
+    [InlineData(56, true)]   // 50 %
+    [InlineData(106, true)]  // 94.6 %
+    [InlineData(107, false)] // 95.5 %: as good as boarded
+    [InlineData(112, false)]
+    public void BoardingDelayWindow_Is50To95PercentOfTheTarget(int boarded, bool inside)
+        => Assert.Equal(inside, CabinCrewCore.InBoardingDelayWindow(Boarding(boarded)));
+
+    [Fact]
+    public void BoardingDelayWindow_NeedsBoardingAPlanAndAnOpenDay()
+    {
+        Assert.True(CabinCrewCore.InBoardingDelayWindow(Boarding(60)));
+        Assert.False(CabinCrewCore.InBoardingDelayWindow(Boarding(60, active: false)));       // deboarding, or nothing
+        Assert.False(CabinCrewCore.InBoardingDelayWindow(Boarding(60, ofp: false)));          // 02:04:40Z: no OFP yet
+        Assert.False(CabinCrewCore.InBoardingDelayWindow(Boarding(60, afterDuty: true)));     // 06:25:39Z: after day.ended
+        Assert.False(CabinCrewCore.InBoardingDelayWindow(Boarding(60, phase: FlightPhase.Shutdown)));
+        Assert.False(CabinCrewCore.InBoardingDelayWindow(Boarding(60) with { PaxTarget = 0 })); // no figure to compare with
     }
 
     [Fact]
@@ -256,8 +314,7 @@ public sealed class CabinCrewCoreTests
     {
         var core = new CabinCrewCore();
 
-        Assert.Equal(CabinAction.None, core.Evaluate(
-            Sample(FlightPhase.Preflight, beaconOn: false), new CabinOptions(), () => 0.0));
+        Assert.Equal(CabinAction.None, core.Evaluate(Boarding(60), new CabinOptions(), () => 0.0));
     }
 
     // ---- Purser cruise query (2026-10-09) ----

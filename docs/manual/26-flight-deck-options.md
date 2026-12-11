@@ -161,7 +161,7 @@ select CAB on an audio panel, or after a short wait.
 | **FO answers cabin calls on the ground**, **FO answers cabin calls in the air** | off | Tick them when you do not want to touch the audio panel. The FO selects CAB on the FO's audio panel for you. This is the only cabin setting that changes a switch in the aircraft. |
 | **Interphone chime before calls** | on | Leave on. |
 | **Ding on final loadsheet** | on | Leave on. |
-| **Ding on startup**, **Ambient events**, **Purser cruise query** | off | Your choice. With **Purser cruise query** the purser asks you once in the cruise about the arrival time or turbulence. |
+| **Ding on startup**, **Ambient events**, **Purser cruise query** | off | Your choice. With **Purser cruise query** the purser asks you once in the cruise about the arrival time or turbulence. With **Ambient events** the purser can report a short boarding delay: only while GSX boards, with half to nearly all passengers on board, and with the number of passengers still to board (`{n}` in the **Boarding delay** text). After you end the duty day the cabin, the tech log brief and the gate introduction stay quiet until the next flight plan or duty day. |
 
 Three more cards are on the page. Everything on them is off after installation:
 

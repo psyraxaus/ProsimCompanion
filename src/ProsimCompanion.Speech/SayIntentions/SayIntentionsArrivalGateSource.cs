@@ -29,14 +29,20 @@ public sealed class SayIntentionsArrivalGateSource : IStartupModule, IDisposable
     private readonly AtcAssignedGateRule _rule = new();
     private readonly object _lock = new();
 
+    // After the end of the duty day the gate of the flight just flown is not noted as a
+    // departure stand (2026-12-12).
+    private readonly Core.Day.AfterDutyQuiet? _afterDuty;
+
     public SayIntentionsArrivalGateSource(
         SayIntentionsService sayIntentions,
         IOptionsMonitor<SayIntentionsOptions> options,
         IFlightPhaseSource phase,
         ArrivalGateCoordinator coordinator,
         JsonlEventLog eventLog,
-        ILogger<SayIntentionsArrivalGateSource> logger)
+        ILogger<SayIntentionsArrivalGateSource> logger,
+        Core.Day.AfterDutyQuiet? afterDuty = null)
     {
+        _afterDuty = afterDuty;
         ArgumentNullException.ThrowIfNull(sayIntentions);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(phase);
@@ -80,6 +86,13 @@ public sealed class SayIntentionsArrivalGateSource : IStartupModule, IDisposable
     private void OnAssignedGate(string? gate)
     {
         if (!_options.CurrentValue.ArrivalGateFromAtc)
+        {
+            return;
+        }
+
+        // LGTS 2026-12-11 06:25:39Z: "TERMINAL 2 GATE 10B" decision DepartureGateNoted, three
+        // minutes after day.ended - SayIntentions still held the gate of the flight just flown.
+        if (_afterDuty?.IsQuiet == true)
         {
             return;
         }

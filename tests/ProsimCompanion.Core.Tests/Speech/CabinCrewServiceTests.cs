@@ -1,3 +1,4 @@
+using ProsimCompanion.Core.Day;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -43,6 +44,9 @@ public sealed class CabinCrewServiceTests : IDisposable
         CruiseQuery = false,
     };
     private readonly CabinCrewService _service;
+    private readonly GsxDiagnosticsStore _gsx = new();
+    private readonly OfpStore _ofp = new();
+    private readonly DutyDaySignals _dutyDay = new();
     private int _secured;
 
     public CabinCrewServiceTests()
@@ -55,8 +59,8 @@ public sealed class CabinCrewServiceTests : IDisposable
 
         _service = new CabinCrewService(
             _dataRefs, _flightData, _flight, _groundFacts, _arbiter, playback.Object, options.Object,
-            SpeechTestSupport.TempEventLog(), _store, new GsxDiagnosticsStore(), new OfpStore(),
-            NullLogger<CabinCrewService>.Instance, _signals);
+            SpeechTestSupport.TempEventLog(), _store, _gsx, _ofp,
+            NullLogger<CabinCrewService>.Instance, _signals, afterDuty: new AfterDutyQuiet(_dutyDay, _ofp));
         _service.Attach();
         _flight.SetPhase(FlightPhase.PushbackAndStart);
     }
@@ -218,5 +222,74 @@ public sealed class CabinCrewServiceTests : IDisposable
         _service.Tick();
 
         Assert.DoesNotContain("cabin.boarding-complete", _arbiter.Tags);
+    }
+
+    // ---- The boarding-delay call (2026-12-11: spoken before boarding and after the end of duty) ----
+
+    private void GsxBoards(int boarded, int target = 112)
+    {
+        _gsx.Update(_gsx.Snapshot() with
+        {
+            Services = [new GsxServiceView(GsxServiceIds.Boarding, "Boarding", "performing", "Active", false, false, null)],
+        });
+        _gsx.UpdateBoardingCounters(new GsxBoardingCountersView(target, boarded, null, null, null));
+    }
+
+    private void AtTheGateWithAmbientCalls()
+    {
+        _options.AmbientEvents = true;
+        _options.BoardingDelayProbability = 1.0;
+        _options.CabinSecure = false;
+        _flight.SetPhase(FlightPhase.Departure);
+    }
+
+    [Fact]
+    public void BoardingDelay_WhileGsxBoards_NamesThePassengersStillToBoard()
+    {
+        AtTheGateWithAmbientCalls();
+        _ofp.Set(new OfpData { RequestId = "196419102", OriginIcao = "EFHK", DestinationIcao = "LGTS", PaxCount = 112 });
+        GsxBoards(boarded: 80);
+
+        _service.Tick();
+        WaitForReport("cabin.boarding");
+
+        string? text;
+        lock (_arbiter.Requests)
+        {
+            text = _arbiter.Requests.FirstOrDefault(r => r.Tag == "cabin.boarding")?.Text;
+        }
+
+        Assert.Equal("Flight deck, cabin crew. We have a short delay, 32 passengers still to board.", text);
+    }
+
+    [Fact]
+    public void BoardingDelay_BeforeTheOfp_OrBeforeBoarding_IsNotCalled()
+    {
+        AtTheGateWithAmbientCalls();
+
+        _service.Tick(); // 02:04:40Z: at the gate, no OFP, GSX not boarding
+        GsxBoards(boarded: 80);
+        _service.Tick(); // boarding, still no OFP
+        Thread.Sleep(100);
+
+        Assert.DoesNotContain("cabin.boarding", _arbiter.Tags);
+    }
+
+    [Fact]
+    public void AfterTheEndOfDuty_TheCabinDoesNotCall_UntilAnotherPlan()
+    {
+        AtTheGateWithAmbientCalls();
+        _ofp.Set(new OfpData { RequestId = "196419102", OriginIcao = "EFHK", DestinationIcao = "LGTS", PaxCount = 112 });
+        GsxBoards(boarded: 80);
+        _dutyDay.RaiseDayEnded(new DutyDayEnded("day-20261211", "web", DateTimeOffset.UtcNow)); // 06:22:46Z
+
+        _service.Tick(); // 06:25:39Z
+        Thread.Sleep(100);
+        Assert.DoesNotContain("cabin.boarding", _arbiter.Tags);
+
+        _ofp.Set(new OfpData { RequestId = "196500000", OriginIcao = "LGTS", DestinationIcao = "EFHK", PaxCount = 112 });
+        _service.Tick();
+        WaitForReport("cabin.boarding");
+        Assert.Contains("cabin.boarding", _arbiter.Tags);
     }
 }

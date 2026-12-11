@@ -574,7 +574,7 @@
       },
       "boardingDelayProb": {
         "label": "Probabilidad de retraso de embarque",
-        "hint": "0.2 es un vuelo de cada cinco."
+        "hint": "0.2 es un vuelo de cada cinco. La llamada solo llega mientras GSX embarca, con entre la mitad y casi todos los pasajeros a bordo. {n} en el texto del retraso de embarque es el número de pasajeros que faltan por embarcar."
       },
       "cruiseQuery": {
         "label": "Consulta del sobrecargo en crucero",

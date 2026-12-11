@@ -39,7 +39,10 @@ public enum CabinAction
 /// <paramref name="PaxOnBoard"/> scales the cabin-secure wait (issue #134); <paramref name="NowUtc"/>
 /// is the tick's clock so the timer is testable without waiting — default means "use the
 /// wall clock". <paramref name="VoicePaused"/> is the pilot's "ear off" latch — carried for the
-/// event payload; since 2026-10-25 it no longer holds the cruise query.</summary>
+/// event payload; since 2026-10-25 it no longer holds the cruise query.
+/// <paramref name="BoardingActive"/>, <paramref name="PaxBoarded"/>, <paramref name="PaxTarget"/>,
+/// <paramref name="OfpLoaded"/> and <paramref name="AfterDuty"/> place the boarding-delay call
+/// (2026-12-12, see <see cref="CabinCrewCore.InBoardingDelayWindow"/>).</summary>
 public sealed record CabinTickSample(
     FlightPhase Phase,
     bool DoorsClosed,
@@ -51,7 +54,12 @@ public sealed record CabinTickSample(
     int PaxOnBoard = 0,
     DateTimeOffset NowUtc = default,
     bool VoicePaused = false,
-    bool BoardingCompleted = false);
+    bool BoardingCompleted = false,
+    bool BoardingActive = false,
+    int PaxBoarded = 0,
+    int PaxTarget = 0,
+    bool OfpLoaded = false,
+    bool AfterDuty = false);
 
 /// <summary>
 /// The pure once-per-flight trigger logic of the cabin-crew simulation (Prosim2FO semantics,
@@ -198,6 +206,31 @@ public sealed class CabinCrewCore
 
     /// <summary>The cruise-query delay for one flight: the configured minutes, ±30% from the
     /// 0–1 <paramref name="roll"/>. A negative setting reads as 0 (call at once).</summary>
+    /// <summary>The first share of the passengers that must be on board before a delay call.</summary>
+    public const int BoardingDelayFromPercent = 50;
+
+    /// <summary>After this share the boarding is as good as done: no delay call any more.</summary>
+    public const int BoardingDelayToPercent = 95;
+
+    /// <summary>
+    /// When "a few passengers still to board" can be true: GSX is boarding, a flight plan is
+    /// loaded, the duty day did not end, and between 50 % and 95 % of the passengers are on
+    /// board. Until 2026-12-12 the roll ran on the first Preflight sample, whatever GSX did:
+    /// on 2026-12-11 the call came at 02:04:40Z (no OFP; boarding started at 02:26:25Z) and
+    /// at 06:25:39Z (LGTS, after the deboarding and after the end of the duty day).
+    /// </summary>
+    public static bool InBoardingDelayWindow(CabinTickSample sample)
+    {
+        ArgumentNullException.ThrowIfNull(sample);
+        return sample.BoardingActive
+            && sample.OfpLoaded
+            && !sample.AfterDuty
+            && sample.Phase is FlightPhase.Preflight or FlightPhase.Departure or FlightPhase.PushbackAndStart
+            && sample.PaxTarget > 0
+            && sample.PaxBoarded * 100 >= sample.PaxTarget * BoardingDelayFromPercent
+            && sample.PaxBoarded * 100 <= sample.PaxTarget * BoardingDelayToPercent;
+    }
+
     public static int CruiseQueryDelay(CabinOptions options, double roll)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -288,8 +321,7 @@ public sealed class CabinCrewCore
             return CabinAction.ReadyReport;
         }
 
-        if (options.AmbientEvents && !_boardingRolled
-            && sample.Phase is FlightPhase.Preflight or FlightPhase.Departure or FlightPhase.PushbackAndStart)
+        if (options.AmbientEvents && !_boardingRolled && InBoardingDelayWindow(sample))
         {
             _boardingRolled = true;
             if (roll() < Math.Clamp(options.BoardingDelayProbability, 0, 1))

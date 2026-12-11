@@ -82,6 +82,12 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     private readonly object _gate = new();
     private string? _pendingRequestId;
     private string? _doneRequestId;
+
+    // The plan of the last reload that worked. It outlives a Couatl restart (which clears
+    // _doneRequestId so a new GSX session at the departure stand reads the plan again): after
+    // a flight the plan GSX already read is not a "new OFP" (2026-12-12).
+    private string? _lastReloadedPlanId;
+    private readonly Core.Day.AfterDutyQuiet? _afterDuty;
     private bool _rowMissingReported;
 
     // GSX answered command.run RELOAD_SIMBRIEF with unknown_verb / bad_args: the menu walk is
@@ -97,8 +103,10 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         GsxDiagnosticsStore diagnostics,
         JsonlEventLog eventLog,
         ILogger<GsxSimbriefReloadService> logger,
-        Automation.DepartureCycleLatches latches)
+        Automation.DepartureCycleLatches latches,
+        Core.Day.AfterDutyQuiet? afterDuty = null)
     {
+        _afterDuty = afterDuty;
         ArgumentNullException.ThrowIfNull(latches);
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(executor);
@@ -221,12 +229,53 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             return;
         }
 
+        // LGTS 2026-12-11 06:25:40Z: gsx-simbrief-reload trigger "new OFP" for request
+        // 196419102 - the plan of the flight just flown (the Couatl restart of 05:40Z, in
+        // flight, had made it pending again), after the end of the duty day. A "new OFP" is a
+        // plan with another id than the last reload once the aircraft has flown, and nothing
+        // is reloaded between the end of the duty day and the next plan or day.
+        if (_afterDuty?.IsQuiet == true)
+        {
+            return;
+        }
+
+        if (IsThePlanFlown(requestId))
+        {
+            lock (_gate)
+            {
+                if (string.Equals(_pendingRequestId, requestId, StringComparison.Ordinal))
+                {
+                    _pendingRequestId = null;
+                }
+            }
+
+            _logger.LogInformation(
+                "SimBrief reload for plan {RequestId} not run — GSX read this plan before the flight; a new OFP has another plan id",
+                requestId);
+            return;
+        }
+
         if (!AtGateAndReady(out _))
         {
             return; // re-tried on the next readiness / phase / OFP edge
         }
 
         _ = RunAsync("new OFP", requestId);
+    }
+
+    /// <summary>True when <paramref name="requestId"/> is the plan of the last reload and the
+    /// aircraft has been airborne since: the plan just flown.</summary>
+    private bool IsThePlanFlown(string requestId)
+    {
+        string? last;
+        lock (_gate)
+        {
+            last = _lastReloadedPlanId;
+        }
+
+        return last is not null
+            && string.Equals(last, OfpPlanIdentity.Normalize(requestId), StringComparison.Ordinal)
+            && _flightState.Snapshot().HasBeenAirborneThisSession;
     }
 
     public async Task<GsxSimbriefReloadOutcome> ReloadAsync(string source, CancellationToken cancellationToken = default)
@@ -306,6 +355,11 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
                 lock (_gate)
                 {
                     _doneRequestId = requestId;
+                    if (outcome.Status != GsxSimbriefReloadStatus.NotPerformed)
+                    {
+                        _lastReloadedPlanId = OfpPlanIdentity.Normalize(requestId) ?? _lastReloadedPlanId;
+                    }
+
                     if (string.Equals(_pendingRequestId, requestId, StringComparison.Ordinal))
                     {
                         _pendingRequestId = null;
@@ -407,6 +461,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             lock (_gate)
             {
                 _doneRequestId = requestId;
+                _lastReloadedPlanId = OfpPlanIdentity.Normalize(requestId) ?? _lastReloadedPlanId;
                 if (string.Equals(_pendingRequestId, requestId, StringComparison.Ordinal))
                 {
                     _pendingRequestId = null;

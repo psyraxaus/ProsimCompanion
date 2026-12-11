@@ -574,7 +574,7 @@
       },
       "boardingDelayProb": {
         "label": "Kans op boardingvertraging",
-        "hint": "0.2 is één vlucht op vijf."
+        "hint": "0.2 is één vlucht op vijf. De oproep komt alleen terwijl GSX boardt, met de helft tot bijna alle passagiers aan boord. {n} in de tekst van de boardingvertraging is het aantal passagiers dat nog moet instappen."
       },
       "cruiseQuery": {
         "label": "Purser-vraag in de cruise",

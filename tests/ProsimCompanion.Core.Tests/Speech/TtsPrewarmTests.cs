@@ -63,7 +63,8 @@ public sealed class TtsPrewarmTests
 
         Assert.Contains(("kokoro:af_heart", "Flight deck, Q N H one zero one three checked."), pairs); // normalized
         Assert.Contains(("kokoro:af_heart", cabin.CabinReadyText), pairs);
-        Assert.Contains(("kokoro:af_heart", cabin.BoardingDelayText), pairs);
+        // The boarding-delay wording carries {n} since 2026-12-12 (a live token - cannot be warmed).
+        Assert.DoesNotContain(pairs, p => p.Phrase.Contains("{n}", StringComparison.Ordinal));
         Assert.Contains(("kokoro:am_onyx", "Loadsheet."), pairs);
         Assert.DoesNotContain(pairs, p => p.Phrase.Contains("QNH 1013", StringComparison.Ordinal));
     }
@@ -96,6 +97,7 @@ public sealed class TtsPrewarmTests
         {
             CabinSecureText = "",
             CabinReadyText = "Cabin ready, {pax} on board.", // live token — cannot be warmed
+            BoardingDelayText = "Flight deck, cabin crew. We have a short delay.", // your own text without {n}
         };
 
         var pairs = TtsPrewarmService.CollectRolePhrases(cabin, new VoicesOptions(), "bm_george");

@@ -1,3 +1,5 @@
+using ProsimCompanion.Core.Aircraft.Ofp;
+using ProsimCompanion.Core.Day;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ProsimCompanion.Core.Aircraft;
@@ -20,6 +22,8 @@ public sealed class TechLogVoiceServiceTests : IDisposable
     private readonly FakeArbiter _arbiter = new();
     private readonly TechLogService _core;
     private readonly TechLogVoiceService _voice;
+    private readonly DutyDaySignals _dutyDay = new();
+    private readonly OfpStore _ofp = new();
 
     public TechLogVoiceServiceTests()
     {
@@ -38,7 +42,7 @@ public sealed class TechLogVoiceServiceTests : IDisposable
         _voice = new TechLogVoiceService(
             _core, _arbiter, _phases, failures,
             OptionsSupport.Monitor(_options), eventLog,
-            NullLogger<TechLogVoiceService>.Instance);
+            NullLogger<TechLogVoiceService>.Instance, new AfterDutyQuiet(_dutyDay, _ofp));
         _voice.Start();
     }
 
@@ -131,6 +135,26 @@ public sealed class TechLogVoiceServiceTests : IDisposable
 
         _phases.SetPhase(FlightPhase.Shutdown);  // flight over — re-armed
         _phases.SetPhase(FlightPhase.Preflight);
+        Assert.Equal(2, _arbiter.Requests.Count);
+    }
+
+    [Fact]
+    public void Preflight_AfterTheEndOfDuty_NoAutoBrief_UntilAnotherPlan()
+    {
+        // LGTS 2026-12-11: day.ended 06:22:46Z, techlog.briefed (open 3) 06:25:39Z.
+        RaiseOpenDefect();
+        _ofp.Set(new OfpData { RequestId = "196419102", OriginIcao = "EFHK", DestinationIcao = "LGTS" });
+        _phases.SetPhase(FlightPhase.Shutdown);
+        _dutyDay.RaiseDayEnded(new DutyDayEnded("day-20261211", "web", DateTimeOffset.UtcNow));
+
+        _phases.SetPhase(FlightPhase.Preflight);
+        Assert.Empty(_arbiter.Requests);
+        Assert.True(_voice.TryHandle("tech log")); // on command it still answers
+        Assert.Single(_arbiter.Requests);
+
+        _ofp.Set(new OfpData { RequestId = "196500000", OriginIcao = "LGTS", DestinationIcao = "EFHK" });
+        _phases.SetPhase(FlightPhase.Departure);
+        _phases.SetPhase(FlightPhase.Preflight); // the brief was not used up: it comes with the next plan
         Assert.Equal(2, _arbiter.Requests.Count);
     }
 

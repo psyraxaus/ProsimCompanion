@@ -714,6 +714,7 @@ public sealed class CompanyDayService : IVoiceFeature, ISessionFinalizationStep,
         }
 
         _store.Update(snapshot);
+        _dutySignals.RaiseDayStarted(); // the quiet time after the last day ends here
         Speak(speak, SpeechPriority.Normal);
         _logger.LogInformation("Duty day started ({Source})", source);
         return true;

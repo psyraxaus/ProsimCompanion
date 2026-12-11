@@ -5,6 +5,7 @@
 - Fixed: **De-icing happens once** - the app no longer orders a second treatment when GSX asks again at pushback, no longer calls a de-ice request "dropped" when GSX is already sending the trucks, and announces the holdover start for every treatment.
 - Fixed: **The arrival gate from ATC reaches GSX** - "Terminal 2 Gate 10B" now finds GSX's "Gate 10B", a stand you pick yourself in GSX is kept, and the First Officer no longer reports a parking problem at the right stand.
 - Fixed: **The front door opens at stairs stands** - at stands without a jetway (LGTS Gate 10B) the app no longer asks GSX for a jetway, and opens the front door when the stairs arrive.
+- Fixed: **The cabin only reports a boarding delay while boarding** - and after you end the duty day the crew stays quiet until the next flight plan.
 
 ## 1.0.0-rc.15
 

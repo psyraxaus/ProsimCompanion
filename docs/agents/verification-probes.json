@@ -6396,6 +6396,25 @@
         "watch: a scenery that draws jetways without JETWAY records - 'the scenery lists no jetway at <ICAO>' together with LVAR 2 at a stand that has a jetway. Report it: the rule would call stairs there."
       ],
       "notes": "Fixed 2026-12-12 (rc.16 batch 1, commit O, no issue number; unverified live). Evidence: rc.15 LGTS Gate 10B, FIN1897, 2026-12-11 (scratchpad CONTEXT.md, no recording file): 06:15:35.640Z 'connecting OperateJetways at Terminal/Main Apron|Gate 10B (GSX lists OperateJetways as available; jetway LVAR=2 ignored); LVARs jetway=2 stairs=1'; 06:15:37Z OperateJetways Requested; 06:16:10Z OperateStairs Active; 06:17:51Z 'stairs docked — opening L4' (no L1); no jetwayConnected at any time; 06:18:43Z deboarding, 112 pax through 4L; 06:25:40Z menu entry 'No Jetways here'. Owner decision 2026-12-12 (option A): menu text, then the scenery's jetway list, then the LVAR. Fix: GsxJetwayPresence order = service list 'not available' -> GSX's menu at the stand ('No Jetways here' / 'Operate Jetways') -> scenery (a jetway at the stand wins over LVAR 2 - EGLL 546R; no jetway at the stand or at the whole airport counts only with LVAR 2) -> service list -> LVAR; GsxJetwayEvidence keeps the menu verdict, the scenery verdict (IAirportParkingCatalog) and a 'no jetway' answer per gate session; GsxJetwayStairsService, GsxDoorService.HandleStairs, GsxGroundEquipmentService (PCA onlyJetway) and GsxServiceControl (RequestJetway) read it; the stairs fallback never calls the jetway at a no-jetway stand. Deviation from the prompt text: LVAR 2 alone does not win over the list (that would break EGLL 546R)."
+    },
+    {
+      "id": "cabin-delay-during-boarding",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Every 'cabin.report' {report: 'cabin.boarding'} (and its 'cabin.calling' {report: 'cabin.boarding'}) lies between a 'gsx-service' Boarding Active edge and the Boarding Completed edge of the same departure, after an 'ofp.loaded'. Only with speechSettings cabin 'Ambient events' ON (off by default: then no such event exists at all).",
+        "assert-present: the text of that 'cabin.report' names a number ('… short delay, 32 passengers still to board.') when the configured text carries {n}; the number is GSX's passenger target minus its boarded count at that moment, and lies between 5 % and 50 % of the target.",
+        "assert-absent (the 2026-12-11 signatures): a 'cabin.report' 'cabin.boarding' in Preflight before the first 'ofp.loaded' (02:04:40Z), or after a 'gsx-service' Deboarding edge of the same leg (06:25:39Z).",
+        "assert-absent between a 'day.ended' and the next 'ofp.loaded' with another plan id or the next 'day.started': 'cabin.calling' / 'cabin.report', 'techlog.briefed' {onCommand: false}, 'persona.gateIntro', 'sayintentions.arrival-gate' {decision: 'DepartureGateNoted'} and 'gsx-simbrief-reload' with trigger 'new OFP'. A 'techlog.briefed' {onCommand: true} is the pilot's own question and is correct.",
+        "assert-absent: a 'gsx-simbrief-reload' with trigger 'new OFP' whose ofpRequestId is the request id of the last performed reload, after the aircraft was airborne in that session (the log line reads 'SimBrief reload for plan … not run — GSX read this plan before the flight').",
+        "watch: after a 'day.ended', the first 'ofp.loaded' with a new plan id is followed by the usual Preflight events (tech log brief with open items, gate introduction, SimBrief reload) - they were held, not used up."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 1, commit P, no issue number; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, 2026-12-11 (scratchpad CONTEXT.md, no recording file): 02:04:21Z cabin.calling cabin.boarding, 02:04:40Z 'We have a short delay — a few passengers still to board.' (no OFP; OFP 02:13:37Z, boarding Active 02:26:25Z); 06:22:46Z day.ended (web); 06:25:39Z phase Preflight on the old OFP: techlog.briefed open 3, sayintentions.arrival-gate 'TERMINAL 2 GATE 10B' DepartureGateNoted, cabin.calling cabin.boarding; 06:25:40Z gsx-simbrief-reload trigger 'new OFP' NotPerformed, ofpRequestId 196419102 (the plan just flown; the Couatl restart of 05:40Z had made it pending again). Fix: CabinCrewCore.InBoardingDelayWindow (GSX Boarding Active, an OFP, not after duty, 50-95 % of the target boarded); the default text carries {n} (SpokenTemplate.FillOrDrop); AfterDutyQuiet (Core/Day: DutyDaySignals.DayEnded -> quiet until an OFP with another OfpPlanIdentity or DutyDaySignals.DayStarted, raised by CompanyDayService) is read by CabinCrewService, TechLogVoiceService (auto brief only), FoRosterVoiceFeature (gate intro), SayIntentionsArrivalGateSource and GsxSimbriefReloadService; the reload service also keeps the plan of its last performed reload and does not treat it as a new OFP once the aircraft has flown. Deviation: 'no open duty day' is read as 'after the duty day ended' - a pilot who never opens a duty day keeps the call. The quiet latch is not kept across an app restart."
     }
   ]
 }

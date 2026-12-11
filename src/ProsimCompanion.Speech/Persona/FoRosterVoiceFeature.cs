@@ -53,6 +53,9 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
     private bool _fallbackDateLogged;
     private bool _started;
 
+    // No gate introduction after the end of the duty day (2026-12-12).
+    private readonly Core.Day.AfterDutyQuiet? _afterDuty;
+
     public FoRosterVoiceFeature(
         IFoRosterService roster,
         FoRosterChangeStore change,
@@ -66,8 +69,10 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
         JsonlEventLog eventLog,
         ILogger<FoRosterVoiceFeature> logger,
         ISimLocalTime? localTime = null,
-        ISimClock? clock = null)
+        ISimClock? clock = null,
+        Core.Day.AfterDutyQuiet? afterDuty = null)
     {
+        _afterDuty = afterDuty;
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(change);
         ArgumentNullException.ThrowIfNull(options);
@@ -309,7 +314,7 @@ public sealed class FoRosterVoiceFeature : IVoiceFeature, IStartupModule, IDispo
             DrawnFor: state.DrawnFor,
             HasCurrent: _roster.Current is not null,
             IntroDone: state.IntroDone,
-            IntroEnabled: options.Roster.GateIntro);
+            IntroEnabled: options.Roster.GateIntro && _afterDuty?.IsQuiet != true);
     }
 
     private void SpeakIntro(FoRosterEntry fo, string trigger)

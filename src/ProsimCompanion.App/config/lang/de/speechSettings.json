@@ -574,7 +574,7 @@
       },
       "boardingDelayProb": {
         "label": "Wahrscheinlichkeit Boarding-Verzögerung",
-        "hint": "0.2 ist jeder fünfte Flug."
+        "hint": "0.2 ist jeder fünfte Flug. Der Ruf kommt nur während des GSX-Boardings, wenn die Hälfte bis fast alle Passagiere an Bord sind. {n} im Text der Boarding-Verzögerung ist die Zahl der Passagiere, die noch einsteigen."
       },
       "cruiseQuery": {
         "label": "Purser-Anfrage im Reiseflug",
