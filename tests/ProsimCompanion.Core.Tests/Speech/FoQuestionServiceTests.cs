@@ -681,6 +681,42 @@ public sealed class FoQuestionServiceTests : IDisposable
     [InlineData("what is our fuel on board right now", false)]
     [InlineData("tell me a fun fact please", false)]
     public void PlaceQuestions_AreRecognised_WithTheSwitchOn(string question, bool place)
+        => PlaceQuestionRules(question, place);
+
+    // 2026-12-12: a direction phrase alone is not a place question - the short calls of a taxi.
+    [Theory]
+    [InlineData("Traffic on the left.", false)]
+    [InlineData("Gate is on the right.", false)]
+    [InlineData("Turning to the left.", false)]
+    [InlineData("Marshaller on the right side.", false)]
+    [InlineData("What's that?", false)]                         // about a noise or a warning
+    [InlineData("What is that?", false)]
+    [InlineData("What is that on the left", false)]             // no place word: it may be a truck
+    [InlineData("Where is the gate, on the right?", false)]
+    [InlineData("Can you see the marshaller on the right side", false)]
+    [InlineData("Is that our gate on the left", false)]
+    [InlineData("Keep it to the right", false)]
+    // ... with a question word and a place noun or verb it is one.
+    [InlineData("what's that city on the left", true)]
+    [InlineData("what is that on the right down there", true)]
+    [InlineData("which river is that to the right", true)]
+    [InlineData("can you see the coast on the left side", true)]
+    [InlineData("what are those mountains off the left", true)]
+    [InlineData("is that an island on the right", true)]
+    [InlineData("what do you see on the left side", true)]
+    [InlineData("what is the view to the right", true)]
+    // The other phrases are unchanged.
+    [InlineData("anything interesting out the window", true)]
+    [InlineData("what city is that on the left", true)]
+    public void ADirectionPhrase_IsAPlaceQuestion_OnlyWithAPlaceCue(string heard, bool place)
+    {
+        Assert.Equal(place, FoQuestionCore.IsPlaceQuestion(ProsimCompanion.Speech.Recognition.CommandMatcher.Normalize(heard)));
+
+        // With no lead-in rule and no small talk in play, the place rule alone decides for these.
+        Assert.Equal(place, FoQuestionCore.IsQuestion(heard, new FoQuestionOptions { WhereAreWe = true, MinimumWords = 99 }));
+    }
+
+    private static void PlaceQuestionRules(string question, bool place)
     {
         var options = new FoQuestionOptions { WhereAreWe = true };
         Assert.Equal(place, FoQuestionCore.IsPlaceQuestion(ProsimCompanion.Speech.Recognition.CommandMatcher.Normalize(question)));

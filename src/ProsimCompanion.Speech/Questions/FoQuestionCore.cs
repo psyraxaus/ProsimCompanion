@@ -237,10 +237,59 @@ public static class FoQuestionCore
         "what country", "which country", "what city", "which city", "what town", "which town", "that city", "that town",
         "what sea", "which sea", "what ocean", "what lake", "what island", "which island", "what mountains", "those mountains",
         "that mountain", "what river", "that river", "what desert", "out the window", "out of the window", "out my window",
-        "out your window", "on the left", "on the right", "to the left", "to the right", "off the left", "off the right",
-        "left side", "right side", "what is that", "what s that", "what place", "nearest city", "nearest town", "closest city",
+        "out your window", "what place", "nearest city", "nearest town", "closest city",
         "closest town", "big city", "any cities", "anything interesting",
     ];
+
+    /// <summary>Phrases that point, but name no place (2026-12-12). Until then they were place
+    /// phrases like the others, and ANY utterance with one was a place question: "Traffic on
+    /// the left.", "Gate is on the right.", "Turning to the left.", "Marshaller on the right
+    /// side." and "What's that?" (about a noise or a warning) would have got a 20 s place
+    /// answer. They count only with a place cue - see <see cref="HasPlaceCue"/> - or beside a
+    /// phrase of <see cref="PlacePhrases"/> ("what city is that on the left").</summary>
+    private static readonly string[] DirectionPhrases =
+    [
+        "on the left", "on the right", "to the left", "to the right", "off the left", "off the right",
+        "left side", "right side", "what is that", "what s that",
+    ];
+
+    private static readonly string[] QuestionCues = ["what", "which", "where", "is that"];
+
+    private static readonly string[] PlaceNouns =
+    [
+        "city", "cities", "town", "towns", "village", "country", "river", "lake", "sea", "ocean", "island", "islands",
+        "mountain", "mountains", "coast", "coastline", "that down there",
+    ];
+
+    private static readonly string[] PlaceVerbs = ["see", "view"];
+
+    // The cue for a direction phrase: a question word AND a place noun or a place verb ("which
+    // river is that to the right", "what do you see on the left"). "Can you see" is a question
+    // too, but its own "see" is not the place word - it needs a noun ("can you see the coast on
+    // the left side"; not "can you see the marshaller on the right").
+    private static bool HasPlaceCue(string padded)
+    {
+        var noun = ContainsAny(padded, PlaceNouns);
+        if (ContainsAny(padded, QuestionCues))
+        {
+            return noun || ContainsAny(padded, PlaceVerbs);
+        }
+
+        return noun && padded.Contains(" can you see ", StringComparison.Ordinal);
+    }
+
+    private static bool ContainsAny(string padded, string[] phrases)
+    {
+        foreach (var phrase in phrases)
+        {
+            if (padded.Contains(" " + phrase + " ", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>True when the (normalized) question is about the place below.</summary>
     public static bool IsPlaceQuestion(string normalizedQuestion)
@@ -258,15 +307,8 @@ public static class FoQuestionCore
         }
 
         var text = " " + normalizedQuestion.Trim() + " ";
-        foreach (var phrase in PlacePhrases)
-        {
-            if (text.Contains(" " + phrase + " ", StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return ContainsAny(text, PlacePhrases)
+            || (ContainsAny(text, DirectionPhrases) && HasPlaceCue(text));
     }
 
     /// <summary>The place path's instructions: the position is already spoken (the deterministic

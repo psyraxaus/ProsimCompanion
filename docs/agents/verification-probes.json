@@ -6569,6 +6569,21 @@
         "watch: a greeting the pilot really says that the list refuses (it then gets a say-again or small talk) - report the words."
       ],
       "notes": "Fix 2026-12-12 (rc.16 follow-up, commit Y; unverified live; found in the batch 2 review, not on a flight). CrewCallCore.GreetingReply (from U cfffdb99) took a welcome form plus up to two more words of ANYTHING, and UtteranceRouter.TryAnswerCrewCall runs before the intent tier: 'welcome aboard, gear down' would have got 'Thank you, Captain.' (or silence with the switch off) and no gear. Now a strict allow-list after the welcome form (the rule of AdvisoryDecline): the words of the FO-on-duty's name (PersonaService.FoOnDutyName: roster active and someone drawn) and the courtesy items captain / mate / my friend / today / again / to the team / with us / thanks / thank you, four items at most. The name is the FO ON DUTY, not any roster name. HowAreYouForms and MeetForms are exact matches on the whole utterance; TryLookout's two patterns are anchored at both ends. No option: a fix."
+    },
+    {
+      "id": "direction-phrase-not-a-place-question",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent (with 'What are we flying over' on): an 'fo.query' with mode 'geo' whose question has one of: on the left / on the right / to the left / to the right / off the left / off the right / left side / right side / what is that / what's that - and has NO place word (city, town, village, country, river, lake, sea, ocean, island, mountain(s), coast, down there, see, view) and no other place phrase (flying over, below us, out the window, where are we ...).",
+        "To try on the ground or in the taxi: say 'Traffic on the left', 'Gate is on the right', 'Turning to the left', 'What's that?' -> no place answer. In the cruise: 'Which river is that to the right?', 'Can you see the coast on the left side?' -> the place answer (fo.query mode geo).",
+        "watch (out of scope, report it): what the router does with these calls now - 'What's that?' has a question mark and a question word, so with small talk on it can go to the model as small talk; otherwise the intent tier or a say-again takes it ('voice.unmatched' / the did-not-catch line)."
+      ],
+      "notes": "Fix 2026-12-12 (rc.16 follow-up, commit Z; unverified live; from the batch 2 report, section 8 item 1 - the flight's own case, 'Clear left side.', was fixed in U). FoQuestionCore.PlacePhrases held ten phrases that point but name no place, and a place phrase makes any utterance a place question (issue #153: the place phrases stand on their own). They are now FoQuestionCore.DirectionPhrases and count only with HasPlaceCue: a question word (what, which, where, is that) AND a place noun (city, cities, town, towns, village, country, river, lake, sea, ocean, island(s), mountain(s), coast, coastline, that down there) or a place verb (see, view); 'can you see' counts as the question only with a place noun, because its own 'see' is not the place word ('can you see the marshaller on the right' is not a place question). Beside a phrase of PlacePhrases ('what city is that on the left', '... down there') nothing changed. The other phrases are unchanged. Consequence: 'what is that on the left' with no place word is not a place question any more. No option: a fix."
     }
   ]
 }
