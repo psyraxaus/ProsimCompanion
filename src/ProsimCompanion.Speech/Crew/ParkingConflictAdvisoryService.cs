@@ -16,6 +16,11 @@ namespace ProsimCompanion.Speech.Crew;
 /// the one physical precondition (2026-09-20 EGLL, spoken on the landing roll): the guidance
 /// only makes sense for a parked aircraft with engines off, so a conflict published while
 /// moving is held and spoken once parked, if it still stands then.
+/// <para>Since 2026-12-12 the line also waits for GSX (LGTS 2026-12-11: engines off at
+/// 06:15:26Z, the advisory in the same second, and at 06:15:35Z GSX named the parking -
+/// "Terminal/Main Apron|Gate 10B", the right stand - and the conflict was cleared 9 s after
+/// the FO had reported it). GSX looks for the parking when the engines stop, so the conflict
+/// must still stand <see cref="DefaultSettle"/> later to be spoken.</para>
 /// </summary>
 public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule, IDisposable
 {
@@ -30,7 +35,13 @@ public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule
     private string? _lastSpokenText;
     private DateTimeOffset? _lastSpokenAtUtc;
     private GsxParkingConflictView? _heldWhileMoving;
+    private DateTimeOffset? _settlingConflict;
+    private readonly TimeSpan _settle;
     private IDisposable? _subscription;
+
+    /// <summary>The time GSX has to name the parking before the FO reports a conflict
+    /// (9 s on the recorded arrival; 15 s leaves a margin).</summary>
+    public static readonly TimeSpan DefaultSettle = TimeSpan.FromSeconds(15);
 
     public ParkingConflictAdvisoryService(
         GsxDiagnosticsStore diagnostics,
@@ -39,9 +50,11 @@ public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule
         JsonlEventLog eventLog,
         ILogger<ParkingConflictAdvisoryService> logger,
         SpokenAdvisories? advisories = null,
-        Microsoft.Extensions.Options.IOptionsMonitor<Core.Configuration.GsxOptions>? gsxOptions = null)
+        Microsoft.Extensions.Options.IOptionsMonitor<Core.Configuration.GsxOptions>? gsxOptions = null,
+        TimeSpan? settle = null)
     {
         _gsxOptions = gsxOptions;
+        _settle = settle ?? DefaultSettle;
         ArgumentNullException.ThrowIfNull(diagnostics);
         ArgumentNullException.ThrowIfNull(flightState);
         ArgumentNullException.ThrowIfNull(arbiter);
@@ -99,11 +112,70 @@ public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule
                 return;
             }
 
-            Speak(conflict);
+            SpeakWhenSettled(conflict);
         }
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Parking conflict advisory handling failed");
+        }
+    }
+
+    /// <summary>Speaks the conflict if it still stands after the settle time, the aircraft
+    /// still parked with the engines off. One wait per conflict.</summary>
+    private void SpeakWhenSettled(GsxParkingConflictView conflict)
+    {
+        if (_settle <= TimeSpan.Zero)
+        {
+            Speak(conflict);
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (_settlingConflict == conflict.Timestamp || _lastSpokenConflict == conflict.Timestamp)
+            {
+                return;
+            }
+
+            _settlingConflict = conflict.Timestamp;
+        }
+
+        _ = SettleThenSpeakAsync(conflict);
+    }
+
+    private async Task SettleThenSpeakAsync(GsxParkingConflictView conflict)
+    {
+        try
+        {
+            await Task.Delay(_settle).ConfigureAwait(false);
+            var standing = _diagnostics.Snapshot().ParkingConflict;
+            if (standing is null || standing.Timestamp != conflict.Timestamp)
+            {
+                _logger.LogInformation(
+                    "Parking conflict no longer stands {Seconds:0} s after it was due — GSX named the parking; advisory not spoken",
+                    _settle.TotalSeconds);
+                _eventLog.Record("fo.parking-conflict-settled", new { waitedSeconds = _settle.TotalSeconds, facility = conflict.GsxFacility });
+                return;
+            }
+
+            if (ParkingConflictGate.IsParkedEnginesOff(_flightState.Snapshot().Data))
+            {
+                Speak(standing);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Parking conflict settle wait failed");
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                if (_settlingConflict == conflict.Timestamp)
+                {
+                    _settlingConflict = null;
+                }
+            }
         }
     }
 
@@ -138,7 +210,7 @@ public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule
 
             if (standing is not null && standing.Timestamp == held.Timestamp)
             {
-                Speak(standing);
+                SpeakWhenSettled(standing);
             }
             else
             {
@@ -229,7 +301,9 @@ public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule
         + " Open the GSX menu once from the toolbar, and I'll take it from there.";
 
     /// <summary>Strips parenthesized ranges and non-name symbols:
-    /// "Terminal 5B (531-548) Stand 547 with Safedock©" → "Terminal 5B Stand 547 with Safedock".</summary>
+    /// "Terminal 5B (531-548) Stand 547 with Safedock©" → "Terminal 5B Stand 547 with Safedock".
+    /// A slash is a word break ("Terminal/Main Apron" → "Terminal Main Apron"; LGTS
+    /// 2026-12-11 the FO said "TerminalMain").</summary>
     internal static string SpeakableFacility(string facility)
     {
         var result = new System.Text.StringBuilder(facility.Length);
@@ -244,9 +318,9 @@ public sealed class ParkingConflictAdvisoryService : Core.Hosting.IStartupModule
             {
                 depth = Math.Max(0, depth - 1);
             }
-            else if (depth == 0 && (char.IsLetterOrDigit(ch) || ch is ' ' or '-' or '|'))
+            else if (depth == 0 && (char.IsLetterOrDigit(ch) || ch is ' ' or '-' or '|' or '/'))
             {
-                result.Append(ch == '|' ? ' ' : ch);
+                result.Append(ch is '|' or '/' ? ' ' : ch);
             }
         }
 

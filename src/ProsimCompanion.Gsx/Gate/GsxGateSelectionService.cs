@@ -98,6 +98,8 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
     private DateTimeOffset? _lastAirportWalkAtUtc;
     private DateTimeOffset? _lastNoAirportAtUtc;
     private int _sendsAfterPick;
+    private FlightPhase? _noAirportResendPhase;
+    private bool _rereadCatalogue;
     private int _airportPickAttempts;
     private int _positionMenuAttempts;
     private bool _answeringPositionMenu;
@@ -186,6 +188,7 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
             _lastAirportWalkAtUtc = null;
             _lastNoAirportAtUtc = null;
             _sendsAfterPick = 0;
+            _noAirportResendPhase = null;
             _positionMenuAttempts = 0;
             _pendingVariants = null;
         }
@@ -289,6 +292,20 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
                     if (_lastNoAirportAtUtc is { } refused && now - refused < NoAirportBackoff)
                     {
                         return;
+                    }
+
+                    // A re-send without the destination loaded (GSX answered no_airport and
+                    // the mirror did not patch the airport): one per flight phase, not one
+                    // a minute (2026-12-12). The airport patch is the other trigger, and
+                    // that path does not come here - the mirror names the destination then.
+                    if (!string.Equals(_api.Mirror.AirportIcao?.Trim(), destination, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (_noAirportResendPhase == view.Phase)
+                        {
+                            return;
+                        }
+
+                        _noAirportResendPhase = view.Phase;
                     }
                     break;
             }
@@ -568,7 +585,7 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
         var resolved = await ResolveFromCatalogueAsync(requested).ConfigureAwait(false);
         var result = resolved is not null
             ? await SendResolvedLadderAsync(requested, resolved).ConfigureAwait(false)
-            : await SendSelectAsync(JsonValue.Create(requested), revokeServices: false, force: false).ConfigureAwait(false);
+            : await SendStandLadderAsync(requested).ConfigureAwait(false);
 
         // Issue #156 (EFHK W36, 2026-10-11): the number answers with the scenery's suffix
         // variants (" Gate 36A" / " Gate 36B"). None of the name rungs can find "36" — they
@@ -596,7 +613,7 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
 
         if (resolved is not null && !result.Ok && result.Code is "not_found" or "ambiguous")
         {
-            result = await SendSelectAsync(JsonValue.Create(requested), revokeServices: false, force: false).ConfigureAwait(false);
+            result = await SendStandLadderAsync(requested).ConfigureAwait(false);
         }
 
         if (!result.Ok && !_retriedOnce)
@@ -649,6 +666,64 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
 
         HandleFinalResult(requested, result);
         await CloseIfWeOpenedAsync(menuWasShown).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The rungs for a request the catalogue could not place: for a facility-prefixed gate
+    /// (SayIntentions' "TERMINAL 2 GATE 10B") the ONE stand of GSX's own parking list with
+    /// that designator, as GSX spells it ("Gate 10B"), then the short names ("GATE 10B",
+    /// "10B"); the text as typed is the last rung, and the only one for every other token.
+    /// LGTS 2026-12-11: the typed text was refused not_found three times while the refusal
+    /// itself listed "Gate 10B" as nearest. A designator that several stands carry is not
+    /// guessed. <c>not_found</c> moves to the next rung; any other answer returns at once
+    /// (<c>no_airport</c> in flight: one send, not one per rung).
+    /// </summary>
+    private async Task<GsxCommandResult> SendStandLadderAsync(string requested)
+    {
+        var tokens = new List<string>();
+        if (ParkingToken.Parse(requested) is { Facility: not null } parsed)
+        {
+            var mirror = _api.Mirror;
+            var stands = GsxGateResolver.StandsWithDesignator(mirror.Parkings, requested);
+            var confidence = stands.Count switch { 0 => "none", 1 => "unique", _ => "ambiguous" };
+            _logger.LogInformation(
+                "Gate {Gate}: stand designator {Designator} among GSX's {Count} parkings at {Airport}: {Confidence} [{Stands}]",
+                requested, parsed.Designator, mirror.Parkings.Count, mirror.AirportIcao ?? "none", confidence, string.Join(", ", stands));
+            _eventLog.Record("gsx-gate-designator", new
+            {
+                gate = requested,
+                airport = mirror.AirportIcao,
+                designator = parsed.Designator,
+                confidence,
+                stands,
+                parkings = mirror.Parkings.Count,
+            });
+
+            if (stands.Count == 1)
+            {
+                tokens.Add(stands[0]);
+            }
+
+            // The short names: with the stand found, or before GSX sent a parking list at all.
+            if (stands.Count == 1 || mirror.Parkings.Count == 0)
+            {
+                tokens.AddRange(ParkingToken.StandTokens(requested));
+            }
+        }
+
+        tokens.Add(requested);
+
+        var result = GsxCommandResult.Synthetic("not_found");
+        foreach (var token in tokens.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            result = await SendSelectAsync(JsonValue.Create(token), revokeServices: false, force: false).ConfigureAwait(false);
+            if (result.Ok || result.Code != "not_found")
+            {
+                return result;
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -866,6 +941,81 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
         return true;
     }
 
+    /// <inheritdoc />
+    public bool TryYieldTo(string gsxStand)
+    {
+        if (string.IsNullOrWhiteSpace(gsxStand) || GsxGateResolver.StandIn(gsxStand) is not { } stand)
+        {
+            return false;
+        }
+
+        // Only an arrival: from the cruise to the stand. Before departure GSX names the stand
+        // the aircraft is at, and that says nothing about the gate of the destination.
+        var phase = _flightState.Snapshot().Phase;
+        if (phase is not (FlightPhase.Cruise or FlightPhase.Descent or FlightPhase.Approach
+            or FlightPhase.LandingRollout or FlightPhase.TaxiIn or FlightPhase.Shutdown))
+        {
+            return false;
+        }
+
+        string requested;
+        bool same;
+        var gsxName = $"{stand.FacilityWord?[..1].ToUpperInvariant()}{stand.FacilityWord?[1..].ToLowerInvariant()} {stand.Designator}".Trim();
+        lock (_gate)
+        {
+            if (_requestedGate is null
+                || Status is GsxGateRequestStatus.Assigned or GsxGateRequestStatus.Confirmed or GsxGateRequestStatus.AssignedUnconfirmed)
+            {
+                return false;
+            }
+
+            requested = _requestedGate;
+            same = GsxGateResolver.SameStand(stand, ParkingToken.Parse(requested));
+            if (same)
+            {
+                _assigned = new GsxAssignedGate(requested, gsxName, stand.Number);
+                _pendingVariants = null;
+            }
+            else
+            {
+                // Another stand is the pilot's pick only when GSX has the destination loaded:
+                // without it the text may still be the stand of the departure.
+                var destination = _destination.Value?.Trim();
+                if (string.IsNullOrEmpty(destination)
+                    || !string.Equals(_api.Mirror.AirportIcao?.Trim(), destination, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                _requestedGate = null;
+                _assigned = null;
+                _pendingVariants = null;
+            }
+        }
+
+        _gateChoice?.Withdraw();
+        if (same)
+        {
+            _logger.LogInformation(
+                "GSX has {GsxStand} — the stand of our request {Gate} (same designator, another facility name); taken as the arrival gate, nothing more is sent",
+                gsxStand, requested);
+            _eventLog.Record("gsx-gate-adopted", new { gate = requested, facility = gsxStand, adopted = gsxName, rule = "same stand" });
+            SetStatus(GsxGateRequestStatus.Assigned, $"GSX has {gsxName} for {requested}; awaiting confirmation");
+            StartConfirmationWindow();
+            CheckReadback();
+            return true;
+        }
+
+        _confirmationTimer?.Dispose();
+        _confirmationTimer = null;
+        _logger.LogInformation(
+            "GSX has {GsxStand} and our request was {Gate} — the stand picked in GSX is kept; our request is cancelled and not sent again",
+            gsxStand, requested);
+        _eventLog.Record("arrival-gate-manual", new { gsxGate = gsxStand, ourRequest = requested });
+        SetStatus(GsxGateRequestStatus.Idle, $"GSX has {gsxName} (picked in GSX) — our request for {requested} is cancelled");
+        return true;
+    }
+
     /// <summary>The catalogue's view of the requested gate at the airport GSX has loaded (or the
     /// FMS destination while it has not). Null when the catalogue knows nothing or the token
     /// matches no stand — then the typed token goes out alone, as before.</summary>
@@ -884,7 +1034,25 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
 
         try
         {
-            var catalogue = await _parkings.GetAsync(icao).ConfigureAwait(false);
+            // After a Couatl restart the profile may be another one (LGTS 2026-12-11: the
+            // owner added a profile and restarted Couatl at 05:40Z; the cached catalogue
+            // answered the next request): every source is read again, once.
+            bool reread;
+            lock (_gate)
+            {
+                reread = _rereadCatalogue;
+                _rereadCatalogue = false;
+            }
+
+            var catalogue = await _parkings.GetAsync(icao, reread).ConfigureAwait(false);
+            if (reread)
+            {
+                _logger.LogInformation(
+                    "Stand catalogue for {Icao} read again after the GSX engine restart: {Count} stands (sources {Sources})",
+                    icao, catalogue?.Parkings.Count ?? 0, catalogue?.Sources.ToString() ?? "none");
+                _eventLog.Record("gsx-gate-catalogue-reread", new { airport = icao, parkings = catalogue?.Parkings.Count ?? 0, sources = catalogue?.Sources.ToString() });
+            }
+
             var match = ParkingTokenResolver.Resolve(catalogue, requested);
             if (match is null)
             {
@@ -1306,6 +1474,15 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
         // preferred source); handlerData is the fallback shape. Both must re-evaluate — the
         // pre-2026-09-21 wiring listened to handlerData only. An airport patch is also the
         // end of a no_airport wait, so the backoff does not apply to it.
+        // GSX names the parking of the aircraft: our stand = the request is fulfilled; another
+        // stand = the pilot's pick, which wins (see TryYieldTo).
+        if ((string.Equals(key, "parking", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, "handlerData", StringComparison.OrdinalIgnoreCase))
+            && _api.Mirror.GateContextKey is { Length: > 0 } identified)
+        {
+            TryYieldTo(identified);
+        }
+
         if (string.Equals(key, "handlerData", StringComparison.OrdinalIgnoreCase)
             || string.Equals(key, "airport", StringComparison.OrdinalIgnoreCase))
         {
@@ -1324,11 +1501,15 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
 
     private void OnSidChanged(string? oldSid, string? newSid)
     {
-        // Engine restart drops the prepared gate: re-arm the last request.
+        // Engine restart drops the prepared gate: re-arm the last request. A request that
+        // had failed is pending too (2026-12-12): the restart may have loaded the profile
+        // that knows the stand, so the catalogue is read again and the request runs again.
         bool rearm;
         lock (_gate)
         {
             rearm = _requestedGate is not null;
+            _rereadCatalogue = true;
+            _noAirportResendPhase = null;
             _retriedOnce = false;
             _tooLateReported = false;
             _airportPickAttempts = 0;
@@ -1341,7 +1522,7 @@ public sealed class GsxGateSelectionService : Core.State.IGsxGateControl, IGsxAs
 
         _gateChoice?.Withdraw();
         if (rearm && Status is GsxGateRequestStatus.Assigned or GsxGateRequestStatus.Confirmed
-            or GsxGateRequestStatus.AssignedUnconfirmed or GsxGateRequestStatus.Dispatching)
+            or GsxGateRequestStatus.AssignedUnconfirmed or GsxGateRequestStatus.Dispatching or GsxGateRequestStatus.Failed)
         {
             SetStatus(GsxGateRequestStatus.Armed, "re-armed after GSX engine restart");
             _ = TryDispatchAsync();

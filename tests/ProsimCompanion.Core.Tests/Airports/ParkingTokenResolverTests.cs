@@ -171,4 +171,23 @@ public sealed class ParkingTokenResolverTests
         Assert.Equal(name, ParkingIdentity.ParsePyGroupKey(pyKey));
         Assert.Equal(name, ParkingIdentity.ParseIniNameWords(iniWords));
     }
+
+    // ---- The short names of a facility-prefixed gate (LGTS 2026-12-11) ----
+
+    [Theory]
+    [InlineData("TERMINAL 2 GATE 10B", new[] { "GATE 10B", "10B" })]
+    [InlineData("Terminal 5A Stand 506", new[] { "STAND 506", "506" })]
+    [InlineData("Concourse B | Gate B12", new[] { "GATE B12", "B12" })]
+    [InlineData("Gate 10B", new string[0])]
+    [InlineData("W40", new string[0])]
+    [InlineData("Terminal 2A", new string[0])]
+    public void StandTokens_DropTheFacilityInFront(string text, string[] expected)
+        => Assert.Equal(expected, ParkingToken.StandTokens(text));
+
+    [Theory]
+    [InlineData("TERMINAL 2 GATE 10B", "10B")]
+    [InlineData("Gate W40", "W40")]
+    [InlineData("545R", "545R")]
+    public void Designator_IsLetterNumberSuffix(string text, string expected)
+        => Assert.Equal(expected, ParkingToken.Parse(text)?.Designator);
 }

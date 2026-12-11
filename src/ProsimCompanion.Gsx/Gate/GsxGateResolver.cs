@@ -55,6 +55,18 @@ public interface IGsxAssignedGateSource
     /// confirmed by the readback.
     /// </summary>
     bool TryAdoptFacility(string facility);
+
+    /// <summary>
+    /// GSX names a stand while an arrival request stands without an assignment (LGTS
+    /// 2026-12-11: the pilot picked Gate 10B in GSX at 05:41Z; the app kept its own request,
+    /// sent it three more times after landing and the FO reported a parking problem at the
+    /// right stand). The same stand as the request = the request is fulfilled. Another stand
+    /// = the pilot's own pick: it wins, the request is cancelled and never sent again.
+    /// False when no unfulfilled arrival request stands or the text names no stand - then
+    /// the caller's own rules apply.
+    /// </summary>
+    /// <param name="gsxStand">GSX's text: the "Change Facility [...]" facility or the gate session.</param>
+    bool TryYieldTo(string gsxStand) => false;
 }
 
 /// <summary>
@@ -653,6 +665,96 @@ public static class GsxGateResolver
     /// token when the name does not parse.</summary>
     public static string CandidateLabel(GsxGateRef candidate)
         => CandidateParts(candidate)?.Designator ?? TrimToken(candidate.ResendToken ?? "?");
+
+    private static readonly Regex StandWord = new(@"^(?<letter>[A-Z])?(?<number>\d{1,4})(?<suffix>[A-Z]{0,2})$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// The stand a GSX text names - a parking name ("Gate 10B", "Terminal/Main Apron | Gate
+    /// 10B"), the "Change Facility [...]" text ("Terminal 5B (531-548) Stand 547 with
+    /// Safedock©") or the gate session ("Terminal/Main Apron|Gate 10B"): the designator word
+    /// after the LAST facility word (Gate, Stand, Parking, Ramp, Dock), a lone gate letter
+    /// between them allowed ("Gate W 36A"). Whole words, so a "(531-548)" range or the "5B"
+    /// of a terminal is never the stand. A bare name ("10B", "W40") is read as it is. Null
+    /// when the text names no stand.
+    /// </summary>
+    public static ParkingToken? StandIn(string? text)
+    {
+        var words = Words(text);
+        for (var i = words.Count - 1; i >= 1; i--)
+        {
+            var match = StandWord.Match(words[i]);
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            char? letter = match.Groups["letter"].Success ? match.Groups["letter"].Value[0] : null;
+            string? facilityWord = null;
+            if (KnownFacilityPrefixes.Contains(words[i - 1]))
+            {
+                facilityWord = words[i - 1];
+            }
+            else if (letter is null && words[i - 1].Length == 1 && char.IsLetter(words[i - 1][0]) && i >= 2 && KnownFacilityPrefixes.Contains(words[i - 2]))
+            {
+                facilityWord = words[i - 2];
+                letter = words[i - 1][0];
+            }
+
+            if (facilityWord is not null)
+            {
+                return new ParkingToken(letter, int.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture), match.Groups["suffix"].Value, facilityWord);
+            }
+        }
+
+        return words.Count <= 2 ? ParkingToken.Parse(text) : null;
+    }
+
+    /// <summary>Same stand: the number and the suffix letters agree ("10B" is not "10" and not
+    /// "10A"), and the gate letters agree when both texts carry one (GSX's display template
+    /// may drop it - EFHK W40 is "Gate 40").</summary>
+    public static bool SameStand(ParkingToken? a, ParkingToken? b)
+        => a is not null && b is not null
+            && a.Number == b.Number
+            && string.Equals(a.Suffix, b.Suffix, StringComparison.OrdinalIgnoreCase)
+            && (a.Letter is null || b.Letter is null || a.Letter == b.Letter);
+
+    /// <summary>Whether a GSX text (see <see cref="StandIn"/>) names the stand of a gate
+    /// request, whatever facility either side puts in front.</summary>
+    public static bool NamesSameStand(string? gsxText, string? requestedGate)
+        => SameStand(StandIn(gsxText), ParkingToken.Parse(requestedGate));
+
+    /// <summary>
+    /// The stands of GSX's own parking list that carry the designator of a gate request
+    /// (LGTS 2026-12-11: "TERMINAL 2 GATE 10B" was refused not_found three times while this
+    /// list held "Gate 10", "Gate 10A" and "Gate 10B" - the catalogue of profile and scenery
+    /// did not know a 10B at all). One name = the stand, sent as GSX spells it. Several = the
+    /// designator exists at more than one facility; none is sent as a guess.
+    /// </summary>
+    /// <returns>The <c>gate.select</c> names, trimmed, one per stand; empty when no stand
+    /// carries the designator or the request has none.</returns>
+    public static IReadOnlyList<string> StandsWithDesignator(IReadOnlyList<GsxParking> parkings, string? requestedGate)
+    {
+        ArgumentNullException.ThrowIfNull(parkings);
+        if (ParkingToken.Parse(requestedGate) is not { } requested)
+        {
+            return [];
+        }
+
+        var stands = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var parking in parkings)
+        {
+            var name = parking.UiGateName ?? parking.UiName ?? parking.BglName;
+            if (string.IsNullOrWhiteSpace(name) || !SameStand(StandIn(name), requested))
+            {
+                continue;
+            }
+
+            // One entry per stand: the full name tells two facilities apart.
+            stands.TryAdd(Normalize(parking.UiName ?? name), TrimToken(name));
+        }
+
+        return [.. stands.Values];
+    }
 
     private static readonly Regex DesignatorWord = new(@"^(?<letter>[A-Z])?(?<number>\d{1,4})(?<suffix>[A-Z]{1,2})$", RegexOptions.Compiled);
 

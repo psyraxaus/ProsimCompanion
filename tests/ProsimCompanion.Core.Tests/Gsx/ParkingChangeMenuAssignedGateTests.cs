@@ -92,6 +92,23 @@ public sealed class ParkingChangeMenuAssignedGateTests : IDisposable
         Assert.Equal("Gate C 29", _diagnostics.Snapshot().ParkingConflict?.GsxFacility);
     }
 
+    /// <summary>LGTS 2026-12-11, 05:43:36Z: our request "TERMINAL 2 GATE 10B" had no assignment
+    /// (no_airport), the pilot picked Gate 10B in GSX, and 'Change Facility [Terminal/Main
+    /// Apron Gate 10B]' was published as a conflict - spoken at the right stand at 06:15:26Z.</summary>
+    [Fact]
+    public async Task FacilityIsTheStandOfTheRequest_OrThePilotsPick_NotAConflict()
+    {
+        _assigned.Yields = stand => GsxGateResolver.NamesSameStand(stand, "TERMINAL 2 GATE 10B");
+
+        await ShowParkingChangeMenuAsync("Terminal/Main Apron Gate 10B");
+
+        Assert.Null(_diagnostics.Snapshot().ParkingConflict);
+        Assert.Equal(["Terminal/Main Apron Gate 10B"], _assigned.YieldedTo);
+        Assert.Contains(
+            _diagnostics.Snapshot().RecentDecisions,
+            d => d.Action == "parking-change menu" && d.Reason.Contains("not a parking conflict", StringComparison.Ordinal));
+    }
+
     /// <summary>Issue #156 (EFHK 2026-10-11): W36 was refused, GSX anchored on 36B and serviced
     /// it, the FO said "GSX doesn't recognise our parking position". Same number, different
     /// suffix = not a conflict — the request adopts GSX's pick.</summary>
@@ -168,6 +185,22 @@ public sealed class ParkingChangeMenuAssignedGateTests : IDisposable
         public string? Requested { get; set; }
 
         public List<string> Adopted { get; } = [];
+
+        /// <summary>The GSX stands the stub yields to (the request's own stand, or the pilot's pick).</summary>
+        public Func<string, bool>? Yields { get; set; }
+
+        public List<string> YieldedTo { get; } = [];
+
+        public bool TryYieldTo(string gsxStand)
+        {
+            if (Yields?.Invoke(gsxStand) != true)
+            {
+                return false;
+            }
+
+            YieldedTo.Add(gsxStand);
+            return true;
+        }
 
         public bool TryAdoptFacility(string facility)
         {

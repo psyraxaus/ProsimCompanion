@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using ProsimCompanion.Core.Flight;
+using ProsimCompanion.Core.State;
 using ProsimCompanion.Speech.Crew;
 using Xunit;
 
@@ -50,4 +53,68 @@ public sealed class ParkingConflictAdvisoryTests
     public void FirstConflictOfTheSession_IsNeverARepeat()
         => Assert.False(ParkingConflictAdvisoryService.IsRepeatWithinCooldown(
             null, null, "line", T0));
+
+    // ---- LGTS 2026-12-11: spoken 9 s before GSX named the parking; "TerminalMain" ----
+
+    [Fact]
+    public void ASlashInTheFacility_IsSpokenAsASpace()
+    {
+        Assert.Equal("Terminal Main Apron Gate 10B", ParkingConflictAdvisoryService.SpeakableFacility("Terminal/Main Apron Gate 10B"));
+        Assert.Contains("It offers Terminal Main Apron Gate 10B.", ParkingConflictAdvisoryService.ComposeAdvisory("Terminal/Main Apron Gate 10B"));
+    }
+
+    private static (ParkingConflictAdvisoryService Service, GsxDiagnosticsStore Diagnostics, FakeArbiter Arbiter) Parked(TimeSpan settle)
+    {
+        var diagnostics = new GsxDiagnosticsStore();
+        var arbiter = new FakeArbiter();
+        var phases = new FakePhaseSource
+        {
+            Data = new FlightDataSnapshot { IsValid = true, OnGround = true, GroundSpeedKt = 0, AnyEngineRunning = false },
+        };
+        var service = new ParkingConflictAdvisoryService(
+            diagnostics, phases, arbiter, SpeechTestSupport.TempEventLog(),
+            NullLogger<ParkingConflictAdvisoryService>.Instance, settle: settle);
+        service.Start();
+        return (service, diagnostics, arbiter);
+    }
+
+    private static int Spoken(FakeArbiter arbiter)
+    {
+        lock (arbiter.Requests)
+        {
+            return arbiter.Requests.Count;
+        }
+    }
+
+    [Fact]
+    public async Task AConflictGsxClearsInsideTheSettleTime_IsNotSpoken()
+    {
+        var (service, diagnostics, arbiter) = Parked(TimeSpan.FromMilliseconds(300));
+        using var _ = service;
+
+        diagnostics.UpdateParkingConflict(new GsxParkingConflictView(DateTimeOffset.UtcNow, "Terminal/Main Apron Gate 10B"));
+        await Task.Delay(50);
+        Assert.Equal(0, Spoken(arbiter)); // 06:15:26Z: not yet
+        diagnostics.UpdateParkingConflict(null); // 06:15:35Z "GSX identified the parking"
+        await Task.Delay(600);
+
+        Assert.Equal(0, Spoken(arbiter));
+    }
+
+    [Fact]
+    public async Task AConflictThatStillStandsAfterTheSettleTime_IsSpokenOnce()
+    {
+        var (service, diagnostics, arbiter) = Parked(TimeSpan.FromMilliseconds(150));
+        using var _ = service;
+
+        diagnostics.UpdateParkingConflict(new GsxParkingConflictView(DateTimeOffset.UtcNow, "Stand 547"));
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline && Spoken(arbiter) == 0)
+        {
+            await Task.Delay(25);
+        }
+
+        await Task.Delay(300);
+        Assert.Equal(1, Spoken(arbiter));
+    }
 }

@@ -48,6 +48,28 @@ public sealed record ParkingToken(char? Letter, int Number, string Suffix, strin
         @"^\s*(?:(?<facility>\S.*?)\s*(?:\|\s*|\s+(?=(?:" + FacilityWords + @")\b)))?(?:(?<word>" + FacilityWords + @")\s*)?(?<letter>[A-Za-z])?\s*(?<number>\d{1,4})\s*(?<suffix>[A-Za-z]{1,2})?\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    /// <summary>The stand designator alone: "10B", "W40", "313".</summary>
+    public string Designator => string.Create(CultureInfo.InvariantCulture, $"{Letter}{Number}{Suffix}");
+
+    /// <summary>
+    /// The shorter names of a facility-prefixed gate, longest first: "TERMINAL 2 GATE 10B" →
+    /// "GATE 10B", "10B" (LGTS 2026-12-11: SayIntentions assigned "TERMINAL 2 GATE 10B", GSX
+    /// names the stand "Terminal/Main Apron | Gate 10B", and the text as typed was refused -
+    /// SayIntentions' terminal is not GSX's facility). Empty for a token without a facility
+    /// in front ("W40", "Gate 12"): that token is the short name already.
+    /// </summary>
+    public static IReadOnlyList<string> StandTokens(string? text)
+    {
+        if (Parse(text) is not { Facility: not null } token)
+        {
+            return [];
+        }
+
+        return token.FacilityWord is { } word
+            ? [$"{word.ToUpperInvariant()} {token.Designator}", token.Designator]
+            : [token.Designator];
+    }
+
     /// <summary>Parses "W40", "w 40", "Gate W40", "Stand 313", "34B", "545R", "D-27", and a
     /// facility-prefixed name — "TERMINAL 5A GATE 506" (SayIntentions' ATC gate, EGLL
     /// 2026-10-31: it matched none of the 298 catalogued stands and GSX refused the raw text

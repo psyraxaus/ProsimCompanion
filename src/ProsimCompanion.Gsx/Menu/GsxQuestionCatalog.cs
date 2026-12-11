@@ -329,6 +329,21 @@ public sealed class GsxQuestionCatalog
             return Task.CompletedTask;
         }
 
+        // The stand of our arrival request under another facility name, or the stand the
+        // pilot picked in GSX (LGTS 2026-12-11, 05:43:36Z: 'Change Facility [Terminal/Main
+        // Apron Gate 10B]' for our "TERMINAL 2 GATE 10B" was published as a conflict and
+        // spoken at the right stand at 06:15:26Z).
+        if (facilityEntry is not null && gateKey is null
+            && _assignedGate?.TryYieldTo(ExtractFacility(facilityEntry)) == true)
+        {
+            RecordDecision(
+                "parking-change menu",
+                $"left for the user — GSX is anchored on '{facilityEntry}': the stand of our arrival request, or the "
+                    + "stand picked in GSX (kept; our request is cancelled); not a parking conflict");
+            _diagnostics.UpdateParkingConflict(null);
+            return Task.CompletedTask;
+        }
+
         RecordDecision(
             "parking-change menu",
             facilityEntry is null

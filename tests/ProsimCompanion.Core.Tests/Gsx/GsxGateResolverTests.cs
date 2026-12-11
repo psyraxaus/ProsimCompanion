@@ -254,4 +254,62 @@ public sealed class GsxGateResolverTests
         Assert.Equal("Gate D57", GsxGateResolver.TrimToken(" Gate D57"));
         Assert.Equal("Gate D57", GsxGateResolver.TrimToken("Gate D57"));
     }
+
+    // ---- The stand designator against GSX's own list (LGTS 2026-12-11) ----
+
+    private static GsxParking Lgts(string gate, string facility = "Terminal/Main Apron")
+        => new($"{facility} | {gate}", gate, gate, null, null, null);
+
+    private static readonly GsxParking[] LgtsTens = [Lgts("Gate 10"), Lgts("Gate 10A"), Lgts(" Gate 10B"), Lgts("Gate 12A"), Lgts("Stand S7")];
+
+    [Fact]
+    public void StandsWithDesignator_Terminal2Gate10B_IsGate10B()
+        => Assert.Equal(["Gate 10B"], GsxGateResolver.StandsWithDesignator(LgtsTens, "TERMINAL 2 GATE 10B"));
+
+    [Fact]
+    public void StandsWithDesignator_Terminal2Gate10_IsGate10_NotASuffixStand()
+        => Assert.Equal(["Gate 10"], GsxGateResolver.StandsWithDesignator(LgtsTens, "TERMINAL 2 GATE 10"));
+
+    [Fact]
+    public void StandsWithDesignator_TwoFacilitiesWithA10B_AreBothReturned()
+        => Assert.Equal(2, GsxGateResolver.StandsWithDesignator([.. LgtsTens, Lgts("Gate 10B", "Cargo Apron")], "TERMINAL 2 GATE 10B").Count);
+
+    [Fact]
+    public void StandsWithDesignator_TheSameStandMirroredTwice_IsOneStand()
+        => Assert.Single(GsxGateResolver.StandsWithDesignator([.. LgtsTens, Lgts("Gate 10B")], "TERMINAL 2 GATE 10B"));
+
+    [Fact]
+    public void StandsWithDesignator_UnknownDesignator_IsEmpty()
+        => Assert.Empty(GsxGateResolver.StandsWithDesignator(LgtsTens, "TERMINAL 2 GATE 11"));
+
+    [Theory]
+    [InlineData("Terminal/Main Apron|Gate 10B", "10B")]
+    [InlineData("Terminal/Main Apron Gate 10B", "10B")]
+    [InlineData("Terminal 5B (531-548) Stand 547 with Safedock©", "547")]
+    [InlineData("Terminal 5B (531-548)|Stand 546R", "546R")]
+    [InlineData("Apron 1W (Gates W34-W48)   Gate 36B with Safedock©", "36B")]
+    [InlineData("Pier C | Gate C 29", "C29")]
+    [InlineData("Gate W 36A", "W36A")]
+    [InlineData(" Gate D57", "D57")]
+    [InlineData("10B", "10B")]
+    public void StandIn_ReadsTheStandOfAGsxText(string text, string designator)
+        => Assert.Equal(designator, GsxGateResolver.StandIn(text)?.Designator);
+
+    [Theory]
+    [InlineData("Terminal 2A")]
+    [InlineData("North apron")]
+    [InlineData("Terminal 5B (531-548)")]
+    [InlineData("")]
+    public void StandIn_ATextWithoutAStand_IsNull(string text)
+        => Assert.Null(GsxGateResolver.StandIn(text));
+
+    [Theory]
+    [InlineData("Terminal/Main Apron|Gate 10B", "TERMINAL 2 GATE 10B", true)]
+    [InlineData("Terminal/Main Apron|Gate 10", "TERMINAL 2 GATE 10B", false)]
+    [InlineData("Terminal/Main Apron|Gate 10A", "TERMINAL 2 GATE 10B", false)]
+    [InlineData("Terminal/Main Apron|Gate 10B", "TERMINAL 2 GATE 10", false)]
+    [InlineData("Apron 1W (Gates W34-W48) | Gate 40", "W40", true)] // GSX's template drops the gate letter
+    [InlineData("Pier C | Gate C 29", "B29", false)]
+    public void NamesSameStand_ComparesNumberSuffixAndLetter(string gsxText, string requested, bool same)
+        => Assert.Equal(same, GsxGateResolver.NamesSameStand(gsxText, requested));
 }
