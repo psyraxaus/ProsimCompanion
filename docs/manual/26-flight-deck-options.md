@@ -94,6 +94,8 @@ advises: it never stops the flight.
 | **Check the fuel burn against the plan** | off | Tick it. The FO then says, once per flight, when the cruise burn is far from the plan on two stretches in a row. |
 | **Fuel burn tolerance** | `25` % | Leave it. A cruise burn this far from the plan (more or less) counts as outside. It unlocks when the check is on. |
 
+![In-flight monitoring card with the fuel check and the fuel burn check](../img/in-flight-monitoring.png)
+
 The fuel check needs a SimBrief OFP with a navlog and the aircraft position. Without them the
 FO uses the fuel on board, the fuel flow and the time to arrival.
 
@@ -117,10 +119,13 @@ empty the app looks next to the ProSim SDK. Press **Save**.
 | **Briefings** | **Ask for questions after the briefing** | on | Leave on. The FO ends with *"Any questions, captain?"* Say *"no questions"* to close. |
 | **Manual Procedure Overrides** | **Departure runway**, **SID**, **STAR**, **Approach** and others | empty | Leave empty. Fill a field only when the FMS cannot give it. |
 | **Minima Capture** | **Interactive capture** | on | Leave on. In the arrival briefing the FO asks for the minimums, reads them back and arms the minimums callouts. |
+| **Minima Capture** | **Check minimums against the runway** | off | Tick it. The FO asks a second time when the decision altitude you gave is less than 200 ft or more than 1,500 ft above the runway. It unlocks when **Interactive capture** is on. |
 | **Missed-Approach Re-brief** | **Enabled** | on | Leave on. After a go-around the FO reads the missed approach. |
 | **Emergency Briefing & Threats** | **Takeoff emergency brief** | off | Tick it for the rejected-takeoff and engine-failure part of the departure briefing, with the threats of the day. |
 | **Emergency Briefing & Threats** | **Ask for other threats** | on | It unlocks with the switch above. Leave on. |
 | **Emergency Briefing & Threats** | **Arrival go-around brief** | off | Tick it to add the missed-approach altitude, the MSA and the go-around actions to the arrival briefing. |
+
+![Minima Capture card with the check against the runway](../img/minima-capture.png)
 
 Leave the rest as it is. The card **LLM Styling** on the same page is the language model:
 follow [chapter 15](15-language-model.md). **Verify numbers in LLM output** is on; leave it on.
