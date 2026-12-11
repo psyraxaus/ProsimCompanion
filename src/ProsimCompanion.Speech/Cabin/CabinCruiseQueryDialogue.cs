@@ -51,6 +51,7 @@ public sealed class CabinCruiseQueryDialogue
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<CabinCruiseQueryDialogue> _logger;
     private readonly IRecognitionWindow? _window;
+    private readonly Checklists.ChecklistActivity? _checklist;
 
     public CabinCruiseQueryDialogue(
         IMicOwnership mic,
@@ -59,8 +60,10 @@ public sealed class CabinCruiseQueryDialogue
         IFlightPhaseSource flight,
         JsonlEventLog eventLog,
         ILogger<CabinCruiseQueryDialogue> logger,
-        IRecognitionWindow? window = null)
+        IRecognitionWindow? window = null,
+        Checklists.ChecklistActivity? checklist = null)
     {
+        _checklist = checklist;
         ArgumentNullException.ThrowIfNull(mic);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(options);
@@ -82,6 +85,14 @@ public sealed class CabinCruiseQueryDialogue
     public async Task<CruiseQueryResult> RunAsync(Func<CancellationToken, Task> ringAndWait, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ringAndWait);
+
+        // Never into a running spoken checklist (2026-12-12): the caller tries again later,
+        // as for a busy microphone.
+        if (_checklist?.Busy == true)
+        {
+            _logger.LogInformation("Purser cruise query deferred — a spoken checklist is running");
+            return new CruiseQueryResult(CruiseQueryOutcome.MicBusy, null, CruiseReplyKind.Silence);
+        }
 
         IDisposable borrow;
         try

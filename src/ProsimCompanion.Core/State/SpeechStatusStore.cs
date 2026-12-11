@@ -108,6 +108,20 @@ public interface IVoiceListeningControl
     bool SetPaused(bool paused);
 }
 
+/// <summary>
+/// The pilot's "Reset voice" (2026-12-12, LGTS on rc.16: recognition went dead in a checklist
+/// and only an app restart brought it back): drops a microphone borrow that never came back,
+/// clears the pause latch and opens the listening window that should be open now. Not a
+/// setting - a button and a command. Implemented by ProsimCompanion.Speech; absent when the
+/// pillar is.
+/// </summary>
+public interface IVoiceResetControl
+{
+    /// <summary>Resets the listening state. <paramref name="by"/> names who asked ("web",
+    /// "command"), for the event log. Returns one sentence for the pilot.</summary>
+    string Reset(string by);
+}
+
 /// <summary>Web-side escape hatch for the interactive ECAM abnormal dialogue (issue #56:
 /// voice must never be the ONLY way out of a dialogue that holds the mic). Implemented by
 /// the speech pillar's FailureMonitor; the running dialogue's title is on

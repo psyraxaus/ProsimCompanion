@@ -59,6 +59,64 @@ public sealed class MicOwnershipTests
         _mic = new MicOwnership(_window, NullLogger<MicOwnership>.Instance);
     }
 
+    // ---- the standing-window gate (voice lock-out, LGTS 2026-12-12 on rc.16) ----
+
+    [Fact]
+    public void AStandingWindowOpenedDuringABorrow_IsRemembered_AndAppliedAtTheRelease()
+    {
+        var borrow = _mic.Borrow("com1TuneOffer");           // between two checklist items: closed
+        _mic.OpenStandingWindow(["checked"]);                 // the next item, behind the borrow
+
+        Assert.False(_window.WindowOpen);                     // not applied: the mic is not the checklist's
+        Assert.Empty(_window.Opened);
+
+        borrow.Dispose();
+
+        Assert.True(_window.WindowOpen);
+        Assert.Equal(["checked"], _window.CurrentGrammar);
+    }
+
+    [Fact]
+    public void AStandingWindowClosedDuringABorrow_StaysClosedAtTheRelease()
+    {
+        _mic.OpenStandingWindow(["removed"]);
+        var borrow = _mic.Borrow("techlog:raise");
+        _mic.CloseStandingWindow();                           // the item was skipped from the web meanwhile
+
+        borrow.Dispose();
+
+        Assert.False(_window.WindowOpen);
+    }
+
+    [Fact]
+    public void WithNoBorrow_TheStandingWindowIsAppliedAtOnce()
+    {
+        _mic.OpenStandingWindow(["removed"]);
+        Assert.True(_window.WindowOpen);
+        Assert.Equal(["removed"], _window.CurrentGrammar);
+
+        _mic.CloseStandingWindow();
+        Assert.False(_window.WindowOpen);
+    }
+
+    [Fact]
+    public void ResetBorrow_DropsTheBorrow_AppliesTheStandingWindow_AndTheOldScopeIsAStaleNoOp()
+    {
+        _mic.OpenStandingWindow(["removed"]);
+        var stuck = _mic.Borrow("a dialogue that never came back");
+        _window.CloseListeningWindow();
+
+        Assert.Equal("a dialogue that never came back", _mic.ResetBorrow());
+        Assert.False(_mic.IsBorrowed);
+        Assert.Equal(["removed"], _window.CurrentGrammar);
+        Assert.True(_window.WindowOpen);
+        Assert.Null(_mic.ResetBorrow());
+
+        using var next = _mic.Borrow("the next dialogue");
+        stuck.Dispose();                                      // late: must not release the next borrow
+        Assert.True(_mic.IsBorrowed);
+    }
+
     // ---- borrow / restore ----
 
     [Fact]

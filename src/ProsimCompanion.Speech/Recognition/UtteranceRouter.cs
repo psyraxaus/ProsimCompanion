@@ -46,6 +46,17 @@ public interface IChecklistRoutingHost
     /// <summary>True when fully idle — no run, no awaiting item, no pending response.</summary>
     bool IsIdle { get; }
 
+    /// <summary>True while a checklist run is in progress (reading, awaiting, between two
+    /// items, held). Unlike <see cref="IsIdle"/> it is false again when the run has ended.</summary>
+    bool RunActive => !IsIdle;
+
+    /// <summary>What the run wants a listening window for right now (the item's name, the held
+    /// line's, "control check"); null between items and with no run.</summary>
+    string? WindowWantedFor => AwaitingItem?.Say ?? HeldItem?.Say;
+
+    /// <summary>Opens the window the run wants right now, again. False when it wants none.</summary>
+    bool ReassertWindow() => false;
+
     /// <summary>The line a hold is parked on while the checklist is on hold ("hold the
     /// checklist" / "standby"); null otherwise.</summary>
     ChecklistItemDefinition? HeldItem => null;
@@ -87,6 +98,7 @@ public sealed class UtteranceRouter : IDisposable
     private readonly Abnormals.FailureMonitor _failures;
     private readonly VoiceFeatureRoster _roster;
     private readonly IRecognitionWindow _recognition;
+    private IStandingWindow? _standing;
     private readonly IMicOwnership _micOwnership;
     private readonly ISpeechArbiter _arbiter;
 
@@ -247,7 +259,65 @@ public sealed class UtteranceRouter : IDisposable
     /// <summary>Idle grammar: every checklist's start phrases, drill phrases and the enabled
     /// features' phrases — always listening for a start.</summary>
     public void OpenIdleWindow()
-        => _recognition.OpenListeningWindow(BuildRouteVocabulary(null));
+        => (_standing ??= StandingWindow.For(_micOwnership, _recognition)).OpenStandingWindow(BuildRouteVocabulary(null));
+
+    /// <summary>What a listening window is wanted for right now: "dialogue" while a borrowed
+    /// listen runs, "checklist: Fuel Quantity" while an item (or a hold, or a control check)
+    /// waits, "idle" with no run at all; null when none is wanted - the mic is borrowed and
+    /// the dialogue is speaking, or the FO is between two checklist items.</summary>
+    public string? WindowWantedFor()
+    {
+        if (!_started)
+        {
+            return null;
+        }
+
+        if (_micOwnership.IsBorrowed)
+        {
+            return _micOwnership.IsListening ? "dialogue" : null;
+        }
+
+        if (_host is not { } host)
+        {
+            return "idle";
+        }
+
+        return host.WindowWantedFor is { } wanted ? "checklist: " + wanted : host.RunActive ? null : "idle";
+    }
+
+    /// <summary>Puts the right window in place (2026-12-12): the borrowed listen's own, else
+    /// the checklist's (an awaiting item, a hold, a control check), else the idle grammar when
+    /// no checklist runs. Between two items of a running checklist nothing is opened - the run
+    /// opens its next window itself. The one answer to "which window should be open now", for
+    /// the mic release, "resume voice", "reset voice" and the watchdog. Returns what it opened.</summary>
+    public string? ReestablishWindow()
+    {
+        if (!_started)
+        {
+            return null;
+        }
+
+        if (_micOwnership.IsBorrowed)
+        {
+            return _micOwnership is MicOwnership mic && mic.ReassertListenWindow() ? "dialogue" : null;
+        }
+
+        if (_host is { } host)
+        {
+            if (host.ReassertWindow())
+            {
+                return "checklist";
+            }
+
+            if (host.RunActive)
+            {
+                return null;
+            }
+        }
+
+        OpenIdleWindow();
+        return "idle";
+    }
 
     /// <summary>Global commands + enabled feature phrases — the control-monitor window's
     /// grammar (skip/cancel and mid-check handovers keep working).</summary>
@@ -283,18 +353,13 @@ public sealed class UtteranceRouter : IDisposable
         }
     }
 
-    /// <summary>After any mic borrow releases: when the checklist side is fully idle, the idle
-    /// grammar is the standing window — re-open it, because the borrow's replay restored
-    /// whatever was captured at borrow time, which may pre-date Start. Mid-run states leave
-    /// the replayed window alone: an awaiting item's window was captured correctly, and the
-    /// run loop opens its own next window.</summary>
-    private void OnMicReleased()
-    {
-        if (_host is { IsIdle: true })
-        {
-            OpenIdleWindow();
-        }
-    }
+    /// <summary>After any mic borrow releases: the right window, whatever the release put back.
+    /// The release restores the standing owner's last request, which is right when everybody
+    /// used the gate - this is the second line: an awaiting item gets ITS window, and with no
+    /// run the idle grammar is opened afresh (the captured one may pre-date Start, issue #61).
+    /// Until 2026-12-12 this reopened the idle grammar only when the host was idle and trusted
+    /// that "an awaiting item's window was captured correctly" - the lock-out of that day.</summary>
+    private void OnMicReleased() => ReestablishWindow();
 
     private void OnRejected(object? sender, RecognizedEventArgs e)
     {

@@ -48,6 +48,14 @@
                 title="@T["speechStatus.fo.toggleTitle"]">
             @(_view.ListeningPaused ? T["speechStatus.fo.resume"].Value : T["speechStatus.fo.pause"].Value)
         </button>
+        <button type="button" class="btn secondary" @onclick="ResetVoice"
+                title="@T["speechStatus.fo.resetTitle"]">
+            @T["speechStatus.fo.reset"]
+        </button>
+        @if (_resetDone)
+        {
+            <span class="pill tone-ok">@T["speechStatus.fo.resetDone"]</span>
+        }
         @if (_view.RecognizerEngine.Length > 0)
         {
             @* Engine reality (2026-09-20): the app fell back to the offline engine before
@@ -340,6 +348,22 @@
 
     // Same store-driven re-render: the controller publishes ListeningPaused on every edge.
     private void ToggleListening() => ListeningControl.SetPaused(!ListeningControl.Paused);
+
+    private bool _resetDone;
+
+    // "Reset voice" (2026-12-12): the way back when recognition is stuck. Never throws at the pilot.
+    private void ResetVoice()
+    {
+        try
+        {
+            (Services.GetService(typeof(IVoiceResetControl)) as IVoiceResetControl)?.Reset("web");
+            _resetDone = true;
+        }
+        catch (Exception)
+        {
+            _resetDone = false;
+        }
+    }
 
     private Task TestProviderAsync(string providerName) => RunTestAsync(
         $"tts:{providerName}",

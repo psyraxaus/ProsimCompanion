@@ -125,6 +125,7 @@ curl -X POST http://localhost:5320/api/command/gsx.requestGate -H "Authorization
 | `ofp.fetch` | none | Gets the SimBrief flight plan again. |
 | `minima.set`, `minima.clear` | `{"kind":"da","altitudeFt":740}`, none | Sets or clears the arrival minima. `kind` is `da`, `dh` or `mda`; 0 to 20000 ft. |
 | `speech.toggleListening` | none | Voice pause on or off. `speech.pauseListening` and `speech.resumeListening` do one of the two. |
+| `speech.resetListening` | none | Reset voice: frees a stuck microphone, ends the pause and opens the listening again. The same as the **Reset voice** button. |
 | `speech.speakTest` | `{"text":"Radio check"}` | The First Officer says the text. At most 300 characters. With a paid voice provider this uses your credit. |
 | `cockpit.press` | `{"id":"oh_hyd_lmv_blue","long":false}` | Presses a switch you set up on **Settings → Cockpit Switches**. The id is the row's key id. |
 | `input.pressView` | `{"name":"wing"}` | Changes a camera view through the vJoy relay. |

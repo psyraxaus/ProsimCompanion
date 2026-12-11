@@ -1,3 +1,4 @@
+using Moq;
 using ProsimCompanion.Core.Commands;
 using ProsimCompanion.Core.Commands.Handlers;
 using ProsimCompanion.Core.State;
@@ -83,5 +84,21 @@ public sealed class SpeechCommandHandlersTests
         Assert.Contains("speech.pauseListening", registry.Names);
         Assert.Contains("speech.resumeListening", registry.Names);
         Assert.Contains("speech.toggleListening", registry.Names);
+        Assert.Contains("speech.resetListening", registry.Names);
+    }
+
+    // 2026-12-12: "Reset voice" always runs - the pilot presses it because voice is dead.
+    [Fact]
+    public void ResetListening_RunsTheReset_AndSaysWhatItDid()
+    {
+        var control = new Mock<IVoiceResetControl>();
+        control.Setup(c => c.Reset("command")).Returns("Voice reset. Listening.");
+
+        var result = SpeechCommandHandlers.ResetListening(control.Object);
+
+        Assert.Equal(CommandResult.Ok("Voice reset. Listening.").Outcome, result.Outcome);
+        Assert.Equal("Voice reset. Listening.", result.Reason);
+        control.Verify(c => c.Reset("command"), Times.Once);
+        Assert.Equal(CommandResult.Unavailable("x").Outcome, SpeechCommandHandlers.ResetListening(null).Outcome);
     }
 }

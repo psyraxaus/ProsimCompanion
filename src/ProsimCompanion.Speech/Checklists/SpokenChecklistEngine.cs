@@ -54,6 +54,16 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     private readonly ISpeechArbiter _arbiter;
     private readonly IRecognitionWindow _recognition;
     private readonly IMicOwnership _micOwnership;
+
+    // Every window of the run goes through the standing-window gate (2026-12-12): opened
+    // directly, the window of the next item was lost when a captain's question that had
+    // borrowed the mic between two items gave it back.
+    private readonly IStandingWindow _standing;
+
+    // The window the run wants right now (an item's answers, the hold's resume words, the
+    // control check's commands); null between items. Guarded by _gate.
+    private IReadOnlyList<string>? _wantedWindow;
+    private int _activeRuns;
     private readonly UtteranceRouter _router;
     private readonly ChecklistService _checklists;
     private readonly IProsimDataRefs _dataRefs;
@@ -116,8 +126,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         ITechLogService? techLog = null,
         IOptionsMonitor<TechLogOptions>? techLogOptions = null,
         Core.State.IArrivalRunwayElevation? runwayElevation = null,
-        Monitoring.IChecklistLineCaution? lineCaution = null)
+        Monitoring.IChecklistLineCaution? lineCaution = null,
+        ChecklistActivity? activity = null)
     {
+        activity?.Attach(() => Volatile.Read(ref _activeRuns) > 0 && ((IChecklistRoutingHost)this).HeldItem is null);
         _lineCaution = lineCaution;
         _runwayElevation = runwayElevation;
         _techLog = techLog;
@@ -147,6 +159,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         _arbiter = arbiter;
         _recognition = recognition;
         _micOwnership = micOwnership;
+        _standing = StandingWindow.For(micOwnership, recognition);
         _router = router;
         _checklists = checklists;
         _dataRefs = dataRefs;
@@ -237,6 +250,56 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 return _run is null || _runChecklistName.Length == 0 ? null : _runChecklistName;
             }
         }
+    }
+
+    bool IChecklistRoutingHost.RunActive => Volatile.Read(ref _activeRuns) > 0;
+
+    string? IChecklistRoutingHost.WindowWantedFor
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _wantedWindow is null ? null : (_awaitingItem ?? _heldItem)?.Say ?? "control check";
+            }
+        }
+    }
+
+    bool IChecklistRoutingHost.ReassertWindow()
+    {
+        IReadOnlyList<string>? wanted;
+        lock (_gate)
+        {
+            wanted = _wantedWindow;
+        }
+
+        if (wanted is null)
+        {
+            return false;
+        }
+
+        _standing.OpenStandingWindow(wanted);
+        return true;
+    }
+
+    private void OpenWindow(IReadOnlyList<string> grammar)
+    {
+        lock (_gate)
+        {
+            _wantedWindow = grammar;
+        }
+
+        _standing.OpenStandingWindow(grammar);
+    }
+
+    private void CloseWindow()
+    {
+        lock (_gate)
+        {
+            _wantedWindow = null;
+        }
+
+        _standing.CloseStandingWindow();
     }
 
     bool IChecklistRoutingHost.TryCancelMonitorSkip()
@@ -336,6 +399,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
 
     private async Task RunChecklistAsync(ChecklistDefinition definition, CancellationToken ct)
     {
+        Interlocked.Increment(ref _activeRuns);
         _store.Update(s => s with { SpokenChecklist = definition.Checklist, SpokenChecklistItem = "" });
         _eventLog.Record("checklist.voice", new { name = definition.Checklist, phase = "start" });
         try
@@ -432,6 +496,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         finally
         {
             _store.Update(s => s with { SpokenChecklist = "", SpokenChecklistItem = "" });
+            Interlocked.Decrement(ref _activeRuns);
             OpenIdleWindow();
         }
     }
@@ -662,7 +727,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
 
         // Commands + enabled feature phrases (reference semantics) — skip/cancel work and so
         // does a mid-check handover or radio call.
-        _recognition.OpenListeningWindow(_router.CommandAndFeaturePhrases());
+        OpenWindow(_router.CommandAndFeaturePhrases());
         try
         {
             var completed = await _monitor.RunAsync(
@@ -681,7 +746,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
             }
 
             skip.Dispose();
-            _recognition.CloseListeningWindow();
+            CloseWindow();
         }
     }
 
@@ -710,7 +775,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 _awaitingItem = item;
             }
 
-            _recognition.OpenListeningWindow(grammar);
+            OpenWindow(grammar);
             EngineResponse result;
             try
             {
@@ -735,6 +800,9 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                         if (!reminded)
                         {
                             reminded = true;
+                            // The item's window again, whatever became of it (2026-12-12: the
+                            // reminder spoke into a window that had been closed for a minute).
+                            OpenWindow(grammar);
                             _eventLog.Record("checklist.voice.reminder", new { item = item.Say, afterSeconds = (int)ReminderAfter.TotalSeconds });
                             await SpeakTagged($"Still waiting on {item.Say}, Captain — say the answer, or skip.", "checklist.reminder").ConfigureAwait(false);
                         }
@@ -749,7 +817,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                     _awaitingItem = null;
                 }
 
-                _recognition.CloseListeningWindow();
+                CloseWindow();
             }
 
             switch (result.Kind)
@@ -847,7 +915,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 _heldItem = item;
             }
 
-            _recognition.OpenListeningWindow(grammar);
+            OpenWindow(grammar);
             EngineResponse result;
             try
             {
@@ -864,7 +932,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                     _heldItem = null;
                 }
 
-                _recognition.CloseListeningWindow();
+                CloseWindow();
             }
 
             // Cancel/restart complete the run elsewhere; any resume word ends the hold. The

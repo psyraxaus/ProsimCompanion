@@ -22,7 +22,8 @@ public static class SpeechCommandHandlers
     public static void Register(
         CommandRegistry registry,
         ISpeechControl? speechControl,
-        IVoiceListeningControl? listeningControl = null)
+        IVoiceListeningControl? listeningControl = null,
+        IVoiceResetControl? resetControl = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
@@ -43,7 +44,19 @@ public static class SpeechCommandHandlers
         registry.Register<EmptyCommandRequest, CommandResult>(
             "speech.toggleListening",
             (_, _) => Task.FromResult(ToggleListening(listeningControl)));
+
+        // The way back from a stuck recognition (2026-12-12): never "already satisfied" - the
+        // pilot presses it because voice is dead, whatever the state says.
+        registry.Register<EmptyCommandRequest, CommandResult>(
+            "speech.resetListening",
+            (_, _) => Task.FromResult(ResetListening(resetControl)));
     }
+
+    /// <summary>"Reset voice": always runs when the speech pillar is there.</summary>
+    public static CommandResult ResetListening(IVoiceResetControl? control)
+        => control is null
+            ? CommandResult.Unavailable("The speech pillar is not running.")
+            : CommandResult.Ok(control.Reset("command"));
 
     /// <summary>Pure verdict for pause/resume: already in the requested state answers
     /// <c>alreadySatisfied</c> (the Stream Deck key flashes OK either way, but the reason text

@@ -61,6 +61,7 @@ public sealed class CruiseSmallTalkService : Core.Hosting.IStartupModule, IDispo
     private readonly ISpeechArbiter _arbiter;
     private readonly StyledSpeechService _styled;
     private readonly IMicOwnership _mic;
+    private readonly Checklists.ChecklistActivity? _checklist;
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<CruiseSmallTalkService> _logger;
     private readonly SmallTalkContextSource _context;
@@ -103,8 +104,10 @@ public sealed class CruiseSmallTalkService : Core.Hosting.IStartupModule, IDispo
         IFoRosterService? roster = null,
         RegionFactService? regionFacts = null,
         FailureMonitor? failures = null,
-        CabinCrewService? cabin = null)
+        CabinCrewService? cabin = null,
+        Checklists.ChecklistActivity? checklist = null)
     {
+        _checklist = checklist;
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(speech);
@@ -470,6 +473,13 @@ public sealed class CruiseSmallTalkService : Core.Hosting.IStartupModule, IDispo
     /// model sentence back when the model is on (verified, the floor otherwise), never a second.</summary>
     private async Task ListenOnceAsync(SmallTalkKind kind, string line, IReadOnlyList<double> allowed, bool llmUp)
     {
+        // Never into a running spoken checklist (2026-12-12): small talk does not wait for it.
+        if (_checklist?.Busy == true)
+        {
+            _logger.LogInformation("Small talk: a spoken checklist is running — not listening for a reply");
+            return;
+        }
+
         IDisposable borrow;
         try
         {

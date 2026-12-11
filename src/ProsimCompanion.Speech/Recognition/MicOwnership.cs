@@ -9,8 +9,12 @@ namespace ProsimCompanion.Speech.Recognition;
 /// survives a borrow untouched, and the window replay on release drops it straight back into
 /// its item. Restoration lives in the scope's Dispose and is therefore unconditional; a
 /// throwing dialogue still gives the mic back.
+/// <para>It is also the gate for the standing window (<see cref="IStandingWindow"/>,
+/// 2026-12-12): what the release restores is not the state captured at borrow time but the
+/// standing owner's LAST request - the captured state until somebody asks for another one
+/// during the borrow.</para>
 /// </summary>
-public sealed class MicOwnership : IMicOwnership
+public sealed class MicOwnership : IMicOwnership, IStandingWindow
 {
     /// <summary>How often the listen deadline is re-checked against the FO's own speech.</summary>
     private static readonly TimeSpan Slice = TimeSpan.FromMilliseconds(250);
@@ -28,6 +32,11 @@ public sealed class MicOwnership : IMicOwnership
     private readonly object _gate = new();
 
     private BorrowScope? _active;
+
+    // The standing window while a borrow is active: seeded from the window at the borrow,
+    // then moved by OpenStandingWindow / CloseStandingWindow. Guarded by _gate.
+    private bool _standingOpen;
+    private IReadOnlyList<string> _standingGrammar = [];
     private volatile IReadOnlyList<string>? _listenGrammar;
 
     /// <param name="expectedReplies">Where the self-echo guard reads what the pilot is expected
@@ -83,7 +92,9 @@ public sealed class MicOwnership : IMicOwnership
                     $"Microphone is already borrowed by '{_active.Owner}' — dialogue runners must serialize.");
             }
 
-            var scope = new BorrowScope(this, owner, _window.WindowOpen, _window.CurrentGrammar);
+            var scope = new BorrowScope(this, owner);
+            _standingOpen = _window.WindowOpen;
+            _standingGrammar = _window.CurrentGrammar;
             _active = scope;
             _logger.LogDebug("Mic borrowed by {Owner}", owner);
             return scope;
@@ -154,6 +165,97 @@ public sealed class MicOwnership : IMicOwnership
         }
     }
 
+    /// <inheritdoc />
+    public void OpenStandingWindow(IReadOnlyList<string> grammar)
+    {
+        ArgumentNullException.ThrowIfNull(grammar);
+        lock (_gate)
+        {
+            _standingOpen = true;
+            _standingGrammar = grammar;
+            if (_active is not null)
+            {
+                _logger.LogDebug(
+                    "Standing window ({PhraseCount} phrases) remembered - the mic is borrowed by {Owner}", grammar.Count, _active.Owner);
+                return;
+            }
+
+            // Under the gate, so a borrow cannot capture the window half-way through.
+            _window.OpenListeningWindow(grammar);
+        }
+    }
+
+    /// <inheritdoc />
+    public void CloseStandingWindow()
+    {
+        lock (_gate)
+        {
+            _standingOpen = false;
+            if (_active is not null)
+            {
+                return;
+            }
+
+            _window.CloseListeningWindow();
+        }
+    }
+
+    /// <summary>The window of the listen in progress, opened again (the watchdog's repair when
+    /// something closed it underneath a dialogue). False when no listen is running.</summary>
+    public bool ReassertListenWindow()
+    {
+        if (!IsListening || _listenGrammar is not { } grammar)
+        {
+            return false;
+        }
+
+        _window.OpenListeningWindow(grammar);
+        return true;
+    }
+
+    /// <summary>The pilot's "Reset voice": drops a borrow that never came back and puts the
+    /// standing window in place. The dropped dialogue's own Dispose is then a stale no-op.
+    /// Returns the owner that was dropped; null when the mic was free.</summary>
+    public string? ResetBorrow()
+    {
+        BorrowScope? dropped;
+        lock (_gate)
+        {
+            dropped = _active;
+            _active = null;
+            if (dropped is null)
+            {
+                return null;
+            }
+
+            ApplyStandingLocked(dropped.Owner);
+        }
+
+        _logger.LogWarning("Mic borrow by {Owner} dropped by a voice reset", dropped.Owner);
+        return dropped.Owner;
+    }
+
+    // Caller holds _gate and has cleared _active. Never throws - a failed restore must not
+    // undo the release itself.
+    private void ApplyStandingLocked(string owner)
+    {
+        try
+        {
+            if (_standingOpen)
+            {
+                _window.OpenListeningWindow(_standingGrammar);
+            }
+            else
+            {
+                _window.CloseListeningWindow();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Restoring the listening window after {Owner}'s borrow failed", owner);
+        }
+    }
+
     private void Release(BorrowScope scope)
     {
         lock (_gate)
@@ -164,24 +266,11 @@ public sealed class MicOwnership : IMicOwnership
             }
 
             _active = null;
-        }
 
-        // Replay the pre-borrow window AFTER routing is re-enabled so its recognitions route
-        // normally again. Never throws — a failed replay must not undo the release itself.
-        try
-        {
-            if (scope.WindowWasOpen)
-            {
-                _window.OpenListeningWindow(scope.SavedGrammar);
-            }
-            else
-            {
-                _window.CloseListeningWindow();
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Restoring the listening window after {Owner}'s borrow failed", scope.Owner);
+            // The standing owner's window AFTER routing is re-enabled, so its recognitions
+            // route normally again: the state captured at the borrow, or the last request made
+            // during it (2026-12-12 - a checklist item that opened its window behind a question).
+            ApplyStandingLocked(scope.Owner);
         }
 
         // AFTER the replay, so a subscriber re-asserting its current window (idle grammar)
@@ -203,19 +292,13 @@ public sealed class MicOwnership : IMicOwnership
         private readonly MicOwnership _parent;
         private int _disposed;
 
-        public BorrowScope(MicOwnership parent, string owner, bool windowWasOpen, IReadOnlyList<string> savedGrammar)
+        public BorrowScope(MicOwnership parent, string owner)
         {
             _parent = parent;
             Owner = owner;
-            WindowWasOpen = windowWasOpen;
-            SavedGrammar = savedGrammar;
         }
 
         public string Owner { get; }
-
-        public bool WindowWasOpen { get; }
-
-        public IReadOnlyList<string> SavedGrammar { get; }
 
         public void Dispose()
         {

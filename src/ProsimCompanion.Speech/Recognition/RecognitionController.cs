@@ -272,8 +272,42 @@ public sealed class RecognitionController : IRecognitionWindow, IVoiceListeningC
 
         _logger.LogInformation("Voice recognition {PauseEdge} by the pilot", paused ? "paused" : "resumed");
         Evaluate();
+        if (!paused)
+        {
+            // "Resume voice" puts the right window back too, not only the engine state
+            // (2026-12-12: resume could not help while the window itself was closed).
+            try
+            {
+                Resumed?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "A resume subscriber threw");
+            }
+        }
+
         return true;
     }
+
+    /// <summary>Raised after the pilot's pause latch clears.</summary>
+    public event Action? Resumed;
+
+    /// <summary>True while the engine should be listening (window open, not paused, PTT as the
+    /// mode needs) and is not.</summary>
+    public bool EngineStalled
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _desiredListening && !_recognizer.IsListening;
+            }
+        }
+    }
+
+    /// <summary>Reconciles the engine against the wanted state once more (the watchdog and
+    /// "Reset voice").</summary>
+    public void Reevaluate() => Evaluate();
 
     public void OpenListeningWindow(IReadOnlyList<string> grammar)
     {

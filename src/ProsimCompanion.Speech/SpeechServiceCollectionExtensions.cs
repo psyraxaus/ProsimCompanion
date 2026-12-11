@@ -88,6 +88,7 @@ public static class SpeechServiceCollectionExtensions
         // registry and the web panel reach the controller through.
         services.AddSingleton<IVoiceListeningControl>(p => p.GetRequiredService<RecognitionController>());
         services.AddSingleton<IMicOwnership, MicOwnership>();
+        services.AddSingleton<Checklists.ChecklistActivity>();
         // What the FO is waiting to hear (issue #172): the router writes the clarifier
         // candidate and the open checklist item, the LAN recognizer's self-echo guard reads.
         // It also reads "a captain's question stands" from every question store (2026-12-11).
@@ -427,6 +428,9 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<Recognition.ICommandIntentResolver, Recognition.LlmCommandIntentResolver>();
         services.AddSingleton<UtteranceRouter>();
         services.AddStartupModule<SpokenChecklistEngine>();
+        // After the engine (it starts the router): the watchdog, "resume" and "Reset voice".
+        services.AddStartupModule<VoiceWindowGuard>();
+        services.AddSingleton<IVoiceResetControl>(p => p.GetRequiredService<VoiceWindowGuard>());
         // WoL used to hide in the retired bootstrap (campaign #87).
         // Wake-on-LAN moved to Core (2026-10-08): one `wakeOnLan.targets` list for every PC
         // the FO depends on, sent by WakeOnLanStartup; the legacy briefing.llmWakeOnLan

@@ -39,7 +39,15 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
     private readonly IOptionsMonitor<GsxOptions> _options;
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<CaptainsQuestionDialogue> _logger;
+    private readonly Checklists.ChecklistActivity? _checklist;
+    private readonly CancellationTokenSource _stopping = new();
     private int _running;
+
+    /// <summary>How often a waiting question looks again.</summary>
+    internal static readonly TimeSpan WaitSlice = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>The wait between two looks - replaceable by tests.</summary>
+    internal Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
 
     public CaptainsQuestionDialogue(
         IEnumerable<ICaptainsQuestionStore> stores,
@@ -48,8 +56,10 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
         ISpeechArbiter arbiter,
         IOptionsMonitor<GsxOptions> options,
         JsonlEventLog eventLog,
-        ILogger<CaptainsQuestionDialogue> logger)
+        ILogger<CaptainsQuestionDialogue> logger,
+        Checklists.ChecklistActivity? checklist = null)
     {
+        _checklist = checklist;
         ArgumentNullException.ThrowIfNull(stores);
         ArgumentNullException.ThrowIfNull(tables);
         ArgumentNullException.ThrowIfNull(mic);
@@ -102,9 +112,78 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
         {
             store.QuestionRaised -= OnQuestionRaised;
         }
+
+        _stopping.Cancel();
     }
 
-    private void OnQuestionRaised(object? sender, CaptainsQuestion question) => _ = RunAsync(question);
+    private void OnQuestionRaised(object? sender, CaptainsQuestion question) => _ = RunAsync(question, _stopping.Token);
+
+    /// <summary>Why this question cannot be voiced right now; null when it can. A running
+    /// spoken checklist comes first (LGTS 2026-12-12 on rc.16: the wrong-frequency question was
+    /// voiced between two Cockpit Preparation items and recognition never came back) - no
+    /// question interrupts one (owner decision 2026-12-12); a held checklist is not running.</summary>
+    private string? WaitReason()
+        => _checklist?.Busy == true ? "checklist"
+            : _mic.IsBorrowed ? "microphone"
+            : Volatile.Read(ref _running) == 1 ? "question"
+            : null;
+
+    /// <summary>Waits for this question's turn and takes the microphone. Until 2026-12-12 a
+    /// question that could not borrow was skipped ("microphone already borrowed") and never
+    /// voiced; now it waits - the web card shows it meanwhile - and is voiced once, later, if
+    /// it still stands. Null when it was settled, replaced or timed out while it waited.</summary>
+    private async Task<IDisposable?> TakeTurnAsync(
+        ICaptainsQuestionStore store, CaptainsQuestionPhrases table, CaptainsQuestion question, CancellationToken cancellationToken)
+    {
+        string? firstReason = null;
+        var waited = TimeSpan.Zero;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (firstReason is not null && !Equals(store.Asking.Question, question))
+            {
+                _logger.LogInformation("{Question} settled while it waited ({Reason}) - not voiced", table.LogName, firstReason);
+                _eventLog.Record("voice.question-deferred", new { topic = question.Topic, reason = firstReason, waitedMs = (int)waited.TotalMilliseconds, outcome = "withdrawn" });
+                return null;
+            }
+
+            var reason = WaitReason();
+            if (reason is null)
+            {
+                if (Interlocked.Exchange(ref _running, 1) == 1)
+                {
+                    reason = "question";
+                }
+                else
+                {
+                    try
+                    {
+                        var scope = _mic.Borrow(table.MicOwner);
+                        if (firstReason is not null)
+                        {
+                            _eventLog.Record("voice.question-deferred", new { topic = question.Topic, reason = firstReason, waitedMs = (int)waited.TotalMilliseconds, outcome = "voiced" });
+                        }
+
+                        return scope;
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        Interlocked.Exchange(ref _running, 0);
+                        reason = "microphone";
+                    }
+                }
+            }
+
+            if (firstReason is null)
+            {
+                firstReason = reason;
+                _logger.LogInformation("{Question} waits - {Reason} first; the web card shows it meanwhile", table.LogName, reason);
+            }
+
+            await Delay(WaitSlice, cancellationToken).ConfigureAwait(false);
+            waited += WaitSlice;
+        }
+    }
 
     /// <summary>Voices one question; public so tests can drive it directly.</summary>
     public async Task RunAsync(CaptainsQuestion question, CancellationToken cancellationToken = default)
@@ -126,25 +205,24 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
             return; // the web card's buttons, the commands and the TTL answer it instead
         }
 
-        if (Interlocked.Exchange(ref _running, 1) == 1)
+        IDisposable? scope;
+        try
         {
-            _logger.LogDebug("{Question} skipped — another captain's question is being voiced", table.LogName);
+            scope = await TakeTurnAsync(store, table, question, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return; // shutting down while it waited
+        }
+
+        if (scope is null)
+        {
             return;
         }
 
+        // From here _running is ours: the finally below gives it back.
         try
         {
-            IDisposable scope;
-            try
-            {
-                scope = _mic.Borrow(table.MicOwner);
-            }
-            catch (InvalidOperationException)
-            {
-                _logger.LogDebug("{Question} skipped — microphone already borrowed", table.LogName);
-                return;
-            }
-
             using (scope)
             {
                 _eventLog.Record(table.EventName, table.RaisedPayload(question));
