@@ -6537,6 +6537,23 @@
         "assert-absent: the finding with surface 'unknown', 'dry' or 'wet', or with flex 0 (TOGA)."
       ],
       "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit W, list #25; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT G). GrossErrorInputs.DepartureSurface (RunwaySurfaceState, default Unknown); GrossErrorCheckCore.Evaluate adds FlexOnContaminated when FmsFlexTempC > 0 and the surface is Contaminated - no performance result and no loadsheet needed. Source: DepartureSurfaceStore (Core/Weather), written by BriefingService each time it builds the departure facts with MetarConditions.Surface(wx) - the very value EmergencyBriefFacts.Surface gets - and cleared by GrossErrorCheckMonitor on FlightCycleReset; before any briefing, the same classifier over HeroWeatherStore's local card (ground phases up to TaxiOut only). No new option: the existing switch sop.monitoring.grossErrorCheck.enabled ('Takeoff gross error check', speechSettings.callouts.monitoring.grossError, default off) carries it; its more-text names the finding in seven languages. Not changed: FmgcCrossCheckService (the FMGC cross-check reads the PERF page against the computed performance, it has no surface). Not unit-tested: the one line in BriefingService that writes the store (no harness for that service). Tests GrossErrorCheckTests (Evaluate_FlexOnAContaminatedRunway_IsAFinding, Evaluate_FlexAndSurface_..., Shell_...)."
+    },
+    {
+      "id": "si-taxi-route-recorded",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "With SayIntentions on and a flight active: at least one 'sayintentions.taxi-route' in the session. The first is usually {route: null, points: 0} (nothing assigned yet); after a taxi clearance (a 'sayintentions.atc-line' with 'taxi to' / 'taxi via') one with a route text and points > 0, first / last {lat, lon}, lengthM > 0, the gate and - on the departure side only - the runway.",
+        "assert-absent: two consecutive 'sayintentions.taxi-route' events with the same route and the same points (the poll is 1 Hz; an event is a change); more than 60 entries in 'path'; a coordinate with more than 5 decimals.",
+        "assert-absent: in any 'sayintentions.taxi-route' or 'sayintentions.hold-point' payload a property other than route, points, first, last, lengthM, gate, runway, phase, path / lat, lon, heading - in particular nothing that looks like an API key, a callsign or 'taxi_object'.",
+        "A 'sayintentions.hold-point' {lat, lon, heading} once per change when flight.json carries flight_plan_origin_hold_point_*.",
+        "watch (this is why the event exists - report the answers): WHEN the route fills against the ATC lines and the phase (at the taxi clearance? at the gate assignment? before the pushback?); whether a departure taxi has a route at all; whether 'points' goes down as the aircraft moves along the path; whether the route text matches the taxiways of the ATC clearance read back in 'sayintentions.readback'; when it is cleared (route: null)."
+      ],
+      "notes": "New 2026-12-12 (rc.16 batch 2, commit X, list F1b; unverified live). Recording only, for a later feature: no option, no speech. Evidence: flight.json after the LGTS arrival of 2026-12-11 (FIN1897), scratchpad/joshua/20261212-taxi-data/flightjson-taxi-fields.json - current_flight.taxi_route 'A, RWY28, A4, D' (not in the SayIntentions documentation), taxi_path 50 x {heading, point: {lat, lon}} about 28 m apart, 1362 m; flight_plan_origin_hold_point_* of EFHK. TaxiRouteReader.Read (both path shapes, numbers as text, never throws), TaxiRouteReader.ToEvent (haversine length, at most 60 points evenly thinned with both ends kept, 5 decimals), TaxiRouteTracker (an event when the route text or the point count changes; an empty or cleared route once; the hold point once per change, only when present); SayIntentionsService.RecordTaxiRoute writes the events from the taxi reading, the assigned gate and the departure runway only - never from the FlightContext record, which carries the API key (TaxiRouteRecorderTests.TheRecordingMethod_TakesTheTaxiFields_NotTheFlightContext reads the source to hold that). Deviation: the hold point has its own event, 'sayintentions.hold-point' (the prompt names no event for it). docs/integrations/sayintentions.md has the field table."
     }
   ]
 }

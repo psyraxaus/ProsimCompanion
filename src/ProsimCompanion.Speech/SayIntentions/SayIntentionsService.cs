@@ -107,6 +107,11 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         string? Origin,
         double DistanceToRunway)
     {
+        /// <summary>The taxi fields of the same read (rc.16). Kept apart from the rest: the
+        /// taxi-route event is built from this alone, never from the record, which carries
+        /// the API key.</summary>
+        public TaxiRouteReading Taxi { get; init; } = TaxiRouteReading.None;
+
         public static FlightContext Empty { get; } =
             new(false, null, null, null, null, null, null, double.MaxValue);
     }
@@ -574,6 +579,43 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         return string.IsNullOrWhiteSpace(advisorStand) ? null : (advisorStand.Trim(), StandFromPushbackAdvisor);
     }
 
+    private readonly TaxiRouteTracker _taxiRoute = new();
+
+    /// <summary>SayIntentions' taxi route, for a later feature (rc.16): an event when the route
+    /// text or the point count changes, and the origin hold point once per change. Only the
+    /// taxi fields, the assigned gate and the departure runway are written - nothing else of
+    /// flight.json, and never the API key. No speech, no option.</summary>
+    private void RecordTaxiRoute(TaxiRouteReading taxi, string? gate, string? departureRunway)
+    {
+        var phase = _phase?.CurrentPhase ?? FlightPhase.Unknown;
+        var departing = phase.IsBeforeTaxiOut() || phase is FlightPhase.TaxiOut or FlightPhase.TakeoffRoll;
+        if (_taxiRoute.RouteChange(taxi, gate, departing ? departureRunway : null, phase.ToString()) is { } route)
+        {
+            _logger.LogInformation(
+                "SayIntentions taxi route: {Route} ({Points} points, {LengthM} m)",
+                (route.Route ?? "none").ReplaceLineEndings(" "), route.Points, route.LengthM);
+            _eventLog.Record("sayintentions.taxi-route", new
+            {
+                route = route.Route,
+                points = route.Points,
+                first = Point(route.First),
+                last = Point(route.Last),
+                lengthM = route.LengthM,
+                gate = route.Gate,
+                runway = route.Runway,
+                phase = route.Phase,
+                path = route.Path.Select(p => new { lat = p.Lat, lon = p.Lon }).ToArray(),
+            });
+        }
+
+        if (_taxiRoute.HoldPointChange(taxi) is { } hold)
+        {
+            _eventLog.Record("sayintentions.hold-point", new { lat = hold.Lat, lon = hold.Lon, heading = hold.Heading });
+        }
+
+        static object? Point(TaxiPoint? p) => p is null ? null : new { lat = p.Lat, lon = p.Lon };
+    }
+
     private void PollFlightJson()
     {
         try
@@ -640,6 +682,11 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             // Every poll, raw (null while no flight): the arrival-gate source dedupes and
             // phase-gates on its side. Raised on the timer thread.
             AssignedGateObserved?.Invoke(flight.IsActive ? flight.Gate : null);
+
+            if (flight.IsActive)
+            {
+                RecordTaxiRoute(flight.Taxi, flight.Gate, flight.DepartureRunway);
+            }
 
             if (becameActive && legacyGate)
             {
@@ -1127,7 +1174,10 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
                 DepartureRunway: Str(current, "flight_plan_departing_runway"),
                 Airport: Str(root, "current_airport"),
                 Origin: Str(current, "flight_origin"),
-                DistanceToRunway: distance);
+                DistanceToRunway: distance)
+            {
+                Taxi = TaxiRouteReader.Read(current),
+            };
         }
         catch (IOException)
         {

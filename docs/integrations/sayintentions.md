@@ -419,3 +419,27 @@ clause whole when no diversion is declared, like every other missing token. The 
 phrase after a diversion when `sayIntentions.enabled` is on. **Unverified live**: whether
 SayIntentions' getWX comms list carries a `CENTER` type for the auto-tune — the request is
 spoken on the tuned COM1 either way.
+
+## Taxi route in flight.json (rc.16, 2026-12-12, recorded only)
+
+Seen on the live file after the LGTS arrival of 2026-12-11 (FIN1897, Gate 10B), all under
+`current_flight`:
+
+| Field | Shape | Note |
+|---|---|---|
+| `taxi_route` | text, `"A, RWY28, A4, D"` | **Not in the SayIntentions documentation.** Taxiways in order; a runway crossing is `RWYnn`. |
+| `taxi_path` | array of `{"heading": n, "point": {"lat": n, "lon": n}}` | The documentation shows `{"lat": n, "lon": n}`. That day: 50 points about 28 m apart, 1362 m. The key order inside an entry varies. |
+| `taxi_object` | text, `"si_orb_s_green"` | The follow-me marker. Not read. |
+| `flight_plan_origin_hold_point_lat` / `_lon` / `_heading` | numbers | The departure hold point of the ORIGIN (EFHK that day: 60.30824, 24.93449, 282) - still there after the arrival. |
+
+`TaxiRouteReader` (Speech/SayIntentions) reads both path shapes and numbers written as text;
+`TaxiRouteTracker` turns the 1 Hz poll into events: `sayintentions.taxi-route` `{route,
+points, first, last, lengthM, gate, runway, phase, path}` when the route text or the point
+count changes (an empty or cleared route once, as `route: null`; `path` at most 60 points,
+5 decimals; `runway` is `flight_plan_departing_runway` on the departure side only), and
+`sayintentions.hold-point` `{lat, lon, heading}` once per change. Nothing else of flight.json
+is written, and never the API key: the event is built from the taxi reading, not from the
+service's flight record. No option, no speech. **Unknown**: when SayIntentions fills the
+fields (at the taxi clearance? at the gate assignment?), whether `taxi_path` shrinks as the
+aircraft moves, and whether a departure taxi has them at all - the events of the next flight
+answer that. Probe `si-taxi-route-recorded`.
