@@ -43,6 +43,9 @@ public sealed class GrossErrorCheckMonitor : Core.Hosting.IStartupModule, IVoice
     private readonly IDataRefSubscription<int> _v2;
     private readonly object _gate = new();
 
+    private readonly Core.Weather.DepartureSurfaceStore? _briefedSurface;
+    private readonly Core.Weather.HeroWeatherStore? _weather;
+
     private Timer? _timer;
     private int _ticking;
     private int? _checkedEdition;
@@ -56,8 +59,12 @@ public sealed class GrossErrorCheckMonitor : Core.Hosting.IStartupModule, IVoice
         IProsimDataRefs dataRefs,
         ISpeechArbiter arbiter,
         JsonlEventLog eventLog,
-        ILogger<GrossErrorCheckMonitor> logger)
+        ILogger<GrossErrorCheckMonitor> logger,
+        Core.Weather.DepartureSurfaceStore? briefedSurface = null,
+        Core.Weather.HeroWeatherStore? weather = null)
     {
+        _briefedSurface = briefedSurface;
+        _weather = weather;
         ArgumentNullException.ThrowIfNull(sop);
         ArgumentNullException.ThrowIfNull(flight);
         ArgumentNullException.ThrowIfNull(loadsheet);
@@ -136,6 +143,7 @@ public sealed class GrossErrorCheckMonitor : Core.Hosting.IStartupModule, IVoice
         }
 
         _perf.Clear();
+        _briefedSurface?.Clear();
     }
 
     private void OnPhaseChanged(object? sender, FlightPhaseChangedEventArgs e)
@@ -198,8 +206,30 @@ public sealed class GrossErrorCheckMonitor : Core.Hosting.IStartupModule, IVoice
         => GrossErrorCheckCore.Evaluate(
             new GrossErrorInputs(
                 Read(_zfw), Read(_fuelTotal), _loadsheet.Snapshot().Final, _perf.Snapshot(),
-                _flaps.Value, _flex.Value, _v1.Value, _vr.Value, _v2.Value),
+                _flaps.Value, _flex.Value, _v1.Value, _vr.Value, _v2.Value, DepartureSurface()),
             Options);
+
+    /// <summary>The departure runway surface from the source the departure briefing uses: the
+    /// state that briefing noted (<see cref="Core.Weather.DepartureSurfaceStore"/>), or - before
+    /// any briefing - the same classifier (<see cref="Core.Weather.MetarConditions.Surface"/>)
+    /// over the Flight Status local card, which is the departure airport until the descent.
+    /// Unknown when neither has an observation: then the check says nothing about it.</summary>
+    internal Core.Weather.RunwaySurfaceState DepartureSurface()
+    {
+        if (_briefedSurface?.Current is { Surface: not Core.Weather.RunwaySurfaceState.Unknown } briefed)
+        {
+            return briefed.Surface;
+        }
+
+        var phase = _flight.CurrentPhase;
+        if (_weather?.Snapshot().Local is { Role: Core.Weather.WeatherCardRole.Local, Status: Core.Weather.WxProbeStatus.Found } card
+            && (phase.IsBeforeTaxiOut() || phase == FlightPhase.TaxiOut))
+        {
+            return Core.Weather.MetarConditions.Surface(card.Facts);
+        }
+
+        return Core.Weather.RunwaySurfaceState.Unknown;
+    }
 
     private static double? Read(IDataRefSubscription<double> subscription)
         => subscription.RawValue is null || subscription.IsStale || subscription.Value <= 0 ? null : subscription.Value;
@@ -217,6 +247,8 @@ public sealed class GrossErrorCheckMonitor : Core.Hosting.IStartupModule, IVoice
             result = report.Checked ? "checked" : "mismatch",
             mismatches = report.Mismatches,
             skipped = report.Skipped,
+            surface = DepartureSurface().ToString().ToLowerInvariant(),
+            flex = _flex.Value,
             text = report.Text,
         });
         _ = _arbiter.EnqueueAsync(new SpeechRequest(

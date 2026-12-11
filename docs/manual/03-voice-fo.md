@@ -341,7 +341,11 @@ page.
   the FMS flaps, flex and V1/VR/V2 with the result on the **Takeoff** performance page —
   *"Gross error check: checked."* or each mismatch by name. Once per loadsheet; again if the
   final is revised. Say *"gross error check"* to run it any time. If you never used the
-  Takeoff page the FO says so ("takeoff performance not compared").
+  Takeoff page the FO says so ("takeoff performance not compared"). The same check names a
+  FLEX temperature in the FMS when the departure runway is contaminated: *"Gross error check:
+  flex set on a contaminated runway - TOGA required."* The surface state is the one the
+  departure briefing uses (snow or freezing precipitation in the weather report). With no
+  weather report the FO says nothing about it.
 - **Destination weather watch.** From the cruise, when the destination METAR changes in a way
   that matters — visibility or ceiling crossing your thresholds (down or back up), a new ATIS
   letter, a tailwind on the planned runway — the FO tells you, and adds the alternate's weather

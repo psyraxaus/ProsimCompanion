@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.State;
+using ProsimCompanion.Core.Weather;
 using ProsimCompanion.Speech.Arbiter;
 using ProsimCompanion.Speech.Monitoring;
 using Xunit;
@@ -82,6 +83,105 @@ public sealed class GrossErrorCheckTests
         Assert.Single(pastEdge.Mismatches);
     }
 
+    // ---- EFHK 2026-12-11 (rc.15): FLEX 65 on 04R, briefed contaminated (-SN DRSN, OAT -1) ----
+
+    [Fact]
+    public void Evaluate_FlexOnAContaminatedRunway_IsAFinding()
+    {
+        // The flight's own figures: FLEX 65, V1 145 / VR 155 / V2 157, everything else agreeing.
+        var report = GrossErrorCheckCore.Evaluate(
+            new GrossErrorInputs(58800, 8100, Final(), Perf(flex: 65, v1: 145, vr: 155, v2: 157), 2, 65, 145, 155, 157,
+                RunwaySurfaceState.Contaminated),
+            Options);
+
+        Assert.False(report.Checked);
+        Assert.Equal(["flex set on a contaminated runway - TOGA required"], report.Mismatches);
+        Assert.Equal("Gross error check: flex set on a contaminated runway - TOGA required.", report.Text);
+    }
+
+    [Theory]
+    [InlineData(RunwaySurfaceState.Unknown, 65)]      // no surface data: nothing is said
+    [InlineData(RunwaySurfaceState.Dry, 65)]
+    [InlineData(RunwaySurfaceState.Wet, 65)]
+    [InlineData(RunwaySurfaceState.Contaminated, 0)]  // no flex in the FMS: TOGA
+    public void Evaluate_FlexAndSurface_OtherwiseSayNothing(RunwaySurfaceState surface, int fmsFlex)
+    {
+        var report = GrossErrorCheckCore.Evaluate(
+            new GrossErrorInputs(58800, 8100, Final(), Perf(flex: fmsFlex == 0 ? null : fmsFlex), 2, fmsFlex, 141, 144, 147, surface),
+            Options);
+
+        Assert.True(report.Checked);
+        Assert.Equal("Gross error check: checked.", report.Text);
+    }
+
+    [Fact]
+    public void Evaluate_FlexOnContaminated_NeedsNoPerformanceResult_AndStandsBesideTheOtherFindings()
+    {
+        var report = GrossErrorCheckCore.Evaluate(
+            new GrossErrorInputs(59700, 8100, Final(), null, 2, 65, 145, 155, 157, RunwaySurfaceState.Contaminated),
+            Options);
+
+        Assert.Equal(
+            "Gross error check: zero fuel weight is 900 kilos above the loadsheet; flex set on a contaminated runway - TOGA required.",
+            report.Text);
+    }
+
+    private static WeatherCard LocalCard(string metar)
+        => WeatherCard.From(WeatherCardRole.Local, "EFHK", "Helsinki Vantaa", WxProbe.Found(MetarParser.ToFacts(metar)));
+
+    private const string SnowMetar = "EFHK 110250Z 05012KT 3000 -SN DRSN BKN012 M01/M02 Q0991";
+    private const string DryMetar = "EFHK 110250Z 05012KT 9999 FEW030 M01/M08 Q0991";
+
+    [Fact]
+    public void Shell_UsesTheSurfaceTheDepartureBriefingNoted()
+    {
+        var h = new Harness();
+        h.Loadsheet.SetFinal(Final());
+        h.BriefedSurface.Note("EFHK", "04R", RunwaySurfaceState.Contaminated, DateTimeOffset.UtcNow);
+        h.Weather.Update(s => s with { Local = LocalCard(DryMetar) }); // the briefing wins
+
+        var report = h.Monitor.ProcessTick();
+
+        Assert.NotNull(report);
+        Assert.Contains(GrossErrorCheckCore.FlexOnContaminated, report.Mismatches);
+        var spoken = Assert.Single(h.Arbiter.Requests);
+        Assert.Equal(SpeechPriority.High, spoken.Priority);
+        Assert.EndsWith("flex set on a contaminated runway - TOGA required.", spoken.Text);
+    }
+
+    [Fact]
+    public void Shell_BeforeAnyBriefing_ReadsTheLocalWeatherCard_WithTheSameClassifier()
+    {
+        var h = new Harness();
+        h.Loadsheet.SetFinal(Final());
+        h.Weather.Update(s => s with { Local = LocalCard(SnowMetar) });
+
+        Assert.Equal(RunwaySurfaceState.Contaminated, h.Monitor.DepartureSurface());
+        Assert.Contains(GrossErrorCheckCore.FlexOnContaminated, h.Monitor.ProcessTick()!.Mismatches);
+    }
+
+    [Fact]
+    public void Shell_WithNoSurfaceData_SaysNothingAboutIt()
+    {
+        var h = new Harness();
+        h.Loadsheet.SetFinal(Final());
+
+        Assert.Equal(RunwaySurfaceState.Unknown, h.Monitor.DepartureSurface());
+        Assert.True(h.Monitor.ProcessTick()!.Checked);
+    }
+
+    [Fact]
+    public void Shell_ANewFlightCycle_ForgetsTheBriefedSurface()
+    {
+        var h = new Harness();
+        h.BriefedSurface.Note("EFHK", "04R", RunwaySurfaceState.Contaminated, DateTimeOffset.UtcNow);
+
+        h.Signals.RaiseFlightCycleReset(FlightCycleResetKind.NewPlan);
+
+        Assert.Null(h.BriefedSurface.Current);
+        Assert.Equal(RunwaySurfaceState.Unknown, h.Monitor.DepartureSurface());
+    }
+
     // ---- the shell ----
 
     private sealed class Harness
@@ -93,6 +193,8 @@ public sealed class GrossErrorCheckTests
         public TakeoffPerfStore Perf { get; } = new();
         public GroundOpsSignals Signals { get; } = new();
         public SopOptions Sop { get; } = new();
+        public DepartureSurfaceStore BriefedSurface { get; } = new();
+        public HeroWeatherStore Weather { get; } = new();
         public GrossErrorCheckMonitor Monitor { get; }
 
         public Harness()
@@ -109,7 +211,8 @@ public sealed class GrossErrorCheckTests
             Phases.SetPhase(FlightPhase.Preflight);
             Monitor = new GrossErrorCheckMonitor(
                 SpeechTestSupport.SopMonitor(Sop), Phases, Loadsheet, Perf, Signals, Refs, Arbiter,
-                SpeechTestSupport.TempEventLog(), NullLogger<GrossErrorCheckMonitor>.Instance);
+                SpeechTestSupport.TempEventLog(), NullLogger<GrossErrorCheckMonitor>.Instance,
+                BriefedSurface, Weather);
         }
     }
 

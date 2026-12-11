@@ -6520,6 +6520,23 @@
         "watch: the reminder's place in the speech queue against the takeoff clearance read-back and the line-up checklist's first line (priority High, TTL of the flow advisories); and a 'no anti-ice' / 'negative' after the reminder -> 'flow.acknowledged' {id: 'icingConditions'}."
       ],
       "notes": "New 2026-12-12 (rc.16 batch 2, commit V, list #32c; unverified live), default off. Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT F). FlowMonitor.RaiseIcingBeforeTakeoff(trigger): option on, phase TaxiOut, 'icingConditions' in the active set and not acknowledged, the advisory's condition true on a fresh sample (IcingWithEngineAntiIceOff - the rule of the advisory itself, unchanged, only moved into a method), once per departure (armed again when the advisory is no longer active). Triggers: TakeoffClearanceWatch (Speech/SayIntentions; TakeoffClearanceLine.IsLineUpOrTakeoff on SayIntentionsFrequencyMonitor.AtcTransmissionObserved) and IChecklistLineCaution.ChecklistStarted('Lineup' / 'Before Takeoff') from SpokenChecklistEngine. Checklist line: SpokenChecklistEngine.RunAcknowledgeAsync asks IChecklistLineCaution.CautionFor(item.System) after the accepted answer; FlowMonitor answers for system 'anti-ice'. Deviation: the checklist note asks the advisory's CONDITION, not 'the advisory is active' - After Start runs before the taxi and the advisory only begins with the taxi (TaxiOut / TakeoffRoll / airborne), so 'active' was never true at that line. Not done: no reminder without SayIntentions and without the line-up checklist; a user-edited after-start.json without \"system\": \"anti-ice\" gets no note. Tests FlowMonitorTests (IcingStillOpen_AtTheLineUp_..., IcingReminder_..., TheAntiIceChecklistLine_..., LineUpAndTakeoffClearance_...), ChecklistHoldResumeTests (AntiIce_...)."
+    },
+    {
+      "id": "gross-error-flex-on-contaminated",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with sop.monitoring.grossErrorCheck.enabled on ('Takeoff gross error check'). assert-absent: an 'fo.gross-error-check' with result 'checked' whose payload has surface 'contaminated' and flex > 0 (EFHK 2026-12-11: FLEX 65, V1 145 / VR 155 / V2 157, 04R briefed contaminated from -SN DRSN at OAT -1, result 'checked').",
+        "assert-present in that case: result 'mismatch', mismatches containing 'flex set on a contaminated runway - TOGA required', and the 'speech.enqueued' with tag 'fo.gross-error-check' at priority High.",
+        "The surface in the payload agrees with the departure briefing of the same departure: a 'briefing.*' departure event whose emergency facts carry surface CONTAMINATED / WET / DRY is followed by 'fo.gross-error-check' with the same surface (lower case). Before any departure briefing the surface is that of the local weather card ('unknown' when it has no observation).",
+        "assert-absent: the finding with surface 'unknown', 'dry' or 'wet', or with flex 0 (TOGA)."
+      ],
+      "notes": "Fixed 2026-12-12 (rc.16 batch 2, commit W, list #25; unverified live). Evidence: rc.15 EFHK-LGTS, FIN1897, session-20261211-015913 (CONTEXT G). GrossErrorInputs.DepartureSurface (RunwaySurfaceState, default Unknown); GrossErrorCheckCore.Evaluate adds FlexOnContaminated when FmsFlexTempC > 0 and the surface is Contaminated - no performance result and no loadsheet needed. Source: DepartureSurfaceStore (Core/Weather), written by BriefingService each time it builds the departure facts with MetarConditions.Surface(wx) - the very value EmergencyBriefFacts.Surface gets - and cleared by GrossErrorCheckMonitor on FlightCycleReset; before any briefing, the same classifier over HeroWeatherStore's local card (ground phases up to TaxiOut only). No new option: the existing switch sop.monitoring.grossErrorCheck.enabled ('Takeoff gross error check', speechSettings.callouts.monitoring.grossError, default off) carries it; its more-text names the finding in seven languages. Not changed: FmgcCrossCheckService (the FMGC cross-check reads the PERF page against the computed performance, it has no surface). Not unit-tested: the one line in BriefingService that writes the store (no harness for that service). Tests GrossErrorCheckTests (Evaluate_FlexOnAContaminatedRunway_IsAFinding, Evaluate_FlexAndSurface_..., Shell_...)."
     }
   ]
 }

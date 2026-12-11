@@ -13,6 +13,9 @@ namespace ProsimCompanion.Speech.Monitoring;
 /// <param name="Perf">The last takeoff performance result, if one was calculated.</param>
 /// <param name="FmsFlapsConf">FMS PERF TO flaps (CONF 1–3); 0 = not entered.</param>
 /// <param name="FmsFlexTempC">FMS PERF TO flex; 0 = not entered (TOGA).</param>
+/// <param name="DepartureSurface">The departure runway surface as the departure briefing
+/// classed it (<see cref="Core.Weather.MetarConditions.Surface"/>); Unknown = no surface
+/// data, and then nothing is said about it.</param>
 public sealed record GrossErrorInputs(
     double? LiveZfwKg,
     double? FuelOnBoardKg,
@@ -22,7 +25,8 @@ public sealed record GrossErrorInputs(
     int FmsFlexTempC,
     int FmsV1,
     int FmsVr,
-    int FmsV2);
+    int FmsV2,
+    Core.Weather.RunwaySurfaceState DepartureSurface = Core.Weather.RunwaySurfaceState.Unknown);
 
 /// <summary>The outcome: one line to speak, the mismatches behind it, and what could not be
 /// compared (no performance result, no loadsheet…).</summary>
@@ -36,6 +40,10 @@ public sealed record GrossErrorReport(bool Checked, IReadOnlyList<string> Mismat
 /// </summary>
 public static class GrossErrorCheckCore
 {
+    /// <summary>The finding for a FLEX temperature in the FMS with the departure runway
+    /// contaminated (2026-12-12): a FLEX takeoff is not permitted there.</summary>
+    public const string FlexOnContaminated = "flex set on a contaminated runway - TOGA required";
+
     public static GrossErrorReport Evaluate(GrossErrorInputs inputs, GrossErrorCheckOptions options)
     {
         ArgumentNullException.ThrowIfNull(inputs);
@@ -102,6 +110,12 @@ public static class GrossErrorCheckCore
         else
         {
             skipped.Add("takeoff performance");
+        }
+
+        // Needs no performance result and no loadsheet: the FMS entry and the surface are enough.
+        if (inputs.FmsFlexTempC > 0 && inputs.DepartureSurface == Core.Weather.RunwaySurfaceState.Contaminated)
+        {
+            mismatches.Add(FlexOnContaminated);
         }
 
         var text = mismatches.Count == 0

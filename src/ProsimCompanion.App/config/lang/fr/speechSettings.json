@@ -1553,7 +1553,7 @@
         "grossError": {
           "label": "Contrôle d'erreur grossière au décollage",
           "hint": "Une ligne avant le décollage : les masses de l'avion contre le loadsheet final, et les volets, le flex et les vitesses V du FMS contre le dernier calcul de performances au décollage. Aussi sur 'gross error check'.",
-          "more": "S'exécute une fois par départ quand le loadsheet final est sorti et que les vitesses V sont dans le FMS. Les masses INIT du FMS ne peuvent pas être lues depuis ProSim, donc la masse à vide en carburant de l'avion et le carburant à bord les remplacent. Les chiffres de performances viennent du dernier calcul de la page Performances."
+          "more": "S'exécute une fois par départ quand le loadsheet final est sorti et que les vitesses V sont dans le FMS. Les masses INIT du FMS ne peuvent pas être lues depuis ProSim, donc la masse à vide en carburant de l'avion et le carburant à bord les remplacent. Les chiffres de performances viennent du dernier calcul de la page Performances. Il signale aussi une température FLEX dans le FMS quand la piste de départ est contaminée (neige ou précipitations verglaçantes dans le bulletin météo) : un décollage FLEX n’y est pas autorisé."
         },
         "automatic": {
           "label": "Automatique",

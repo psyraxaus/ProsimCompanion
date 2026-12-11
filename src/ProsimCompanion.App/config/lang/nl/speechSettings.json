@@ -1553,7 +1553,7 @@
         "grossError": {
           "label": "Grove-foutcontrole voor de start",
           "hint": "Eén regel voor de start: de vliegtuiggewichten tegen de definitieve loadsheet, en de FMS-flaps, flex en V-speeds tegen de laatste startprestatieberekening. Ook op 'gross error check'.",
-          "more": "Draait eenmaal per vertrek wanneer de definitieve loadsheet uit is en de V-speeds in de FMS staan. De FMS-INIT-gewichten kunnen niet uit ProSim worden gelezen, dus het eigen zero fuel weight van het vliegtuig en de brandstof aan boord staan ervoor in. De prestatiecijfers komen uit de laatste berekening van de pagina Performance."
+          "more": "Draait eenmaal per vertrek wanneer de definitieve loadsheet uit is en de V-speeds in de FMS staan. De FMS-INIT-gewichten kunnen niet uit ProSim worden gelezen, dus het eigen zero fuel weight van het vliegtuig en de brandstof aan boord staan ervoor in. De prestatiecijfers komen uit de laatste berekening van de pagina Performance. Hij noemt ook een FLEX-temperatuur in de FMS als de startbaan gecontamineerd is (sneeuw of onderkoelde neerslag in het weerbericht): een FLEX-start is daar niet toegestaan."
         },
         "automatic": {
           "label": "Automatisch",

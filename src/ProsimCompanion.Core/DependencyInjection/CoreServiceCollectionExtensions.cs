@@ -131,6 +131,7 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Weather.SayIntentionsStoreWxProvider>();
         // ATIS letters heard on the frequency, laid over every observation (2026-12-11).
         services.AddSingleton<Weather.AtisBroadcastStore>();
+        services.AddSingleton<Weather.DepartureSurfaceStore>();
         services.AddSingleton<Weather.IWxProvider>(p => new Weather.CompositeWxProvider(
             [
                 p.GetRequiredService<Weather.ActiveSkyWxProvider>(),

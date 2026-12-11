@@ -1553,7 +1553,7 @@
         "grossError": {
           "label": "Takeoff gross error check",
           "hint": "One line before takeoff: the aircraft's weights against the final loadsheet, and the FMS flaps, flex and V-speeds against the last takeoff performance calculation. Also on 'gross error check'.",
-          "more": "Runs once per departure when the final loadsheet is out and the V-speeds are in the FMS. The FMS INIT weights cannot be read from ProSim, so the aircraft's own zero fuel weight and fuel on board stand in for them. The performance figures come from the Performance page's last calculation."
+          "more": "Runs once per departure when the final loadsheet is out and the V-speeds are in the FMS. The FMS INIT weights cannot be read from ProSim, so the aircraft's own zero fuel weight and fuel on board stand in for them. The performance figures come from the Performance page's last calculation. It also names a FLEX temperature in the FMS when the departure runway is contaminated (snow or freezing precipitation in the weather report): a FLEX takeoff is not permitted there."
         },
         "automatic": {
           "label": "Automatic",

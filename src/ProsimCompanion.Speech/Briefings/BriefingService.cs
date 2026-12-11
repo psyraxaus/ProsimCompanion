@@ -79,6 +79,10 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
     private readonly TakeoffPerfStore? _takeoffPerf;
     private readonly ThreatsQuestionStore? _threats;
     private readonly BriefingQuestionsStore? _questions;
+
+    /// <summary>Where the departure briefing notes the surface state it worked with; null
+    /// (tests) = not noted.</summary>
+    private readonly DepartureSurfaceStore? _departureSurface;
     // Wind limits (issue #182). Optional: without the options (tests) the briefing has no
     // wind-limit clause.
     private readonly IOptionsMonitor<SopOptions>? _sop;
@@ -124,8 +128,10 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
         Core.Aircraft.Ofp.OfpStore? ofp = null,
         Core.Aircraft.ISimLocalTime? localTime = null,
         BriefingQuestionsStore? questions = null,
-        Core.State.IArrivalRunwayElevation? runwayElevation = null)
+        Core.State.IArrivalRunwayElevation? runwayElevation = null,
+        DepartureSurfaceStore? departureSurface = null)
     {
+        _departureSurface = departureSurface;
         _questions = questions;
         _persona = persona;
         _narrator = narrator;
@@ -480,6 +486,13 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
             temperature = wx.TemperatureC;
             atisLetter = wx.AtisLetter;
             activeRunway = wx.ActiveRunway;
+        }
+
+        // The surface this briefing works with, for the gross error check (FLEX on a
+        // contaminated runway, 2026-12-12) - whether or not the emergency half speaks it.
+        if (departure && ids.Airport is { Length: > 0 } departureIcao)
+        {
+            _departureSurface?.Note(departureIcao, ids.Runway, MetarConditions.Surface(wx), DateTimeOffset.UtcNow);
         }
 
         var options = _options.CurrentValue;
