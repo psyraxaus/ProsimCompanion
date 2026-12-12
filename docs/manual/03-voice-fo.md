@@ -240,6 +240,8 @@ transponder, TCAS, ADIRS and flight-control lines). When an open tech-log item i
 system — its **System** field on the Tech Log page, or a word of its title ("APU inoperative"
 matches `apu`) — the FO challenges the line as *"A P U — note, open tech log item: APU
 inoperative."*, once per item per run; the line still verifies in the usual way. Switch:
+You can acknowledge the note with *"noted"*, *"okay"*, *"copy"*, *"roger"* or *"understood"*:
+the FO says the line again and waits for its answer. These words do not complete the line.
 Settings → Crew & Company → Tech Log & Logbook → **Flag checklist lines**.
 
 ## Callouts & monitoring

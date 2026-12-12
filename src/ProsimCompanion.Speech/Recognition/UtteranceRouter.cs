@@ -57,6 +57,10 @@ public interface IChecklistRoutingHost
     /// <summary>Opens the window the run wants right now, again. False when it wants none.</summary>
     bool ReassertWindow() => false;
 
+    /// <summary>True while the awaiting item's challenge carried a tech-log note ("- note, open
+    /// tech log item: ...") in this run.</summary>
+    bool NoteSpokenOnAwaitingItem => false;
+
     /// <summary>The line a hold is parked on while the checklist is on hold ("hold the
     /// checklist" / "standby"); null otherwise.</summary>
     ChecklistItemDefinition? HeldItem => null;
@@ -353,6 +357,25 @@ public sealed class UtteranceRouter : IDisposable
         }
     }
 
+    /// <summary>"Noted." / "Okay." after the tech-log note on a checklist line (LGTS 2026-12-12:
+    /// both got "Didn't catch that."): the note is acknowledged, the FO says the challenge
+    /// again and the line goes on waiting - it is never completed by such a word. Only when
+    /// the line's challenge carried a note, and never a word the line itself accepts.</summary>
+    private bool TryAcknowledgeNote(IChecklistRoutingHost host, ChecklistItemDefinition awaiting, string heard)
+    {
+        if (!host.NoteSpokenOnAwaitingItem
+            || !ChecklistNoteAcknowledgement.IsAcknowledgement(CommandMatcher.Normalize(heard))
+            || host.IsAcceptedAnswer(awaiting, heard))
+        {
+            return false;
+        }
+
+        _eventLog?.Record("checklist.note-acknowledged", new { item = awaiting.Say, heard });
+        _logger.LogInformation("Tech-log note on \"{Item}\" acknowledged - the challenge again", awaiting.Say);
+        host.Complete(RoutedResponseKind.SayAgain, "");
+        return true;
+    }
+
     /// <summary>After any mic borrow releases: the right window, whatever the release put back.
     /// The release restores the standing owner's last request, which is right when everybody
     /// used the gate - this is the second line: an awaiting item gets ITS window, and with no
@@ -371,6 +394,13 @@ public sealed class UtteranceRouter : IDisposable
         // Empty-text rejections (silent PTT tap, timeout) are swallowed by design.
         if (!string.IsNullOrWhiteSpace(e.Text))
         {
+            // "Okay." after a tech-log note is outside the line's grammar, so the offline
+            // engine rejects it itself (2026-12-12): still the acknowledgement of the note.
+            if (host.AwaitingItem is { } noted && TryAcknowledgeNote(host, noted, e.Text))
+            {
+                return;
+            }
+
             // The engine heard words and threw them away itself (issue #112): still a miss
             // worth listing — a phrase the offline engine keeps rejecting is a grammar gap.
             _unmatched?.Record(e.Text, e.Confidence, ContextOf(host), UnmatchedReason.EngineReject);
@@ -521,6 +551,11 @@ public sealed class UtteranceRouter : IDisposable
 
             case InterpretKind.Reject:
                 if (string.IsNullOrWhiteSpace(e.Text))
+                {
+                    return;
+                }
+
+                if (responsePending && awaiting is not null && TryAcknowledgeNote(host, awaiting, e.Text))
                 {
                     return;
                 }
@@ -792,6 +827,11 @@ public sealed class UtteranceRouter : IDisposable
         if (awaiting is not null && host.IsAcceptedAnswer(awaiting, text))
         {
             host.Complete(RoutedResponseKind.Phrase, text);
+            return;
+        }
+
+        if (awaiting is not null && TryAcknowledgeNote(host, awaiting, rawText ?? text))
+        {
             return;
         }
 

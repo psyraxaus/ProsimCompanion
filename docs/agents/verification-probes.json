@@ -6619,6 +6619,21 @@
         "watch: a 'techlog.duplicate-ignored' for a defect the pilot MEANT as a second one (two different faults with one title) - report it; the rule is the title or the origin, nothing finer."
       ],
       "notes": "Fix 2026-12-12 (rc.16, commit AB; unverified live). Evidence: LGTS, FIN1898, session-20261211-225434 - the walkaround drew nav-light-us (config/walkaround-findings.json, techLogTitle 'Right navigation light unserviceable', category C, weight 2) while the same defect was open (raised by the walkaround at EFHK on 2026-12-11, due 2026-12-21) and had just been briefed; 'Yes, please.' raised def-20261211230448229. TechLogDuplicates.Match (Core/TechLog): the same title, case and spacing aside, or the same origin in the source ('walkaround:<id>', 'fromAbnormal:<id>'; 'manual' and 'randomWear' name none). WalkaroundService.ReportAsync: a drawn finding with an open duplicate keeps its place in the draw and is reported with KnownReportText - the finding's knownSpoken (new optional field, on all eleven shipped tech-log findings) or its title, \"- that's already in the tech log\", TechLogDuplicates.DuePhrase ('due the twenty-first of December'; NumberWords.Ordinal is new) - and nothing follows. TechLogService.RaiseDefect returns the open defect in place of a second entry ('techlog.duplicate-ignored'); an update of an entry by its own id is not a duplicate; a rectified defect is not in the way. ITechLogService.IgnoreDuplicate is asked before any question: TechLogDialogueCore.RunRaiseAsync (after the title), RunPrefilledRaiseAsync (before the read-back), RunAbnormalOffersAsync (no offer), the web page's Raise (message techLog.form.duplicate, seven languages), TryRandomWear (no wear call). Existing duplicates are not merged or deleted: the owner removes def-20261211230448229 with its Remove button on the Tech Log page. A sim PC with its own edited walkaround-findings.json has no knownSpoken and gets the title form."
+    },
+    {
+      "id": "checklist-note-acknowledged",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: after an FO line with '— note, open tech log item:' on a checklist line, a 'voice.unmatched' (context 'checklist: <that line>', reason not-an-answer / reject / engine-reject) whose heard text is only noted / okay / copy / roger / understood (with 'that' or 'thanks'). On 2026-12-12: 23:05:38Z 'Noted.' and 23:05:42Z 'Okay.' on 'Gear Pins and Covers', both not-an-answer.",
+        "Expected in place of it: 'checklist.note-acknowledged {item, heard}', then the FO says the plain challenge again (no second note), and the line still waits - no confirm callout until the real answer ('Gear pins and covers, removed' at 23:05:49Z).",
+        "watch: a line completed by such a word. It may only happen when the word is one of the line's own accepted phrases in the checklist file (then no 'checklist.note-acknowledged' is written)."
+      ],
+      "notes": "Fix 2026-12-12 (rc.16, commit AC; unverified live). Evidence: LGTS, FIN1898, session-20261211-225434. ChecklistNoteAcknowledgement.IsAcknowledgement (Speech/Recognition, pure): a strict allow-list on the whole normalized utterance - noted, okay, ok, copy, copied, copy that, roger, roger that, understood, and these with 'thanks' / 'okay noted'. UtteranceRouter.TryAcknowledgeNote runs at three places - RouteText after the accepted-answer check, the interpreter's Reject case, and OnRejected (the offline engine's own reject) - only when IChecklistRoutingHost.NoteSpokenOnAwaitingItem is true (SpokenChecklistEngine remembers the line whose challenge carried a note, per run) and the line does not accept the word itself. It completes the pending response as SayAgain: the engine says item.Say and listens again, the miss counter is reset, nothing is recorded as unmatched. On a line without a note the words behave as before."
     }
   ]
 }

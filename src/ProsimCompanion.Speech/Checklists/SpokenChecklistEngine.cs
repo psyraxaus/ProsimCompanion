@@ -64,6 +64,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     // control check's commands); null between items. Guarded by _gate.
     private IReadOnlyList<string>? _wantedWindow;
     private int _activeRuns;
+
+    // The line whose challenge carried a tech-log note in this run (2026-12-12: "Noted." after
+    // the note was refused). Guarded by _gate.
+    private ChecklistItemDefinition? _notedItem;
     private readonly UtteranceRouter _router;
     private readonly ChecklistService _checklists;
     private readonly IProsimDataRefs _dataRefs;
@@ -254,6 +258,17 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
 
     bool IChecklistRoutingHost.RunActive => Volatile.Read(ref _activeRuns) > 0;
 
+    bool IChecklistRoutingHost.NoteSpokenOnAwaitingItem
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _awaitingItem is not null && ReferenceEquals(_awaitingItem, _notedItem);
+            }
+        }
+    }
+
     string? IChecklistRoutingHost.WindowWantedFor
     {
         get
@@ -415,6 +430,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         {
             // Once per item per run (tech-log hook): a restart re-notes, a say-again does not.
             _notedDefects.Clear();
+            _notedItem = null;
             _runChecklistName = definition.Checklist;
         }
 
@@ -1106,7 +1122,16 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         var text = item.Say;
         try
         {
-            text += TechLogNote(item);
+            var note = TechLogNote(item);
+            if (note.Length > 0)
+            {
+                lock (_gate)
+                {
+                    _notedItem = item;
+                }
+            }
+
+            text += note;
         }
         catch (Exception ex)
         {
