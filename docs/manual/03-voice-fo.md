@@ -327,7 +327,8 @@ page.
   *"fuel check"*, the FO reads the last flight-plan fix you passed, the fuel on board, how far
   you are from the SimBrief plan at that point, and the estimated landing fuel against the
   planned figure: *"Fuel check. Past KONAN, fuel on board 6.2 tonnes, 200 kilos below plan.
-  Estimated landing fuel 2.9 tonnes, planned 3.1."* A shortfall beyond your margin is spoken
+  Estimated landing fuel 2.9 tonnes, planned 3.1."* A whole tonne has no ".0" (*"1 tonne above
+  plan"*, *"2 tonnes"*, *"2.5 tonnes"*). A shortfall beyond your margin is spoken
   with priority. The check needs the SimBrief OFP (the navlog comes with it) and the aircraft
   position; without them it falls back to burn rate × time to the ETA. On the ground before
   the flight the answer is the plain figure: *"Not airborne yet — fuel on board 6.8 tonnes,

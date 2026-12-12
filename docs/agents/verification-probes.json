@@ -6733,6 +6733,23 @@
         "watch: a token of the same shape that is no procedure ('CAT3') stays as written; a procedure that is not the flight's and has no 'arrival' / 'departure' after it stays as written too."
       ],
       "notes": "Fix 2026-12-12 (commit AH; unverified live). SpokenProcedures (FoRadiosComposer.cs): the flight's SID / STAR words from ISpokenText.Procedure, as CheckInContext has them; ATC's token names the flight's procedure when number and designator are equal and one base starts with the other (INTO9B / INTOR9B). ReadbackComposer.WithoutTrafficAfterHoldShort; ReadbackComposer.AtisAnswer. Not checked on the dev machine: what the nav database answers for the fix INTO at EFHK (no database here; without a name the words are 'Into niner Bravo')."
+    },
+    {
+      "id": "spoken-numbers-tonne-and-split-reading",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Fuel check - assert-absent: a 'fuel.check' event (or the 'speech.spoken' of the fuel check) whose text has a figure that ends in '.0' before 'tonnes', or '1 tonnes'. On 2026-12-12 03:17:01Z: 'Fuel check. Past TOXAR, fuel on board 5.5 tonnes, 1.0 tonnes above plan. Estimated landing fuel 3.6 tonnes, planned 2.5.'",
+        "Fuel check - assert-present when the difference or a figure is a whole tonne: '1 tonne above plan' / '2 tonnes below plan' / 'fuel on board 6 tonnes'; other figures keep one decimal ('2.5 tonnes'). A difference that rounds to 1,000 kilos is '1 tonne', never '1000 kilos'.",
+        "Debrief (log) - assert-absent: the app-log warning '\"debrief\": a streamed sentence failed number verification (unverified: 1500; sentence: ... the thousand and five hundred foot gates ...)' on a flight whose approach was stable at both gates (debrief facts: 1,000 ft gate stable, 500 ft gate stable). 2026-12-12 04:48:22 local: the sentence was refused and the template took over (13 sections).",
+        "watch: the same warning with another unverified token is the number check at work, not a failure of this probe. A sentence that says 'fifteen hundred' or 'one thousand five hundred' where 1500 is no fact is still refused."
+      ],
+      "notes": "Fix 2026-12-12 (commit AI; unverified live). FuelCheckCore.Tonnes / TonnesWithUnit: one decimal, a whole tonne without '.0', rounded half away from zero on the decimal value as FoFactSheet.Tonnes. SpokenNumberText.ToDigitsSplit: an 'and' after 'thousand' that is followed by hundreds ends the number; NarrationCore.Accept tries it only after the bridged reading failed and accepts only when every number verifies. 'one hundred and fifty' and 'two thousand and five' have one reading."
     }
   ]
 }

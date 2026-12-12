@@ -103,6 +103,16 @@ public sealed partial class NarrationCore
             // Spelled-out numbers are turned back into digits for the check only; the sentence
             // that is spoken stays the model's own text.
             var check = NumberVerifier.Check(SpokenNumberText.ToDigits(sentence), _allowed);
+
+            // "the thousand and five hundred foot gates" is 1000 and 500, not 1500 (EFHK
+            // 2026-12-12): the split reading is tried only after the first one failed, and
+            // counts only when every number in it verifies.
+            if (!check.Ok && SpokenNumberText.ToDigitsSplit(sentence) is { } split
+                && NumberVerifier.Check(split, _allowed).Ok)
+            {
+                check = NumberVerifier.Check(split, _allowed);
+            }
+
             if (!check.Ok)
             {
                 LastOffending = check.Offending;

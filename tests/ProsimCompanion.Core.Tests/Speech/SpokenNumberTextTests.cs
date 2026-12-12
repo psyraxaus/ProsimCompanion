@@ -121,4 +121,31 @@ public sealed class SpokenNumberTextTests
         Assert.True(NumberVerifier.Check(SpokenNumberText.ToDigits("Tower on one one eight decimal one zero."), allowed).Ok);
         Assert.False(NumberVerifier.Check(SpokenNumberText.ToDigits("Tower on one one eight decimal seven."), allowed).Ok);
     }
+
+    // ---- EFHK 2026-12-12, the debrief: "the thousand and five hundred foot gates" ----
+
+    [Theory]
+    [InlineData("stable at both the thousand and five hundred foot gates", "stable at both the 1000 and 500 foot gates")]
+    [InlineData("the one thousand and five hundred foot gates", "the 1000 and 500 foot gates")]
+    [InlineData("two thousand and fifteen hundred feet", "2000 and 1500 feet")]
+    public void TheSplitReading_EndsTheNumberAtAnAndBetweenThousandAndHundreds(string text, string split)
+        => Assert.Equal(split, SpokenNumberText.ToDigitsSplit(text));
+
+    [Theory]
+    [InlineData("one hundred and fifty knots")]              // 150 in both readings
+    [InlineData("two thousand and five feet")]               // 2005 in both readings
+    [InlineData("two thousand and fifty feet")]
+    [InlineData("one thousand five hundred feet")]           // no "and": one number
+    [InlineData("five hundred and one thousand feet")]       // the "and" is after "hundred"
+    [InlineData("heading one six three")]
+    [InlineData("no numbers here")]
+    public void TheSplitReading_DoesNotExist_WhereTheTextHasNoSuchPlace(string text)
+        => Assert.Null(SpokenNumberText.ToDigitsSplit(text));
+
+    [Theory]
+    [InlineData("stable at both the thousand and five hundred foot gates", "stable at both the 1500 foot gates")]
+    [InlineData("one hundred and fifty knots", "150 knots")]
+    [InlineData("two thousand and five feet", "2005 feet")]
+    public void TheFirstReading_IsAsItWas(string text, string expected)
+        => Assert.Equal(expected, SpokenNumberText.ToDigits(text));
 }

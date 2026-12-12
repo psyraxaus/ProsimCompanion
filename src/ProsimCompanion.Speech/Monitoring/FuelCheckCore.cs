@@ -72,8 +72,8 @@ public static class FuelCheckCore
             // in the tanks and what the plan asks for at the ramp.
             var plannedBlock = inputs.PlannedBlockKg > 0 ? inputs.PlannedBlockKg : (double?)null;
             var groundText = plannedBlock is { } block
-                ? $"Not airborne yet — fuel on board {Tonnes(fob)} tonnes, plan {Tonnes(block)} tonnes."
-                : $"Not airborne yet — fuel on board {Tonnes(fob)} tonnes.";
+                ? $"Not airborne yet — fuel on board {TonnesWithUnit(fob)}, plan {TonnesWithUnit(block)}."
+                : $"Not airborne yet — fuel on board {TonnesWithUnit(fob)}.";
             return new FuelCheckResult(
                 groundText, SpeechPriority.Normal, "ground", null,
                 fob, plannedBlock, plannedBlock is { } b ? fob - b : null, null, plannedLanding, Shortfall: false);
@@ -87,7 +87,7 @@ public static class FuelCheckCore
             var shortfall = -difference >= options.ShortfallMarginKg;
             var fix = inputs.Navlog[passed.Index].Ident;
             var where = passed.Fraction <= 0.1 ? $"Passing {Spoken(fix)}" : $"Past {Spoken(fix)}";
-            var text = $"Fuel check. {where}, fuel on board {Tonnes(fob)} tonnes, {Difference(difference, options)}."
+            var text = $"Fuel check. {where}, fuel on board {TonnesWithUnit(fob)}, {Difference(difference, options)}."
                 + Landing(estimated, plannedLanding);
             return new FuelCheckResult(
                 text, shortfall ? SpeechPriority.High : SpeechPriority.Normal, "navlog", fix,
@@ -108,7 +108,7 @@ public static class FuelCheckCore
 
         var fallbackDifference = estimate is { } e && plannedLanding is { } p ? e - p : (double?)null;
         var fallbackShort = fallbackDifference is { } d && -d >= options.ShortfallMarginKg;
-        var fallbackText = $"Fuel check. Fuel on board {Tonnes(fob)} tonnes." + Landing(estimate, plannedLanding);
+        var fallbackText = $"Fuel check. Fuel on board {TonnesWithUnit(fob)}." + Landing(estimate, plannedLanding);
         return new FuelCheckResult(
             fallbackText, fallbackShort ? SpeechPriority.High : SpeechPriority.Normal, "fallback", null,
             fob, null, fallbackDifference, estimate, plannedLanding, fallbackShort);
@@ -123,7 +123,7 @@ public static class FuelCheckCore
     public static double? PlannedFuelAt(IReadOnlyList<OfpFix> navlog, int index, double fraction)
         => NavlogProgress.PlannedFuelAt(navlog, index, fraction);
 
-    /// <summary>"300 kilos below plan" / "1.2 tonnes above plan" / "on plan".</summary>
+    /// <summary>"300 kilos below plan" / "1.2 tonnes above plan" / "1 tonne above plan" / "on plan".</summary>
     public static string Difference(double differenceKg, FuelCheckOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -134,21 +134,38 @@ public static class FuelCheckCore
         }
 
         var side = differenceKg < 0 ? "below" : "above";
-        return magnitude >= 1000
-            ? $"{Tonnes(magnitude)} tonnes {side} plan"
-            : $"{Math.Round(magnitude / 100) * 100:0} kilos {side} plan";
+        var hundreds = Math.Round(magnitude / 100) * 100;
+
+        // 960 kg rounds to "1000 kilos": that is one tonne too.
+        return hundreds >= 1000
+            ? $"{TonnesWithUnit(magnitude)} {side} plan"
+            : $"{hundreds:0} kilos {side} plan";
     }
 
     private static string Landing(double? estimated, double? planned)
         => (estimated, planned) switch
         {
-            ({ } e, { } p) => $" Estimated landing fuel {Tonnes(e)} tonnes, planned {Tonnes(p)}.",
-            ({ } e, null) => $" Estimated landing fuel {Tonnes(e)} tonnes.",
-            (null, { } p) => $" Planned landing fuel {Tonnes(p)} tonnes.",
+            ({ } e, { } p) => $" Estimated landing fuel {TonnesWithUnit(e)}, planned {Tonnes(p)}.",
+            ({ } e, null) => $" Estimated landing fuel {TonnesWithUnit(e)}.",
+            (null, { } p) => $" Planned landing fuel {TonnesWithUnit(p)}.",
             _ => "",
         };
 
-    private static string Tonnes(double kg) => (kg / 1000.0).ToString("0.0", CultureInfo.InvariantCulture);
+    /// <summary>Tonnes to one decimal, a whole tonne without ".0" (EFHK 2026-12-12 03:17:01Z:
+    /// "1.0 tonnes above plan" - the voice said "one point zero tonnes"): "1", "2", "2.5".
+    /// Rounded as <c>FoFactSheet</c> rounds its tonnes (half away from zero on the decimal
+    /// value), so a fuel figure the FO says here and in an answer is the same number.</summary>
+    private static string Tonnes(double kg)
+    {
+        var tonnes = RoundedTonnes(kg);
+        return tonnes.ToString(tonnes == decimal.Truncate(tonnes) ? "0" : "0.0", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>"1 tonne", "2 tonnes", "2.5 tonnes", "0.9 tonnes".</summary>
+    private static string TonnesWithUnit(double kg)
+        => RoundedTonnes(kg) == 1m ? "1 tonne" : Tonnes(kg) + " tonnes";
+
+    private static decimal RoundedTonnes(double kg) => Math.Round((decimal)kg / 1000m, 1, MidpointRounding.AwayFromZero);
 
     /// <summary>Waypoint names are words ("MOGOP"); TOC / TOD are the plan's own markers.</summary>
     private static string Spoken(string ident) => ident.ToUpperInvariant() switch

@@ -203,4 +203,51 @@ public sealed class NarrationCoreTests
         Assert.False(core.Accept("Then heading one two zero to four thousand feet."));
         Assert.Equal("Then heading one two zero to four thousand feet.", core.LastRejected);
     }
+
+    // ---- EFHK 2026-12-12 04:48:22 local: the debrief sentence was refused (unverified "1500")
+    // and the template took over. Facts: 1,000 ft gate stable, 500 ft gate stable. ----
+
+    private const string GatesSentence =
+        "Approach into Helsinki zero four left was stable at both the thousand and five hundred foot gates, "
+        + "touchdown rate minus three seventy at one twenty knots — solid numbers.";
+
+    [Fact]
+    public void Accept_TheThousandAndFiveHundredFootGates_AreTwoNumbers_WhenBothAreFacts()
+    {
+        var core = new NarrationCore([1000, 500, 366, 127], []);
+
+        Assert.True(core.Accept(GatesSentence));
+        Assert.Empty(core.LastOffending ?? []);
+    }
+
+    [Theory]
+    [InlineData(new double[] { 1000, 366, 127 })]   // 500 is no fact
+    [InlineData(new double[] { 500, 366, 127 })]    // 1000 is no fact
+    public void Accept_TheSplitReading_NeedsEveryPartVerified(double[] allowed)
+    {
+        var core = new NarrationCore(allowed, []);
+
+        Assert.False(core.Accept(GatesSentence));
+        Assert.Equal("1500", Assert.Single(core.LastOffending!));   // reported as the first reading
+    }
+
+    [Fact]
+    public void Accept_ARealFifteenHundred_StillVerifiesAsOneNumber()
+    {
+        var core = new NarrationCore([1500], []);
+
+        Assert.True(core.Accept("Platform altitude one thousand and five hundred feet."));
+        Assert.False(core.Accept("Platform altitude two thousand and five hundred feet."));
+    }
+
+    [Fact]
+    public void Accept_TheSplitReading_DoesNotLetAWrongNumberThrough()
+    {
+        var core = new NarrationCore([1000, 500], []);
+
+        // 2000 and 500: the split reading exists and 2000 is no fact.
+        Assert.False(core.Accept("Stable at the two thousand and five hundred foot gates."));
+        // "one hundred and fifty" has one reading only.
+        Assert.False(core.Accept("Speed one hundred and fifty knots at one six three degrees."));
+    }
 }

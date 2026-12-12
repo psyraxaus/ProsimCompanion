@@ -65,6 +65,27 @@ public static partial class SpokenNumberText
     /// <param name="includeSingles">Also rewrite a lone digit word ("one defect" → "1 defect").
     /// For matching what was said, never for verification.</param>
     public static string ToDigits(string text, bool includeSingles = false)
+        => ToDigits(text, includeSingles, splitThousandAndHundreds: false);
+
+    /// <summary>
+    /// The second reading of "thousand and five hundred" (EFHK 2026-12-12, the debrief: "stable
+    /// at both the thousand and five hundred foot gates" was read as 1500, failed the number
+    /// check and the template took over). <see cref="ToDigits(string, bool)"/> bridges the
+    /// "and" into one number; here an "and" after "thousand" that is followed by hundreds ends
+    /// the number, so the sentence reads "1000 and 500". Null when the text has no such place
+    /// - then there is no second reading. "One hundred and fifty" (150) and "two thousand and
+    /// five" (2005) read the same in both. For a caller that tries this reading only after the
+    /// first one failed verification, and accepts it only when every number in it verifies.
+    /// </summary>
+    public static string? ToDigitsSplit(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var bridged = ToDigits(text, includeSingles: false, splitThousandAndHundreds: false);
+        var split = ToDigits(text, includeSingles: false, splitThousandAndHundreds: true);
+        return string.Equals(bridged, split, StringComparison.Ordinal) ? null : split;
+    }
+
+    private static string ToDigits(string text, bool includeSingles, bool splitThousandAndHundreds)
     {
         ArgumentNullException.ThrowIfNull(text);
 
@@ -81,7 +102,7 @@ public static partial class SpokenNumberText
                 continue;
             }
 
-            var run = ReadRun(tokens, i);
+            var run = ReadRun(tokens, i, splitThousandAndHundreds);
             var digits = Render(run.Whole, run.Fraction, includeSingles);
             if (digits is null)
             {
@@ -101,7 +122,7 @@ public static partial class SpokenNumberText
 
     /// <summary>Collects the number words from <paramref name="start"/>: joined by spaces or
     /// hyphens only, "and" bridging inside a magnitude, one "decimal"/"point" before digits.</summary>
-    private static Run ReadRun(List<string> tokens, int start)
+    private static Run ReadRun(List<string> tokens, int start, bool splitThousandAndHundreds = false)
     {
         var whole = new List<string> { tokens[start] };
         var fraction = new List<string>();
@@ -133,6 +154,13 @@ public static partial class SpokenNumberText
                 && IsScale(whole[^1])
                 && NextWord(tokens, i + 1) is { } following && IsNumberWord(following))
             {
+                if (splitThousandAndHundreds
+                    && whole[^1].Equals("thousand", StringComparison.OrdinalIgnoreCase)
+                    && HundredsFollow(tokens, i + 1))
+                {
+                    break; // "the thousand and five hundred foot gates": two numbers
+                }
+
                 // "one hundred and fifty": the bridge is dropped, the run goes on.
             }
             else
@@ -249,6 +277,21 @@ public static partial class SpokenNumberText
     /// <summary>Spaces and hyphens join number words; any other punctuation ends the number.</summary>
     private static bool IsJoiner(string token)
         => token.Length > 0 && token.All(c => c is ' ' or '-' or ' ');
+
+    /// <summary>True when the number words after the "and" at <paramref name="andIndex"/>
+    /// hold a "hundred" ("and five hundred", "and fifteen hundred") - not "and five".</summary>
+    private static bool HundredsFollow(List<string> tokens, int andIndex)
+    {
+        for (var i = andIndex; NextWord(tokens, i) is { } word && IsNumberWord(word); i += 2)
+        {
+            if (word.Equals("hundred", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static string? NextWord(List<string> tokens, int wordIndex)
         => wordIndex + 2 < tokens.Count && IsJoiner(tokens[wordIndex + 1]) ? tokens[wordIndex + 2] : null;

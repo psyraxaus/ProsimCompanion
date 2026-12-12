@@ -380,4 +380,56 @@ public sealed class FuelCheckTests
         Assert.True(h.Monitor.TryHandle("fuel check"));
         Assert.StartsWith("Fuel check. Past BRAVO", h.Arbiter.Requests[^1].Text, StringComparison.Ordinal);
     }
+
+    // ---- EFHK 2026-12-12 03:17:01Z: "... fuel on board 5.5 tonnes, 1.0 tonnes above plan."
+    // was said "one point zero tonnes" ----
+
+    [Theory]
+    [InlineData(1000, "1 tonne above plan")]
+    [InlineData(-1000, "1 tonne below plan")]
+    [InlineData(1040, "1 tonne above plan")]      // 1.0 after rounding
+    [InlineData(960, "1 tonne above plan")]       // was "1000 kilos above plan"
+    [InlineData(940, "900 kilos above plan")]
+    [InlineData(2000, "2 tonnes above plan")]
+    [InlineData(-2500, "2.5 tonnes below plan")]
+    [InlineData(1100, "1.1 tonnes above plan")]
+    [InlineData(1250, "1.3 tonnes above plan")]   // as before
+    [InlineData(10000, "10 tonnes above plan")]
+    public void Difference_AWholeTonne_HasNoPointZero_AndOneTonneIsSingular(double delta, string expected)
+        => Assert.Equal(expected, FuelCheckCore.Difference(delta, Options));
+
+    [Fact]
+    public void Compute_TheFlightsLine_SaysOneTonneAbovePlan()
+    {
+        // Half way BRAVO → CHARL the plan says 5550; 6550 on board is 1000 above.
+        var result = FuelCheckCore.Compute(Inputs(fob: 6550, lon: 13, plannedLanding: 2500), Options);
+
+        Assert.Equal(
+            "Fuel check. Past BRAVO, fuel on board 6.6 tonnes, 1 tonne above plan. Estimated landing fuel 3.5 tonnes, planned 2.5.",
+            result!.Text);
+        Assert.DoesNotContain(".0", result.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Compute_WholeTonnes_InEveryPlaceOfTheLine()
+    {
+        var airborne = FuelCheckCore.Compute(Inputs(fob: 6000, lon: 13, plannedLanding: 5000), Options);
+        Assert.StartsWith("Fuel check. Past BRAVO, fuel on board 6 tonnes, ", airborne!.Text, StringComparison.Ordinal);
+        Assert.EndsWith(", planned 5.", airborne.Text, StringComparison.Ordinal);
+
+        var one = FuelCheckCore.Compute(Inputs(fob: 1000, lon: null, plannedLanding: 1000), Options);
+        Assert.Equal("Fuel check. Fuel on board 1 tonne. Planned landing fuel 1 tonne.", one!.Text);
+
+        var ground = FuelCheckCore.Compute(Inputs(fob: 7000, lon: 10) with { Airborne = false, PlannedBlockKg = 9000 }, Options);
+        Assert.Equal("Not airborne yet — fuel on board 7 tonnes, plan 9 tonnes.", ground!.Text);
+    }
+
+    [Fact]
+    public void Tonnes_RoundAsTheFactSheetDoes_HalfAwayFromZero()
+    {
+        // 3050 kg is 3.1 on the fact sheet (FoFactSheet.Tonnes); the binary 3.05 gave 3.0 here.
+        var result = FuelCheckCore.Compute(Inputs(fob: 3050, lon: null, plannedLanding: 2950), Options);
+
+        Assert.Equal("Fuel check. Fuel on board 3.1 tonnes. Planned landing fuel 3 tonnes.", result!.Text);
+    }
 }
