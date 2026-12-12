@@ -59,6 +59,8 @@ public static class SecretProtector
         // agent; the flat path stays readable for the legacy single-agent fields.
         "mixer:token",
         "mixer:agents:*:token",
+        // The airport-extras hook (2026-12-13): the bearer token of the user's own service.
+        "briefing:airportExtrasToken",
     ];
 
     /// <summary>

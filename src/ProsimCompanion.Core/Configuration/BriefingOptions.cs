@@ -214,6 +214,28 @@ public sealed class BriefingOptions : IOptionSection
     [OptionField(FieldKind.Number, "speechSettings.common.timeout", Hint = "speechSettings.briefing.llm.timeoutHint", Suffix = "s", Min = "5", DependsOn = "LlmEnabled", Advanced = true)]
     public int LlmTimeoutSeconds { get; set; } = 30;
 
+    // ---- Airport extras (2026-12-13; contract: docs/integrations/airport-extras.md) ----
+
+    /// <summary>Ask the user's own service for notes about the airport and say at most two of
+    /// them after a briefing ("From your airport notes: ..."). Off by default: no request.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.briefing.extras.enabled")]
+    public bool AirportExtrasEnabled { get; set; }
+
+    /// <summary>The service's address, e.g. <c>http://localhost:8765</c>. The app adds
+    /// <c>/v1/airport/{ICAO}</c>.</summary>
+    [OptionField(FieldKind.Text, "speechSettings.briefing.extras.baseUrl", TextKind = TextFieldKind.Url, Placeholder = "http://localhost:8765", DependsOn = "AirportExtrasEnabled", Normalize = FieldNormalization.Trim)]
+    public string AirportExtrasBaseUrl { get; set; } = "";
+
+    /// <summary>Sent as <c>Authorization: Bearer</c>. DPAPI-protected on disk
+    /// (<see cref="SecretProtector.SecretPaths"/>, <c>briefing:airportExtrasToken</c>), masked
+    /// in a diagnostics bundle, never logged.</summary>
+    [OptionField(FieldKind.Text, "speechSettings.briefing.extras.token", Password = true, DependsOn = "AirportExtrasEnabled", Normalize = FieldNormalization.Trim)]
+    public string AirportExtrasToken { get; set; } = "";
+
+    /// <summary>The longest a briefing waits for the service (1 to 10 s).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.briefing.extras.timeout", Suffix = "s", Min = "1", Max = "10", DependsOn = "AirportExtrasEnabled", Advanced = true)]
+    public int AirportExtrasTimeoutSeconds { get; set; } = 2;
+
     /// <summary>Let a thinking-capable model (qwen3.x, deepseek-r1…) run its hidden reasoning
     /// phase before answering. Off by default: the phase adds 10 s+ before the first token,
     /// which is unusable for spoken briefings. Honoured only on the Ollama native API, and

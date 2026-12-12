@@ -231,6 +231,9 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<Taxi.IFmsRunways, Taxi.ProcedureSourceFmsRunways>();
         services.AddSingleton(Taxi.RunwayChangeLines.Table);
         services.AddStartupModule<Taxi.RunwayChangeOfferService>();
+        // Notes from the user's own service after a briefing (2026-12-13;
+        // briefing.airportExtrasEnabled, off by default). After the taxi sentence.
+        services.AddSingleton<Briefings.IBriefingEpilogue, Briefings.AirportExtrasBriefing>();
         // The push-and-start clearance for the beacon-orchestrated pushback (owner request
         // 2026-11-07): the GSX sequence asks ATC through this Core seam before it calls the tug.
         services.AddStartupModule<SayIntentions.PushClearanceRadio>();

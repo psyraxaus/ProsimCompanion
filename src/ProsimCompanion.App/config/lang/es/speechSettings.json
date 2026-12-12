@@ -1313,6 +1313,35 @@
         },
         "sources": "El estado de pista y la amenaza de engelamiento vienen del METAR, la MSA y la ruta engine-out de la DFD de Navigraph, FLEX/TOGA del FMS o del último cálculo de Takeoff."
       },
+      "extras": {
+        "title": "Extras del aeropuerto",
+        "hint": "Notas sobre el aeropuerto de un servicio que tú mismo ejecutas",
+        "enabled": {
+          "label": "Preguntar a mi servicio de aeropuerto",
+          "hint": "Antes de un briefing la app pide a tu servicio notas sobre el aeropuerto. El First Officer dice como máximo dos al final: \"From your airport notes: ...\".",
+          "more": "Se envía: el aeropuerto, salida o llegada, la pista y el puesto. Nada más: ni indicativo, ni ruta, ni horas. Si el servicio no responde a tiempo, el briefing continúa sin las notas. Desactivado: ninguna petición."
+        },
+        "baseUrl": {
+          "label": "Dirección del servicio",
+          "hint": "La dirección de tu servicio, p. ej. http://localhost:8765. La app añade /v1/airport/ICAO."
+        },
+        "token": {
+          "label": "Token",
+          "hint": "Se envía como token bearer. Se guarda cifrado en este PC. Nunca se registra. Vacío si tu servicio no lo necesita."
+        },
+        "timeout": {
+          "label": "Tiempo límite",
+          "hint": "Lo máximo que un briefing espera al servicio. De 1 a 10 segundos."
+        },
+        "test": {
+          "title": "Envía una petición con los valores de esta página",
+          "button": "Probar conexión",
+          "testing": "Probando…",
+          "ok": "Conectado - {0} elemento(s), {1} ms",
+          "fail": "Falló: {0}"
+        },
+        "contract": "La petición y el formato de la respuesta están en docs/integrations/airport-extras.md."
+      },
       "llm": {
         "title": "Estilo LLM",
         "hint": "Un modelo de lenguaje para la prosa del briefing y del debriefing",

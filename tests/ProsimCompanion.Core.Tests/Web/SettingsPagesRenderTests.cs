@@ -120,6 +120,10 @@ public sealed partial class SettingsPagesRenderTests
         services.AddSingleton<GroundOpsSignals>();
         services.AddSingleton<BoxCheckStore>();
         services.AddSingleton<ProsimCompanion.Core.Commands.CommandRegistry>();
+        // The Test connection button of the Airport extras card (2026-12-13).
+        services.AddSingleton<ProsimCompanion.Core.Aircraft.Ofp.OfpStore>();
+        services.AddSingleton(p => new ProsimCompanion.Core.Airports.Extras.AirportExtrasClient(
+            NullLogger<ProsimCompanion.Core.Airports.Extras.AirportExtrasClient>.Instance));
 
         var parameters = new Dictionary<string, object?> { ["Section"] = section, ["Tab"] = tab };
         return await RenderPageAsync<ProsimCompanion.Web.Pages.SpeechSettings>(services, "settings/speech/" + section, parameters);

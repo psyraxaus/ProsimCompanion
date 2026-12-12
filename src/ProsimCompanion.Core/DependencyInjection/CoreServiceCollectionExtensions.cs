@@ -176,6 +176,10 @@ public static class CoreServiceCollectionExtensions
         // "What are we flying over?" (#153): the shipped atlas, read on the first question,
         // and the optional Wikipedia summary source behind it.
         services.AddSingleton<Geo.IPlaceLookup>(_ => new Geo.PlaceLookup(() => Geo.Atlas.Default));
+        // The airport-extras hook (2026-12-13): one GET to the user's own service, only when
+        // briefing.airportExtrasEnabled is on. Contract: docs/integrations/airport-extras.md.
+        services.AddSingleton(p => new Airports.Extras.AirportExtrasClient(
+            p.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Airports.Extras.AirportExtrasClient>>()));
         services.AddSingleton<Geo.WikipediaSummaryClient>();
         services.AddSingleton<Geo.IPlaceSummarySource>(p => p.GetRequiredService<Geo.WikipediaSummaryClient>());
         // Wake-on-LAN for every PC the app depends on (2026-10-08): startup packets + the

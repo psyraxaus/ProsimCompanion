@@ -6819,6 +6819,24 @@
         "Arrival: in Descent or Approach, the destination ATIS active runway is not the FMS arrival runway AND the FMS arrival runway = the OFP planned landing runway. assert-present ONCE per leg: 'runway.change-offered' {form 'arrival-notice'} and a 'speech.spoken' tag 'runway.change' '<Airport> ATIS has runway X for landing, the FMS has Y.' assert-absent when the FMS arrival runway is not the planned one (already changed) or equals the ATIS runway."
       ],
       "notes": "New option 2026-12-13 (commit AO; unverified live). RunwayChangeRule.Decide (Core/Airports/Taxi, pure) is the decision table; RunwayChangeOfferService (Speech/Taxi) looks on: the end of the departure briefing (ISpeechArbiter.Observed, Spoken, tag briefing.departure), a WeatherStore change, an ATC line, a TaxiRouteStore change, a phase change. FMS runways: ProcedureSourceFmsRunways - ProcedureSource.Resolve with provenance 'fms' only (flightPlanXml, then the configured FMS dataref), never the OFP, flight.json or the manual setting. The MCDU change (item 4 of the task) is NOT built: the DEPARTURE page is not known from the repository; IDepartureRunwayChanger is the seam and nothing is registered, so the form is always 'advice' or 'statement'. Not known: what SayIntentions' ATIS 'active_runway' holds when an airport uses one runway for takeoff and another for landing."
+    },
+    {
+      "id": "airport-extras-hook",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Needs briefing.airportExtrasEnabled = true (off by default) and a service at briefing.airportExtrasBaseUrl. Report which setting the session had.",
+        "Trigger: a 'briefing.spoken' - departure true while the phase is before TaxiOut, or departure false (arrival). assert-present: ONE 'briefing.extras' {direction 'departure'|'arrival', icao, status, items, ms} before it. status 'ok' | 'no-url' | 'bad-request' | 'timeout' | 'http-NNN' | 'bad-json' | 'bad-version' | 'too-large' | 'error'. items 0 to 2. ms not above the configured timeout (1 to 10 s, default 2) plus a small margin.",
+        "With status 'ok' and items > 0: the briefing narrative ends with ONE sentence group that starts 'From your airport notes:'. With any other status or items 0: no such text.",
+        "assert-absent: the token or the service address in any log line or event (the log line is 'Airport extras <ICAO> <direction>: <status>, N item(s), M ms'); a 'briefing.extras' with the option off; a 'briefing.extras' for a departure briefing given in TaxiOut or later; the notes inside the language-model part of a streamed briefing (they are fixed closing lines).",
+        "In an exported diagnostics bundle: settings 'briefing.airportExtrasToken' is '***REDACTED***'."
+      ],
+      "notes": "New option 2026-12-13 (commit AP; unverified live - no service existed at build time). AirportExtrasClient (Core/Airports/Extras): GET {base}/v1/airport/{ICAO}?direction=&runway=&stand= with Authorization: Bearer; redirects not followed; 64 KiB cap; Parse and Sanitize are pure. AirportExtrasBriefing (Speech/Briefings) is an IBriefingEpilogue. Contract: docs/integrations/airport-extras.md. Stand: at the origin GSX's gate context, else the pushback advisor's stand; at the destination the confirmed arrival gate; only its last word, letters and digits."
     }
   ]
 }

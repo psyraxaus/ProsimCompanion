@@ -1313,6 +1313,35 @@
         },
         "sources": "Bahnzustand und Vereisungs-Threat kommen aus dem METAR, MSA und Engine-out-Routing aus der Navigraph-DFD, FLEX/TOGA aus dem FMS oder der letzten Takeoff-Berechnung."
       },
+      "extras": {
+        "title": "Flughafen-Extras",
+        "hint": "Notizen zum Flughafen von einem Dienst, den du selbst betreibst",
+        "enabled": {
+          "label": "Meinen Flughafen-Dienst fragen",
+          "hint": "Vor einem Briefing fragt die App deinen Dienst nach Notizen zum Flughafen. Der First Officer sagt höchstens zwei davon am Ende: \"From your airport notes: ...\".",
+          "more": "Gesendet werden: der Flughafen, Abflug oder Ankunft, die Piste und die Parkposition. Sonst nichts: kein Rufzeichen, keine Route, keine Zeiten. Wenn der Dienst nicht rechtzeitig antwortet, läuft das Briefing ohne die Notizen weiter. Aus: keine Anfrage."
+        },
+        "baseUrl": {
+          "label": "Adresse des Dienstes",
+          "hint": "Die Adresse deines Dienstes, z. B. http://localhost:8765. Die App hängt /v1/airport/ICAO an."
+        },
+        "token": {
+          "label": "Token",
+          "hint": "Wird als Bearer-Token gesendet. Bleibt verschlüsselt auf diesem PC. Wird nie protokolliert. Leer, wenn dein Dienst keins braucht."
+        },
+        "timeout": {
+          "label": "Zeitlimit",
+          "hint": "So lange wartet ein Briefing höchstens auf den Dienst. 1 bis 10 Sekunden."
+        },
+        "test": {
+          "title": "Sendet eine Anfrage mit den Werten auf dieser Seite",
+          "button": "Verbindung testen",
+          "testing": "Teste…",
+          "ok": "Verbunden - {0} Eintrag/Einträge, {1} ms",
+          "fail": "Fehlgeschlagen: {0}"
+        },
+        "contract": "Die Anfrage und das Antwortformat stehen in docs/integrations/airport-extras.md."
+      },
       "llm": {
         "title": "LLM-Stilisierung",
         "hint": "Ein Sprachmodell für die Prosa von Briefing und Debriefing",

@@ -1313,6 +1313,35 @@
         },
         "sources": "활주로 상태와 착빙 위협은 METAR에서, MSA와 엔진 아웃 경로는 Navigraph DFD에서, FLEX/TOGA는 FMS 또는 마지막 Takeoff 계산에서 가져옵니다."
       },
+      "extras": {
+        "title": "공항 추가 정보",
+        "hint": "직접 운영하는 서비스에서 공항 메모를 가져옵니다",
+        "enabled": {
+          "label": "내 공항 서비스에 묻기",
+          "hint": "브리핑 전에 앱이 서비스에 공항 메모를 묻습니다. First Officer가 끝에 최대 두 개를 말합니다: \"From your airport notes: ...\".",
+          "more": "보내는 것: 공항, 출발 또는 도착, 활주로, 주기장. 그 밖에는 없습니다: 콜사인, 경로, 시간은 보내지 않습니다. 서비스가 제시간에 답하지 않으면 메모 없이 브리핑을 계속합니다. 끔: 요청하지 않습니다."
+        },
+        "baseUrl": {
+          "label": "서비스 주소",
+          "hint": "서비스의 주소입니다. 예: http://localhost:8765. 앱이 /v1/airport/ICAO를 붙입니다."
+        },
+        "token": {
+          "label": "토큰",
+          "hint": "Bearer 토큰으로 보냅니다. 이 PC에 암호화해 저장합니다. 로그에 남기지 않습니다. 서비스에 필요 없으면 비워 둡니다."
+        },
+        "timeout": {
+          "label": "제한 시간",
+          "hint": "브리핑이 서비스를 기다리는 가장 긴 시간입니다. 1~10초."
+        },
+        "test": {
+          "title": "이 페이지의 값으로 요청을 한 번 보냅니다",
+          "button": "연결 테스트",
+          "testing": "테스트 중…",
+          "ok": "연결됨 - {0}개, {1} ms",
+          "fail": "실패: {0}"
+        },
+        "contract": "요청과 응답 형식은 docs/integrations/airport-extras.md에 있습니다."
+      },
       "llm": {
         "title": "LLM 스타일링",
         "hint": "브리핑과 디브리핑 문장을 위한 하나의 언어 모델",

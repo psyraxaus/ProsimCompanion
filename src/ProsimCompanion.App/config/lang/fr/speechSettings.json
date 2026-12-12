@@ -1313,6 +1313,35 @@
         },
         "sources": "L'état de piste et la menace givrage viennent du METAR, la MSA et le routage engine-out de la DFD Navigraph, FLEX/TOGA du FMS ou du dernier calcul Takeoff."
       },
+      "extras": {
+        "title": "Extras d'aéroport",
+        "hint": "Des notes sur l'aéroport depuis un service que vous exploitez vous-même",
+        "enabled": {
+          "label": "Interroger mon service d'aéroport",
+          "hint": "Avant un briefing, l'application demande à votre service des notes sur l'aéroport. Le First Officer en dit au plus deux à la fin : \"From your airport notes: ...\".",
+          "more": "Envoyé : l'aéroport, départ ou arrivée, la piste et le poste. Rien d'autre : pas d'indicatif, pas de route, pas d'heures. Si le service ne répond pas à temps, le briefing continue sans les notes. Désactivé : aucune requête."
+        },
+        "baseUrl": {
+          "label": "Adresse du service",
+          "hint": "L'adresse de votre service, par ex. http://localhost:8765. L'application ajoute /v1/airport/ICAO."
+        },
+        "token": {
+          "label": "Jeton",
+          "hint": "Envoyé comme jeton bearer. Conservé chiffré sur ce PC. Jamais journalisé. Vide si votre service n'en demande pas."
+        },
+        "timeout": {
+          "label": "Délai",
+          "hint": "Le temps maximal qu'un briefing attend le service. De 1 à 10 secondes."
+        },
+        "test": {
+          "title": "Envoie une requête avec les valeurs de cette page",
+          "button": "Tester la connexion",
+          "testing": "Test…",
+          "ok": "Connecté - {0} élément(s), {1} ms",
+          "fail": "Échec : {0}"
+        },
+        "contract": "La requête et le format de la réponse sont dans docs/integrations/airport-extras.md."
+      },
       "llm": {
         "title": "Stylisation LLM",
         "hint": "Un modèle de langage pour la prose du briefing et du débriefing",

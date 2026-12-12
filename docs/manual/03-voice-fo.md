@@ -220,6 +220,16 @@ stays quiet.
 
 In this version the FO does not change the runway in the MCDU. He tells you, and you change it.
 
+**Airport extras** (Settings → Flight Deck → Briefings & LLM, card **Airport extras**, off by
+default): for pilots who keep their own notes about airports in a small service on their own
+PC or network. Before a departure briefing (before taxi) and before an arrival briefing the app
+asks that service for notes about the airport. The FO says at most two of them at the end of
+the briefing: *"From your airport notes: ..."*. The app sends the airport, departure or
+arrival, the runway and the stand, and your token. It sends nothing else. If the service does
+not answer within the timeout (2 seconds), the briefing goes on without the notes. Use
+**Test connection** to see that the service answers. The format that the service must use is
+in `docs/integrations/airport-extras.md`. If you do not have such a service, leave this off.
+
 **Answer thank you** (Settings → Voice First Officer → General, off by default): say *"thank
 you"*, *"thanks"* or *"cheers"* within 20 seconds of the FO's last word or action and it answers
 *"You're welcome, Captain."* (three wordings, in turn). Never on the takeoff roll, in the initial

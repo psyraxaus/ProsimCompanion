@@ -1313,6 +1313,35 @@
         },
         "sources": "Baantoestand en ijsvormings-threat komen uit de METAR, MSA en engine-out-routing uit de Navigraph-DFD, FLEX/TOGA uit de FMS of de laatste Takeoff-berekening."
       },
+      "extras": {
+        "title": "Luchthaven-extra's",
+        "hint": "Notities over de luchthaven van een dienst die je zelf draait",
+        "enabled": {
+          "label": "Mijn luchthavendienst vragen",
+          "hint": "Voor een briefing vraagt de app je dienst om notities over de luchthaven. De First Officer zegt er aan het einde hoogstens twee: \"From your airport notes: ...\".",
+          "more": "Verzonden: de luchthaven, vertrek of aankomst, de baan en de opstelplaats. Verder niets: geen callsign, geen route, geen tijden. Als de dienst niet op tijd antwoordt, gaat de briefing verder zonder de notities. Uit: geen verzoek."
+        },
+        "baseUrl": {
+          "label": "Adres van de dienst",
+          "hint": "Het adres van je dienst, bijv. http://localhost:8765. De app voegt /v1/airport/ICAO toe."
+        },
+        "token": {
+          "label": "Token",
+          "hint": "Wordt verzonden als bearer-token. Blijft versleuteld op deze pc. Wordt nooit gelogd. Leeg als je dienst er geen nodig heeft."
+        },
+        "timeout": {
+          "label": "Time-out",
+          "hint": "De langste tijd die een briefing op de dienst wacht. 1 tot 10 seconden."
+        },
+        "test": {
+          "title": "Verstuurt één verzoek met de waarden op deze pagina",
+          "button": "Verbinding testen",
+          "testing": "Testen…",
+          "ok": "Verbonden - {0} item(s), {1} ms",
+          "fail": "Mislukt: {0}"
+        },
+        "contract": "Het verzoek en het antwoordformaat staan in docs/integrations/airport-extras.md."
+      },
       "llm": {
         "title": "LLM-stilering",
         "hint": "Eén taalmodel voor de proza van briefing en debriefing",

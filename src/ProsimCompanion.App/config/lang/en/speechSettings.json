@@ -1313,6 +1313,35 @@
         },
         "sources": "The runway surface and the icing threat come from the METAR, the MSA and the engine-out routing from the Navigraph DFD, FLEX/TOGA from the FMS or the last Takeoff calculation."
       },
+      "extras": {
+        "title": "Airport extras",
+        "hint": "Notes about the airport from a service that you run yourself",
+        "enabled": {
+          "label": "Ask my airport service",
+          "hint": "Before a briefing the app asks your service for notes about the airport. The First Officer says at most two of them at the end: \"From your airport notes: ...\".",
+          "more": "Sent: the airport, departure or arrival, the runway and the stand. Nothing else: no callsign, no route, no times. If the service does not answer in time, the briefing goes on without the notes. Off: no request."
+        },
+        "baseUrl": {
+          "label": "Service address",
+          "hint": "The address of your service, e.g. http://localhost:8765. The app adds /v1/airport/ICAO."
+        },
+        "token": {
+          "label": "Token",
+          "hint": "Sent as a bearer token. Kept encrypted on this PC. Never logged. Empty when your service needs none."
+        },
+        "timeout": {
+          "label": "Timeout",
+          "hint": "The longest a briefing waits for the service. 1 to 10 seconds."
+        },
+        "test": {
+          "title": "Sends one request with the values on this page",
+          "button": "Test connection",
+          "testing": "Testing…",
+          "ok": "Connected - {0} item(s), {1} ms",
+          "fail": "Failed: {0}"
+        },
+        "contract": "The request and the answer format are in docs/integrations/airport-extras.md."
+      },
       "llm": {
         "title": "LLM Styling",
         "hint": "One language model for the briefing and debrief prose",

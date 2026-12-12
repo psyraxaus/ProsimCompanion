@@ -6,6 +6,8 @@
 @inherits SettingsPageBase
 @inject IOptionsMonitor<SpeechOptions> SpeechMonitor
 @inject IOptionsMonitor<BriefingOptions> BriefingMonitor
+@inject ProsimCompanion.Core.Airports.Extras.AirportExtrasClient AirportExtras
+@inject ProsimCompanion.Core.Aircraft.Ofp.OfpStore OfpForExtras
 @inject IOptionsMonitor<McduOptions> McduMonitor
 @inject IOptionsMonitor<VoicesOptions> VoicesMonitor
 @inject IOptionsMonitor<GroundCrewOptions> GroundCrewMonitor
@@ -799,6 +801,30 @@ else if (CurrentSection == "briefing")
         <div class="field-hint" style="max-width:640px;">@T["speechSettings.briefing.emergency.sources"]</div>
     </Section>
 
+    <Section Title="@T["speechSettings.briefing.extras.title"]" Hint="@T["speechSettings.briefing.extras.hint"]">
+        <OptionField Draft="_briefing" For="o => o.AirportExtrasEnabled" />
+        <OptionField Draft="_briefing" For="o => o.AirportExtrasBaseUrl" />
+        <OptionField Draft="_briefing" For="o => o.AirportExtrasToken" />
+        <SecretUnreadableHint Path="briefing:airportExtrasToken" />
+        <AdvancedFields>
+            <OptionField Draft="_briefing" For="o => o.AirportExtrasTimeoutSeconds" />
+        </AdvancedFields>
+        <div class="row-actions" style="margin-top:8px; flex-wrap:wrap;">
+            <button type="button" class="btn secondary" disabled="@(_extrasBusy || !_briefing.Value.AirportExtrasEnabled)" @onclick="TestAirportExtrasAsync" title="@T["speechSettings.briefing.extras.test.title"]">
+                @(_extrasBusy ? T["speechSettings.briefing.extras.test.testing"].Value : T["speechSettings.briefing.extras.test.button"].Value)
+            </button>
+            @if (_extrasTest is { } extras)
+            {
+                <span class="pill @(extras.Ok ? "tone-ok" : "tone-bad")">
+                    @(extras.Ok
+                        ? T["speechSettings.briefing.extras.test.ok", extras.Items.Count, extras.Ms].Value
+                        : T["speechSettings.briefing.extras.test.fail", extras.Status].Value)
+                </span>
+            }
+        </div>
+        <div class="field-hint" style="max-width:640px;">@T["speechSettings.briefing.extras.contract"]</div>
+    </Section>
+
     <Section Title="@T["speechSettings.briefing.llm.title"]" Hint="@T["speechSettings.briefing.llm.hint"]">
         <OptionField Draft="_briefing" For="o => o.LlmEnabled" />
         <OptionField Draft="_briefing" For="o => o.StreamLlm" />
@@ -1028,6 +1054,29 @@ else if (CurrentSection == "abnormals")
 @code {
     [Parameter]
     public string? Section { get; set; }
+
+    private bool _extrasBusy;
+    private ProsimCompanion.Core.Airports.Extras.AirportExtrasResult? _extrasTest;
+
+    /// <summary>One request with the values on the page (saved or not). It shows the status and
+    /// the item count only - never the texts and never the token.</summary>
+    private async Task TestAirportExtrasAsync()
+    {
+        _extrasBusy = true;
+        _extrasTest = null;
+        try
+        {
+            var o = _briefing.Value;
+            var icao = OfpForExtras.Current?.OriginIcao is { Length: 4 } origin ? origin : "ZZZZ";
+            _extrasTest = await AirportExtras.FetchAsync(
+                new ProsimCompanion.Core.Airports.Extras.AirportExtrasRequest(icao, Departure: true),
+                o.AirportExtrasBaseUrl, o.AirportExtrasToken, o.AirportExtrasTimeoutSeconds);
+        }
+        finally
+        {
+            _extrasBusy = false;
+        }
+    }
 
     /// <summary>Provider tab for /settings/speech/providers/{tab} — deep links from the manual (2026-10-12).</summary>
     [Parameter]

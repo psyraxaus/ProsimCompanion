@@ -19,7 +19,7 @@ public sealed class SettingsRedactorTests
           "webUi": { "port": 5320, "bindToAllInterfaces": true, "accessToken": "0123456789ABCDEF0123456789ABCDEF", "https": { "enabled": true, "pfxPath": "C:/certs/simpc.pfx", "pfxPassword": "plain-pfx-password" } },
           "prosim": { "host": "192.168.1.20", "apiKey": "plain-prosim-key-value" },
           "sayIntentions": { "apiKeySource": "manual", "manualApiKey": "dpapi:AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAA" },
-          "briefing": { "llmEnabled": true, "llmApiKey": "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789", "llmModel": "gpt-4o" },
+          "briefing": { "llmEnabled": true, "llmApiKey": "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789", "llmModel": "gpt-4o", "airportExtrasToken": "plain-extras-token" },
           "speech": { "elevenLabsApiKey": "short-key", "elevenLabsVoiceId": "JBFqnCBsd6RMkjVDRZzb", "elevenLabsModelId": "eleven_flash_v2_5" },
           "telemetryApi": { "enabled": true, "requireTokenOnLoopback": false },
           "mixer": { "enabled": true, "host": "192.168.1.30", "port": 5088, "token": "plain-bridge-token" },
