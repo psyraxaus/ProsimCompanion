@@ -820,7 +820,7 @@
       },
       "flagLines": {
         "label": "Signaler les lignes de check-list",
-        "hint": "Une ligne de check-list dite sur un système avec un point ouvert reçoit 'note, open tech log item: …' après le challenge.",
+        "hint": "Une ligne de check-list dite sur un système avec un point ouvert reçoit 'note, open tech log item: …' après le challenge. Désactivé par défaut : le Tech Log est lu en début de service et dans les briefings, pas sur les lignes de check-list.",
         "more": "Les lignes portent une étiquette système dans le JSON de la check-list (apu, gear, autobrake, anti-ice, …) ; les check-lists livrées étiquettent les évidentes. Le champ Système d'un point sur la page Tech Log, ou un mot de son titre, est ce que l'étiquette compare. Une fois par point et par passage de check-list."
       },
       "intervals": "Intervalles de réparation MEL",

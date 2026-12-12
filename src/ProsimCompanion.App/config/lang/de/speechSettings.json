@@ -820,7 +820,7 @@
       },
       "flagLines": {
         "label": "Checklistenzeilen markieren",
-        "hint": "Eine gesprochene Checklistenzeile zu einem System mit offenem Eintrag bekommt nach dem Challenge 'note, open tech log item: …'.",
+        "hint": "Eine gesprochene Checklistenzeile zu einem System mit offenem Eintrag bekommt nach dem Challenge 'note, open tech log item: …'. Standardmäßig aus: Das Tech Log wird zu Dienstbeginn und in den Briefings vorgelesen, nicht in Checklistenzeilen.",
         "more": "Zeilen tragen im Checklisten-JSON ein System-Tag (apu, gear, autobrake, anti-ice, …); die mitgelieferten Checklisten markieren die offensichtlichen. Das Feld System eines Eintrags auf der Tech-Log-Seite oder ein Wort seines Titels ist, womit das Tag abgeglichen wird. Einmal pro Eintrag und Checklistendurchlauf."
       },
       "intervals": "MEL-Reparaturfristen",

@@ -820,7 +820,7 @@
       },
       "flagLines": {
         "label": "Checklistregels markeren",
-        "hint": "Een uitgesproken checklistregel over een systeem met een open item krijgt 'note, open tech log item: …' na de challenge.",
+        "hint": "Een uitgesproken checklistregel over een systeem met een open item krijgt 'note, open tech log item: …' na de challenge. Standaard uit: het Tech Log wordt bij aanvang van de dienst en in de briefings voorgelezen, niet op checklistregels.",
         "more": "Regels dragen een systeemtag in de checklist-JSON (apu, gear, autobrake, anti-ice, …); de meegeleverde checklists taggen de voor de hand liggende. Het veld Systeem van een item op de Tech Log-pagina, of een woord uit zijn titel, is waar de tag op matcht. Eenmaal per item per checklistrun."
       },
       "intervals": "MEL-reparatietermijnen",

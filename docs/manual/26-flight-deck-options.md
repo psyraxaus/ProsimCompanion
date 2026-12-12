@@ -244,7 +244,7 @@ and ticks the lines.
 |---|---|---|---|
 | **Allow manual ticks** | **Settings → Display & Flight Data**, card **Checklists** | off | Leave off. Tick it only when a switch in your hardware cockpit is correct but the app does not see it. Then you can tick such a line by hand on the Checklists page. |
 | **Read through lines already set** | **Settings → Voice First Officer → General** | off | Tick it for a faster checklist. A line whose switch is already correct is spoken with its answer, for example *"Flaps, retracted."*, and needs no reply. Lines with a number still wait for you. |
-| **Flag checklist lines** | **Settings → Crew & Company → Tech Log & Logbook** | on | Leave on. A line about a system with an open tech log item gets a short note. |
+| **Flag checklist lines** | **Settings → Crew & Company → Tech Log & Logbook** | off | Leave off. The tech log is read at duty start and in the briefings. Tick it when you also want a short note on each checklist line about a system with an open item. |
 
 **Your own checklists.** The checklists are JSON files in
 `%LOCALAPPDATA%\ProsimCompanion\config\checklists`. The Checklists page shows the folder

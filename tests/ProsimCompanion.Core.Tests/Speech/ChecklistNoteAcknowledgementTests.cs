@@ -45,6 +45,10 @@ public sealed class ChecklistNoteAcknowledgementTests : IAsyncDisposable
     private readonly FakeArbiter _arbiter = new();
     private readonly JsonlEventLog _eventLog = SpeechTestSupport.TempEventLog();
     private readonly UnmatchedUtteranceStore _unmatched = new();
+
+    // The note is off by default since 2026-12-12 (owner decision); these tests are about
+    // the pilot who turns it on. The two default tests at the end set it back.
+    private readonly TechLogOptions _techLogSettings = new() { FlagChecklistItems = true };
     private readonly TechLogService _techLog;
     private readonly ChecklistService _checklists;
     private readonly SpokenChecklistEngine _engine;
@@ -55,7 +59,8 @@ public sealed class ChecklistNoteAcknowledgementTests : IAsyncDisposable
         var briefing = SpeechTestSupport.BriefingMonitor(new BriefingOptions());
         var dataRefs = new Mock<IProsimDataRefs> { DefaultValue = DefaultValue.Mock }.Object;
         var mic = new MicOwnership(_window, NullLogger<MicOwnership>.Instance);
-        var techLogOptions = OptionsSupport.Monitor(new TechLogOptions { Path = Path.Combine(_dir, "techlog.json") });
+        _techLogSettings.Path = Path.Combine(_dir, "techlog.json");
+        var techLogOptions = OptionsSupport.Monitor(_techLogSettings);
         _techLog = new TechLogService(techLogOptions, _eventLog, new FakePhaseSource(), NullLogger<TechLogService>.Instance, new TestTimeProvider());
         _techLog.Start();
         _techLog.RaiseDefect(_techLog.NewDraft("walkaround:hydraulic-weep", "Hydraulic weep, left main landing gear strut", MelCategory.C));
@@ -254,4 +259,62 @@ public sealed class ChecklistNoteAcknowledgementTests : IAsyncDisposable
     [InlineData("", false)]
     public void TheWholeUtterance_OrNothing(string normalized, bool acknowledgement)
         => Assert.Equal(acknowledgement, ChecklistNoteAcknowledgement.IsAcknowledgement(normalized));
+
+    // ---- No tech-log notes on checklist lines by default (owner decision 2026-12-12, after
+    // LGTS-EFHK on rc.16: the hydraulic weep was noted on Gear Pins at each Cockpit
+    // Preparation restart, at Before Start, on After Takeoff "Landing Gear" and on Landing
+    // "Landing gear, down" - six times, beside the tech-log brief and both briefings) ----
+
+    private static readonly ChecklistItemDefinition LandingGearLine = new()
+    {
+        Behavior = "verify",
+        Say = "Landing Gear",
+        System = "gear",
+        ConfirmCallout = "Landing gear, down",
+    };
+
+    private async Task<List<JsonElement>> ChecklistConsultations()
+    {
+        await CloseLog();
+        return File.ReadAllLines(_eventLog.Path)
+            .Select(l => JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == "techlog.consulted"
+                && e.GetProperty("payload").GetProperty("source").GetString() == "checklist")
+            .ToList();
+    }
+
+    [Fact]
+    public async Task ByDefault_TheChallengeCarriesNoNote()
+    {
+        Assert.False(new TechLogOptions().FlagChecklistItems);
+        _techLogSettings.FlagChecklistItems = new TechLogOptions().FlagChecklistItems;
+
+        _window.Hear("cockpit preparation checklist");
+        await WaitUntil(() => Host.AwaitingItem?.Say == "Gear Pins and Covers", "the Gear Pins line");
+
+        Assert.Contains("Gear Pins and Covers", Spoken());
+        Assert.DoesNotContain(Spoken(), s => s.Contains("tech log", StringComparison.OrdinalIgnoreCase));
+        Assert.False(Host.NoteSpokenOnAwaitingItem);
+        Assert.Empty(await ChecklistConsultations());
+    }
+
+    [Fact]
+    public async Task ByDefault_AReadThroughLineCarriesNoNote()
+    {
+        _techLogSettings.FlagChecklistItems = new TechLogOptions().FlagChecklistItems;
+
+        Assert.True(await _engine.RunReadThroughAsync(LandingGearLine));
+
+        Assert.Equal(["Landing gear, down"], Spoken());
+        Assert.Empty(await ChecklistConsultations());
+    }
+
+    [Fact]
+    public async Task WithTheOptionOn_AReadThroughLineCarriesTheNote_AsBefore()
+    {
+        Assert.True(await _engine.RunReadThroughAsync(LandingGearLine));
+
+        Assert.Equal(["Landing gear, down — note, open tech log item: Hydraulic weep, left main landing gear strut."], Spoken());
+        Assert.Single(await ChecklistConsultations());
+    }
 }

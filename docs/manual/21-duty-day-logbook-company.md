@@ -166,7 +166,7 @@ Open **Settings → Crew & Company → Tech Log & Logbook**
 | **Random wear** | off | A small chance per flight of a harmless cabin defect appearing at shutdown. Tick it if you want the tech log to fill by itself. |
 | **Rectify on the due date** | off | Closes open defects by itself when the due date passes. Off: repairing is your action. |
 | **Open items in the briefings** | on | The departure briefing names the open items; the arrival briefing only those that affect the landing. |
-| **Flag checklist lines** | on | A spoken checklist line about a system with an open item gets *"note, open tech log item: …"* after the challenge. |
+| **Flag checklist lines** | off | A spoken checklist line about a system with an open item gets *"note, open tech log item: …"* after the challenge. Off by default: the tech log is read at duty start and in the briefings. |
 | **MEL repair intervals** | A `3`, B `3`, C `10`, D `120` days | How long each category may stay open. |
 
 The card **Pilot Logbook** has one switch, **Enabled** (on). Untick it and flights are no

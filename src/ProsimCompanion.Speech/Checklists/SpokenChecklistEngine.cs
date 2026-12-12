@@ -614,7 +614,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// its answer as one callout ("Flaps, retracted.") — the file's confirm callout with its
     /// tokens expanded, plus any tech-log note — and the line completes with no listening
     /// window. The pilot hears every line, so a run never sounds as if it jumped.</summary>
-    private async Task<bool> RunReadThroughAsync(ChecklistItemDefinition item)
+    internal async Task<bool> RunReadThroughAsync(ChecklistItemDefinition item)
     {
         var text = _tokens.Apply(SatisfiedLineReadThrough.Text(item));
         try

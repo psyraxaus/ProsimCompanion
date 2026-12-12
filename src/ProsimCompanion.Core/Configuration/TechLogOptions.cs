@@ -42,9 +42,15 @@ public sealed class TechLogOptions : IOptionSection
     /// <summary>Let a spoken checklist flag a line whose <c>system</c> tag (checklist JSON)
     /// matches an open tech-log item: the FO appends "note, open tech log item: …" to the
     /// challenge, once per item per checklist run. Advisory only — the line still verifies
-    /// exactly what it always did.</summary>
+    /// exactly what it always did.
+    /// <para>Off by default since 2026-12-12 (owner decision after LGTS-EFHK on rc.16: the
+    /// hydraulic weep was noted on Gear Pins at each Cockpit Preparation restart, at Before
+    /// Start, on After Takeoff "Landing Gear" and on Landing "Landing gear, down"). The tech
+    /// log is read once at duty start, on request, and in the briefing threats - never on a
+    /// checklist line unless the pilot turns this on. The one deliberate exception to "an
+    /// upgrade changes nothing"; a settings file that holds <c>true</c> keeps it.</para></summary>
     [OptionField(FieldKind.Bool, "speechSettings.techLog.flagLines", DependsOn = "Enabled")]
-    public bool FlagChecklistItems { get; set; } = true;
+    public bool FlagChecklistItems { get; set; }
 
     /// <summary>Store path override; blank = <c>%LOCALAPPDATA%\ProsimCompanion\techlog.json</c>.</summary>
     [OptionField(FieldKind.Text, "speechSettings.techLog.file", Hint = "speechSettings.common.emptyUsesFileShown", TextKind = TextFieldKind.OutputFilePath, Placeholder = @"%LOCALAPPDATA%\ProsimCompanion\techlog.json", BrowseStartIn = "AppStateFolder", BrowseFilter = "JSON (*.json)|*.json", BrowseFileName = "techlog.json", Normalize = FieldNormalization.Path, Advanced = true)]

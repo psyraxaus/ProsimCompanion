@@ -238,11 +238,13 @@ A line may carry a `system` tag (`"system": "apu"` — the shipped checklists ta
 gear, flaps, autobrake, brakes, anti-ice, packs, fuel, lights, engines, spoilers, radar,
 transponder, TCAS, ADIRS and flight-control lines). When an open tech-log item is about that
 system — its **System** field on the Tech Log page, or a word of its title ("APU inoperative"
-matches `apu`) — the FO challenges the line as *"A P U — note, open tech log item: APU
-inoperative."*, once per item per run; the line still verifies in the usual way. Switch:
-You can acknowledge the note with *"noted"*, *"okay"*, *"copy"*, *"roger"* or *"understood"*:
-the FO says the line again and waits for its answer. These words do not complete the line.
-Settings → Crew & Company → Tech Log & Logbook → **Flag checklist lines**.
+matches `apu`) — the FO can challenge the line as *"A P U — note, open tech log item: APU
+inoperative."*, once per item per run; the line still verifies in the usual way. This is
+**off by default**: the tech log is read once at duty start, on request, and in the departure
+and arrival briefings, not on checklist lines. Switch: Settings → Crew & Company → Tech Log &
+Logbook → **Flag checklist lines**. With it on, you can acknowledge the note with *"noted"*,
+*"okay"*, *"copy"*, *"roger"* or *"understood"*: the FO says the line again and waits for its
+answer. These words do not complete the line.
 
 ## Callouts & monitoring
 

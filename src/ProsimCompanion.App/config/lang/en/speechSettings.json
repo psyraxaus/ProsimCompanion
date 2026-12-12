@@ -820,7 +820,7 @@
       },
       "flagLines": {
         "label": "Flag checklist lines",
-        "hint": "A spoken checklist line about a system with an open item gets 'note, open tech log item: …' after the challenge.",
+        "hint": "A spoken checklist line about a system with an open item gets 'note, open tech log item: …' after the challenge. Off by default: the tech log is read at duty start and in the briefings, not on checklist lines.",
         "more": "Lines carry a system tag in the checklist JSON (apu, gear, autobrake, anti-ice, …); the shipped checklists tag the obvious ones. An item's System field on the Tech Log page, or a word of its title, is what the tag matches. Once per item per checklist run."
       },
       "intervals": "MEL repair intervals",

@@ -820,7 +820,7 @@
       },
       "flagLines": {
         "label": "Marcar líneas de lista",
-        "hint": "Una línea de lista hablada sobre un sistema con un elemento abierto recibe 'note, open tech log item: …' tras el desafío.",
+        "hint": "Una línea de lista hablada sobre un sistema con un elemento abierto recibe 'note, open tech log item: …' tras el desafío. Desactivado por defecto: el Tech Log se lee al inicio del servicio y en los briefings, no en las líneas de lista.",
         "more": "Las líneas llevan una etiqueta de sistema en el JSON de la lista (apu, gear, autobrake, anti-ice, …); las listas incluidas etiquetan las obvias. El campo Sistema de un elemento en la página Tech Log, o una palabra de su título, es lo que la etiqueta compara. Una vez por elemento y por pasada de lista."
       },
       "intervals": "Intervalos de reparación MEL",
