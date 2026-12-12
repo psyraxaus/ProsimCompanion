@@ -424,7 +424,12 @@ through 2,100 for 2,000 feet on the ILS runway 15."* (after a heading only: *"on
 the ILS runway 15"*). Broadcasts to all aircraft (an ATIS change) get no read-back; ATC's own plans and
 explanations ("I'll have you descending in about five minutes", "this will give you room to
 descend", "notify if you're ready to descend") are answered *"Roger"* or left out of the read-back, and *"have you got information
-Victor?"* is answered from the ATIS letter the weather cards hold. Stands are always
+Victor?"* is answered from the ATIS letter the weather cards hold - with another letter on the
+card the FO says which, and that he gets the new one: *"negative, we have information November,
+will pick up Oscar"*. A SID or STAR in a read-back is spoken in words, as in the check-in
+(*"Expect the Intor niner Bravo arrival"*); the text sent to SayIntentions keeps the identifier.
+The traffic ATC names after a hold-short (*"hold short of runway 34, landing traffic, an ATR 1
+mile final"*) is not read back: *"Hold short of runway 34, ..."*. Stands are always
 spelled digit by digit on the radio (*"stand three one one"*, never "three hundred and eleven").
 A flight level ATC writes in words (*"flight level one hundred"*) is read back as a level
 (*"FL100"*), *"You're cleared to leave the hold"* is read back *"Cleared to leave the hold"*,

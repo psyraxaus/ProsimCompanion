@@ -371,7 +371,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
                 return;
             }
 
-            var readback = ReadbackComposer.Compose(tx.Text, flight.Callsign, tx.Station, OurAtisLetter(), RadioSpeech.Style(_options.CurrentValue.Phraseology));
+            var readback = ReadbackComposer.Compose(tx.Text, flight.Callsign, tx.Station, OurAtisLetter(), RadioSpeech.Style(_options.CurrentValue.Phraseology), ProcedureWords(flight));
             if (readback is null)
             {
                 // Same shape as a transmitted read-back (probe si-fo-radios reads payload.* and
@@ -678,6 +678,28 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
             // DFD named the EHAM STAR REDF1A "Redfern Railway Station" from an Australian row).
             SidSpoken: flight.Sid is { Length: > 0 } ? _spokenText?.Procedure(flight.Sid, _ofp?.Current?.OriginIcao) : null,
             StarSpoken: flight.Star is { Length: > 0 } ? _spokenText?.Procedure(flight.Star, _ofp?.Current?.DestinationIcao) : null);
+    }
+
+    /// <summary>The crew's words for the procedures ATC can name in a line (2026-12-12): the
+    /// flight's SID and STAR as the check-in says them, and the shared procedure speech for
+    /// another identifier - a departure is looked up at the origin, an arrival at the
+    /// destination (issue #202: the airport pins the fix-name lookup to its region). Null
+    /// without the spoken-text service: the read-back is spoken as before.</summary>
+    private SpokenProcedures? ProcedureWords(FlightRadioContext flight)
+    {
+        if (_spokenText is not { } spoken)
+        {
+            return null;
+        }
+
+        var origin = _ofp?.Current?.OriginIcao;
+        var destination = _ofp?.Current?.DestinationIcao;
+        return new SpokenProcedures(
+            flight.Sid,
+            flight.Sid is { Length: > 0 } ? spoken.Procedure(flight.Sid, origin) : null,
+            flight.Star,
+            flight.Star is { Length: > 0 } ? spoken.Procedure(flight.Star, destination) : null,
+            (identifier, arrival) => spoken.Procedure(identifier, arrival ? destination : origin));
     }
 
     /// <summary>The ATIS letter we hold for the airport ATC is asking about: the destination's

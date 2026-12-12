@@ -6716,6 +6716,23 @@
         "The statement ('Clear left side.') still gives kind 'lookout' and the OTHER side (probe crew-call-lookout-and-greeting)."
       ],
       "notes": "Fix 2026-12-12 (commit AG; unverified live). CrewCallCore.TryLookoutQuery (whole utterance, anchored) + CrewCallKind.LookoutQuery; CrewCallCore.IsLookoutCall is true for it too, so FoQuestionCore.IsPlaceQuestion refuses it. The FO does not look outside: the answer is the crew call only."
+    },
+    {
+      "id": "readback-procedure-spoken",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Trigger: a 'sayintentions.readback' {payload {atc, kind, transmit}, spoken, sent} whose payload.atc names a procedure before 'arrival' / 'departure' ('Expect the INTO9B arrival', 'Cleared for the INTO9B arrival'). On 2026-12-12 03:37:31Z and 03:57:06Z 'spoken' held the raw 'INTO9B'; the check-in of 04:10:03Z said 'Intor niner Bravo'.",
+        "assert-absent: a procedure identifier (letters, one digit, an optional letter: INTO9B, RATEV3A) in 'spoken' of such an event. assert-present: its words in 'spoken' ('Expect the Intor niner Bravo arrival, ...'), the same words as the check-in of the flight, and the identifier unchanged in payload.transmit - the text for SayIntentions never changes.",
+        "Hold-short: when payload.atc has 'hold-short' followed by 'landing traffic', 'traffic ...' or '... mile final' (2026-12-12 01:25:01Z 'hold-short-of runway 34, landing traffic, an ATR 1 mile final'), payload.transmit ends the read-back at the hold-short: 'Hold short of runway 34, <callsign>.' - no 'traffic', no 'mile final'.",
+        "ATIS: when payload.atc asks 'confirm you have / have you got information X' and the card holds another letter Y (2026-12-12 04:24:48Z asked Oscar, held November), payload.transmit has 'negative, we have information Y, will pick up X'. With no letter: 'negative, request information X'. With the same letter: 'information X'.",
+        "watch: a token of the same shape that is no procedure ('CAT3') stays as written; a procedure that is not the flight's and has no 'arrival' / 'departure' after it stays as written too."
+      ],
+      "notes": "Fix 2026-12-12 (commit AH; unverified live). SpokenProcedures (FoRadiosComposer.cs): the flight's SID / STAR words from ISpokenText.Procedure, as CheckInContext has them; ATC's token names the flight's procedure when number and designator are equal and one base starts with the other (INTO9B / INTOR9B). ReadbackComposer.WithoutTrafficAfterHoldShort; ReadbackComposer.AtisAnswer. Not checked on the dev machine: what the nav database answers for the fix INTO at EFHK (no database here; without a name the words are 'Into niner Bravo')."
     }
   ]
 }

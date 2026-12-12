@@ -305,7 +305,7 @@ public sealed class FoRadiosComposerTests
     [InlineData("Speedbird-four-three-two, Schiphol Approach, Identified. Good morning. Expect the ILS runway 18R approach into Schiphol. And have you got information Victor?", "V",
         "Expect the ILS runway 18R approach into Schiphol, information Victor, Speedbird-four-three-two.")]
     [InlineData("Speedbird-four-three-two, Expect the ILS runway 18R approach into Schiphol. And have you got information Victor?", "U",
-        "Expect the ILS runway 18R approach into Schiphol, negative, we have information Uniform, Speedbird-four-three-two.")]
+        "Expect the ILS runway 18R approach into Schiphol, negative, we have information Uniform, will pick up Victor, Speedbird-four-three-two.")]
     [InlineData("Speedbird-four-three-two, do you have information Victor?", null, "Negative, request information Victor, Speedbird-four-three-two.")]
     [InlineData("Speedbird-four-three-two, confirm you have the latest ATIS information V.", "V", "Information Victor, Speedbird-four-three-two.")]
     public void AtisQuestion_IsAnswered_NeverReadBack(string atc, string? ours, string expected)
@@ -319,7 +319,9 @@ public sealed class FoRadiosComposerTests
     [Theory]
     [InlineData("Victor", "V", "information Victor")]
     [InlineData("V", "v", "information Victor")]
-    [InlineData("Victor", "Uniform", "negative, we have information Uniform")]
+    [InlineData("Victor", "Uniform", "negative, we have information Uniform, will pick up Victor")]
+    [InlineData("Oscar", "N", "negative, we have information November, will pick up Oscar")] // EFHK 2026-12-12 04:24:57Z
+    [InlineData("Oscar", "Lima", "negative, we have information Lima, will pick up Oscar")]    // not the next letter: the same
     [InlineData("Victor", null, "negative, request information Victor")]
     public void AtisAnswer_Shapes(string asked, string? ours, string expected)
         => Assert.Equal(expected, ReadbackComposer.AtisAnswer(asked, ours));
@@ -333,5 +335,132 @@ public sealed class FoRadiosComposerTests
             "Speedbird-four-three-two", "Schiphol Approach");
         Assert.Equal("Turn left heading 060, vectors for the ILS runway 18R approach, Speedbird-four-three-two.", readback!.Transmit);
         Assert.Equal(ReadbackKind.Readback, readback.Kind);
+    }
+
+    // ---- LGTS-EFHK 2026-12-12 on rc.16 (FIN1898, session-20261212-003340) ----
+
+    private const string Finnair = "Finnair-one-eight-niner-eight";
+
+    // The check-in of the flight said "... on Intor niner Bravo"; the read-backs said "INTO9B".
+    private static SpokenProcedures FlightProcedures(string star = "INTOR9B")
+    {
+        var spoken = new ProsimCompanion.Core.Speech.SpokenText();
+        return new SpokenProcedures(
+            Sid: "NEPO1F",
+            SidSpoken: spoken.Procedure("NEPO1F", "LGTS"),
+            Star: star,
+            StarSpoken: spoken.Procedure(star, "EFHK"),
+            Resolve: (identifier, arrival) => spoken.Procedure(identifier, arrival ? "EFHK" : "LGTS"));
+    }
+
+    [Fact]
+    public void WhatTheProcedureSpeechReturns_ForTheFlightsStar()
+    {
+        var spoken = new ProsimCompanion.Core.Speech.SpokenText();
+
+        // No fix named INTO: the base is said as a word. flight.json's INTOR9B gives the
+        // check-in's words.
+        Assert.Equal("Into niner Bravo", spoken.Procedure("INTO9B", "EFHK"));
+        Assert.Equal("Intor niner Bravo", spoken.Procedure("INTOR9B", "EFHK"));
+    }
+
+    [Theory]
+    // 03:37:31Z
+    [InlineData("Finnair-one-eight-niner-eight, Expect the INTO9B arrival. I'll call your descent in roughly twenty minutes.",
+        "Expect the INTO9B arrival, Finnair-one-eight-niner-eight.",
+        "Expect the Intor niner Bravo arrival, Finnair one eight niner eight.")]
+    // 03:57:06Z
+    [InlineData("Finnair-one-eight-niner-eight, When ready descend Flight-level-3-hundred. Cleared for the INTO9B arrival.",
+        "When ready descend FL300. Cleared for the INTO9B arrival, Finnair-one-eight-niner-eight.",
+        "When ready descend flight level three zero zero. Cleared for the Intor niner Bravo arrival, Finnair one eight niner eight.")]
+    public void TheFlightsStar_IsSpokenInWords_AndTransmittedAsWritten(string atc, string transmit, string spoken)
+    {
+        var readback = ReadbackComposer.Compose(atc, Finnair, "Helsinki Control", procedures: FlightProcedures());
+
+        Assert.NotNull(readback);
+        Assert.Equal(transmit, readback.Transmit);   // SayIntentions gets the identifier
+        Assert.Equal(spoken, readback.Spoken);
+    }
+
+    [Fact]
+    public void TheFlightsStar_WithTheSameSpellingAsAtc_IsSpokenInItsOwnWords()
+    {
+        var readback = ReadbackComposer.Compose(
+            "Finnair-one-eight-niner-eight, Expect the INTO9B arrival.", Finnair, null, procedures: FlightProcedures("INTO9B"));
+
+        Assert.Equal("Expect the Into niner Bravo arrival, Finnair one eight niner eight.", readback!.Spoken);
+    }
+
+    [Theory]
+    // Another procedure than the flight's, named before "arrival" / "departure": the shared procedure speech.
+    [InlineData("Finnair-one-eight-niner-eight, Expect the LAKUT2M arrival.", "Expect the Lakut two Mike arrival, Finnair one eight niner eight.")]
+    [InlineData("Finnair-one-eight-niner-eight, Cleared the ARGES1G departure, climb FL140.", "Cleared the Arges one Golf departure, climb flight level one four zero, Finnair one eight niner eight.")]
+    // The flight's own SID, wherever it stands.
+    [InlineData("Finnair-one-eight-niner-eight, Cleared to Helsinki via NEPO1F, squawk 2471.", "Cleared to Helsinki via Nepo one Foxtrot, squawk two four seven one, Finnair one eight niner eight.")]
+    // The same shape and no procedure: untouched.
+    [InlineData("Finnair-one-eight-niner-eight, Expect the ILS CAT3 approach runway 04L.", "Expect the ILS CAT3 approach runway zero four left, Finnair one eight niner eight.")]
+    public void OtherProcedureShapedTokens_AreWordsOnlyBeforeAProcedureWord(string atc, string spoken)
+    {
+        var readback = ReadbackComposer.Compose(atc, Finnair, null, procedures: FlightProcedures());
+
+        Assert.Equal(spoken, readback!.Spoken);
+        Assert.DoesNotContain("niner Bravo", readback.Transmit, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithoutProcedureWords_TheReadbackIsSpokenAsBefore()
+    {
+        var readback = ReadbackComposer.Compose("Finnair-one-eight-niner-eight, Expect the INTO9B arrival.", Finnair, null);
+
+        Assert.Equal("Expect the INTO9B arrival, Finnair one eight niner eight.", readback!.Spoken);
+    }
+
+    [Theory]
+    [InlineData("INTO9B", "INTOR9B", true)]
+    [InlineData("INTOR9B", "INTO9B", true)]
+    [InlineData("INTO9B", "into9b", true)]
+    [InlineData("INTO9B", "INTO9C", false)]
+    [InlineData("INTO8B", "INTOR9B", false)]
+    [InlineData("LAKUT2M", "INTOR9B", false)]
+    [InlineData("INTO9B", null, false)]
+    public void AtcsToken_NamesTheFlightsProcedure_WhenOnlyTheBaseIsCutElsewhere(string token, string? identifier, bool same)
+        => Assert.Equal(same, SpokenProcedures.Same(token, identifier));
+
+    // 01:25:01Z: the read-back was "Hold short of runway 34, landing traffic, an ATR 1 mile final, ...".
+    [Theory]
+    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, landing traffic, an ATR 1 mile final",
+        "Hold short of runway 34, Finnair-one-eight-niner-eight.")]
+    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, traffic on short final.",
+        "Hold short of runway 34, Finnair-one-eight-niner-eight.")]
+    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, an Airbus 2 mile final",
+        "Hold short of runway 34, Finnair-one-eight-niner-eight.")]
+    [InlineData("Finnair-one-eight-niner-eight, Taxi to holding point runway 34 via Alpha, hold-short-of runway 28, landing traffic, a company Airbus.",
+        "Taxi to holding point runway 34 via Alpha, hold short of runway 28, Finnair-one-eight-niner-eight.")]
+    // An instruction after the traffic stays.
+    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, landing traffic, an ATR 1 mile final, expect departure in 2 minutes",
+        "Hold short of runway 34, expect departure in 2 minutes, Finnair-one-eight-niner-eight.")]
+    // No traffic: as before.
+    [InlineData("Finnair-one-eight-niner-eight, Taxi to Terminal 2 Gate 10B via Alpha, hold-short-of runway 28.",
+        "Taxi to Terminal 2 Gate one-zero-Bravo via Alpha, hold short of runway 28, Finnair-one-eight-niner-eight.")]
+    public void TrafficInformationAfterAHoldShort_IsNotReadBack(string atc, string transmit)
+    {
+        var readback = ReadbackComposer.Compose(atc, Finnair, "Makedonia Ground");
+
+        Assert.NotNull(readback);
+        Assert.Equal(transmit, readback.Transmit);
+        Assert.Equal(ReadbackKind.Readback, readback.Kind);
+    }
+
+    // 04:24:48Z Helsinki Radar asked for Oscar; the app held November.
+    [Fact]
+    public void AnOlderAtisLetter_IsAnsweredHonestly_WithThePickup()
+    {
+        var readback = ReadbackComposer.Compose(
+            "Finnair-one-eight-niner-eight, Helsinki Radar, Identified. Expect the ILS runway 04L approach. Confirm you have information Oscar",
+            Finnair, "Helsinki Radar", "N");
+
+        Assert.Equal(
+            "Expect the ILS runway 04L approach, negative, we have information November, will pick up Oscar, Finnair-one-eight-niner-eight.",
+            readback!.Transmit);
     }
 }

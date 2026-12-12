@@ -24,6 +24,96 @@ public enum ReadbackKind
 public sealed record Readback(string Transmit, string Spoken, ReadbackKind Kind, string? HandoffStation = null, int? HandoffKhz = null);
 
 /// <summary>
+/// The crew's words for the procedure identifiers in a read-back (LGTS-EFHK 2026-12-12 on
+/// rc.16: "Expect the INTO9B arrival" was SPOKEN as raw "INTO9B", while the check-in of the
+/// same flight said "Intor niner Bravo"). For the FO's voice only - the text sent to
+/// SayIntentions keeps the identifier.
+/// </summary>
+/// <param name="Sid">The flight's SID identifier, as flight.json has it.</param>
+/// <param name="SidSpoken">Its words, as the check-in says them.</param>
+/// <param name="Star">The flight's STAR identifier.</param>
+/// <param name="StarSpoken">Its words.</param>
+/// <param name="Resolve">Words for another procedure-shaped identifier that ATC named before
+/// "arrival" / "departure" (the second argument is true for an arrival), or null.</param>
+public sealed record SpokenProcedures(
+    string? Sid = null,
+    string? SidSpoken = null,
+    string? Star = null,
+    string? StarSpoken = null,
+    Func<string, bool, string?>? Resolve = null)
+{
+    // "INTO9B", "RATEV3A", "BPK7F", "FISHA1": the shape of the prompt, with the base split off.
+    [System.Diagnostics.CodeAnalysis.StringSyntax("Regex")]
+    private const string Shape = @"(?<base>[A-Z]{3,5})(?<number>\d)(?<designator>[A-Z]?)";
+
+    private static readonly Regex Token = new(@"\b" + Shape + @"\b", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex Whole = new("^" + Shape + "$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex ProcedureWord = new(@"^\s+(?<word>arrival|departure|transition|SID|STAR)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary><paramref name="text"/> with the procedure identifiers in words. The flight's
+    /// own SID and STAR are replaced wherever they stand; another identifier only directly
+    /// before "arrival", "departure", "transition", "SID" or "STAR" ("CAT3" and "ATR7" have
+    /// the same shape and are no procedure). An identifier nobody has words for stays.</summary>
+    public string Apply(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Token.Replace(text, m =>
+        {
+            if (Same(m.Value, Star) && !string.IsNullOrWhiteSpace(StarSpoken))
+            {
+                return StarSpoken;
+            }
+
+            if (Same(m.Value, Sid) && !string.IsNullOrWhiteSpace(SidSpoken))
+            {
+                return SidSpoken;
+            }
+
+            var after = ProcedureWord.Match(text[(m.Index + m.Length)..]);
+            if (!after.Success || Resolve is null)
+            {
+                return m.Value;
+            }
+
+            var word = after.Groups["word"].Value;
+            var arrival = word.Equals("arrival", StringComparison.OrdinalIgnoreCase) || word.Equals("STAR", StringComparison.OrdinalIgnoreCase);
+            return Resolve(m.Value, arrival) is { Length: > 0 } words ? words : m.Value;
+        });
+    }
+
+    /// <summary>True when ATC's token names the flight's procedure. ATC and flight.json do not
+    /// always cut the base fix at the same letter ("INTO9B" / "INTOR9B"): the number and the
+    /// designator must be equal and one base must start with the other.</summary>
+    internal static bool Same(string token, string? identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return false;
+        }
+
+        var ident = identifier.Trim().ToUpperInvariant();
+        if (token.Equals(ident, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        var a = Whole.Match(token);
+        var b = Whole.Match(ident);
+        if (!a.Success || !b.Success
+            || a.Groups["number"].Value != b.Groups["number"].Value
+            || a.Groups["designator"].Value != b.Groups["designator"].Value)
+        {
+            return false;
+        }
+
+        var (x, y) = (a.Groups["base"].Value, b.Groups["base"].Value);
+        return x.StartsWith(y, StringComparison.Ordinal) || y.StartsWith(x, StringComparison.Ordinal);
+    }
+}
+
+/// <summary>
 /// Composes the FO's read-back of a SayIntentions ATC line (owner request 2026-10-25: the FO
 /// works the radios in one voice instead of the SI copilot). Rule-based on the copilot's own
 /// transcript of the 2026-10-25 EKCH→EFHK leg: the read-back is the instruction with the
@@ -84,6 +174,16 @@ public static partial class ReadbackComposer
     // o'clock, 3 miles, Airbus, 5,000").
     [GeneratedRegex(@"^traffic\b(?=.*(?:o\s?['’]?\s?clock|\bmiles?\b))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TrafficInformation();
+
+    // The reason ATC gives for a hold-short is traffic information too, and is not read back
+    // (LGTS 2026-12-12 01:25:01Z: "hold-short-of runway 34, landing traffic, an ATR 1 mile
+    // final" came back with the ATR). It is one comma sentence, so the rule works on the
+    // segments AFTER the hold-short: "landing traffic", "traffic ...", "... mile final".
+    [GeneratedRegex(@"\bhold[- ]short\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HoldShort();
+
+    [GeneratedRegex(@"^(?:(?:there\s+is\s+|there's\s+|for\s+|due(?:\s+to)?\s+)?(?:(?:landing|arriving|departing|crossing|inbound|opposite|company)\s+)?traffic\b|.*\bmiles?\s+final\b|.*\bon\s+(?:short\s+)?final\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TrafficAfterHoldShort();
 
     // ATC telling us where we are ("10 miles from FI16.", same flight 06:02:21Z) is not read
     // back; the instructions in the rest of the line are.
@@ -149,12 +249,18 @@ public static partial class ReadbackComposer
     /// from the front of the instruction, where SI ATC identifies itself on a check-in reply.</param>
     /// <param name="ourAtisLetter">The ATIS letter we hold for the airport in question (null
     /// when none): ATC's "have you got information Victor?" is answered from it.</param>
-    public static Readback? Compose(string atcText, string? callsign, string? station, string? ourAtisLetter = null, Core.Speech.RadioPhraseology style = Core.Speech.RadioPhraseology.Icao)
+    /// <param name="procedures">The crew's words for procedure identifiers, for the spoken
+    /// form only (null: the identifiers are spoken as written, as before 2026-12-12).</param>
+    public static Readback? Compose(string atcText, string? callsign, string? station, string? ourAtisLetter = null, Core.Speech.RadioPhraseology style = Core.Speech.RadioPhraseology.Icao, SpokenProcedures? procedures = null)
     {
         if (string.IsNullOrWhiteSpace(atcText))
         {
             return null;
         }
+
+        // What the FO SAYS: the transmit text with the procedure names in words.
+        string Say(string transmit)
+            => RadioSpeech.Spoken(procedures is null ? transmit : procedures.Apply(transmit), style, callsign);
 
         var text = atcText.Trim();
         if (Broadcast().IsMatch(text))
@@ -179,7 +285,7 @@ public static partial class ReadbackComposer
         {
             var name = TitleCase(handoff.Groups["station"].Value.Trim());
             var transmit = WithCallsign($"Contacting {name} on {handoff.Groups["freq"].Value}.", callsign);
-            return new Readback(transmit, RadioSpeech.Spoken(transmit, style, callsign), ReadbackKind.Handoff, name, khz);
+            return new Readback(transmit, Say(transmit), ReadbackKind.Handoff, name, khz);
         }
 
         var clauses = new List<string>();
@@ -214,6 +320,7 @@ public static partial class ReadbackComposer
                 .Where(s => s.Length > 0 && !IsNoise(s))
                 .Select(s => InstructionVerb().IsMatch(s) ? ReasonTail().Replace(s, "") : s)
                 .ToList();
+            segments = WithoutTrafficAfterHoldShort(segments);
             var kept = segments.Where(s => !Advisory().IsMatch(s) && !Advice().IsMatch(s)).ToList();
             advisory |= kept.Count < segments.Count;
             segments = kept;
@@ -241,13 +348,13 @@ public static partial class ReadbackComposer
             if (atisAnswer is not null)
             {
                 var answer = WithCallsign(Capitalize(atisAnswer) + ".", callsign);
-                return new Readback(answer, RadioSpeech.Spoken(answer, style, callsign), ReadbackKind.Readback);
+                return new Readback(answer, Say(answer), ReadbackKind.Readback);
             }
 
             if (traffic)
             {
                 var looking = WithCallsign("Looking out.", callsign);
-                return new Readback(looking, RadioSpeech.Spoken(looking, style, callsign), ReadbackKind.Acknowledge);
+                return new Readback(looking, Say(looking), ReadbackKind.Acknowledge);
             }
 
             if (!advisory)
@@ -256,7 +363,7 @@ public static partial class ReadbackComposer
             }
 
             var ack = WithCallsign("Roger.", callsign);
-            return new Readback(ack, RadioSpeech.Spoken(ack, style, callsign), ReadbackKind.Acknowledge);
+            return new Readback(ack, Say(ack), ReadbackKind.Acknowledge);
         }
 
         var body = string.Join(" ", clauses);
@@ -271,13 +378,47 @@ public static partial class ReadbackComposer
         }
 
         var joined = WithCallsign(body, callsign);
-        return new Readback(joined, RadioSpeech.Spoken(joined, style, callsign), ReadbackKind.Readback);
+        return new Readback(joined, Say(joined), ReadbackKind.Readback);
+    }
+
+    /// <summary>The segments of one comma sentence without the traffic information that
+    /// follows a hold-short. The hold-short itself, and every segment before it, stay.</summary>
+    private static List<string> WithoutTrafficAfterHoldShort(List<string> segments)
+    {
+        var hold = segments.FindIndex(s => HoldShort().IsMatch(s));
+        if (hold < 0 || hold == segments.Count - 1)
+        {
+            return segments;
+        }
+
+        var kept = segments.Take(hold + 1).ToList();
+        var inTraffic = false;
+        foreach (var segment in segments.Skip(hold + 1))
+        {
+            if (TrafficAfterHoldShort().IsMatch(segment))
+            {
+                inTraffic = true; // "landing traffic", and its description in the next segment
+                continue;
+            }
+
+            if (inTraffic && !InstructionVerb().IsMatch(segment) && !LooksLikeInstructionWord(segment))
+            {
+                continue; // "an ATR", "a company Airbus": still the traffic
+            }
+
+            inTraffic = false;
+            kept.Add(segment);
+        }
+
+        return kept;
     }
 
     /// <summary>The answer to "have you got information X?" (pure, for the tests): "information
-    /// X" when X is ours, "negative, we have information Y" when ours is another, "negative,
-    /// request information X" when we hold none. The letters are NATO words as ATC says them
-    /// or single letters; the answer always uses the NATO word.</summary>
+    /// X" when X is ours, "negative, we have information Y, will pick up X" when ours is
+    /// another (LGTS-EFHK 2026-12-12 04:24:57Z: "negative, we have information November" was
+    /// honest and left ATC without the next step; the same whether X is the next letter or
+    /// not), "negative, request information X" when we hold none. The letters are NATO words
+    /// as ATC says them or single letters; the answer always uses the NATO word.</summary>
     public static string AtisAnswer(string asked, string? ours)
     {
         ArgumentNullException.ThrowIfNull(asked);
@@ -294,7 +435,7 @@ public static partial class ReadbackComposer
             return $"information {askedWord}";
         }
 
-        return $"negative, we have information {Core.Speech.NatoPhonetics.Word(oursLetter.Value)}";
+        return $"negative, we have information {Core.Speech.NatoPhonetics.Word(oursLetter.Value)}, will pick up {askedWord}";
     }
 
     private static char? LetterOf(string word)
@@ -386,6 +527,12 @@ public static partial class ReadbackComposer
             return true;
         }
 
+        return LooksLikeInstructionWord(text);
+    }
+
+    /// <summary>An ATC verb, digits aside ("an ATR 1 mile final" has a digit and no verb).</summary>
+    private static bool LooksLikeInstructionWord(string text)
+    {
         var lower = text.ToLowerInvariant();
         return InstructionWords.Any(w => lower.Contains(w, StringComparison.Ordinal));
     }
