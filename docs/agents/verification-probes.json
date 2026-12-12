@@ -6651,6 +6651,23 @@
         "watch: the Approach checklist's 'Minimum' line with a value already stored is spoken 'Minimum, <kind> <digits>, set' (no 'minima.captured' on that line); plain 'Minimum, set' only after a capture on the line itself."
       ],
       "notes": "Fix 2026-12-12 (commit AD; unverified live). Evidence: LGTS-EFHK, FIN1898, session-20261212-003340, CAT II with DH 105 on the radio altimeter. MinimaHeightCheck.BelowRunway (Core, pure, no option): DA/MDA <= runway elevation. IArrivalRunwayElevation.ElevationFt gives the elevation whatever briefing.minimaHeightCheckEnabled says (that option still governs the 200-1,500 ft band). MinimaParser: NamesKind; 'radio altimeter', 'rad alt', 'R A', 'cat/category two/three' name a decision height; the category number is removed before the value is read. MinimaCaptureDialogue: kind question for a bare figure (below the runway, or under 200 ft with no elevation), refusal for a named DA/MDA, a stored one is cleared and captured again. CalloutsEngine.Minimums does not arm on such a value. The web entry and 'minima.set' still store a typed value and warn."
+    },
+    {
+      "id": "checklist-file-error-announced",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "For every app-log line 'Loaded N checklist sets (...) ; K file(s) failed to parse' with K above 0: a 'checklist.file-error' {file, checklist, usingLastGoodCopy, isSet, outcome, waitReason, waitedMs} for each failing file - outcome 'announced' with a 'speech.spoken' tag 'checklist.file-error' ('The <checklist> checklist file has an error — I'm using the last good copy.' or '... has an error and is not loaded.'), or outcome 'withdrawn' when a later reload loaded the file before the line could be said. One event per failing file until it loads again, however many reloads fail.",
+        "assert-absent: after a 'checklist.file-error' with usingLastGoodCopy true, a 'voice.unmatched' (context idle) whose heard text is the start phrase of that checklist ('<name> checklist'). On 2026-12-12 00:53:06Z 'Cockpit preparation checklist.' got 'Say again?' / 'Didn't catch that.' after the reload of 11:53:02 local dropped the file.",
+        "assert-absent: a 'speech.spoken' tag 'checklist.file-error' between a 'checklist.voice' start and its end (the line waits: waitReason 'checklist'), while the mic is borrowed ('microphone') or during the walkaround ('fo-away').",
+        "watch: the app-log warning 'Checklist file <path> failed to parse: <message> — using the last good copy of \"<name>\"' (or '— not loaded') beside each event; the web banner shows the same ending."
+      ],
+      "notes": "Fix 2026-12-12 (commit AE; unverified live). Evidence: LGTS-EFHK, FIN1898, session-20261212-003340 and the app log: the owner edited cockpit-preparation.json in %LOCALAPPDATA% in flight. ChecklistFileLoader (Core/Checklists) keeps per file path the definition (or set) it last parsed; a JsonException on a reload uses it, a file broken at the first load is not loaded, a fixed file replaces the copy, a deleted file loses it. ChecklistService.FileProblems / IChecklistFileProblems carry the failures; ConfigProblemStore gets the parser message plus what the app does. ChecklistFileErrorAnnouncer (Speech/Checklists, startup module) says each failing file once and waits for ChecklistActivity.Busy, a borrowed microphone and FoAvailabilityStore.IsAway. No option."
     }
   ]
 }

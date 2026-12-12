@@ -290,6 +290,9 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<Gsx.CaptainsQuestionPhrases>(p => Company.DelayCodePhrases.Create(p.GetRequiredService<Core.Company.DelayCodeCatalog>()));
         services.AddStartupModule<Company.MovementMessageService>();
         services.AddStartupModule<Gsx.CaptainsQuestionDialogue>();
+        // A checklist file that failed to parse is said once, after a running checklist
+        // (2026-12-12: the edited Cockpit Preparation file vanished from voice with no word).
+        services.AddStartupModule<Checklists.ChecklistFileErrorAnnouncer>();
         // The FO's packs-off / ditching-on calls and read-only checks around a GSX de-icing
         // (issue #166, opt-in gsx.deice.packsProcedure). Edges from the Core activity seam.
         services.AddStartupModule<Gsx.DeicePacksProcedure>();

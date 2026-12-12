@@ -21,7 +21,7 @@ namespace ProsimCompanion.Core.Checklists;
 /// First Officer pins to the default set via <see cref="Definitions(string)"/> so a web-side
 /// set switch never changes what the spoken checklists match against.
 /// </summary>
-public sealed class ChecklistService : IDisposable
+public sealed class ChecklistService : IChecklistFileProblems, IDisposable
 {
     /// <summary>Name of the built-in set formed by the per-phase files in
     /// <c>config/checklists</c> — always present (possibly empty), always the startup
@@ -36,7 +36,9 @@ public sealed class ChecklistService : IDisposable
     private readonly ILogger<ChecklistService> _logger;
     private readonly ConfigProblemStore? _problems;
     private readonly string _folder;
-    private readonly string _setsFolder;
+    private readonly ChecklistFileLoader _loader;
+    private readonly object _reloadGate = new();
+    private IReadOnlyList<ChecklistFileProblem> _fileProblems = [];
     private readonly object _lock = new();
     private readonly Timer _timer;
     private readonly Dictionary<string, IDataRefSubscription> _subscriptions = new(StringComparer.Ordinal);
@@ -70,11 +72,14 @@ public sealed class ChecklistService : IDisposable
     /// <summary>Optional <paramref name="problems"/>: parse failures surface on the web UI
     /// (issue #74 — a warning-only log line cost a pilot their edited checklist); absent (old
     /// tests, degraded composition) the loader just logs as before.</summary>
+    /// <param name="folder">The folder to load from; null = the user tree. For a test that
+    /// brings its own files.</param>
     public ChecklistService(
         IProsimDataRefs prosim,
         IOptionsMonitor<ChecklistOptions> options,
         ILogger<ChecklistService> logger,
-        ConfigProblemStore? problems = null)
+        ConfigProblemStore? problems = null,
+        string? folder = null)
     {
         ArgumentNullException.ThrowIfNull(prosim);
         ArgumentNullException.ThrowIfNull(options);
@@ -85,8 +90,8 @@ public sealed class ChecklistService : IDisposable
         _problems = problems;
         // User tree, not the install dir (ADR-0007): seeded from the shipped defaults by
         // UserConfigSeeder before the host builds; edits there survive app updates.
-        _folder = UserConfigPaths.Checklists;
-        _setsFolder = Path.Combine(_folder, "sets");
+        _folder = string.IsNullOrWhiteSpace(folder) ? UserConfigPaths.Checklists : folder;
+        _loader = new ChecklistFileLoader(_folder, logger);
 
         Reload();
         StartWatcher();
@@ -351,12 +356,37 @@ public sealed class ChecklistService : IDisposable
         _subscriptions.Clear();
     }
 
-    private void Reload()
+    /// <summary>The files that failed to parse on the last (re)load (2026-12-12): each keeps
+    /// its last good copy when there is one. The First Officer says so
+    /// (<c>ChecklistFileErrorAnnouncer</c>, speech project); the web banner shows the same.</summary>
+    public IReadOnlyList<ChecklistFileProblem> FileProblems
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _fileProblems;
+            }
+        }
+    }
+
+    /// <summary>Reads the folder again now. The file watcher calls it 300 ms after a save;
+    /// public for a caller that cannot wait for the watcher (the tests).</summary>
+    public void Reload()
+    {
+        lock (_reloadGate)
+        {
+            ReloadCore();
+        }
+    }
+
+    private void ReloadCore()
     {
         // Fresh failure list per (re)load: a fixed file's problem must vanish (issue #74).
-        var failures = new List<(string File, string Message)>();
-        var sets = new List<ChecklistSet> { new(DefaultSetName, LoadDefaultSet(failures)) };
-        foreach (var set in LoadProsim2GsxSets(failures))
+        // A file that fails keeps the definition last loaded from it (2026-12-12).
+        var failures = new List<ChecklistFileProblem>();
+        var sets = new List<ChecklistSet> { new(DefaultSetName, _loader.LoadDefaultSet(failures)) };
+        foreach (var set in _loader.LoadSets(failures))
         {
             if (sets.Any(existing => string.Equals(existing.Name, set.Name, StringComparison.OrdinalIgnoreCase)))
             {
@@ -369,6 +399,7 @@ public sealed class ChecklistService : IDisposable
         lock (_lock)
         {
             _sets = sets;
+            _fileProblems = failures;
             _lastLoadedUtc = DateTimeOffset.UtcNow;
             if (!sets.Any(set => string.Equals(set.Name, _activeSet, StringComparison.Ordinal)))
             {
@@ -396,9 +427,9 @@ public sealed class ChecklistService : IDisposable
             }
         }
         _problems?.ClearArea(ConfigAreas.Checklists);
-        foreach (var (file, message) in failures)
+        foreach (var failure in failures)
         {
-            _problems?.Report(ConfigAreas.Checklists, file, message);
+            _problems?.Report(ConfigAreas.Checklists, failure.File, failure.BannerMessage);
         }
 
         // The summary line carries the failure count (issue #74): "Loaded 2 sets" alone read
@@ -407,100 +438,6 @@ public sealed class ChecklistService : IDisposable
             "Loaded {SetCount} checklist sets ({Count} checklists in the default set) from {Folder}; {Failed} file(s) failed to parse",
             sets.Count, sets[0].Definitions.Count, _folder, failures.Count);
         Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>The per-phase folder files (Prosim2FO-compatible, one checklist per file).</summary>
-    private List<ChecklistDefinition> LoadDefaultSet(List<(string File, string Message)> failures)
-    {
-        var loaded = new List<ChecklistDefinition>();
-        try
-        {
-            if (Directory.Exists(_folder))
-            {
-                foreach (var file in Directory.EnumerateFiles(_folder, "*.json", SearchOption.TopDirectoryOnly))
-                {
-                    try
-                    {
-                        var definition = JsonSerializer.Deserialize<ChecklistDefinition>(
-                            File.ReadAllText(file), ChecklistDefinition.JsonOptions);
-                        if (definition is null || string.IsNullOrWhiteSpace(definition.Checklist))
-                        {
-                            _logger.LogWarning("Checklist file {File} has no checklist name — skipped", file);
-                            continue;
-                        }
-                        if (loaded.Any(existing => string.Equals(existing.Checklist, definition.Checklist, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            _logger.LogWarning("Duplicate checklist name '{Name}' in {File} — first wins", definition.Checklist, file);
-                            continue;
-                        }
-                        loaded.Add(definition);
-                    }
-                    catch (JsonException ex)
-                    {
-                        _logger.LogWarning("Checklist file {File} failed to parse: {Message}", file, ex.Message);
-                        failures.Add((file, ex.Message));
-                    }
-                }
-            }
-            else
-            {
-                _logger.LogInformation("Checklist folder {Folder} does not exist — no checklists loaded", _folder);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(ex, "Checklist folder scan failed");
-        }
-
-        loaded.Sort((left, right) =>
-        {
-            var byOrder = (left.Order ?? int.MaxValue).CompareTo(right.Order ?? int.MaxValue);
-            return byOrder != 0 ? byOrder : string.Compare(left.Checklist, right.Checklist, StringComparison.OrdinalIgnoreCase);
-        });
-        return loaded;
-    }
-
-    /// <summary>One set per Prosim2GSX-format file under <c>config/checklists/sets</c> — the
-    /// files stay in their native shape so a user's own Prosim2GSX checklist drops straight in.</summary>
-    private List<ChecklistSet> LoadProsim2GsxSets(List<(string File, string Message)> failures)
-    {
-        var sets = new List<ChecklistSet>();
-        try
-        {
-            if (!Directory.Exists(_setsFolder))
-            {
-                return sets;
-            }
-            foreach (var file in Directory.EnumerateFiles(_setsFolder, "*.json", SearchOption.TopDirectoryOnly))
-            {
-                try
-                {
-                    var set = Prosim2GsxChecklistSetLoader.Parse(
-                        File.ReadAllText(file), Path.GetFileNameWithoutExtension(file), _logger);
-                    if (set is null)
-                    {
-                        _logger.LogWarning("Checklist set file {File} has no sections — skipped", file);
-                        continue;
-                    }
-                    if (sets.Any(existing => string.Equals(existing.Name, set.Name, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        _logger.LogWarning("Duplicate checklist set name '{Name}' in {File} — first wins", set.Name, file);
-                        continue;
-                    }
-                    sets.Add(set);
-                }
-                catch (JsonException ex)
-                {
-                    _logger.LogWarning("Checklist set file {File} failed to parse: {Message}", file, ex.Message);
-                    failures.Add((file, ex.Message));
-                }
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(ex, "Checklist sets folder scan failed");
-        }
-        return sets;
     }
 
     private void StartWatcher()

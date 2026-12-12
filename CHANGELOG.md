@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: **A checklist file with an error keeps its last good copy** - when an edited checklist file fails to load, the checklist no longer vanishes from voice and from the page: the app keeps the version it loaded before, the banner says "using the last good copy", and the First Officer tells you once ("The Cockpit Preparation checklist file has an error — I'm using the last good copy."), after a running checklist. A file that is broken when the app starts is "not loaded", as before, and he says that too. No setting.
 - Fixed: **A CAT II decision height is never stored as a decision altitude below the runway** - when you say a bare figure such as "one zero five feet" that is at or below the runway elevation, the First Officer asks "decision height on the radio altimeter?" and stores a decision height on your "yes"; "radio altimeter", "rad alt", "cat two" and "category three" now name a decision height (and "cat two one zero five" is 105, not 2105); a decision altitude or MDA at or below the runway is refused, the Approach checklist says a stored minimum aloud ("Minimum, decision height one zero five, set"), and the "one hundred above" / "minimums" callouts no longer arm on such a value. No setting.
 
 ## 1.0.0-rc.16

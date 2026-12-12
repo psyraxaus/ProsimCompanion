@@ -371,6 +371,8 @@ public static class CoreServiceCollectionExtensions
         // active profile's stored block after every save.
         services.AddSingleton<Profiles.ProfileGsxMirror>();
         services.AddSingleton<Checklists.ChecklistService>();
+        // The files that failed to parse, for the First Officer's spoken notice (2026-12-12).
+        services.AddSingleton<Checklists.IChecklistFileProblems>(provider => provider.GetRequiredService<Checklists.ChecklistService>());
         services.AddSingleton<Deice.DeiceHoldoverService>();
         services.AddSingleton<Aircraft.PassengerManifestService>();
 

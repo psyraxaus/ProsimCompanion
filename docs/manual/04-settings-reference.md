@@ -246,6 +246,14 @@ always kept (so app updates cannot revert your work). The Checklists page shows 
 folder and the time of the last reload — if you save an edit and that time does not move,
 you edited the wrong copy.
 
+A checklist file with an error (a missing comma, for example) does not take the checklist
+away: the app keeps the last good copy of that file until you fix it, the warning banner
+names the file with the line of the error, and the First Officer says it once - *"The
+Cockpit Preparation checklist file has an error — I'm using the last good copy."* He waits
+for a running checklist to finish before he says it. A file that has an error when the app
+starts has no earlier copy: *"… has an error and is not loaded."* Save the corrected file
+and the new version loads at once.
+
 | File(s) | Format | Hot reload |
 |---|---|---|
 | `checklists\*.json` + `sets\` | the checklists and the checklist sets | yes |
