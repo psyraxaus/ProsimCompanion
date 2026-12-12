@@ -204,6 +204,22 @@ roll, in the landing rollout or below 1,000 ft. A taxiway that MSFS does not hav
 said: the route is SayIntentions' route. A runway is named as Ground named it (SayIntentions
 can write 22L where Ground says 04R - it is the same runway).
 
+**Tell me when the runway changed** (Settings → Voice First Officer → General, off by default):
+the FO tells you when the runway in use is not the runway in the FMS. He does this only while
+the FMS still has the planned runway of the flight plan. If you changed the FMS already, he
+stays quiet.
+
+- Departure: after the departure briefing, on the ground, until the line-up clearance. The
+  runway in use comes from Ground's taxi clearance, then from SayIntentions, then from the ATIS.
+  *"ATIS has runway three four in use, we planned two eight, you'll want to change it in the
+  MCDU."* Once for each runway.
+- When the FMS has a third runway (not the planned one, not the one in use), he says once:
+  *"Runway in use is three four, the FMS has two eight."*
+- Arrival: one notice in the descent when the destination ATIS has another landing runway:
+  *"Helsinki ATIS has runway zero four left for landing, the FMS has one five."*
+
+In this version the FO does not change the runway in the MCDU. He tells you, and you change it.
+
 **Answer thank you** (Settings → Voice First Officer → General, off by default): say *"thank
 you"*, *"thanks"* or *"cheers"* within 20 seconds of the FO's last word or action and it answers
 *"You're welcome, Captain."* (three wordings, in turn). Never on the takeoff roll, in the initial

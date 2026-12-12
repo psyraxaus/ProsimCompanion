@@ -65,6 +65,11 @@
         "hint": "The First Officer says the taxi route that SayIntentions has: one sentence in the departure briefing, a short line after the taxi clearance was read back, and the whole route when you ask \"what's our taxi route\".",
         "more": "After the clearance he says only what helps: what comes after a hold-short (\"After the crossing it's Alpha six to the holding point\"), a runway the route crosses, and the length (\"about two kilometres\"). Never in the takeoff roll, in the landing rollout or below 1,000 ft. Needs SayIntentions. Off: nothing is said and the simulator is not asked for the taxiways."
       },
+      "runwayChangeOffer": {
+        "label": "Tell me when the runway changed",
+        "hint": "When the runway in use is not the one in the FMS, the First Officer says so: \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" Only while the FMS still has the planned runway.",
+        "more": "Departure: after the departure briefing, on the ground, until the line-up clearance, once for each runway. The runway in use comes from Ground's taxi clearance, then SayIntentions, then the ATIS. If you changed the FMS already, he says nothing, or only \"Runway in use is three four, the FMS has two eight.\" when the FMS has a third runway. Arrival: one notice in the descent when the destination ATIS has another landing runway. He does not change the MCDU."
+      },
       "answerCrewCalls": {
         "label": "Answer lookout calls and greetings",
         "hint": "The FO answers “Clear right side” to your “Clear left side” on the ground, and gives a short reply to “Welcome aboard” or “How are you doing?”.",

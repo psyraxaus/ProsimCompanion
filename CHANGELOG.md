@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: **Tell me when the runway changed** (Settings → Voice First Officer → General, off by default) - after the departure briefing the First Officer says once when Ground, SayIntentions or the ATIS has another runway than the planned one the FMS still has ("ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU."), and in the descent when the destination ATIS has another landing runway; he says nothing when you changed the FMS already, and he does not change the MCDU.
+
 - New: **Read out the taxi route** (Settings → Voice First Officer → General, off by default; needs SayIntentions) - the First Officer says SayIntentions' taxi route as the last sentence of the departure briefing, adds one short line after a taxi clearance was read back (what comes after a hold-short, a runway crossing Ground did not name, the length), and says the whole route when you ask "what's our taxi route".
 
 ## 1.0.0-rc.17

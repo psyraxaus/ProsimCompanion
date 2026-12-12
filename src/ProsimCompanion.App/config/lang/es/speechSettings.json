@@ -65,6 +65,11 @@
         "hint": "El First Officer dice la ruta de rodaje que tiene SayIntentions: una frase en el briefing de salida, una línea corta después de colacionar la autorización de rodaje y la ruta completa cuando preguntas \"what's our taxi route\".",
         "more": "Después de la autorización solo dice lo que ayuda: lo que viene después de un hold-short (\"After the crossing it's Alpha six to the holding point\"), una pista que la ruta cruza y la longitud (\"about two kilometres\"). Nunca en la carrera de despegue, en la carrera de aterrizaje ni por debajo de 1.000 ft. Necesita SayIntentions. Desactivado: no se dice nada y no se piden las calles de rodaje al simulador."
       },
+      "runwayChangeOffer": {
+        "label": "Avísame cuando cambie la pista",
+        "hint": "Cuando la pista en uso no es la del FMS, el First Officer lo dice: \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" Solo mientras el FMS tiene todavía la pista planificada.",
+        "more": "Salida: después del briefing de salida, en tierra, hasta la autorización para alinear, una vez por pista. La pista en uso viene de la autorización de rodaje de Ground, después de SayIntentions y después del ATIS. Si ya cambiaste el FMS, no dice nada, o solo \"Runway in use is three four, the FMS has two eight.\" cuando el FMS tiene una tercera pista. Llegada: un aviso en el descenso cuando el ATIS del destino tiene otra pista de aterrizaje. No cambia la MCDU."
+      },
       "answerCrewCalls": {
         "label": "Responder a llamadas de vigilancia y saludos",
         "hint": "El FO responde «Clear right side» a tu «Clear left side» en tierra y da una respuesta corta a «Welcome aboard» o «How are you doing?».",

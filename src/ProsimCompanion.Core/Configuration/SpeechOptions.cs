@@ -542,6 +542,14 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.general.taxiRouteReadout")]
     public bool TaxiRouteReadout { get; set; }
 
+    /// <summary>The First Officer tells you when the runway in use is not the one in the FMS
+    /// (2026-12-13). Owner rule: only when the FMS has not already been changed. Departure:
+    /// after the departure briefing, on the ground, when Ground, SayIntentions or the ATIS
+    /// has another runway than the planned one the FMS still has. Arrival: one notice in the
+    /// descent when the destination ATIS has another landing runway. Off by default.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.general.runwayChangeOffer")]
+    public bool RunwayChangeOffer { get; set; }
+
     // ---- Playback ----
 
     /// <summary>Output device friendly name (exact match); empty uses the system default

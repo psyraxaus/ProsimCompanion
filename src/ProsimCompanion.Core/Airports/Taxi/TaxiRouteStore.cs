@@ -21,6 +21,9 @@ public sealed record TaxiRouteSnapshot(
     FlightPhase Phase,
     DateTimeOffset AtUtc)
 {
+    /// <summary>SayIntentions' <c>flight_plan_departing_runway</c>, on the departure side.</summary>
+    public string? DepartureRunway { get; init; }
+
     public static TaxiRouteSnapshot None { get; } = new(null, [], 0, null, FlightPhase.Unknown, DateTimeOffset.MinValue);
 
     /// <summary>True when the route arrived on the arrival side of the flight.</summary>

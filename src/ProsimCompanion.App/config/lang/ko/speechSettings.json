@@ -65,6 +65,11 @@
         "hint": "First Officer가 SayIntentions의 택시 경로를 말합니다. 출발 브리핑에서 한 문장, 택시 허가를 리드백한 뒤 짧은 한 줄, 그리고 \"what's our taxi route\"라고 물으면 경로 전체를 말합니다.",
         "more": "허가 뒤에는 도움이 되는 것만 말합니다. 홀드 쇼트 다음의 경로(\"After the crossing it's Alpha six to the holding point\"), 경로가 횡단하는 활주로, 길이(\"about two kilometres\")입니다. 이륙 활주, 착륙 활주, 1,000 ft 미만에서는 말하지 않습니다. SayIntentions가 필요합니다. 끔: 아무것도 말하지 않고 시뮬레이터에 유도로를 묻지 않습니다."
       },
+      "runwayChangeOffer": {
+        "label": "활주로가 바뀌면 알려 주기",
+        "hint": "사용 중인 활주로가 FMS의 활주로와 다르면 First Officer가 말합니다: \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" FMS가 아직 계획된 활주로일 때만 말합니다.",
+        "more": "출발: 출발 브리핑 뒤, 지상에서, 라인업 허가 전까지, 활주로마다 한 번입니다. 사용 중인 활주로는 Ground의 택시 허가, 그다음 SayIntentions, 그다음 ATIS에서 가져옵니다. 이미 FMS를 바꿨다면 아무 말도 하지 않습니다. FMS에 세 번째 활주로가 있으면 \"Runway in use is three four, the FMS has two eight.\"라고만 말합니다. 도착: 목적지 ATIS의 착륙 활주로가 다르면 강하 중에 한 번 알립니다. MCDU는 바꾸지 않습니다."
+      },
       "answerCrewCalls": {
         "label": "경계 콜과 인사에 대답",
         "hint": "지상에서 “Clear left side”라고 하면 FO가 “Clear right side”라고 답하고, “Welcome aboard”나 “How are you doing?”에는 짧게 대답합니다.",

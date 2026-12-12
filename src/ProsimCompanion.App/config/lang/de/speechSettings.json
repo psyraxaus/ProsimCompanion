@@ -65,6 +65,11 @@
         "hint": "Der First Officer sagt die Rollroute, die SayIntentions hat: ein Satz im Departure-Briefing, eine kurze Zeile nach dem Readback der Rollfreigabe und die ganze Route, wenn du \"what's our taxi route\" fragst.",
         "more": "Nach der Freigabe sagt er nur, was hilft: was nach einem Hold-short kommt (\"After the crossing it's Alpha six to the holding point\"), eine Piste, die die Route kreuzt, und die Länge (\"about two kilometres\"). Nie im Startlauf, im Ausrollen oder unter 1.000 ft. Braucht SayIntentions. Aus: Es wird nichts gesagt und der Simulator wird nicht nach den Rollwegen gefragt."
       },
+      "runwayChangeOffer": {
+        "label": "Sag mir, wenn die Piste gewechselt hat",
+        "hint": "Wenn die aktive Piste nicht die im FMS ist, sagt der First Officer es: \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" Nur solange das FMS noch die geplante Piste hat.",
+        "more": "Abflug: nach dem Departure-Briefing, am Boden, bis zur Line-up-Freigabe, einmal je Piste. Die aktive Piste kommt aus der Rollfreigabe von Ground, dann von SayIntentions, dann aus der ATIS. Wenn du das FMS schon geändert hast, sagt er nichts, oder nur \"Runway in use is three four, the FMS has two eight.\", wenn das FMS eine dritte Piste hat. Ankunft: ein Hinweis im Sinkflug, wenn die ATIS am Ziel eine andere Landepiste hat. Er ändert die MCDU nicht."
+      },
       "answerCrewCalls": {
         "label": "Auf Lookout-Calls und Begrüßungen antworten",
         "hint": "Der FO antwortet am Boden „Clear right side“ auf dein „Clear left side“ und gibt eine kurze Antwort auf „Welcome aboard“ oder „How are you doing?“.",

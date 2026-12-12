@@ -243,6 +243,10 @@ public static class CoreServiceCollectionExtensions
         // (2026-11-16): the wrong-frequency report asks, the FO dialogue or the card answers.
         services.AddSingleton<Radios.Com1TuneOfferStore>();
         services.AddSingleton<ICaptainsQuestionStore>(p => p.GetRequiredService<Radios.Com1TuneOfferStore>());
+        // "Shall I set three four in the MCDU?" - the FO's offer when the runway in use is not
+        // the planned one the FMS still has (2026-12-13; speech.runwayChangeOffer, off by default).
+        services.AddSingleton<Airports.Taxi.RunwayChangeOfferStore>();
+        services.AddSingleton<ICaptainsQuestionStore>(p => p.GetRequiredService<Airports.Taxi.RunwayChangeOfferStore>());
         // "Any other threats, captain?" after the emergency half of the takeoff briefing
         // (issue #180): the briefing asks, the FO dialogue takes the free-text answer.
         services.AddSingleton<ThreatsQuestionStore>();

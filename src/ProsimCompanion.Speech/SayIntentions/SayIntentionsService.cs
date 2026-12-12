@@ -602,7 +602,10 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
                 route.LengthM,
                 route.Gate,
                 phase,
-                DateTimeOffset.UtcNow));
+                DateTimeOffset.UtcNow)
+            {
+                DepartureRunway = departing ? departureRunway : null,
+            });
             _logger.LogInformation(
                 "SayIntentions taxi route: {Route} ({Points} points, {LengthM} m)",
                 (route.Route ?? "none").ReplaceLineEndings(" "), route.Points, route.LengthM);

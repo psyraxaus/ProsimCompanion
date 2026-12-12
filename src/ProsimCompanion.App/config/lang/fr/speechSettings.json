@@ -65,6 +65,11 @@
         "hint": "Le First Officer dit la route de roulage que SayIntentions possède : une phrase dans le briefing départ, une ligne courte après le collationnement de la clairance de roulage, et la route entière quand vous demandez \"what's our taxi route\".",
         "more": "Après la clairance, il dit seulement ce qui aide : ce qui vient après un hold-short (\"After the crossing it's Alpha six to the holding point\"), une piste que la route traverse et la longueur (\"about two kilometres\"). Jamais pendant la course au décollage, le roulement à l'atterrissage ou sous 1 000 ft. Nécessite SayIntentions. Désactivé : rien n'est dit et le simulateur n'est pas interrogé sur les voies de circulation."
       },
+      "runwayChangeOffer": {
+        "label": "Me dire quand la piste a changé",
+        "hint": "Quand la piste en service n'est pas celle du FMS, le First Officer le dit : \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" Seulement tant que le FMS a encore la piste prévue.",
+        "more": "Départ : après le briefing départ, au sol, jusqu'à la clairance d'alignement, une fois par piste. La piste en service vient de la clairance de roulage de Ground, puis de SayIntentions, puis de l'ATIS. Si vous avez déjà changé le FMS, il ne dit rien, ou seulement \"Runway in use is three four, the FMS has two eight.\" quand le FMS a une troisième piste. Arrivée : un avis en descente quand l'ATIS de destination a une autre piste d'atterrissage. Il ne change pas le MCDU."
+      },
       "answerCrewCalls": {
         "label": "Répondre aux annonces de dégagement et aux salutations",
         "hint": "Le FO répond « Clear right side » à votre « Clear left side » au sol, et donne une courte réponse à « Welcome aboard » ou « How are you doing? ».",

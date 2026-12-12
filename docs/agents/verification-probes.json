@@ -6802,6 +6802,23 @@
         "Also in the session with the option on: 'taxi.network-loaded' for the origin before taxi and for the destination from the top of descent, and one 'taxi.route-check' per 'sayintentions.taxi-route' with points > 0. With every taxi option off: none of the three event types."
       ],
       "notes": "New option 2026-12-13 (commit AN; unverified live). TaxiRouteReadoutService (Speech/Taxi): pairs the ATC line (SayIntentionsFrequencyMonitor.AtcTransmissionObserved) with TaxiRouteStore.Changed inside PairWindow 15 s, waits for FoRadiosService.ReadbackTransmitted (40 s at most; 10 s when the FO does not work the radios), then FoLineGate (60 s at most). TaxiRouteLine composes the text. The briefing sentence is an IBriefingEpilogue line: fixed text after the briefing, never given to the language model. Not known from the flight of 2026-12-12: whether the route always changes at the clearance - a clearance with an unchanged route gives no line (by the rule of the pair)."
+    },
+    {
+      "id": "runway-change-offer",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Needs speech.runwayChangeOffer = true (off by default). Report which setting the session had. Owner rule: the FO offers only when the FMS has not already been changed.",
+        "Departure trigger: after a 'speech.spoken' tag 'briefing.departure', on the ground (Preflight, Departure, PushbackAndStart, TaxiOut), before a line-up or takeoff clearance, the runway in use is not the FMS departure runway. Runway in use, first available: 'holding point runway X' of an ATC taxi clearance (source 'atc'), the last runway part of 'sayintentions.taxi-route' or its runway field (source 'sayintentions'), the ATIS active runway of the origin (source 'atis'). FMS: the 'runway' of 'briefing.route' with provenance 'fms' only. Planned: the OFP planned runway.",
+        "assert-present, ONE per runway per leg: 'runway.change-offered' {form, rule, text, inUse, fms, planned, source}. form 'advice' (rule 'fms-is-planned': fms = planned; text '<source> ... runway X ..., we planned Y, you'll want to change it in the MCDU.'), form 'statement' (rule 'fms-already-changed' or 'planned-unknown'; text 'Runway in use is X, the FMS has Z.'), form 'question' only in a build with an MCDU runway changer (none in 2026-12-13). Then ONE 'runway.change-result' {outcome, answeredBy, text, fmsBefore, fmsAfter, inUse, planned, source, reason}: outcome 'advice' | 'statement' | 'not-said' (with reason) | 'changed' | 'failed' | 'declined' | 'unanswered'; and with a text a 'speech.spoken' tag 'runway.change'.",
+        "assert-absent: a 'runway.change-offered' while fms = inUse (the captain changed the FMS already - 2026-12-12 LGTS: OFP 34, FMS 34, ATC 34); a second one for the same inUse in the same leg; one before the departure briefing, after a line-up clearance, or off the ground; any 'mcdu.key' / MCDU actuation caused by this feature; any of the two events with the option off.",
+        "Arrival: in Descent or Approach, the destination ATIS active runway is not the FMS arrival runway AND the FMS arrival runway = the OFP planned landing runway. assert-present ONCE per leg: 'runway.change-offered' {form 'arrival-notice'} and a 'speech.spoken' tag 'runway.change' '<Airport> ATIS has runway X for landing, the FMS has Y.' assert-absent when the FMS arrival runway is not the planned one (already changed) or equals the ATIS runway."
+      ],
+      "notes": "New option 2026-12-13 (commit AO; unverified live). RunwayChangeRule.Decide (Core/Airports/Taxi, pure) is the decision table; RunwayChangeOfferService (Speech/Taxi) looks on: the end of the departure briefing (ISpeechArbiter.Observed, Spoken, tag briefing.departure), a WeatherStore change, an ATC line, a TaxiRouteStore change, a phase change. FMS runways: ProcedureSourceFmsRunways - ProcedureSource.Resolve with provenance 'fms' only (flightPlanXml, then the configured FMS dataref), never the OFP, flight.json or the manual setting. The MCDU change (item 4 of the task) is NOT built: the DEPARTURE page is not known from the repository; IDepartureRunwayChanger is the seam and nothing is registered, so the form is always 'advice' or 'statement'. Not known: what SayIntentions' ATIS 'active_runway' holds when an airport uses one runway for takeoff and another for landing."
     }
   ]
 }

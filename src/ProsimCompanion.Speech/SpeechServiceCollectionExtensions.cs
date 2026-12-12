@@ -225,6 +225,12 @@ public static class SpeechServiceCollectionExtensions
         services.AddVoiceFeature<Taxi.TaxiRouteReadoutService>();
         services.AddSingleton<Briefings.IBriefingEpilogue>(p => p.GetRequiredService<Taxi.TaxiRouteReadoutService>());
         services.AddSingleton<Core.Airports.Taxi.ITaxiNetworkNeed, Taxi.TaxiRouteReadoutNeed>();
+        // The departure runway change offer and the arrival runway notice (2026-12-13;
+        // speech.runwayChangeOffer, off by default). No IDepartureRunwayChanger is registered:
+        // the MCDU DEPARTURE page is not known yet, so the offer is advice only.
+        services.AddSingleton<Taxi.IFmsRunways, Taxi.ProcedureSourceFmsRunways>();
+        services.AddSingleton(Taxi.RunwayChangeLines.Table);
+        services.AddStartupModule<Taxi.RunwayChangeOfferService>();
         // The push-and-start clearance for the beacon-orchestrated pushback (owner request
         // 2026-11-07): the GSX sequence asks ATC through this Core seam before it calls the tug.
         services.AddStartupModule<SayIntentions.PushClearanceRadio>();

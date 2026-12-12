@@ -125,3 +125,48 @@ the route at three moments; `TaxiRouteLine` composes the text; event `taxi.route
   Without the network the lines still work: a runway inside the route is then a crossing.
 - Not seen on the flight of 2026-12-12: a clearance where SayIntentions did not change the
   route. By the rule of the pair it gives no line.
+
+## The runway notice
+
+Option `speech.runwayChangeOffer` (off by default). Owner rule: the First Officer offers to
+change the runway only when the FMS has not already been changed.
+
+| In use against FMS | FMS against planned | What |
+|---|---|---|
+| same | any | nothing (one log line) |
+| different | same | offer - in this version as advice: "..., you'll want to change it in the MCDU." |
+| different | different | one statement: "Runway in use is three four, the FMS has two eight." |
+| different | no planned runway | the statement (nobody can tell whether the FMS was changed) |
+| FMS not readable, or no runway in use | | nothing |
+
+- `RunwayChangeRule` (Core/Airports/Taxi) is the table. `RunwayChangeOfferService` (Speech/Taxi)
+  looks at the end of the departure briefing, at a weather change, an ATC line, a route change
+  and a phase change. Events `runway.change-offered`, `runway.change-result`.
+- Runway in use, first available: "holding point runway X" of Ground's taxi clearance; the last
+  runway part of SayIntentions' route (or `flight_plan_departing_runway`); the ATIS
+  `active_runway` of the origin (`WeatherStore`).
+- The FMS runway is `ProcedureSource.Resolve` **with provenance "fms" only** (ProSim's
+  `aircraft.fms.flightPlanXml`, then the configured FMS dataref). The lower tiers of that
+  source (flight.json, the manual setting) are not the FMS and are not used. The OFP is never
+  read as the FMS.
+- Arrival: one notice in Descent or Approach when the destination ATIS runway is not the FMS
+  arrival runway and the FMS still has the OFP's planned landing runway. No MCDU write.
+
+### The MCDU change is not built
+
+What the repository knows (2026-12-13):
+
+| Page | Known | From |
+|---|---|---|
+| F-PLN | Yes. Real capture; the cleaned title is "FROM ... <flight>", the origin with its runway is row 1 at LSK 1L when the page is at the top | `tests/.../Speech/Fixtures/mcdu-egll-lppt-2026-11-15.txt` |
+| LAT REV | Partly. The title has "LAT REV"; LSK 1R opens ARRIVAL (at the destination) | `McduArrivalChanger` |
+| Temporary plan | In code only, never captured: LSK 6R INSERT, LSK 6L ERASE | `McduArrivalChanger` |
+| DEPARTURE | **No.** No title, no row layout, no LSK, no fixture | - |
+
+`IDepartureRunwayChanger` (Speech/Taxi) is the seam; nothing is registered, so the offer is
+always advice. To build it, capture the pages first (read only; the pilot presses the buttons):
+ProSim running at the gate with a flight plan loaded. On MCDU 2 press F-PLN and scroll to the
+top; LSK 1L (lateral revision at the origin); the DEPARTURE prompt; one runway row (the
+temporary plan appears); the page after it; then ERASE. At each step read
+`aircraft.mcdu2.display` from the ProSim gateway (`http://{prosimHost}:5000/graphql`) and save
+the text as a fixture beside the F-PLN one.

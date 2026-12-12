@@ -65,6 +65,11 @@
         "hint": "First Officer が SayIntentions のタクシー経路を言います。出発ブリーフィングで 1 文、タクシー許可のリードバックの後に短い 1 行、そして \"what's our taxi route\" と聞いたときに経路の全部を言います。",
         "more": "許可の後は役に立つことだけを言います。ホールドショートの後の経路 (\"After the crossing it's Alpha six to the holding point\")、経路が横断する滑走路、長さ (\"about two kilometres\") です。離陸滑走中、着陸滑走中、1,000 ft 未満では言いません。SayIntentions が必要です。オフ: 何も言わず、シミュレーターに誘導路を問い合わせません。"
       },
+      "runwayChangeOffer": {
+        "label": "滑走路が変わったら知らせる",
+        "hint": "使用中の滑走路が FMS の滑走路と違うとき、First Officer が言います: \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" FMS がまだ計画の滑走路のままのときだけです。",
+        "more": "出発: 出発ブリーフィングの後、地上で、ラインアップの許可まで、滑走路ごとに 1 回です。使用中の滑走路は Ground のタクシー許可、次に SayIntentions、次に ATIS から取ります。あなたがすでに FMS を変えていれば何も言いません。FMS が 3 つ目の滑走路のときは \"Runway in use is three four, the FMS has two eight.\" とだけ言います。到着: 目的地の ATIS の着陸滑走路が違うとき、降下中に 1 回知らせます。MCDU は変更しません。"
+      },
       "answerCrewCalls": {
         "label": "見張りコールと挨拶に答える",
         "hint": "地上で「Clear left side」と言うと FO が「Clear right side」と答え、「Welcome aboard」や「How are you doing?」には短く返事をします。",
