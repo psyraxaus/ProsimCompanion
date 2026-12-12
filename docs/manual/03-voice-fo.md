@@ -255,7 +255,19 @@ altitude you gave is less than 200 ft or more than 1,500 ft above the runway: *"
 altitude two six three feet — that is one zero zero feet above the runway. Confirm, or say the
 minimums again."* Say *"confirmed"* to keep it, or say the minimums again. The Approach checklist's *Minimum*
 line asks the same question, and a value you type on the Status page gets a warning line
-instead (the value is kept). Stabilized-approach gates call
+instead (the value is kept).
+
+One rule needs no setting: a decision altitude or MDA at or below the runway elevation is never
+taken. For a CAT II or CAT III approach say the kind - *"decision height one zero five"*,
+*"radio altimeter one zero five"* or *"cat two, one zero five"*. If you say only the figure
+(*"one zero five feet"*) and it is at or below the runway, the FO asks *"One zero five feet is
+below the runway — decision height on the radio altimeter?"*; *"yes"* stores a decision height,
+and the callouts then use the radio altimeter. With no runway elevation in the nav data, a bare
+figure under 200 ft gets *"… decision height on the radio altimeter, or decision altitude?"*.
+The Approach checklist's *Minimum* line says a value that is already stored (*"Minimum, decision
+height one zero five, set"*); a stored decision altitude below the runway (typed on the Status
+page, for example) is dropped there with *"The stored minimum is below the runway"* and asked
+again, and it never arms the *one hundred above* / *minimums* callouts. Stabilized-approach gates call
 *"stabilized"* or *"unstable, go around"* at the 1000 ft gate. The gates are yours to set —
 airlines differ — on **Settings → Flight Deck → Callouts & Placards → Approach
 Gates**: per gate the height, whether the gear must be down, the minimum flap lever, the

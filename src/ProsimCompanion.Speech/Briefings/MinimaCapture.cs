@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ProsimCompanion.Core.Configuration;
@@ -10,9 +12,29 @@ namespace ProsimCompanion.Speech.Briefings;
 
 /// <summary>Parses a spoken minima statement ("decision altitude three two zero",
 /// "DH 200", "minimums six five zero feet") into the crew-entered minima model, and
-/// recognizes the explicit "not briefed" refusal. Pure and deterministic.</summary>
-public static class MinimaParser
+/// recognizes the explicit "not briefed" refusal. Pure and deterministic.
+/// <para>Since 2026-12-12 (LGTS-EFHK on rc.16, CAT II: "One zero five feet." was stored as a
+/// decision altitude 29 ft below the runway): the radio-altimeter and category words name a
+/// decision height, <see cref="NamesKind"/> says whether the utterance named a kind at all
+/// (a bare figure defaults to a decision altitude, and the dialogue asks when that cannot be
+/// right), and a category number is never part of the value ("cat two one zero five" is 105,
+/// not 2105).</para></summary>
+public static partial class MinimaParser
 {
+    // "cat two", "category three", "CAT II", "cat 2", "CAT3" - on the text as heard.
+    [GeneratedRegex(@"\b(?:category|cat)[\s.\-]*(?:three|two|iii|ii|3|2)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CategoryWords();
+
+    // Whole words only, on the normalized text: "r a" inside "our approach" is not a kind.
+    [GeneratedRegex(@"\b(?:radio altimeter|rad alt|radalt|r a|ra)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex HeightWords();
+
+    [GeneratedRegex(@"\b(?:d a|da|baro|barometric)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex AltitudeWords();
+
+    [GeneratedRegex(@"[^a-z0-9]+", RegexOptions.CultureInvariant)]
+    private static partial Regex NotWord();
+
     private static readonly string[] NotBriefedPhrases =
         ["not briefed", "no minimums", "no minima", "standby"];
 
@@ -20,7 +42,8 @@ public static class MinimaParser
     public static IReadOnlyList<string> GrammarPhrases { get; } =
     [
         "decision altitude", "decision height", "minimum descent altitude", "minimums",
-        "minima", "feet", .. NotBriefedPhrases,
+        "minima", "feet", "radio altimeter", "rad alt", "cat two", "category two", "cat three",
+        "category three", .. NotBriefedPhrases,
     ];
 
     public static bool IsNotBriefed(string utterance)
@@ -28,8 +51,10 @@ public static class MinimaParser
 
     public static ArrivalMinima? TryParse(string utterance)
     {
+        // The category number is not the value: "cat two one zero five" read 2105, and
+        // "category two decision height one zero five" read 2.
         if (string.IsNullOrWhiteSpace(utterance)
-            || !NumberExtractor.TryExtract(utterance, out var value)
+            || !NumberExtractor.TryExtract(CategoryWords().Replace(utterance, " "), out var value)
             || value is <= 0 or > 20_000)
         {
             return null;
@@ -39,22 +64,76 @@ public static class MinimaParser
         return new ArrivalMinima(kind, Math.Round(value));
     }
 
+    /// <summary>True when the utterance says which kind of minimum it is - a decision
+    /// height (also by "radio altimeter", "rad alt", "R A", "cat two", "category three"), an
+    /// MDA or a decision altitude. False for a bare figure ("one zero five feet").</summary>
+    public static bool NamesKind(string utterance)
+    {
+        if (string.IsNullOrWhiteSpace(utterance))
+        {
+            return false;
+        }
+
+        return NamesHeight(utterance) || NamesMda(utterance)
+            || utterance.Contains("altitude", StringComparison.OrdinalIgnoreCase)
+            || AltitudeWords().IsMatch(Normalized(utterance));
+    }
+
     private static ArrivalMinimumKind Kind(string utterance)
     {
-        bool Has(params string[] words)
-            => words.Any(w => utterance.Contains(w, StringComparison.OrdinalIgnoreCase));
-
-        if (Has("decision height", "d h", "dh", "radio"))
+        if (NamesHeight(utterance))
         {
             return ArrivalMinimumKind.DecisionHeight;
         }
 
-        if (Has("minimum descent", "m d a", "mda"))
-        {
-            return ArrivalMinimumKind.MinimumDescentAltitude;
-        }
+        return NamesMda(utterance) ? ArrivalMinimumKind.MinimumDescentAltitude : ArrivalMinimumKind.DecisionAltitude;
+    }
 
-        return ArrivalMinimumKind.DecisionAltitude;
+    private static bool Has(string utterance, params string[] words)
+        => words.Any(w => utterance.Contains(w, StringComparison.OrdinalIgnoreCase));
+
+    // The first four as before 2026-12-12 (anywhere in the text); the new words whole only.
+    private static bool NamesHeight(string utterance)
+        => Has(utterance, "decision height", "d h", "dh", "radio")
+            || CategoryWords().IsMatch(utterance)
+            || HeightWords().IsMatch(Normalized(utterance));
+
+    private static bool NamesMda(string utterance) => Has(utterance, "minimum descent", "m d a", "mda");
+
+    private static string Normalized(string utterance)
+        => NotWord().Replace(utterance.ToLowerInvariant(), " ").Trim();
+}
+
+/// <summary>The kind question for a bare figure that cannot be a decision altitude
+/// (2026-12-12). Pure.</summary>
+public static class MinimaKindQuestion
+{
+    /// <summary>The figure is at or below the runway: only a decision height is left, so
+    /// "yes" answers it.</summary>
+    public static string BelowRunway(ArrivalMinima minima)
+        => $"{Digits(minima)} feet is below the runway — decision height on the radio altimeter?";
+
+    /// <summary>No runway elevation and a figure under 200 ft: either kind is possible.</summary>
+    public static string ElevationUnknown(ArrivalMinima minima)
+        => $"{Digits(minima)} feet — decision height on the radio altimeter, or decision altitude?";
+
+    /// <summary>A named decision altitude or MDA at or below the runway is refused.</summary>
+    public static string Refusal(ArrivalMinima minima)
+    {
+        var callout = BriefingComposer.MinimaCallout(minima);
+        return $"{char.ToUpperInvariant(callout[0])}{callout[1..]} is below the runway. Say the minimums again.";
+    }
+
+    public const string SayAgain = "Say the minimums again.";
+
+    public const string StoredBelowRunway = "The stored minimum is below the runway.";
+
+    // The digits of BriefingComposer.MinimaCallout, first letter in upper case.
+    private static string Digits(ArrivalMinima minima)
+    {
+        ArgumentNullException.ThrowIfNull(minima);
+        var digits = Callouts.Aviation.ToDigits(minima.AltitudeFt.ToString("F0", CultureInfo.InvariantCulture));
+        return char.ToUpperInvariant(digits[0]) + digits[1..];
     }
 }
 
@@ -93,6 +172,11 @@ public static class MinimaHeightChallenge
 /// the session could not say whether the pilot or the recognition said it. With
 /// <see cref="BriefingOptions.MinimaHeightCheckEnabled"/> a value that is not plausible for
 /// the runway (<see cref="MinimaHeightCheck"/>) gets a second question before it is used.
+/// <para>With no switch since 2026-12-12 (<see cref="MinimaHeightCheck.BelowRunway"/>): a
+/// decision altitude or MDA at or below the runway elevation is never stored. A bare figure
+/// that would be one - or a bare figure under 200 ft with no elevation - gets the kind
+/// question (<see cref="MinimaKindQuestion"/>); a named one is refused; a stored one is
+/// dropped and captured again.</para>
 /// </summary>
 public sealed class MinimaCaptureDialogue
 {
@@ -133,6 +217,13 @@ public sealed class MinimaCaptureDialogue
         _logger = logger;
     }
 
+    /// <summary>The answer to the kind question: yes / no, a kind, or the minimums again.</summary>
+    private static readonly IReadOnlyList<string> KindGrammar = ChallengeGrammar;
+
+    /// <summary>The crew entry or capture in the store, if any - for the Approach checklist's
+    /// "Minimum" line, which says a value that was already there.</summary>
+    public ArrivalMinima? Stored => _minima.Current;
+
     /// <summary>Runs the sub-dialogue with no runway elevation: the height check can only
     /// judge a decision height.</summary>
     public Task<ArrivalMinima?> RunAsync(CancellationToken cancellationToken)
@@ -141,14 +232,29 @@ public sealed class MinimaCaptureDialogue
     /// <summary>Runs the sub-dialogue and returns the confirmed minima (also stored), the
     /// pre-existing crew entry, or null for "not briefed". Skips silently when capture is
     /// disabled or the mic is already borrowed by another dialogue.</summary>
-    /// <param name="runwayElevationFt">The arrival runway's elevation for the height check;
-    /// null when it is not known.</param>
+    /// <param name="runwayElevationFt">The arrival runway's elevation whenever it is known
+    /// (<see cref="IArrivalRunwayElevation.ElevationFt"/>), null when it is not: the
+    /// below-runway rule always uses it, the plausibility band only with
+    /// <see cref="BriefingOptions.MinimaHeightCheckEnabled"/>.</param>
     public async Task<ArrivalMinima?> RunAsync(double? runwayElevationFt, CancellationToken cancellationToken)
     {
-        // A crew entry from the web page (or an earlier capture) already counts as briefed.
+        // A crew entry from the web page (or an earlier capture) already counts as briefed -
+        // unless it is a DA/MDA at or below the runway (typed, or stored before the rule):
+        // that one is dropped, said, and captured again.
         if (_minima.Current is { } existing)
         {
-            return existing;
+            if (!MinimaHeightCheck.BelowRunway(existing, runwayElevationFt))
+            {
+                return existing;
+            }
+
+            _logger.LogWarning(
+                "Stored minimum {Kind} {AltitudeFt} ft is at or below the runway ({ElevationFt} ft) - dropped",
+                existing.Kind, existing.AltitudeFt, runwayElevationFt);
+            RecordRejected(existing, runwayElevationFt, null, "stored-below-runway");
+            _minima.Clear();
+            await _arbiter.SpeakAsync(MinimaKindQuestion.StoredBelowRunway, SpeechPriority.Normal, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         var options = _options.CurrentValue;
@@ -228,6 +334,73 @@ public sealed class MinimaCaptureDialogue
                     continue;
                 }
 
+                // The rule with no switch: a DA/MDA at or below the runway is never stored. A
+                // bare figure is asked for its kind (a CAT II decision height is said that
+                // way); a named decision altitude or MDA is refused.
+                var kindNamed = MinimaParser.NamesKind(heard);
+                var below = MinimaHeightCheck.BelowRunway(parsed, runwayElevationFt);
+                var askKind = !kindNamed && parsed.AltitudeFt <= MinimaHeightCheck.MaxDecisionHeightFt
+                    && (below || (runwayElevationFt is null && parsed.AltitudeFt < MinimaHeightCheck.MinHeightFt));
+                if (askKind)
+                {
+                    var asHeight = new ArrivalMinima(ArrivalMinimumKind.DecisionHeight, parsed.AltitudeFt);
+                    readBack = null;
+                    readBackHeard = null;
+                    readBackChallenged = false;
+                    await _arbiter.SpeakAsync(
+                        below ? MinimaKindQuestion.BelowRunway(parsed) : MinimaKindQuestion.ElevationUnknown(parsed),
+                        SpeechPriority.Normal, cancellationToken).ConfigureAwait(false);
+                    var kindReply = await _mic.ListenAsync(KindGrammar, timeout, cancellationToken)
+                        .ConfigureAwait(false);
+                    RecordHeard("kind", kindReply);
+                    if (kindReply is null)
+                    {
+                        // Below the runway only a decision height is left: a late "confirmed"
+                        // closes on it.
+                        if (below)
+                        {
+                            readBack = asHeight;
+                            readBackHeard = heard;
+                        }
+
+                        continue;
+                    }
+
+                    if (MinimaParser.TryParse(kindReply) is not null || MinimaParser.IsNotBriefed(kindReply))
+                    {
+                        carried = kindReply;
+                        continue;
+                    }
+
+                    if (MinimaParser.NamesKind(kindReply))
+                    {
+                        // "Decision height." / "Radio altimeter." / "Decision altitude.": the
+                        // kind for the figure just said.
+                        carried = $"{kindReply} {parsed.AltitudeFt.ToString("F0", CultureInfo.InvariantCulture)}";
+                        continue;
+                    }
+
+                    if (below && !IsNegative(kindReply) && IsAffirm(kindReply))
+                    {
+                        return Capture(asHeight, MinimaHeightCheck.KindConfirmed, heard, runwayElevationFt);
+                    }
+
+                    await _arbiter.SpeakAsync(MinimaKindQuestion.SayAgain, SpeechPriority.Normal, cancellationToken)
+                        .ConfigureAwait(false);
+                    continue;
+                }
+
+                if (below)
+                {
+                    RecordRejected(parsed, runwayElevationFt, heard, "below-runway");
+                    readBack = null;
+                    readBackHeard = null;
+                    readBackChallenged = false;
+                    await _arbiter.SpeakAsync(MinimaKindQuestion.Refusal(parsed), SpeechPriority.Normal, cancellationToken)
+                        .ConfigureAwait(false);
+                    continue;
+                }
+
                 readBack = parsed;
                 readBackHeard = heard;
                 var check = options.MinimaHeightCheckEnabled
@@ -292,8 +465,19 @@ public sealed class MinimaCaptureDialogue
             heard,
             kind = parsed?.Kind.ToString(),
             altitudeFt = parsed?.AltitudeFt,
+            kindNamed = parsed is null ? (bool?)null : MinimaParser.NamesKind(heard!),
         });
     }
+
+    private void RecordRejected(ArrivalMinima minima, double? runwayElevationFt, string? heard, string reason)
+        => _eventLog.Record("minima.rejected", new
+        {
+            kind = minima.Kind.ToString(),
+            altitudeFt = minima.AltitudeFt,
+            runwayElevationFt,
+            heard,
+            reason,
+        });
 
     private ArrivalMinima Capture(ArrivalMinima minima, string? how, string? heard, double? runwayElevationFt)
     {
@@ -308,6 +492,12 @@ public sealed class MinimaCaptureDialogue
             heightCheck = _options.CurrentValue.MinimaHeightCheckEnabled,
         });
         return minima;
+    }
+
+    private static bool IsNegative(string heard)
+    {
+        var words = heard.ToLowerInvariant().Split([' ', ',', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries);
+        return ConfirmVocabulary.Negative.Any(n => Array.IndexOf(words, n) >= 0);
     }
 
     private static bool IsAffirm(string heard)

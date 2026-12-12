@@ -238,7 +238,9 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
                 // Interactive minima sub-dialogue: capture → read back → confirm. Never
                 // proceed past minima on an unconfirmed value — confirmed or "not briefed"
                 // only; the confirmed value lands in the store BuildFactsAsync reads.
-                await _minimaCapture.RunAsync(_runwayElevation.ForMinimaCheckFt(), CancellationToken.None).ConfigureAwait(false);
+                // The elevation whenever it is known (2026-12-12): the below-runway rule has
+                // no switch; the dialogue applies the plausibility band only with its option.
+                await _minimaCapture.RunAsync(_runwayElevation.ElevationFt(), CancellationToken.None).ConfigureAwait(false);
             }
 
             var facts = await BuildFactsAsync(departure).ConfigureAwait(false);

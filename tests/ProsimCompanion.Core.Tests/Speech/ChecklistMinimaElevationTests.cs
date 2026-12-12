@@ -30,6 +30,7 @@ public sealed class ChecklistMinimaElevationTests
     private readonly FakeRecognitionWindow _window = new();
     private readonly FakeArbiter _arbiter = new();
     private readonly Queue<string?> _heard = new();
+    private readonly ArrivalMinimaStore _store = new();
 
     private async Task<(string[] Spoken, List<JsonElement> Captured)> RunMinimumLine(IArrivalRunwayElevation? elevation, params string?[] heard)
     {
@@ -77,7 +78,7 @@ public sealed class ChecklistMinimaElevationTests
             eventLog,
             NullLogger<SpokenChecklistEngine>.Instance,
             new MinimaCaptureDialogue(
-                briefing, dialogueMic.Object, new ArrivalMinimaStore(), _arbiter, eventLog,
+                briefing, dialogueMic.Object, _store, _arbiter, eventLog,
                 NullLogger<MinimaCaptureDialogue>.Instance),
             SpeechTestSupport.PhraseBank(),
             SpeechTestSupport.Persona(),
@@ -99,8 +100,10 @@ public sealed class ChecklistMinimaElevationTests
     [Fact]
     public async Task MinimumLine_WithTheRunwayElevation_AsksTheHeightQuestion()
     {
+        // The line hands over the elevation whenever it is known (2026-12-12); the dialogue
+        // applies the band with its own option (on in this harness).
         var elevation = new Mock<IArrivalRunwayElevation>();
-        elevation.Setup(e => e.ForMinimaCheckFt()).Returns(163);
+        elevation.Setup(e => e.ElevationFt()).Returns(163);
 
         var (spoken, captured) = await RunMinimumLine(
             elevation.Object, "decision altitude two six three", "confirmed", "confirmed");
@@ -118,5 +121,53 @@ public sealed class ChecklistMinimaElevationTests
 
         Assert.DoesNotContain(spoken, s => s.Contains("above the runway", StringComparison.Ordinal));
         Assert.False(Assert.Single(captured).TryGetProperty("runwayElevationFt", out _));
+    }
+
+    // ---- A value already in the store (LGTS-EFHK 2026-12-12 on rc.16: "Minimum, set") ----
+
+    private static IArrivalRunwayElevation Elevation(double feet)
+    {
+        var elevation = new Mock<IArrivalRunwayElevation>();
+        elevation.Setup(e => e.ElevationFt()).Returns(feet);
+        return elevation.Object;
+    }
+
+    [Fact]
+    public async Task MinimumLine_WithAStoredValue_SaysItInTheConfirmCallout()
+    {
+        _store.Set(new ArrivalMinima(ArrivalMinimumKind.DecisionHeight, 105));
+
+        var (spoken, captured) = await RunMinimumLine(Elevation(134));
+
+        Assert.Equal(["Minimum", "Minimum, decision height one zero five, set"], spoken);
+        Assert.Empty(captured);
+    }
+
+    [Fact]
+    public async Task MinimumLine_WithAStoredDecisionAltitudeBelowTheRunway_IsNotReadThrough_TheCaptureRuns()
+    {
+        _store.Set(new ArrivalMinima(ArrivalMinimumKind.DecisionAltitude, 105));
+
+        var (spoken, captured) = await RunMinimumLine(Elevation(134), "One zero five feet.", "Yes.");
+
+        Assert.Equal(
+            [
+                "Minimum",
+                "The stored minimum is below the runway.",
+                "Confirm the approach minimums.",
+                "One zero five feet is below the runway — decision height on the radio altimeter?",
+                "Minimum, set",
+            ],
+            spoken);
+        Assert.Equal("DecisionHeight", Assert.Single(captured).GetProperty("kind").GetString());
+        Assert.Equal(new ArrivalMinima(ArrivalMinimumKind.DecisionHeight, 105), _store.Current);
+    }
+
+    [Fact]
+    public async Task MinimumLine_CapturedOnTheLine_KeepsThePlainConfirmCallout()
+    {
+        var (spoken, _) = await RunMinimumLine(Elevation(134), "decision altitude three three four", "confirmed");
+
+        Assert.Equal("Minimum, set", spoken[^1]);
     }
 }

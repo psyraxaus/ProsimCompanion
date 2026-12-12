@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: **A CAT II decision height is never stored as a decision altitude below the runway** - when you say a bare figure such as "one zero five feet" that is at or below the runway elevation, the First Officer asks "decision height on the radio altimeter?" and stores a decision height on your "yes"; "radio altimeter", "rad alt", "cat two" and "category three" now name a decision height (and "cat two one zero five" is 105, not 2105); a decision altitude or MDA at or below the runway is refused, the Approach checklist says a stored minimum aloud ("Minimum, decision height one zero five, set"), and the "one hundred above" / "minimums" callouts no longer arm on such a value. No setting.
+
 ## 1.0.0-rc.16
 
 Pre-release build, 2026-12-12, over 1.0.0-rc.15. Flown on rc.15 (EFHK→LGTS on 2026-12-11, in snow): GSX was asked to de-ice two times, the arrival gate from ATC did not reach GSX, and the front door stayed closed at a stairs stand. The First Officer dropped three of the captain's own sentences as its echo, showed the new ATIS letter four minutes late, was yesterday's First Officer until the flight plan loaded, answered a speed instruction with "Roger", and answered "Clear left side" with facts about Helsinki. Engine anti-ice stayed off through the takeoff with no second call, and a FLEX takeoff on a contaminated runway passed the gross error check. The changes below fix what the flight found. They are tested by the unit tests and the flight recordings, not flown yet.

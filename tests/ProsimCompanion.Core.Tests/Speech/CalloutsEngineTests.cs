@@ -243,6 +243,96 @@ public sealed class CalloutsEngineTests : IDisposable
         Assert.Contains("minimums", _arbiter.Tags);
     }
 
+    // ---- The minima guard (LGTS-EFHK 2026-12-12 on rc.16) ----
+
+    private (CalloutsEngine Engine, FakeArbiter Arbiter, ProsimCompanion.Core.EventLog.JsonlEventLog Log) GuardedEngine(double? elevationFt)
+    {
+        var elevation = new Moq.Mock<IArrivalRunwayElevation>();
+        elevation.Setup(e => e.ElevationFt()).Returns(elevationFt);
+        var arbiter = new FakeArbiter();
+        var log = SpeechTestSupport.TempEventLog();
+        var engine = new CalloutsEngine(
+            SpeechTestSupport.SopMonitor(_sop), arbiter, _source, _phase, _minima, log,
+            NullLogger<CalloutsEngine>.Instance, elevation.Object);
+        return (engine, arbiter, log);
+    }
+
+    private static List<System.Text.Json.JsonElement> Events(ProsimCompanion.Core.EventLog.JsonlEventLog log, string type)
+    {
+        log.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        return File.ReadAllLines(log.Path)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == type)
+            .Select(e => e.GetProperty("payload"))
+            .ToList();
+    }
+
+    [Fact]
+    public void Minimums_DecisionAltitudeBelowTheRunway_ArmsNothing_AndSaysSoOnce()
+    {
+        // The flight: DA 105 stored, runway 04L at 134 ft. Baro / radio pairs from the session.
+        var (engine, arbiter, log) = GuardedEngine(134);
+        using (engine)
+        {
+            _minima.Set(new ArrivalMinima(ArrivalMinimumKind.DecisionAltitude, 105));
+            _phase.SetPhase(FlightPhase.Approach);
+            engine.ProcessSample(Final(radio: 129, baro: 267));
+            engine.ProcessSample(Final(radio: 94, baro: 234));
+            engine.ProcessSample(Final(radio: 60, baro: 204)); // "one hundred above" on rc.16
+            engine.ProcessSample(Final(radio: 40, baro: 186));
+            engine.ProcessSample(Final(radio: 5, baro: 100));
+        }
+
+        Assert.DoesNotContain("hundredAbove", arbiter.Tags);
+        Assert.DoesNotContain("minimums", arbiter.Tags);
+        var implausible = Assert.Single(Events(log, "callout.minima-implausible"));
+        Assert.Equal("DecisionAltitude", implausible.GetProperty("kind").GetString());
+        Assert.Equal(105, implausible.GetProperty("altitudeFt").GetDouble());
+        Assert.Equal(134, implausible.GetProperty("runwayElevationFt").GetDouble());
+    }
+
+    [Fact]
+    public void Minimums_DecisionHeight105_FiresAtRadio205And105_WithTheGuard()
+    {
+        var (engine, arbiter, log) = GuardedEngine(134);
+        using (engine)
+        {
+            _minima.Set(new ArrivalMinima(ArrivalMinimumKind.DecisionHeight, 105));
+            _phase.SetPhase(FlightPhase.Approach);
+            engine.ProcessSample(Final(radio: 230, baro: 364));
+            Assert.DoesNotContain("hundredAbove", arbiter.Tags);
+            engine.ProcessSample(Final(radio: 205, baro: 339)); // DH + 100
+            Assert.Contains("hundredAbove", arbiter.Tags);
+            Assert.DoesNotContain("minimums", arbiter.Tags);
+            engine.ProcessSample(Final(radio: 129, baro: 267));
+            Assert.DoesNotContain("minimums", arbiter.Tags);
+            engine.ProcessSample(Final(radio: 105, baro: 245)); // DH
+            Assert.Contains("minimums", arbiter.Tags);
+        }
+
+        Assert.Empty(Events(log, "callout.minima-implausible"));
+    }
+
+    [Theory]
+    [InlineData(134.0, 334)]  // above the runway
+    [InlineData(null, 105)]   // elevation not known: as before, nothing to judge with
+    public void Minimums_DecisionAltitude_FiresAsBefore_WhenItIsNotBelowTheRunway(double? elevationFt, double da)
+    {
+        var (engine, arbiter, log) = GuardedEngine(elevationFt);
+        using (engine)
+        {
+            _minima.Set(new ArrivalMinima(ArrivalMinimumKind.DecisionAltitude, da));
+            _phase.SetPhase(FlightPhase.Approach);
+            engine.ProcessSample(Final(radio: 400, baro: da + 150));
+            engine.ProcessSample(Final(radio: 300, baro: da + 90));
+            engine.ProcessSample(Final(radio: 200, baro: da - 5));
+        }
+
+        Assert.Contains("hundredAbove", arbiter.Tags);
+        Assert.Contains("minimums", arbiter.Tags);
+        Assert.Empty(Events(log, "callout.minima-implausible"));
+    }
+
     [Fact]
     public void Rollout_Spoilers_Reverse_Decel()
     {

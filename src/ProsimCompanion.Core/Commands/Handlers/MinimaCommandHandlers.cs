@@ -94,7 +94,9 @@ public static class MinimaCommandHandlers
 
         var entered = new ArrivalMinima(kind, altitude);
         minima.Set(entered);
-        var warning = MinimaHeightCheck.EntryWarning(entered, runwayElevation?.ForMinimaCheckFt());
+        // A DA/MDA at or below the runway warns with the height check off too (2026-12-12).
+        var warning = MinimaHeightCheck.EntryWarning(
+            entered, runwayElevation?.ForMinimaCheckFt(), runwayElevation?.ElevationFt());
         return CommandResult.Ok(string.Create(
             CultureInfo.InvariantCulture, $"Arrival minima set: {kind} {altitude:0} ft.")
             + (warning is null ? "" : " " + warning));

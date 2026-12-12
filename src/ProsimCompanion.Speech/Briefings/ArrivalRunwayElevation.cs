@@ -10,8 +10,11 @@ namespace ProsimCompanion.Speech.Briefings;
 /// selection and the DFD nav data. One lookup for every place that takes a minimum: the
 /// arrival briefing, the Approach checklist's "Minimum" line (which passed none until
 /// 2026-12-10, so the DA/MDA check was silent there), the web entry and the
-/// <c>minima.set</c> command. Null when the check is off, when no arrival airport is known,
-/// or when the lookup fails: the caller then runs as before.
+/// <c>minima.set</c> command. Two answers since 2026-12-12: <see cref="ElevationFt"/> whenever
+/// the nav data has it (the below-runway rule has no switch), and
+/// <see cref="ForMinimaCheckFt"/> for the plausibility band - null when that check is off.
+/// Both are null when no arrival airport is known or the lookup fails: the caller then runs
+/// as before.
 /// </summary>
 public sealed class ArrivalRunwayElevation : IArrivalRunwayElevation
 {
@@ -49,18 +52,45 @@ public sealed class ArrivalRunwayElevation : IArrivalRunwayElevation
     }
 
     public double? ForMinimaCheckFt()
-    {
-        if (!_options.CurrentValue.MinimaHeightCheckEnabled)
-        {
-            return null;
-        }
+        => _options.CurrentValue.MinimaHeightCheckEnabled ? ElevationFt() : null;
 
+    // The last answer per airport and runway (2026-12-12): the lookup opens the nav database,
+    // and since the below-runway rule the web panel and the callouts ask with the option off
+    // too. A found elevation is kept for its runway; "not found" is asked again after a while.
+    private static readonly long RetryMissAfterMs = 10_000;
+    private readonly object _cacheGate = new();
+    private string? _cachedFor;
+    private double? _cached;
+    private long _cachedAtMs;
+
+    public double? ElevationFt()
+    {
         try
         {
             var ids = _procedures.Resolve(departure: false);
-            return ids.Airport is null
-                ? null
-                : _navData.Lookup(ids.Airport, ids.Runway, ids.Sid, ids.Star, ids.Approach).RunwayElevationFt;
+            if (ids.Airport is null)
+            {
+                return null;
+            }
+
+            var runway = $"{ids.Airport}|{ids.Runway}";
+            lock (_cacheGate)
+            {
+                if (_cachedFor == runway && (_cached is not null || Environment.TickCount64 - _cachedAtMs < RetryMissAfterMs))
+                {
+                    return _cached;
+                }
+            }
+
+            var elevation = _navData.Lookup(ids.Airport, ids.Runway, ids.Sid, ids.Star, ids.Approach).RunwayElevationFt;
+            lock (_cacheGate)
+            {
+                _cachedFor = runway;
+                _cached = elevation;
+                _cachedAtMs = Environment.TickCount64;
+            }
+
+            return elevation;
         }
         catch (Exception ex)
         {

@@ -6634,6 +6634,23 @@
         "watch: a line completed by such a word. It may only happen when the word is one of the line's own accepted phrases in the checklist file (then no 'checklist.note-acknowledged' is written)."
       ],
       "notes": "Fix 2026-12-12 (rc.16, commit AC; unverified live). Evidence: LGTS, FIN1898, session-20261211-225434. ChecklistNoteAcknowledgement.IsAcknowledgement (Speech/Recognition, pure): a strict allow-list on the whole normalized utterance - noted, okay, ok, copy, copied, copy that, roger, roger that, understood, and these with 'thanks' / 'okay noted'. UtteranceRouter.TryAcknowledgeNote runs at three places - RouteText after the accepted-answer check, the interpreter's Reject case, and OnRejected (the offline engine's own reject) - only when IChecklistRoutingHost.NoteSpokenOnAwaitingItem is true (SpokenChecklistEngine remembers the line whose challenge carried a note, per run) and the line does not accept the word itself. It completes the pending response as SayAgain: the engine says item.Say and listens again, the miss counter is reset, nothing is recorded as unmatched. On a line without a note the words behave as before."
+    },
+    {
+      "id": "minima-never-below-runway",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'minima.captured' whose kind is DecisionAltitude or MinimumDescentAltitude and whose altitudeFt is less than or equal to its runwayElevationFt (when that field is present). On 2026-12-12 04:06:54Z: kind DecisionAltitude, altitudeFt 105, heard 'One zero five feet.', runway 04L at 134 ft (the event then had no runwayElevationFt: the height check was off). Since the fix runwayElevationFt is on every 'minima.captured' when the nav data has the runway, whatever heightCheck says.",
+        "Expected for a bare figure at or below the runway: 'minima.heard' turn 'value' (kindNamed false), a 'speech.spoken' '<digits> feet is below the runway — decision height on the radio altimeter?', 'minima.heard' turn 'kind', then 'minima.captured' kind DecisionHeight with how 'kind confirmed'. A named decision altitude or MDA at or below the runway gives 'minima.rejected' {kind, altitudeFt, runwayElevationFt, heard, reason 'below-runway'} and no capture.",
+        "assert-absent: with a DecisionHeight in the last 'minima.captured' (or typed), a 'callout.fired' id 'hundredAbove' while the 'flight-sample' of that second has ra below 150 ft. On 2026-12-12 04:40:42Z 'hundredAbove' fired at alt 204 / ra 60 for a stored DecisionAltitude 105. For a DecisionHeight H the 'hundredAbove' sample has ra near H + 100 and 'minimums' near H.",
+        "watch: 'callout.minima-implausible' {kind, altitudeFt, runwayElevationFt} - a typed DA/MDA at or below the runway reached the approach; no 'hundredAbove' / 'minimums' may follow it for that value. 'minima.rejected' reason 'stored-below-runway' is the same value dropped at the arrival briefing or the Approach checklist's Minimum line (the FO says 'The stored minimum is below the runway.').",
+        "watch: the Approach checklist's 'Minimum' line with a value already stored is spoken 'Minimum, <kind> <digits>, set' (no 'minima.captured' on that line); plain 'Minimum, set' only after a capture on the line itself."
+      ],
+      "notes": "Fix 2026-12-12 (commit AD; unverified live). Evidence: LGTS-EFHK, FIN1898, session-20261212-003340, CAT II with DH 105 on the radio altimeter. MinimaHeightCheck.BelowRunway (Core, pure, no option): DA/MDA <= runway elevation. IArrivalRunwayElevation.ElevationFt gives the elevation whatever briefing.minimaHeightCheckEnabled says (that option still governs the 200-1,500 ft band). MinimaParser: NamesKind; 'radio altimeter', 'rad alt', 'R A', 'cat/category two/three' name a decision height; the category number is removed before the value is read. MinimaCaptureDialogue: kind question for a bare figure (below the runway, or under 200 ft with no elevation), refusal for a named DA/MDA, a stored one is cleared and captured again. CalloutsEngine.Minimums does not arm on such a value. The web entry and 'minima.set' still store a typed value and warn."
     }
   ]
 }

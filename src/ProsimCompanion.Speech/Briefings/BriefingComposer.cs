@@ -407,7 +407,11 @@ public static class BriefingComposer
                 : Core.Speech.NatoPhonetics.SpeakIdentifier(approach);
     }
 
-    public static string MinimaCallout(ArrivalMinima minima)
+    public static string MinimaCallout(ArrivalMinima minima) => MinimaCallout(minima, withUnit: true);
+
+    /// <summary><see cref="MinimaCallout(ArrivalMinima)"/> with or without "feet" - without
+    /// for the Approach checklist's confirm callout ("Minimum, decision height one zero five, set").</summary>
+    public static string MinimaCallout(ArrivalMinima minima, bool withUnit)
     {
         ArgumentNullException.ThrowIfNull(minima);
         var kind = minima.Kind switch
@@ -416,7 +420,7 @@ public static class BriefingComposer
             ArrivalMinimumKind.DecisionHeight => "decision height",
             _ => "minimum descent altitude",
         };
-        return $"{kind} {Callouts.Aviation.ToDigits(minima.AltitudeFt.ToString("F0", CultureInfo.InvariantCulture))} feet";
+        return $"{kind} {Callouts.Aviation.ToDigits(minima.AltitudeFt.ToString("F0", CultureInfo.InvariantCulture))}{(withUnit ? " feet" : "")}";
     }
 
     /// <summary>Checks a narrative's significant numbers against the allowed fact values

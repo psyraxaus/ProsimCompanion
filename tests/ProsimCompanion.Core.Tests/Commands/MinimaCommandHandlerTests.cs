@@ -73,16 +73,20 @@ public sealed class MinimaCommandHandlerTests
 
     // ---- Height warning (2026-12-10: EFHK runway 163 ft, 263 entered for a chart 363) ----
 
-    private sealed class FixedElevation(double? elevationFt) : IArrivalRunwayElevation
+    private sealed class FixedElevation(double? elevationFt, double? knownFt) : IArrivalRunwayElevation
     {
         public double? ForMinimaCheckFt() => elevationFt;
+
+        public double? ElevationFt() => knownFt;
     }
 
-    private static async Task<(CommandResult Result, ArrivalMinima? Stored)> SetDa(double altitudeFt, double? elevationFt)
+    /// <param name="elevationFt">The band elevation: null with the height check off.</param>
+    /// <param name="knownFt">The elevation whatever the option says (2026-12-12).</param>
+    private static async Task<(CommandResult Result, ArrivalMinima? Stored)> SetDa(double altitudeFt, double? elevationFt, double? knownFt = null)
     {
         var registry = new CommandRegistry();
         var store = new ArrivalMinimaStore();
-        MinimaCommandHandlers.Register(registry, store, new FixedElevation(elevationFt));
+        MinimaCommandHandlers.Register(registry, store, new FixedElevation(elevationFt, knownFt ?? elevationFt));
         var result = await registry.ExecuteAsync<MinimaSetRequest, CommandResult>(
             "minima.set", new MinimaSetRequest { Kind = "da", AltitudeFt = altitudeFt });
         return (result, store.Current);
@@ -98,6 +102,22 @@ public sealed class MinimaCommandHandlerTests
         Assert.Equal(
             "Arrival minima set: DecisionAltitude 263 ft. Check the value: 263 ft is 100 ft above the runway (elevation 163 ft).",
             result.Reason);
+    }
+
+    [Fact]
+    public async Task Set_BelowTheRunway_IsStored_AndWarns_WithTheHeightCheckOff()
+    {
+        // LGTS-EFHK 2026-12-12: DA 105 for runway 04L at 134 ft. Typed, so stored; the
+        // warning needs no option.
+        var (result, stored) = await SetDa(105, elevationFt: null, knownFt: 134);
+
+        Assert.Equal(new ArrivalMinima(ArrivalMinimumKind.DecisionAltitude, 105), stored);
+        Assert.Equal(
+            "Arrival minima set: DecisionAltitude 105 ft. Check the value: 105 ft is 29 ft below the runway (elevation 134 ft).",
+            result.Reason);
+
+        // Above the runway and under the band: no warning with the check off, as before.
+        Assert.Equal("Arrival minima set: DecisionAltitude 234 ft.", (await SetDa(234, elevationFt: null, knownFt: 134)).Result.Reason);
     }
 
     [Fact]

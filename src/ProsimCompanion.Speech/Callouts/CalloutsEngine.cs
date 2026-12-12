@@ -36,6 +36,15 @@ public sealed class CalloutsEngine : Core.Hosting.IStartupModule, IDisposable
     private readonly ILogger<CalloutsEngine> _logger;
     private readonly object _lock = new();
 
+    // The arrival runway elevation for the minima guard (2026-12-12); null (tests, no nav
+    // data) = no guard. Asked again every few seconds, never per sample: the source reads the
+    // FMS selection, and the runway can change after the minimum was set.
+    private readonly IArrivalRunwayElevation? _runwayElevation;
+    private const long ElevationRefreshMs = 5_000;
+    private double? _guardElevationFt;
+    private long _guardElevationAtMs = long.MinValue;
+    private ArrivalMinima? _implausibleReported;
+
     private Timer? _timer;
     private int _ticking;
 
@@ -77,8 +86,10 @@ public sealed class CalloutsEngine : Core.Hosting.IStartupModule, IDisposable
         IFlightPhaseSource flight,
         ArrivalMinimaStore minima,
         JsonlEventLog eventLog,
-        ILogger<CalloutsEngine> logger)
+        ILogger<CalloutsEngine> logger,
+        IArrivalRunwayElevation? runwayElevation = null)
     {
+        _runwayElevation = runwayElevation;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(source);
@@ -413,6 +424,31 @@ public sealed class CalloutsEngine : Core.Hosting.IStartupModule, IDisposable
         var minAlt = minima.AltitudeFt;
         var msl = minima.Kind is ArrivalMinimumKind.DecisionAltitude
             or ArrivalMinimumKind.MinimumDescentAltitude;
+
+        // A DA/MDA at or below the runway arms nothing (EFHK 2026-12-12 on rc.16: a CAT II
+        // decision height of 105 ft stored as a decision altitude, runway at 134 ft - "one
+        // hundred above" fired at baro 204 ft = 60 ft radio altitude, "minimums" never). The
+        // capture refuses such a value since the same day; this is the guard for one that
+        // was typed. Said once per value, in the log and the session.
+        if (msl && MinimaHeightCheck.BelowRunway(minima, GuardElevationFt()))
+        {
+            if (_implausibleReported != minima)
+            {
+                _implausibleReported = minima;
+                _logger.LogWarning(
+                    "\"minimums\"/\"one hundred above\" callouts not armed — {Kind} {AltitudeFt:0} ft is at or below the runway ({ElevationFt:0} ft)",
+                    minima.Kind, minima.AltitudeFt, _guardElevationFt);
+                _eventLog.Record("callout.minima-implausible", new
+                {
+                    kind = minima.Kind.ToString(),
+                    altitudeFt = minima.AltitudeFt,
+                    runwayElevationFt = _guardElevationFt,
+                });
+            }
+
+            return;
+        }
+
         var cur = msl ? s.SpokenAltitudeFt : s.RadioAltitudeFt;
         var prev = msl ? _prevBaro : _prevRadio;
         if (double.IsNaN(prev))
@@ -431,6 +467,31 @@ public sealed class CalloutsEngine : Core.Hosting.IStartupModule, IDisposable
             _minimumsFired = true;
             Fire("minimums", sop.Minimums.Text, SpeechPriority.Critical, CritTtlSec);
         }
+    }
+
+    private double? GuardElevationFt()
+    {
+        if (_runwayElevation is null)
+        {
+            return null;
+        }
+
+        var now = Environment.TickCount64;
+        if (_guardElevationAtMs == long.MinValue || now - _guardElevationAtMs >= ElevationRefreshMs)
+        {
+            _guardElevationAtMs = now;
+            try
+            {
+                _guardElevationFt = _runwayElevation.ElevationFt();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Runway elevation for the minima callout guard not available");
+                _guardElevationFt = null;
+            }
+        }
+
+        return _guardElevationFt;
     }
 
     // ---- Rollout ----

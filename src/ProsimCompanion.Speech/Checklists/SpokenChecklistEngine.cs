@@ -569,20 +569,45 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// <summary>The approach checklist's "Minimum" line: runs the interactive capture →
     /// read-back → confirm dialogue (Prosim2FO semantics — never proceed past minima on an
     /// unconfirmed value). A "not briefed" decision still completes the line; the answer IS
-    /// the decision.</summary>
+    /// the decision. A value that was already stored is said in the confirm callout
+    /// (2026-12-12, EFHK: "Minimum, set" passed a decision altitude below the runway with
+    /// nobody hearing it) - "Minimum, decision height one zero five, set". A stored DA/MDA at
+    /// or below the runway is not read through: the dialogue drops it and captures again.</summary>
     internal async Task<bool> RunCaptureMinimaAsync(ChecklistItemDefinition item, CancellationToken ct)
     {
         await SpeakChallenge(item).ConfigureAwait(false);
         // With the elevation the DA/MDA height check runs here as in the arrival briefing
         // (2026-12-10: this path passed none, so only the decision-height rule applied).
-        var minima = await _minimaCapture.RunAsync(_runwayElevation?.ForMinimaCheckFt(), ct).ConfigureAwait(false);
+        var stored = _minimaCapture.Stored;
+        var minima = await _minimaCapture.RunAsync(_runwayElevation?.ElevationFt(), ct).ConfigureAwait(false);
         if (minima is null)
         {
             await Speak("Minimums not briefed.").ConfigureAwait(false);
         }
+        else if (stored is not null && stored == minima)
+        {
+            await Speak(StoredMinimumConfirm(item, minima)).ConfigureAwait(false);
+            return true;
+        }
 
         await SpeakConfirm(item).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>The confirm callout with the stored value in it: after the first comma of the
+    /// file's callout ("Minimum, set" → "Minimum, decision height one zero five, set"), at
+    /// the end of a callout with no comma, after the line's name when the file has none.</summary>
+    internal string StoredMinimumConfirm(ChecklistItemDefinition item, Core.State.ArrivalMinima minima)
+    {
+        var value = Briefings.BriefingComposer.MinimaCallout(minima, withUnit: false);
+        if (string.IsNullOrWhiteSpace(item.ConfirmCallout))
+        {
+            return $"{item.Say}, {value}";
+        }
+
+        var confirm = _tokens.Apply(item.ConfirmCallout);
+        var comma = confirm.IndexOf(',', StringComparison.Ordinal);
+        return comma < 0 ? $"{confirm}, {value}" : $"{confirm[..comma]}, {value}{confirm[comma..]}";
     }
 
     /// <summary>A verify line already set in the cockpit (2026-10-18): the FO says the line and
