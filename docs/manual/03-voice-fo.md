@@ -186,7 +186,9 @@ courtesy outside the window is absorbed in silence, never a "say again".
 
 **Answer lookout calls and greetings** (Settings → Voice First Officer → General, off by
 default): on the ground, say *"Clear left side"* (or *"clear left"*, *"clear on the left"*,
-*"left side clear"*) and the FO answers *"Clear right side."* — the other side. Say *"Welcome
+*"left side clear"*) and the FO answers *"Clear right side."* — the other side. Ask *"Are we
+clear on the right side?"* (or *"is the right side clear?"*, *"clear on your side?"* — his
+side is the right one) and the FO answers for the side you asked: *"Clear right side."*. Say *"Welcome
 aboard"*, *"How are you doing?"* or *"Nice to meet you"* and the FO gives a short reply
 (*"Thank you, Captain."*, *"Good, thanks, Captain."*). The FO does not look outside: the
 answer is the crew call only. It answers only when your whole sentence is one of these calls,
@@ -590,6 +592,8 @@ the walkaround, captain"* and is away for six to ten minutes:
   An app restart is invisible: a walk that was in progress ends with the FO
   simply back in the seat (no report), a walk already done is never repeated, and a
   departure whose walk had not happened yet still gets it once the aircraft is ready.
+- While away, the FO asks you nothing: a question of his (the wrong frequency, de-icing, the
+  gate, the turnaround) waits and is asked after his report, if it still stands.
 - While away, your questions get *"The First Officer is on the walkaround, captain."*
   **"Stop"**, **"I have controls"**, **"quiet please"** and the GSX requests still work.
 - The refuel call waits for the report (the Flight Status refuel row says so). Call the

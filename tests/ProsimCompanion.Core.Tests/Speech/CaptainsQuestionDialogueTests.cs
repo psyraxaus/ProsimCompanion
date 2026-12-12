@@ -54,6 +54,103 @@ public sealed class CaptainsQuestionDialogueTests : IDisposable
         return new CaptainsQuestionDialogue([store], [table], mic.Object, _arbiter, options.Object, SpeechTestSupport.TempEventLog(), NullLogger<CaptainsQuestionDialogue>.Instance);
     }
 
+    // ================================================================ the walkaround (2026-12-12)
+    // LGTS-EFHK on rc.16: the wrong-frequency question was voiced at 00:38:26Z while the FO
+    // was outside (walkaround 00:35:41Z to the report at 00:43:28Z).
+
+    private (CaptainsQuestionDialogue Dialogue, ProsimCompanion.Core.EventLog.JsonlEventLog Log) CreateWithFo(
+        FoAvailabilityStore fo, string? heard, Action onWait)
+    {
+        var mic = new Mock<IMicOwnership>();
+        mic.Setup(m => m.Borrow(It.IsAny<string>())).Returns(Mock.Of<IDisposable>());
+        mic.Setup(m => m.ListenAsync(It.IsAny<IReadOnlyList<string>>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(heard);
+        var options = new Mock<IOptionsMonitor<GsxOptions>>();
+        options.SetupGet(o => o.CurrentValue).Returns(() => _options);
+        var log = SpeechTestSupport.TempEventLog();
+        var dialogue = new CaptainsQuestionDialogue(
+            [_deice], [DeiceQuestionPhrases.Table], mic.Object, _arbiter, options.Object, log,
+            NullLogger<CaptainsQuestionDialogue>.Instance, foAvailability: fo)
+        {
+            Delay = (_, _) =>
+            {
+                onWait();
+                return Task.CompletedTask;
+            },
+        };
+        return (dialogue, log);
+    }
+
+    private static async Task<System.Text.Json.JsonElement> DeferredEvent(ProsimCompanion.Core.EventLog.JsonlEventLog log)
+    {
+        await log.DisposeAsync();
+        return Assert.Single(File.ReadAllLines(log.Path)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == "voice.question-deferred")
+            .Select(e => e.GetProperty("payload")));
+    }
+
+    [Fact]
+    public async Task WhileTheFoIsOnTheWalkaround_AQuestionWaits_AndIsVoicedOnceHeIsBack()
+    {
+        var fo = new FoAvailabilityStore();
+        fo.SetAway(FoAvailabilityStore.WalkaroundReason, DateTimeOffset.UtcNow);
+        var waits = 0;
+        var (dialogue, log) = CreateWithFo(fo, "affirm", () =>
+        {
+            Assert.Empty(_arbiter.Requests); // not a word while he is outside
+            if (++waits == 3)
+            {
+                fo.Clear(); // the walkaround report is done
+            }
+        });
+
+        await dialogue.RunAsync(AskDeice());
+
+        Assert.Equal(3, waits);
+        Assert.Equal("Captain, conditions call for de-icing — OAT -2, snow. Request it?", _arbiter.Requests[0].Text);
+        Assert.True(_deice.Snapshot().RequestThisCycle);
+        var deferred = await DeferredEvent(log);
+        Assert.Equal("fo-away", deferred.GetProperty("reason").GetString());
+        Assert.Equal("voiced", deferred.GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task AQuestionSettledDuringTheWalkaround_IsNeverVoiced()
+    {
+        var fo = new FoAvailabilityStore();
+        fo.SetAway(FoAvailabilityStore.WalkaroundReason, DateTimeOffset.UtcNow);
+        var waits = 0;
+        var (dialogue, log) = CreateWithFo(fo, "affirm", () =>
+        {
+            if (++waits == 2)
+            {
+                _deice.Decline("web", "declined on the Status board"); // answered on the web card
+            }
+            else if (waits == 4)
+            {
+                fo.Clear();
+            }
+        });
+
+        await dialogue.RunAsync(AskDeice());
+
+        Assert.Empty(_arbiter.Requests);
+        var deferred = await DeferredEvent(log);
+        Assert.Equal("fo-away", deferred.GetProperty("reason").GetString());
+        Assert.Equal("withdrawn", deferred.GetProperty("outcome").GetString());
+    }
+
+    [Fact]
+    public async Task WithTheFoInTheCockpit_AQuestionIsVoicedAtOnce_AsBefore()
+    {
+        var (dialogue, _) = CreateWithFo(new FoAvailabilityStore(), "affirm", () => Assert.Fail("no wait expected"));
+
+        await dialogue.RunAsync(AskDeice());
+
+        Assert.Equal(2, _arbiter.Requests.Count);
+    }
+
     // ================================================================ de-icing (2026-10-09)
 
     [Theory]

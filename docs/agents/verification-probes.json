@@ -6684,6 +6684,38 @@
         "With the setting on, the behaviour of probes techlog-consulted (checklist part) and checklist-note-acknowledged is unchanged."
       ],
       "notes": "Change 2026-12-12 (commit AF; owner decision after LGTS-EFHK, session-20261212-003340). TechLogOptions.FlagChecklistItems defaults to false - the deliberate exception to 'an upgrade changes nothing'. The code path (SpokenChecklistEngine.TechLogNote, from SpeakChallenge and RunReadThroughAsync) and the 'Noted.' acknowledgement of commit AC are unchanged and work when the pilot turns the option on."
+    },
+    {
+      "id": "fo-questions-wait-for-walkaround",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Trigger: a 'walkaround.started' and its 'walkaround.reported' (or the abandon) in the session. On 2026-12-12 the FO was outside from 00:35:41Z to 00:43:28Z and the wrong-frequency question was voiced at 00:38:26Z.",
+        "assert-absent: between the two events, a 'speech.spoken' whose tag is a captain's-question tag (fo.wrong-frequency, deice, gate choice, turnaround, tech-log raise ... any CaptainsQuestionPhrases table) and a 'voice.question-deferred' with outcome 'voiced' whose timestamp lies inside the walkaround.",
+        "assert-present, when a question was raised inside the walkaround: ONE 'voice.question-deferred' {topic, reason 'fo-away', waitedMs, outcome} after 'walkaround.reported' - outcome 'voiced' with the question spoken after the report, or 'withdrawn' when it was settled in the meantime (web card, voice command, expiry).",
+        "No question raised during a walkaround = not exercised, not a pass."
+      ],
+      "notes": "Fix 2026-12-12 (commit AG; unverified live). CaptainsQuestionDialogue.WaitReason: FoAvailabilityStore.IsAway is the first wait reason ('fo-away'), before checklist / microphone. No option. Other FO-originated speech during the walkaround is NOT changed by this commit - the list is in scratchpad REPORT.md of 20261212-rc16-arrival."
+    },
+    {
+      "id": "lookout-question-not-llm",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Trigger: an 'asr.utterance' on the ground whose whole text is a lookout question: 'Are we clear on the right side?', 'are we clear right/left', 'is the right/left side clear', 'clear on your side?'. On 2026-12-12 01:18:32Z (PushbackAndStart) 'Are we clear on the right side?' became 'fo.query' mode flight and the answer named the nav-light defect.",
+        "assert-absent: a 'fo.query' / 'fo.answer' (any mode) or a 'voice.unmatched' for that utterance; a 'did-not-catch' line after it.",
+        "assert-present: ONE 'voice.crew-call' {heard, kind 'lookout-query', decision, reason, reply}. speech.answerCrewCalls on and on the ground: decision 'reply', reply 'Clear right side.' for a right / 'your side' question, 'Clear left side.' for a left one, and the matching 'speech.spoken' tag crew-call. Option off: decision 'absorb', reason 'switched-off', nothing spoken. Airborne: 'absorb', reason 'not-on-ground'.",
+        "The statement ('Clear left side.') still gives kind 'lookout' and the OTHER side (probe crew-call-lookout-and-greeting)."
+      ],
+      "notes": "Fix 2026-12-12 (commit AG; unverified live). CrewCallCore.TryLookoutQuery (whole utterance, anchored) + CrewCallKind.LookoutQuery; CrewCallCore.IsLookoutCall is true for it too, so FoQuestionCore.IsPlaceQuestion refuses it. The FO does not look outside: the answer is the crew call only."
     }
   ]
 }

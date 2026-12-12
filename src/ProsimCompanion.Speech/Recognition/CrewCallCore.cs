@@ -10,6 +10,10 @@ public enum CrewCallKind
 
     /// <summary>"Welcome aboard.", "How you doing?" — a greeting to the FO.</summary>
     Greeting,
+
+    /// <summary>"Are we clear on the right side?" — the captain asks the FO for a side
+    /// (2026-12-12). The reply names the side asked, not the other one.</summary>
+    LookoutQuery,
 }
 
 /// <summary>What the router does with a small crew call.</summary>
@@ -55,6 +59,23 @@ public static partial class CrewCallCore
     [GeneratedRegex(@"^(?:and |okay |ok )?(?<side>left|right)(?: hand)?(?: side)?(?: is)? clear$", RegexOptions.CultureInvariant)]
     private static partial Regex SideClear();
 
+    // The lookout QUESTION (LGTS 2026-12-12 on rc.16, 01:18:32Z in the pushback: "Are we clear
+    // on the right side?" went to the LLM as a flight question and got "Not fully clear,
+    // Captain - we've got the right navigation light unserviceable, MEL category C ...").
+    // "are we clear on the right side", "are we clear right", "is it clear on my left", "am i
+    // clear to the left".
+    [GeneratedRegex(@"^(?:and |okay |ok |so )?(?:are we|is it|am i) clear(?: (?:on|to))?(?: (?:the|my|your))? (?<side>left|right)(?: hand)?(?: side)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex QueryClearSide();
+
+    // "is the right side clear", "is right clear", "are we right side clear".
+    [GeneratedRegex(@"^(?:and |okay |ok |so )?(?:is|is it|are we)(?: on)?(?: (?:the|my|your))? (?<side>left|right)(?: hand)?(?: side)? clear$", RegexOptions.CultureInvariant)]
+    private static partial Regex QuerySideClear();
+
+    // "clear on your side", "are we clear on your side", "is your side clear", "your side
+    // clear" - the FO's side is the right one.
+    [GeneratedRegex(@"^(?:and |okay |ok |so )?(?:(?:are we|is it|am i) )?clear(?: on)? your side$|^(?:and |okay |ok |so )?(?:is )?your side clear$", RegexOptions.CultureInvariant)]
+    private static partial Regex QueryYourSide();
+
     private static readonly string[] WelcomeForms = ["welcome aboard", "welcome on board", "welcome onboard"];
 
     private static readonly string[] HowAreYouForms =
@@ -92,8 +113,36 @@ public static partial class CrewCallCore
         return match.Success;
     }
 
-    /// <summary>True for a lookout call, either side.</summary>
-    public static bool IsLookoutCall(string normalized) => TryLookout(normalized, out _);
+    /// <summary>True for a lookout call or a lookout question, either side.</summary>
+    public static bool IsLookoutCall(string normalized) => TryLookout(normalized, out _) || TryLookoutQuery(normalized, out _);
+
+    /// <summary>True for a lookout QUESTION ("are we clear on the right side", "is the left
+    /// side clear", "clear on your side"); <paramref name="left"/> is the side the captain
+    /// asks about - "your side" is the FO's, the right. Whole utterance only, as
+    /// <see cref="TryLookout"/>, whose results it does not change: the statement forms are
+    /// tried first by <see cref="Decide"/>.</summary>
+    public static bool TryLookoutQuery(string normalized, out bool left)
+    {
+        ArgumentNullException.ThrowIfNull(normalized);
+        var text = normalized.Trim();
+        left = false;
+        if (QueryYourSide().IsMatch(text))
+        {
+            return true;
+        }
+
+        var match = QueryClearSide().Match(text);
+        if (!match.Success)
+        {
+            match = QuerySideClear().Match(text);
+        }
+
+        left = match.Success && match.Groups["side"].Value == "left";
+        return match.Success;
+    }
+
+    /// <summary>The answer to a lookout question: the side asked.</summary>
+    public static string LookoutQueryReply(bool askedLeft) => askedLeft ? "Clear left side." : "Clear right side.";
 
     /// <summary>The FO's side of the lookout call: the other side.</summary>
     public static string LookoutReply(bool captainCalledLeft) => captainCalledLeft ? "Clear right side." : "Clear left side.";
@@ -193,6 +242,11 @@ public static partial class CrewCallCore
             kind = CrewCallKind.Lookout;
             reply = LookoutReply(left);
         }
+        else if (TryLookoutQuery(normalized, out var askedLeft))
+        {
+            kind = CrewCallKind.LookoutQuery;
+            reply = LookoutQueryReply(askedLeft);
+        }
         else if (GreetingReply(normalized, index, foName) is { } greeting)
         {
             kind = CrewCallKind.Greeting;
@@ -218,7 +272,7 @@ public static partial class CrewCallCore
             return new CrewCallVerdict(CrewCallDecision.Absorb, kind, "fo-away", null);
         }
 
-        if (kind == CrewCallKind.Lookout && !onGround)
+        if (kind is CrewCallKind.Lookout or CrewCallKind.LookoutQuery && !onGround)
         {
             return new CrewCallVerdict(CrewCallDecision.Absorb, kind, "not-on-ground", null);
         }

@@ -1144,7 +1144,12 @@ public sealed class UtteranceRouter : IDisposable
             return false;
         }
 
-        var kind = verdict.Kind == CrewCallKind.Lookout ? "lookout" : "greeting";
+        var kind = verdict.Kind switch
+        {
+            CrewCallKind.Lookout => "lookout",
+            CrewCallKind.LookoutQuery => "lookout-query",
+            _ => "greeting",
+        };
         _eventLog?.Record("voice.crew-call", new
         {
             heard = e.Text,

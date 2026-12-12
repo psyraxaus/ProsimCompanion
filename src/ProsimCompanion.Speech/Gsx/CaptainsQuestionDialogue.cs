@@ -40,6 +40,7 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<CaptainsQuestionDialogue> _logger;
     private readonly Checklists.ChecklistActivity? _checklist;
+    private readonly Core.State.FoAvailabilityStore? _foAvailability;
     private readonly CancellationTokenSource _stopping = new();
     private int _running;
 
@@ -57,9 +58,11 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
         IOptionsMonitor<GsxOptions> options,
         JsonlEventLog eventLog,
         ILogger<CaptainsQuestionDialogue> logger,
-        Checklists.ChecklistActivity? checklist = null)
+        Checklists.ChecklistActivity? checklist = null,
+        Core.State.FoAvailabilityStore? foAvailability = null)
     {
         _checklist = checklist;
+        _foAvailability = foAvailability;
         ArgumentNullException.ThrowIfNull(stores);
         ArgumentNullException.ThrowIfNull(tables);
         ArgumentNullException.ThrowIfNull(mic);
@@ -121,9 +124,13 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
     /// <summary>Why this question cannot be voiced right now; null when it can. A running
     /// spoken checklist comes first (LGTS 2026-12-12 on rc.16: the wrong-frequency question was
     /// voiced between two Cockpit Preparation items and recognition never came back) - no
-    /// question interrupts one (owner decision 2026-12-12); a held checklist is not running.</summary>
+    /// question interrupts one (owner decision 2026-12-12); a held checklist is not running.
+    /// The walkaround is one more state (same flight, LGTS-EFHK: the wrong-frequency question
+    /// was voiced at 00:38:26Z, the FO outside from 00:35:41Z to 00:43:28Z): the question is
+    /// voiced after the walkaround report, if it still stands.</summary>
     private string? WaitReason()
-        => _checklist?.Busy == true ? "checklist"
+        => _foAvailability?.IsAway == true ? "fo-away"
+            : _checklist?.Busy == true ? "checklist"
             : _mic.IsBorrowed ? "microphone"
             : Volatile.Read(ref _running) == 1 ? "question"
             : null;

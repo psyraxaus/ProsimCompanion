@@ -147,6 +147,80 @@ public class CrewCallCoreTests
         Assert.Null(verdict.Reply);
     }
 
+    // ---- The lookout QUESTION (LGTS 2026-12-12 on rc.16, 01:18:32Z in the pushback: "Are we
+    // clear on the right side?" went to the LLM and got the nav-light defect for an answer) ----
+
+    [Theory]
+    [InlineData("Are we clear on the right side?", "Clear right side.")] // the flight's own line
+    [InlineData("Are we clear on the right?", "Clear right side.")]
+    [InlineData("Are we clear right?", "Clear right side.")]
+    [InlineData("Are we clear right side?", "Clear right side.")]
+    [InlineData("Is the right side clear?", "Clear right side.")]
+    [InlineData("Is right clear?", "Clear right side.")]
+    [InlineData("Okay, is it clear on the right?", "Clear right side.")]
+    [InlineData("Clear on your side?", "Clear right side.")]             // the FO's side
+    [InlineData("Are we clear on your side?", "Clear right side.")]
+    [InlineData("Is your side clear?", "Clear right side.")]
+    [InlineData("Are we clear on the left side?", "Clear left side.")]
+    [InlineData("Are we clear left?", "Clear left side.")]
+    [InlineData("Is the left side clear?", "Clear left side.")]
+    [InlineData("Am I clear on the left?", "Clear left side.")]
+    public void TheLookoutQuestion_IsAnsweredForTheSideAsked_OnTheGround(string heard, string reply)
+    {
+        var verdict = Decide(heard);
+
+        Assert.Equal(CrewCallDecision.Reply, verdict.Decision);
+        Assert.Equal(CrewCallKind.LookoutQuery, verdict.Kind);
+        Assert.Equal(reply, verdict.Reply);
+    }
+
+    [Theory]
+    [InlineData(false, true, false, false, null, "switched-off")] // absorbed like the statement: never the LLM
+    [InlineData(true, false, false, false, null, "not-on-ground")]
+    [InlineData(true, true, true, false, null, "sterile")]
+    [InlineData(true, true, false, true, null, "fo-away")]
+    [InlineData(true, true, false, false, 0.4, "low-confidence")]
+    public void TheLookoutQuestion_IsAbsorbedInSilence_OutsideItsGate(bool enabled, bool onGround, bool sterile, bool foAway, double? confidence, string reason)
+    {
+        foreach (var heard in new[] { "Are we clear on the right side?", "Is the left side clear?", "Clear on your side?" })
+        {
+            var verdict = Decide(heard, enabled, onGround, sterile, foAway, confidence);
+
+            Assert.Equal(CrewCallDecision.Absorb, verdict.Decision);
+            Assert.Equal(CrewCallKind.LookoutQuery, verdict.Kind);
+            Assert.Equal(reason, verdict.Reason);
+            Assert.Null(verdict.Reply);
+        }
+    }
+
+    [Theory]
+    [InlineData("Are we clear on the right side for takeoff?")]
+    [InlineData("Are we clear on the right side, gear up")]
+    [InlineData("Are we clear?")]
+    [InlineData("Are we clear to land?")]
+    [InlineData("Are we clear of the runway on the right?")]
+    [InlineData("Is the right engine clear?")]
+    [InlineData("Is the right side of the aircraft clear of ice?")]
+    [InlineData("What is on your side?")]
+    public void TheLookoutQuestion_TakesNoExtraWord(string heard)
+        => Assert.Equal(CrewCallDecision.NotACrewCall, Decide(heard).Decision);
+
+    [Fact]
+    public void TheLookoutQuestion_LeavesTheStatementFormsAsTheyWere()
+    {
+        // The statement forms keep their result: the OTHER side, kind Lookout.
+        foreach (var statement in new[] { "Clear left side.", "Clear on the left.", "Left side clear", "It's clear on my left", "And clear to the right." })
+        {
+            var normalized = CommandMatcher.Normalize(statement);
+            Assert.True(CrewCallCore.TryLookout(normalized, out _));
+            Assert.False(CrewCallCore.TryLookoutQuery(normalized, out _));
+            Assert.Equal(CrewCallKind.Lookout, Decide(statement).Kind);
+        }
+
+        Assert.False(CrewCallCore.TryLookout(CommandMatcher.Normalize("Are we clear on the right side?"), out _));
+        Assert.True(CrewCallCore.IsLookoutCall(CommandMatcher.Normalize("Are we clear on the right side?")));
+    }
+
     [Fact]
     public void AGreeting_NeedsNoGround_ButTheSwitch()
     {

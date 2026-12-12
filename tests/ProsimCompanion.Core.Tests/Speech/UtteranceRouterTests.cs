@@ -851,6 +851,48 @@ public sealed class UtteranceRouterTests
         Assert.Empty(questions.Asked);
     }
 
+    // LGTS 2026-12-12 (rc.16) 01:18:32Z, PushbackAndStart: "Are we clear on the right side?"
+    // -> fo.query mode flight -> "Not fully clear, Captain - we've got the right navigation
+    // light unserviceable, MEL category C ...".
+    [Theory]
+    [InlineData("Are we clear on the right side?", "Clear right side.")]
+    [InlineData("Is the left side clear?", "Clear left side.")]
+    public void ALookoutQuestion_OnTheGround_WithTheSwitchOn_IsAnsweredForTheSideAsked_NeverByTheLlm(string heard, string reply)
+    {
+        _window.FreeFormCapable = true;
+        var questions = new ScriptedQuestions();
+        var speech = new SpeechOptions { AnswerCrewCalls = true };
+        speech.FoQuestions.Enabled = true;
+        _phases.SetPhase(FlightPhase.PushbackAndStart);
+        using var router = CreateRouter(questions, speech, new ScriptedFeature("gear up"));
+
+        _window.Hear(heard);
+
+        Assert.Equal(reply, CrewCallReply);
+        Assert.Empty(questions.Asked);
+        Assert.Empty(_unmatched.Snapshot().Recent);
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "did-not-catch");
+    }
+
+    [Theory]
+    [InlineData(FlightPhase.PushbackAndStart, false)] // switch off: absorbed like the statement
+    [InlineData(FlightPhase.Cruise, true)]            // airborne: absorbed, switch on or off
+    [InlineData(FlightPhase.Cruise, false)]
+    public void ALookoutQuestion_OutsideItsGate_IsAbsorbed_AndNeverReachesTheLlm(FlightPhase phase, bool answer)
+    {
+        _window.FreeFormCapable = true;
+        var questions = new ScriptedQuestions();
+        var speech = new SpeechOptions { AnswerCrewCalls = answer };
+        speech.FoQuestions.Enabled = true;
+        _phases.SetPhase(phase);
+        using var router = CreateRouter(questions, speech, new ScriptedFeature("gear up"));
+
+        _window.Hear("Are we clear on the right side?");
+
+        Assert.Empty(_arbiter.Requests);
+        Assert.Empty(questions.Asked);
+    }
+
     [Theory]
     [InlineData("Welcome aboard.", "Thank you, Captain.")]   // 02:13:54Z -> "Repeat please."
     [InlineData("How you doing?", "Good, thanks, Captain.")] // 02:48:31Z -> "Didn't catch that."
