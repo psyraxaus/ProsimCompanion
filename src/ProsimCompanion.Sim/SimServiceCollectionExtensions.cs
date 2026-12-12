@@ -25,6 +25,12 @@ public static class SimServiceCollectionExtensions
         services.AddSingleton<Facilities.AirportFacilityService>();
         services.AddSingleton<Core.Airports.Parking.IAirportParkingSource>(
             provider => provider.GetRequiredService<Facilities.AirportFacilityService>());
+        // The taxi network of an airport from the same facility data (2026-12-13): runways,
+        // taxi points, paths and names for Core's taxi catalogue. Nothing is requested until a
+        // feature that needs the network is switched on.
+        services.AddSingleton<Facilities.TaxiFacilityService>();
+        services.AddSingleton<Core.Airports.Taxi.ITaxiNetworkSource>(
+            provider => provider.GetRequiredService<Facilities.TaxiFacilityService>());
         services.AddHostedService<SimConnectService>();
         // Display & FOV page (2026-10-28): the best-effort camera nudge after a cameras.cfg
         // rewrite. Lazy — subscribes its two camera SimVars on the first Apply, never at startup.

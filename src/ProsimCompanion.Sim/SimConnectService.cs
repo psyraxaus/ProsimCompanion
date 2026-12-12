@@ -23,6 +23,7 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
     private readonly ConnectionStatusStore _status;
     private readonly SimSessionSignals _sessionSignals;
     private readonly Facilities.AirportFacilityService? _facilities;
+    private readonly Facilities.TaxiFacilityService? _taxiFacilities;
     private readonly ILogger<SimConnectService> _logger;
     private readonly object _gate = new();
     private readonly Dictionary<string, RegisteredVar> _registered = new(StringComparer.OrdinalIgnoreCase);
@@ -42,12 +43,20 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
     private uint _lastFacilitySendId;
     private uint _lastFacilityRequestId;
 
+    /// <summary>Taxi facility bookkeeping of this session (pump thread only): which list
+    /// definitions are registered, the send ids of each definition's fields (a refused field
+    /// name comes back as an exception with one of them) and the send id of each open request.</summary>
+    private readonly (bool Defined, uint FirstSendId, uint LastSendId)[] _taxiDefinitions = new (bool, uint, uint)[Facilities.TaxiFacilityDefinitions.Lists.Count];
+    private readonly Dictionary<uint, (int List, uint RequestId)> _taxiSends = [];
+    private bool _taxiStructsRegistered;
+
     public SimConnectService(
         SimVarService simVars,
         ConnectionStatusStore status,
         SimSessionSignals sessionSignals,
         ILogger<SimConnectService> logger,
-        Facilities.AirportFacilityService? facilities = null)
+        Facilities.AirportFacilityService? facilities = null,
+        Facilities.TaxiFacilityService? taxiFacilities = null)
     {
         ArgumentNullException.ThrowIfNull(simVars);
         ArgumentNullException.ThrowIfNull(status);
@@ -59,6 +68,7 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
         _sessionSignals = sessionSignals;
         _logger = logger;
         _facilities = facilities;
+        _taxiFacilities = taxiFacilities;
         _pump = new SimPumpDispatcher(ex => _logger.LogError(ex, "A queued SimConnect call failed"));
     }
 
@@ -358,6 +368,114 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
 
         _simVars.AttachBackend(this);
         RegisterFacilityDefinition(sender);
+        AttachTaxiFacilities();
+    }
+
+    /// <summary>Taxi network lists (2026-12-13): only the request delegate is attached here.
+    /// The definitions themselves go to the simulator with the first request of a list
+    /// (<see cref="RequestTaxiFacility"/>), so a session in which no feature wants the taxi
+    /// network sends nothing for it.</summary>
+    private void AttachTaxiFacilities()
+    {
+        if (_taxiFacilities is null)
+        {
+            return;
+        }
+
+        Array.Clear(_taxiDefinitions);
+        _taxiSends.Clear();
+        _taxiStructsRegistered = false;
+        _taxiFacilities.Attach(RequestTaxiFacility);
+    }
+
+    /// <summary>Sends the request for one taxi list, from any thread (the send runs on the
+    /// pump thread, as <see cref="RequestAirportFacility"/>). The list's definition is
+    /// registered first when this session has not done so.</summary>
+    private bool RequestTaxiFacility(int list, string icao, uint requestId)
+    {
+        if (!_connected || list < 0 || list >= _taxiDefinitions.Length)
+        {
+            return false;
+        }
+
+        return _pump.Post(
+            () =>
+            {
+                if (!_connected || _simConnect is not { } simConnect)
+                {
+                    _taxiFacilities?.OnFailed(requestId, "MSFS is not connected");
+                    return;
+                }
+
+                try
+                {
+                    var definitionId = (DefinitionId)(Facilities.TaxiFacilityService.RequestIdBase + (uint)list);
+                    if (!_taxiStructsRegistered)
+                    {
+                        simConnect.RegisterFacilityDataDefineStruct<Facilities.FacilityRunwayRow>(SIMCONNECT_FACILITY_DATA_TYPE.RUNWAY);
+                        simConnect.RegisterFacilityDataDefineStruct<Facilities.FacilityPavementRow>(SIMCONNECT_FACILITY_DATA_TYPE.PAVEMENT);
+                        simConnect.RegisterFacilityDataDefineStruct<Facilities.FacilityTaxiPointRow>(SIMCONNECT_FACILITY_DATA_TYPE.TAXI_POINT);
+                        simConnect.RegisterFacilityDataDefineStruct<Facilities.FacilityTaxiPathRow>(SIMCONNECT_FACILITY_DATA_TYPE.TAXI_PATH);
+                        simConnect.RegisterFacilityDataDefineStruct<Facilities.FacilityTaxiNameRow>(SIMCONNECT_FACILITY_DATA_TYPE.TAXI_NAME);
+                        _taxiStructsRegistered = true;
+                    }
+
+                    if (!_taxiDefinitions[list].Defined)
+                    {
+                        var definition = Facilities.TaxiFacilityDefinitions.Lists[list];
+                        uint first = 0;
+                        uint last = 0;
+                        foreach (var field in definition.Fields)
+                        {
+                            simConnect.AddToFacilityDefinition(definitionId, field);
+                            last = simConnect.GetLastSentPacketID();
+                            first = first == 0 ? last : first;
+                        }
+
+                        _taxiDefinitions[list] = (true, first, last);
+                        _logger.LogInformation("Taxi facility definition {List} registered ({Fields} fields)", definition.Name, definition.Fields.Length);
+                    }
+
+                    simConnect.RequestFacilityData(definitionId, (RequestId)requestId, icao, "");
+                    _taxiSends[simConnect.GetLastSentPacketID()] = (list, requestId);
+                    _logger.LogDebug("Requested taxi facility list {List} for {Icao} (request {RequestId})", list, icao, requestId);
+                }
+                catch (COMException ex)
+                {
+                    _logger.LogWarning(ex, "Taxi facility request for {Icao} could not be sent", icao);
+                    _taxiFacilities?.OnFailed(requestId, "the request could not be sent");
+                }
+            },
+            _ => _taxiFacilities?.OnFailed(requestId, "the SimConnect session ended"));
+    }
+
+    /// <summary>An exception that belongs to the taxi lists: a refused definition field
+    /// disables that one list for the session, a refused request fails that request.</summary>
+    private void OnTaxiFacilityException(uint sendId, SIMCONNECT_EXCEPTION exception)
+    {
+        if (_taxiFacilities is null || sendId == 0)
+        {
+            return;
+        }
+
+        for (var list = 0; list < _taxiDefinitions.Length; list++)
+        {
+            var (defined, first, last) = _taxiDefinitions[list];
+            if (defined && sendId >= first && sendId <= last)
+            {
+                _taxiFacilities.MarkListRefused(list, exception.ToString());
+                return;
+            }
+        }
+
+        if (_taxiSends.Remove(sendId, out var sent))
+        {
+            _taxiFacilities.OnFailed(sent.RequestId, exception.ToString());
+            if (exception is SIMCONNECT_EXCEPTION.DATA_ERROR or SIMCONNECT_EXCEPTION.INVALID_DATA_TYPE or SIMCONNECT_EXCEPTION.INVALID_DATA_SIZE)
+            {
+                _taxiFacilities.MarkListRefused(sent.List, exception.ToString());
+            }
+        }
     }
 
     /// <summary>Airport → TAXI_PARKING + JETWAY facility definition (Option B, 2026-10-04),
@@ -429,16 +547,38 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
 
     private void OnRecvFacilityData(SimConnect sender, SIMCONNECT_RECV_FACILITY_DATA data)
     {
-        if (_facilities is null || data.Data is not [{ } row, ..])
+        if (data.Data is not [{ } row, ..])
         {
             return;
         }
 
-        _facilities.OnRow(data.UserRequestId, row);
+        if (data.UserRequestId >= Facilities.TaxiFacilityService.RequestIdBase)
+        {
+            _taxiFacilities?.OnRow(data.UserRequestId, row);
+            return;
+        }
+
+        _facilities?.OnRow(data.UserRequestId, row);
     }
 
     private void OnRecvFacilityDataEnd(SimConnect sender, SIMCONNECT_RECV_FACILITY_DATA_END data)
-        => _facilities?.OnEnd(data.RequestId);
+    {
+        if (data.RequestId < Facilities.TaxiFacilityService.RequestIdBase)
+        {
+            _facilities?.OnEnd(data.RequestId);
+            return;
+        }
+
+        _taxiFacilities?.OnEnd(data.RequestId);
+        foreach (var (sendId, sent) in _taxiSends)
+        {
+            if (sent.RequestId == data.RequestId)
+            {
+                _taxiSends.Remove(sendId);
+                break;
+            }
+        }
+    }
 
     private void OnRecvEvent(SimConnect sender, SIMCONNECT_RECV_EVENT data)
     {
@@ -482,6 +622,8 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
                 _facilities.MarkDefinitionFailed();
             }
         }
+
+        OnTaxiFacilityException(data.dwSendID, exception);
     }
 
     private void OnRecvSimobjectData(SimConnect sender, SIMCONNECT_RECV_SIMOBJECT_DATA data)
@@ -578,6 +720,7 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
             _simVars.DetachBackend();
             _sessionSignals.SetDisconnected();
             _facilities?.Detach();
+            _taxiFacilities?.Detach();
             _logger.LogDebug(ex, "SimConnect teardown skipped: wrapper assembly unavailable");
         }
     }
@@ -593,6 +736,7 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
         _simVars.DetachBackend();
         _sessionSignals.SetDisconnected(_simQuit);
         _facilities?.Detach();
+        _taxiFacilities?.Detach();
 
         var simConnect = _simConnect;
         _simConnect = null;

@@ -25,6 +25,9 @@
     <None Include="Flight\Recordings\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Prosim\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Speech\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Taxi networks of EFHK, LGTS and EGLL: trimmed copies of the facility dumps of the
+         2026-12-12 data spike (MSFS 2024), read by TaxiFixtures. -->
+    <None Include="Airports\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

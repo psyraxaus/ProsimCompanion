@@ -204,6 +204,12 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<PushbackChoiceStore>();
         services.AddSingleton<ICaptainsQuestionStore>(p => p.GetRequiredService<PushbackChoiceStore>());
         services.AddStartupModule<Airports.Parking.PushbackSuggestionService>();
+        // The taxi network of the origin and the destination (2026-12-13): the Sim pillar
+        // reads it from the simulator's facility data. The loader asks for nothing until a
+        // registered ITaxiNetworkNeed is true - this commit registers none.
+        services.AddSingleton<Airports.Taxi.TaxiNetworkCatalog>();
+        services.AddSingleton<Airports.Taxi.ITaxiNetworkCatalog>(p => p.GetRequiredService<Airports.Taxi.TaxiNetworkCatalog>());
+        services.AddStartupModule<Airports.Taxi.TaxiNetworkLoader>();
         // Arrival-gate suffix question (issue #156, 2026-10-11): GSX's "W36 is 36A or 36B?"
         // asked here by the GSX pillar, answered by the FO dialogue, the OFP page or the
         // Status card.
