@@ -113,6 +113,24 @@ public sealed class SelfEchoGuard
             || (!string.IsNullOrWhiteSpace(heard) && FoSide.FoSidePhrases.TryParseQnh(heard, out _));
     }
 
+    /// <summary>The words a captain's reply begins with (LGTS 2026-12-12 on rc.16, 01:19:09Z:
+    /// "Agreed. Engine anti-ice on." 706 ms after the FO's "We're in icing conditions so let's
+    /// consider turning on the engine anti-ice." was dropped as echo - four of its five words
+    /// are in the FO's line). An echo holds only words the FO said: a transcript that BEGINS
+    /// with one of these, where the line does not have that word, is the captain.</summary>
+    private static readonly HashSet<string> ReplyWords = new(StringComparer.Ordinal)
+    {
+        "agreed", "yes", "roger", "copy", "affirm", "negative", "set", "checked",
+    };
+
+    /// <summary>True when <paramref name="heard"/> begins with a captain's reply word that
+    /// <paramref name="spokenLine"/> does not contain.</summary>
+    public static bool BeginsWithReplyWordNotIn(string heard, string spokenLine)
+    {
+        var tokens = Tokens(heard);
+        return tokens.Count > 0 && ReplyWords.Contains(tokens[0]) && !Tokens(spokenLine).Contains(tokens[0]);
+    }
+
     /// <summary>Convenience for callers (and the original tests) with no clock: every line
     /// counts as played aloud just now, with nothing expected.</summary>
     public static bool LooksLikeOwnSpeech(string heard, IEnumerable<string> recentlySpoken)
@@ -263,6 +281,18 @@ public sealed class SelfEchoGuard
             }
 
             var spokenSet = new HashSet<string>(spokenTokens, StringComparer.Ordinal);
+
+            // "Agreed. Engine anti-ice on.": the first word is a reply word this line never
+            // had, so the transcript is not this line heard back (2026-12-12). With the
+            // timing known, only for an utterance that began after the line had finished
+            // playing - one that began under the playback stays a candidate, as an order to
+            // the FO's side does ("Set one zero one three." 200 ms before the line ended).
+            if (ReplyWords.Contains(heardTokens[0]) && !spokenSet.Contains(heardTokens[0])
+                && (utterance is null || (!line.StillPlaying && utterance.BeganUtc >= line.SpokenAtUtc)))
+            {
+                continue;
+            }
+
             var hits = heardTokens.Count(spokenSet.Contains);
             if ((double)hits / heardTokens.Count >= OwnSpeechThreshold)
             {

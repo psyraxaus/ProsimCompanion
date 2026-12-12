@@ -54,6 +54,7 @@ else if (CurrentSection == "general")
         <OptionField Draft="_speech" For="o => o.EngineFlapCallouts" />
         <OptionField Draft="_speech" For="o => o.EngineStartCallouts" />
         <OptionField Draft="_speech" For="o => o.ChecklistReadThroughSatisfied" />
+        <OptionField Draft="_speech" For="o => o.ChecklistFuelFigure" />
         <OptionField Draft="_speech" For="o => o.AnswerCourtesies" />
         <OptionField Draft="_speech" For="o => o.AnswerCrewCalls" />
     </Section>
@@ -422,6 +423,7 @@ else if (CurrentSection == "cabin")
         <OptionField Draft="_cabin" For="o => o.CruiseQuery" />
         <OptionField Draft="_cabin" For="o => o.CruiseQueryDelayMinutes" />
         <OptionField Draft="_cabin" For="o => o.CruiseQueryWindowSeconds" />
+        <OptionField Draft="_cabin" For="o => o.CruiseQueryLateAnswer" />
     </Section>
 
     <Section Title="@T["speechSettings.cabin.turbulence.title"]" Hint="@T["speechSettings.cabin.turbulence.hint"]">

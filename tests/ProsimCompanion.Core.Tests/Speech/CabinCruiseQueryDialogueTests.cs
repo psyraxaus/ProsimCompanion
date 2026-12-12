@@ -21,6 +21,8 @@ public sealed class CabinCruiseQueryDialogueTests
     private readonly CabinOptions _options = new() { CruiseQuery = true, CruiseQueryWindowSeconds = 20 };
     private readonly List<IReadOnlyList<string>> _grammars = [];
     private int _rings;
+    private readonly ProsimCompanion.Core.Tests.TechLog.TestTimeProvider _time = new();
+    private ProsimCompanion.Core.EventLog.JsonlEventLog? _log;
 
     public CabinCruiseQueryDialogueTests()
     {
@@ -45,9 +47,10 @@ public sealed class CabinCruiseQueryDialogueTests
             window = w.Object;
         }
 
+        _log = SpeechTestSupport.TempEventLog();
         return new CabinCruiseQueryDialogue(
-            _mic.Object, _arbiter, monitor.Object, _phases, SpeechTestSupport.TempEventLog(),
-            NullLogger<CabinCruiseQueryDialogue>.Instance, window);
+            _mic.Object, _arbiter, monitor.Object, _phases, _log,
+            NullLogger<CabinCruiseQueryDialogue>.Instance, window, time: _time);
     }
 
     private Task Ring(CancellationToken _)
@@ -122,5 +125,107 @@ public sealed class CabinCruiseQueryDialogueTests
         Assert.True(question.IsStillValid!());
         _phases.SetPhase(FlightPhase.Descent);
         Assert.False(question.IsStillValid!());
+    }
+
+    // ---- LGTS-EFHK 2026-12-12 on rc.16: query 01:53:52Z, window 20 s, 01:54:17Z silence ->
+    // "No worries, we'll check back later."; 01:55:02Z "Arrival." and 01:55:03Z "On time,
+    // smooth ahead." were voice.unmatched -> "Repeat please." / "Didn't catch that." ----
+
+    private async Task<CabinCruiseQueryDialogue> AfterASilentWindow(bool lateAnswers = true)
+    {
+        _options.CruiseQueryLateAnswer = lateAnswers;
+        Hears(null);
+        var dialogue = Dialogue();
+        Assert.Equal(CruiseQueryOutcome.NoReply, (await dialogue.RunAsync(Ring, CancellationToken.None)).Outcome);
+        _arbiter.Requests.Clear();
+        return dialogue;
+    }
+
+    private async Task<List<System.Text.Json.JsonElement>> LateReplies()
+    {
+        await _log!.DisposeAsync();
+        return File.ReadAllLines(_log.Path)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == CabinCruiseQueryDialogue.ReplyEvent
+                && e.GetProperty("payload").TryGetProperty("late", out _))
+            .Select(e => e.GetProperty("payload"))
+            .ToList();
+    }
+
+    [Fact]
+    public async Task TheFlightsLateAnswer_IsTakenAsTheCabinAnswer_AndAcknowledgedOnce()
+    {
+        var dialogue = await AfterASilentWindow();
+
+        _time.Now += TimeSpan.FromSeconds(45);
+        Assert.True(dialogue.TryTakeLateAnswer("Arrival."));
+        _time.Now += TimeSpan.FromSeconds(1);
+        Assert.True(dialogue.TryTakeLateAnswer("On time, smooth ahead."));   // the rest of the answer: absorbed
+
+        var ack = Assert.Single(_arbiter.Requests);
+        Assert.Equal(_options.CruiseQueryEtaAckText, ack.Text);
+        Assert.Equal(SpeechRole.Purser, ack.Role);
+        var late = await LateReplies();
+        Assert.Equal(["eta", "eta+ride"], late.Select(p => p.GetProperty("kind").GetString()));
+        Assert.Equal(45000, late[0].GetProperty("afterWindowMs").GetInt32());
+        Assert.Equal("", late[1].GetProperty("ack").GetString());
+    }
+
+    [Theory]
+    [InlineData("On time, smooth ahead.", true)]
+    [InlineData("About forty minutes.", true)]
+    [InlineData("Light chop for the next ten minutes.", true)]
+    [InlineData("Copied, thank you.", false)]          // generic: not what the reply parser reads as an answer
+    [InlineData("Gear down.", false)]
+    [InlineData("Before start checklist.", false)]
+    [InlineData("", false)]
+    public async Task OnlyAnAnswerAboutTheTimeOrTheRide_IsALateAnswer(string heard, bool taken)
+    {
+        var dialogue = await AfterASilentWindow();
+        _time.Now += TimeSpan.FromSeconds(30);
+
+        Assert.Equal(taken, dialogue.TryTakeLateAnswer(heard));
+        Assert.Equal(taken ? 1 : 0, _arbiter.Requests.Count);
+    }
+
+    [Fact]
+    public async Task TheLateWindow_IsTwoMinutes()
+    {
+        var dialogue = await AfterASilentWindow();
+
+        _time.Now += CabinCruiseQueryDialogue.LateAnswerWindow + TimeSpan.FromSeconds(1);
+        Assert.False(dialogue.TryTakeLateAnswer("On time, smooth ahead."));
+        Assert.Empty(_arbiter.Requests);
+
+        var inTime = await AfterASilentWindow();
+        _time.Now += CabinCruiseQueryDialogue.LateAnswerWindow;
+        Assert.True(inTime.TryTakeLateAnswer("On time, smooth ahead."));
+    }
+
+    [Fact]
+    public async Task WithTheOptionOff_ALateAnswerIsNotTaken_AsBefore()
+    {
+        Assert.False(new CabinOptions().CruiseQueryLateAnswer);
+        var dialogue = await AfterASilentWindow(lateAnswers: false);
+        _time.Now += TimeSpan.FromSeconds(45);
+
+        Assert.False(dialogue.TryTakeLateAnswer("On time, smooth ahead."));
+        Assert.Empty(_arbiter.Requests);
+    }
+
+    [Fact]
+    public async Task AnAnswerInTheWindow_OrNoQueryAtAll_OpensNoLateWindow()
+    {
+        _options.CruiseQueryLateAnswer = true;
+        Assert.False(Dialogue().TryTakeLateAnswer("On time, smooth ahead."));   // no query yet
+
+        Hears("on time");
+        var dialogue = Dialogue();
+        await dialogue.RunAsync(Ring, CancellationToken.None);
+        _arbiter.Requests.Clear();
+        _time.Now += TimeSpan.FromSeconds(30);
+
+        Assert.False(dialogue.TryTakeLateAnswer("Smooth ahead."));
+        Assert.Empty(_arbiter.Requests);
     }
 }

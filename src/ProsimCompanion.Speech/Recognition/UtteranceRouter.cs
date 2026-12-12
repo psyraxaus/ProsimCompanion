@@ -61,6 +61,14 @@ public interface IChecklistRoutingHost
     /// tech log item: ...") in this run.</summary>
     bool NoteSpokenOnAwaitingItem => false;
 
+    /// <summary>A fuel figure the captain said to the awaiting "Fuel Quantity" line, compared
+    /// with the fuel on board; null when the option is off, the line is another one, the
+    /// words hold no figure or the fuel on board is not known (2026-12-12).</summary>
+    Checklists.FuelFigureVerdict? CheckFuelFigure(ChecklistItemDefinition item, string heard) => null;
+
+    /// <summary>The fuel on board as the checklist says it ("nine thousand six hundred kilograms").</summary>
+    string SpokenFuelOnBoard => "";
+
     /// <summary>The line a hold is parked on while the checklist is on hold ("hold the
     /// checklist" / "standby"); null otherwise.</summary>
     ChecklistItemDefinition? HeldItem => null;
@@ -131,6 +139,8 @@ public sealed class UtteranceRouter : IDisposable
     private readonly VoiceSignalStore? _signals;
     // Optional: the flow advisories, for a decline right after one (2026-12-10).
     private readonly Monitoring.IFlowAdvisoryDecline? _advisoryDecline;
+    // Optional: the purser's cruise query, for an answer after its window closed (2026-12-12).
+    private readonly Cabin.ICabinLateAnswer? _cabinLateAnswer;
     private readonly Core.EventLog.JsonlEventLog? _eventLog;
 
     /// <summary>Test seam: the checklist definitions instead of the ones the checklist
@@ -168,8 +178,10 @@ public sealed class UtteranceRouter : IDisposable
         Core.State.FoAvailabilityStore? foAvailability = null,
         ICommandIntentResolver? intent = null,
         Monitoring.IFlowAdvisoryDecline? advisoryDecline = null,
-        Core.EventLog.JsonlEventLog? eventLog = null)
+        Core.EventLog.JsonlEventLog? eventLog = null,
+        Cabin.ICabinLateAnswer? cabinLateAnswer = null)
     {
+        _cabinLateAnswer = cabinLateAnswer;
         _advisoryDecline = advisoryDecline;
         _eventLog = eventLog;
         _foAvailability = foAvailability;
@@ -376,6 +388,48 @@ public sealed class UtteranceRouter : IDisposable
         return true;
     }
 
+    /// <summary>A fuel figure as the answer to "Fuel Quantity" (LGTS 2026-12-12 on rc.16:
+    /// "Nine thousand six hundred kilograms loaded." was refused twice at Before Start, FOB
+    /// 9,600 kg). The host decides (option, line, fuel on board); this only completes or
+    /// speaks. A figure that agrees completes the line with its own accepted word; one that
+    /// does not gets "I see ... on board." and the challenge again - the line stays open and
+    /// nothing goes to the unmatched list.</summary>
+    private bool TryFuelFigure(IChecklistRoutingHost host, ChecklistItemDefinition awaiting, string heard)
+    {
+        if (host.CheckFuelFigure(awaiting, heard) is not { } verdict)
+        {
+            return false;
+        }
+
+        _eventLog?.Record("checklist.fuel-figure", new
+        {
+            item = awaiting.Say,
+            heard,
+            saidKg = (int)Math.Round(verdict.SaidKg),
+            fuelOnBoardKg = (int)Math.Round(verdict.FuelOnBoardKg),
+            toleranceKg = (int)Checklists.FuelQuantityAnswer.ToleranceKg,
+            outcome = verdict.Agrees ? "accepted" : "disagrees",
+        });
+        if (verdict.Agrees && awaiting.AcceptedPhrases.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p)) is { } accepted)
+        {
+            _logger.LogInformation("Fuel figure \"{Heard}\" agrees with the fuel on board - \"{Item}\" checked", heard, awaiting.Say);
+            host.Complete(RoutedResponseKind.Phrase, accepted);
+            return true;
+        }
+
+        if (verdict.Agrees)
+        {
+            return false; // a line with no accepted word of its own: nothing to complete it with
+        }
+
+        _logger.LogInformation("Fuel figure \"{Heard}\" does not agree with the fuel on board ({Fob:F0} kg)", heard, verdict.FuelOnBoardKg);
+        _ = _arbiter.EnqueueAsync(new SpeechRequest(
+            Checklists.FuelQuantityAnswer.DisagreeText(host.SpokenFuelOnBoard), SpeechPriority.Normal,
+            Ttl: TimeSpan.FromSeconds(20), Tag: "checklist.fuel-figure"));
+        host.Complete(RoutedResponseKind.SayAgain, "");
+        return true;
+    }
+
     /// <summary>After any mic borrow releases: the right window, whatever the release put back.
     /// The release restores the standing owner's last request, which is right when everybody
     /// used the gate - this is the second line: an awaiting item gets ITS window, and with no
@@ -397,6 +451,11 @@ public sealed class UtteranceRouter : IDisposable
             // "Okay." after a tech-log note is outside the line's grammar, so the offline
             // engine rejects it itself (2026-12-12): still the acknowledgement of the note.
             if (host.AwaitingItem is { } noted && TryAcknowledgeNote(host, noted, e.Text))
+            {
+                return;
+            }
+
+            if (host.AwaitingItem is { } fuelLine && TryFuelFigure(host, fuelLine, e.Text))
             {
                 return;
             }
@@ -446,6 +505,18 @@ public sealed class UtteranceRouter : IDisposable
             return;
         }
 
+        // An answer to the purser's cruise query after its window closed (LGTS-EFHK
+        // 2026-12-12: "Arrival." / "On time, smooth ahead." 45 s late got "Repeat please.").
+        // Idle only, never a phrase somebody owns, never a command; the dialogue decides.
+        if (awaiting is null && !responsePending && _cabinLateAnswer is { } cabin
+            && !IsExactKnownPhrase(e.Text)
+            && !IsCommand(normalizedHeard)
+            && cabin.TryTakeLateAnswer(e.Text))
+        {
+            _signals?.Decided("CabinLateAnswer", e.Text);
+            return;
+        }
+
         // A checklist on hold has its own words (2026-12-10), read before anything is snapped.
         if (awaiting is null && host.HeldItem is { } held && TryRouteHeld(host, held, e.Text, normalizedHeard))
         {
@@ -472,6 +543,15 @@ public sealed class UtteranceRouter : IDisposable
         // (issue #205): the item window also carries every feature phrase, the snapper may
         // bend a spoken value towards one of them, and RouteText's own acceptance check then
         // sees the bent text. An accepted answer is the line's.
+        // A fuel figure at "Fuel Quantity" is compared with the fuel on board first, when
+        // that option is on (2026-12-12) - the value read-back below takes any figure.
+        if (awaiting is not null && TryFuelFigure(host, awaiting, e.Text))
+        {
+            _signals?.Decided("FuelFigure", e.Text);
+            _lastFoActivityUtc = _time.GetUtcNow();
+            return;
+        }
+
         if (awaiting is not null && host.IsAcceptedAnswer(awaiting, e.Text))
         {
             _logger.LogDebug("ASR heard \"{Heard}\" -> the answer to checklist line \"{Item}\"", e.Text, awaiting.Say);
@@ -556,6 +636,11 @@ public sealed class UtteranceRouter : IDisposable
                 }
 
                 if (responsePending && awaiting is not null && TryAcknowledgeNote(host, awaiting, e.Text))
+                {
+                    return;
+                }
+
+                if (responsePending && awaiting is not null && TryFuelFigure(host, awaiting, e.Text))
                 {
                     return;
                 }
@@ -824,6 +909,15 @@ public sealed class UtteranceRouter : IDisposable
     private void RouteText(IChecklistRoutingHost host, string text, ChecklistItemDefinition? awaiting, string? rawText = null, double score = 1.0)
     {
         _lastFoActivityUtc = _time.GetUtcNow();
+
+        // Before the accepted-answer check: a bare figure is already an answer to a "checked"
+        // line (issue #205, the value read-back) and is taken without a look at the aircraft.
+        // With the fuel-figure option on, the figure at "Fuel Quantity" is compared first.
+        if (awaiting is not null && TryFuelFigure(host, awaiting, rawText ?? text))
+        {
+            return;
+        }
+
         if (awaiting is not null && host.IsAcceptedAnswer(awaiting, text))
         {
             host.Complete(RoutedResponseKind.Phrase, text);

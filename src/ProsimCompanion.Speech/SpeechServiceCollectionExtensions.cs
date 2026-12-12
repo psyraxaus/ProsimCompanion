@@ -241,6 +241,7 @@ public static class SpeechServiceCollectionExtensions
         // The purser's once-per-flight cruise query + reply window (2026-10-09): borrows the
         // mic like the hails; the cabin service runs it off its own tick.
         services.AddSingleton<Cabin.CabinCruiseQueryDialogue>();
+        services.AddSingleton<Cabin.ICabinLateAnswer>(p => p.GetRequiredService<Cabin.CabinCruiseQueryDialogue>());
         services.AddStartupModule<Cabin.CabinCrewService>();
         // Turbulence, cabin management and the captain's PA (issue #186): the cabin's
         // reactions ride the Core turbulence store; the purser's "secure the cabin?" is a

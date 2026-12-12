@@ -140,6 +140,14 @@ public sealed class CabinOptions : IOptionSection
     [OptionField(FieldKind.Number, "speechSettings.cabin.cruiseQueryWindow", Suffix = "s", Min = "3", Max = "60", DependsOn = "Enabled; CruiseQuery", Advanced = true)]
     public int CruiseQueryWindowSeconds { get; set; } = 20;
 
+    /// <summary>For two minutes after the reply window closed in silence, an answer about the
+    /// arrival time or the ride is still taken as the answer to the purser (LGTS-EFHK
+    /// 2026-12-12: the query at 01:53:52Z closed at 01:54:17Z, the captain answered "Arrival."
+    /// / "On time, smooth ahead." at 01:55 and got "Repeat please."). Off by default: a late
+    /// answer is then an ordinary utterance, as before.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.cabin.cruiseQueryLate", DependsOn = "Enabled; CruiseQuery")]
+    public bool CruiseQueryLateAnswer { get; set; }
+
     // ---- Turbulence, cabin management and the captain's PA (issue #186, November 2026 batch) ----
 
     /// <summary>Runs the turbulence detector over <c>aircraft.acceleration.Y</c> (100 ms tier):

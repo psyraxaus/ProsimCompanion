@@ -337,4 +337,55 @@ public sealed class SelfEchoGuardTests
         Assert.True(SelfEchoGuard.LooksLikeOwnSpeech("flaps one please", lines, T0.AddSeconds(2), Window, []));
         Assert.False(SelfEchoGuard.LooksLikeOwnSpeech("flaps one please", lines, T0.AddSeconds(2), Window, ["flaps one"]));
     }
+
+    // ---- LGTS 2026-12-12 on rc.16: 01:19:05Z FO "We're in icing conditions so let's consider
+    // turning on the engine anti-ice."; 01:19:09Z "Agreed. Engine anti-ice on." dropped as
+    // asr.self-echo {windowSeconds 15, afterPlaybackMs 706, endReason silence} ----
+
+    private const string IcingLine = "We're in icing conditions so let's consider turning on the engine anti-ice.";
+
+    private static SelfEchoGuard.HeardUtterance After(DateTimeOffset lineEnd, int ms)
+        => new(lineEnd.AddMilliseconds(ms), SelfEchoGuard.EchoTailFor(700), []);
+
+    [Fact]
+    public void AgreedEngineAntiIceOn_AfterTheIcingAdvisory_IsTheCaptain_NotAnEcho()
+    {
+        var lines = new[] { Line(IcingLine, T0) };
+
+        Assert.Null(SelfEchoGuard.MatchOwnSpeech(
+            "Agreed. Engine anti-ice on.", lines, T0.AddSeconds(4), Window, [], After(T0, 706)));
+        Assert.True(SelfEchoGuard.BeginsWithReplyWordNotIn("Agreed. Engine anti-ice on.", IcingLine));
+        // The text-only test agrees.
+        Assert.False(SelfEchoGuard.LooksLikeOwnSpeech("Agreed. Engine anti-ice on.", lines, T0.AddSeconds(4), Window, []));
+    }
+
+    [Theory]
+    [InlineData("Yes, turning on the engine anti-ice.")]
+    [InlineData("Roger, engine anti-ice on now.")]
+    [InlineData("Copy, engine anti-ice is on.")]
+    [InlineData("Affirm, engine anti-ice on now.")]
+    [InlineData("Negative, no engine anti-ice yet.")]
+    [InlineData("Set, the engine anti-ice is on.")]
+    [InlineData("Checked, engine anti-ice is on.")]
+    public void EveryReplyWord_TheLineDidNotHave_MakesTheTranscriptTheCaptains(string heard)
+        => Assert.Null(SelfEchoGuard.MatchOwnSpeech(heard, [Line(IcingLine, T0)], T0.AddSeconds(4), Window, [], After(T0, 706)));
+
+    [Theory]
+    // The same words without a reply word in front: still the FO's own line heard back.
+    [InlineData("So let's consider turning on the engine anti-ice.", IcingLine)]
+    [InlineData("Icing conditions, engine anti-ice on.", IcingLine)]
+    // A reply word the line itself begins with or holds is no proof of the captain.
+    [InlineData("Yes, run the departure briefing", "Yes, run the departure briefing.")]
+    [InlineData("Roger, calling Ground one two one decimal", "Roger, calling Ground one two one decimal nine.")]
+    [InlineData("Checked, fuel quantity checked captain", "Fuel quantity, checked, captain.")]
+    public void AnEcho_IsStillAnEcho(string heard, string spoken)
+        => Assert.NotNull(SelfEchoGuard.MatchOwnSpeech(heard, [Line(spoken, T0)], T0.AddSeconds(4), Window, [], After(T0, 706)));
+
+    [Fact]
+    public void AReplyWord_UnderThePlayback_IsStillACandidate()
+    {
+        // Begun 200 ms before the line ended: the microphone had the FO's voice in it.
+        Assert.NotNull(SelfEchoGuard.MatchOwnSpeech(
+            "Agreed. Engine anti-ice on.", [Line(IcingLine, T0)], T0.AddSeconds(4), Window, [], After(T0, -200)));
+    }
 }

@@ -55,6 +55,11 @@
         "hint": "Eine Checklistenzeile, deren Schalter schon richtig steht, wird mit ihrer Antwort gesprochen und abgeschlossen. Keine Antwort nötig.",
         "more": "Der FO sagt Zeile und Antwort in einem Atemzug, z. B. \"Flaps, retracted.\" Zeilen mit Readback (Zahlen, Flap-Konfiguration), Zeilen ohne Live-Wert aus ProSim und Zeilen ohne Dataref warten weiter auf deine Antwort. Aus: jede Zeile wartet auf dich."
       },
+      "fuelFigure": {
+        "label": "Kraftstoffzahl bei \"Fuel Quantity\" annehmen",
+        "hint": "Sag den Kraftstoff an Bord als Antwort auf die Zeile Fuel Quantity, z. B. \"nine thousand six hundred kilograms\". Innerhalb von 300 kg zum Kraftstoff an Bord gilt die Zeile als geprüft.",
+        "more": "Kilogramm, Tonnen oder Pfund. Eine Zahl, die mehr als 300 kg abweicht, bekommt \"I see ... on board.\" und die Zeile wartet auf deine Antwort. Aus: Die Zeile nimmt nur \"checked\"."
+      },
       "answerCrewCalls": {
         "label": "Auf Lookout-Calls und Begrüßungen antworten",
         "hint": "Der FO antwortet am Boden „Clear right side“ auf dein „Clear left side“ und gibt eine kurze Antwort auf „Welcome aboard“ oder „How are you doing?“.",
@@ -593,6 +598,10 @@
       "cruiseQueryWindow": {
         "label": "Antwortfenster der Reiseflug-Anfrage",
         "hint": "Wie lange der Purser auf deine Antwort hört."
+      },
+      "cruiseQueryLate": {
+        "label": "Späte Antwort an die Kabine annehmen",
+        "hint": "Zwei Minuten nach dem Ende des Antwortfensters gilt eine Antwort zur Ankunftszeit oder zur Turbulenz noch als deine Antwort an den Purser. Aus: Eine späte Antwort ist ein gewöhnlicher Satz."
       },
       "turbulence": {
         "title": "Turbulenz",

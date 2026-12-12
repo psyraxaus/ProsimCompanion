@@ -526,6 +526,14 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.general.readThrough")]
     public bool ChecklistReadThroughSatisfied { get; set; }
 
+    /// <summary>A spoken fuel figure answers the "Fuel Quantity" checklist line (LGTS
+    /// 2026-12-12: "Nine thousand six hundred kilograms loaded." was refused twice). A figure
+    /// in kilograms, tonnes or pounds within 300 kg of the fuel on board completes the line
+    /// as "checked"; a figure outside it gets "I see ... on board." and the line stays open.
+    /// Off by default - the line then takes its accepted words only, as before.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.general.fuelFigure")]
+    public bool ChecklistFuelFigure { get; set; }
+
     // ---- Playback ----
 
     /// <summary>Output device friendly name (exact match); empty uses the system default

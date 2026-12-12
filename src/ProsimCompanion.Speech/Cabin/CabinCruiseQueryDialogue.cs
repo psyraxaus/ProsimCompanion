@@ -24,6 +24,15 @@ public enum CruiseQueryOutcome
     Cancelled,
 }
 
+/// <summary>The purser's question after its window closed, for the utterance router: an
+/// answer that comes late is still the answer (2026-12-12).</summary>
+public interface ICabinLateAnswer
+{
+    /// <summary>True when <paramref name="heard"/> was taken as the late answer to the purser
+    /// (acknowledged, or absorbed after the acknowledgement). False: route it as usual.</summary>
+    bool TryTakeLateAnswer(string heard);
+}
+
 /// <summary>The dialogue's result: the outcome, what was heard and how it was read.</summary>
 public sealed record CruiseQueryResult(CruiseQueryOutcome Outcome, string? Heard, CruiseReplyKind Kind);
 
@@ -38,11 +47,20 @@ public sealed record CruiseQueryResult(CruiseQueryOutcome Outcome, string? Heard
 /// instead, so "on time" and "light chop" still work there. Speech and session events only —
 /// the reply is never parsed into the aircraft, a radio or GSX.
 /// </summary>
-public sealed class CabinCruiseQueryDialogue
+public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
 {
     public const string QueryEvent = "cabin.cruise-query";
     public const string ReplyEvent = "cabin.cruise-reply";
     public const string Tag = "cabin.cruise-query";
+
+    /// <summary>How long after a window that closed in silence an answer is still the answer
+    /// (with <c>cabin.cruiseQueryLateAnswer</c> on).</summary>
+    public static TimeSpan LateAnswerWindow { get; } = TimeSpan.FromSeconds(120);
+
+    private readonly object _lateGate = new();
+    private readonly TimeProvider _time;
+    private DateTimeOffset? _lateFromUtc;   // the silent close; null = no late window
+    private bool _lateAnswered;
 
     private readonly IMicOwnership _mic;
     private readonly ISpeechArbiter _arbiter;
@@ -61,9 +79,11 @@ public sealed class CabinCruiseQueryDialogue
         JsonlEventLog eventLog,
         ILogger<CabinCruiseQueryDialogue> logger,
         IRecognitionWindow? window = null,
-        Checklists.ChecklistActivity? checklist = null)
+        Checklists.ChecklistActivity? checklist = null,
+        TimeProvider? time = null)
     {
         _checklist = checklist;
+        _time = time ?? TimeProvider.System;
         ArgumentNullException.ThrowIfNull(mic);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(options);
@@ -155,7 +175,60 @@ public sealed class CabinCruiseQueryDialogue
             ack, SpeechPriority.Normal, Ttl: TimeSpan.FromSeconds(45), Tag: Tag, Role: SpeechRole.Purser),
             cancellationToken).ConfigureAwait(false);
 
+        lock (_lateGate)
+        {
+            // A silent close opens the late window; an answer in time needs none.
+            _lateFromUtc = kind == CruiseReplyKind.Silence ? _time.GetUtcNow() : null;
+            _lateAnswered = false;
+        }
+
         return new CruiseQueryResult(
             kind == CruiseReplyKind.Silence ? CruiseQueryOutcome.NoReply : CruiseQueryOutcome.Replied, heard, kind);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Only what the reply parser reads as an arrival time or the ride ("Arrival.",
+    /// "On time, smooth ahead.") - a "copied" or a command is not a late answer. The first one
+    /// gets the purser's acknowledgement; another inside the same window is the rest of the
+    /// answer and is absorbed in silence (the flight's answer came as two utterances).</remarks>
+    public bool TryTakeLateAnswer(string heard)
+    {
+        if (!_options.CurrentValue.CruiseQueryLateAnswer || string.IsNullOrWhiteSpace(heard))
+        {
+            return false;
+        }
+
+        var kind = CabinCruiseQueryCore.Classify(heard);
+        if (kind is not (CruiseReplyKind.Eta or CruiseReplyKind.Ride or CruiseReplyKind.Both))
+        {
+            return false;
+        }
+
+        bool first;
+        int afterMs;
+        lock (_lateGate)
+        {
+            var now = _time.GetUtcNow();
+            if (_lateFromUtc is not { } from || now - from > LateAnswerWindow)
+            {
+                _lateFromUtc = null;
+                return false;
+            }
+
+            first = !_lateAnswered;
+            _lateAnswered = true;
+            afterMs = (int)(now - from).TotalMilliseconds;
+        }
+
+        var ack = first ? CabinCruiseQueryCore.Acknowledgement(kind, _options.CurrentValue) : "";
+        _eventLog.Record(ReplyEvent, new { heard, kind = CabinCruiseQueryCore.Name(kind), ack, late = true, afterWindowMs = afterMs });
+        _logger.LogInformation("Purser cruise reply, late by {AfterMs} ms: {Kind} (\"{Heard}\") -> \"{Ack}\"", afterMs, kind, heard, ack);
+        if (first)
+        {
+            _ = _arbiter.EnqueueAsync(new SpeechRequest(
+                ack, SpeechPriority.Normal, Ttl: TimeSpan.FromSeconds(45), Tag: Tag, Role: SpeechRole.Purser));
+        }
+
+        return true;
     }
 }

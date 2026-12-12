@@ -6750,6 +6750,38 @@
         "watch: the same warning with another unverified token is the number check at work, not a failure of this probe. A sentence that says 'fifteen hundred' or 'one thousand five hundred' where 1500 is no fact is still refused."
       ],
       "notes": "Fix 2026-12-12 (commit AI; unverified live). FuelCheckCore.Tonnes / TonnesWithUnit: one decimal, a whole tonne without '.0', rounded half away from zero on the decimal value as FoFactSheet.Tonnes. SpokenNumberText.ToDigitsSplit: an 'and' after 'thousand' that is followed by hundreds ends the number; NarrationCore.Accept tries it only after the bridged reading failed and accepts only when every number verifies. 'one hundred and fifty' and 'two thousand and five' have one reading."
+    },
+    {
+      "id": "fuel-figure-at-fuel-quantity",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Needs speech.checklistFuelFigure = true (off by default). Trigger: an 'asr.utterance' with a fuel figure (kilograms, tonnes or pounds) while a spoken checklist waits on the line 'Fuel Quantity' (Cockpit Preparation, Before Start). On 2026-12-12 01:07:57Z and 01:08:04Z 'Nine thousand six hundred kilograms loaded.' was voice.unmatched, context 'checklist: Fuel Quantity' (FOB 9,600 kg).",
+        "assert-present: ONE 'checklist.fuel-figure' {item, heard, saidKg, fuelOnBoardKg, toleranceKg 300, outcome} per such utterance. outcome 'accepted' when |saidKg - fuelOnBoardKg| <= 300: the line completes ('Fuel quantity, checked' spoken). outcome 'disagrees' otherwise: a 'speech.spoken' tag 'checklist.fuel-figure' 'I see <fuel> on board.', then the challenge 'Fuel Quantity' again, and the line still waits.",
+        "assert-absent with the option on: a 'voice.unmatched' with context 'checklist: Fuel Quantity' for an utterance that holds one fuel figure; a 'Fuel quantity, checked' after a 'disagrees' event with no answer in between.",
+        "Option off (default): no 'checklist.fuel-figure' event at all. A bare figure ('nine thousand six hundred kilograms') still completes the line by the value read-back rule of issue #205, without a comparison; a figure with another word ('... loaded') is voice.unmatched as on 2026-12-12. Report which setting the session had."
+      ],
+      "notes": "New option 2026-12-12 (commit AJ; unverified live). FuelQuantityAnswer (Speech/Checklists, pure): TryParseKg / Check / ToleranceKg 300; UtteranceRouter.TryFuelFigure runs BEFORE the accepted-answer checks (RouteUtterance and RouteText) and in the reject paths; the fuel on board is SpokenTokenSource.FuelOnBoardKg (aircraft.fuel.total.amount.kg)."
+    },
+    {
+      "id": "qnh-announced-once",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Trigger: a 'fo.baroAnnounce' {kind, requested, source 'voice'} - the captain said the QNH. On 2026-12-12: {SetValue, 1007, voice} at 00:54:33.94Z and {SetValue, 1007, follow} at 00:54:34.26Z; 'QNH one zero zero seven.' was said twice.",
+        "assert-absent: a second 'fo.baroAnnounce' with the same kind and requested value and source 'follow' within 3 s of the first (the cancel window), and two 'speech.spoken' tag 'fo.baro' with the same 'QNH ...' text inside that time.",
+        "assert-present when the captain also turned the knob: ONE 'fo.baroFollowSkipped' {kind, requested, reason 'pending-same'} after the voice announce, then ONE 'fo.baroSet' {source 'voice', ok true} and 'QNH ... set.'",
+        "Still expected: a follow action with ANOTHER value or kind replaces the pending one (a new 'fo.baroAnnounce' source 'follow')."
+      ],
+      "notes": "Fix 2026-12-12 (commit AJ; unverified live). FoSideDutiesService.RunBaroAsync: the follow path returns while a pending action has the same kind and value; no option. Same commit, no probe of their own: SelfEchoGuard reply words (an 'asr.self-echo' whose text begins with agreed / yes / roger / copy / affirm / negative / set / checked and whose afterPlaybackMs is positive is a miss to report: 2026-12-12 01:19:09Z 'Agreed. Engine anti-ice on.', afterPlaybackMs 706); the late cabin answer ('cabin.cruise-reply' with late true and afterWindowMs, option cabin.cruiseQueryLateAnswer, off by default)."
     }
   ]
 }

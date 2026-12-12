@@ -55,6 +55,11 @@
         "hint": "Une ligne de checklist dont l'interrupteur est déjà correct est lue avec sa réponse et validée. Aucune réponse nécessaire.",
         "more": "Le copilote dit la ligne et la réponse d'un trait, p. ex. \"Flaps, retracted.\" Les lignes à relire (nombres, configuration volets), les lignes sans valeur en direct de ProSim et les lignes sans dataref attendent toujours ta réponse. Désactivé : chaque ligne attend ta réponse."
       },
+      "fuelFigure": {
+        "label": "Accepter un chiffre de carburant à \"Fuel Quantity\"",
+        "hint": "Dites le carburant à bord en réponse à la ligne Fuel Quantity, par ex. \"nine thousand six hundred kilograms\". À moins de 300 kg du carburant à bord, la ligne est vérifiée.",
+        "more": "Kilogrammes, tonnes ou livres. Un chiffre à plus de 300 kg reçoit \"I see ... on board.\" et la ligne attend votre réponse. Désactivé : la ligne n'accepte que \"checked\"."
+      },
       "answerCrewCalls": {
         "label": "Répondre aux annonces de dégagement et aux salutations",
         "hint": "Le FO répond « Clear right side » à votre « Clear left side » au sol, et donne une courte réponse à « Welcome aboard » ou « How are you doing? ».",
@@ -593,6 +598,10 @@
       "cruiseQueryWindow": {
         "label": "Fenêtre de réponse de la question",
         "hint": "Combien de temps le chef de cabine écoute ta réponse."
+      },
+      "cruiseQueryLate": {
+        "label": "Accepter une réponse tardive à la cabine",
+        "hint": "Pendant deux minutes après la fermeture de la fenêtre de réponse, une réponse sur l'heure d'arrivée ou la turbulence compte encore comme votre réponse au chef de cabine. Désactivé : une réponse tardive est une phrase ordinaire."
       },
       "turbulence": {
         "title": "Turbulence",

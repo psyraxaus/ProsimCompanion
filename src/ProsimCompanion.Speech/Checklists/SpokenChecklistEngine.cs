@@ -258,6 +258,13 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
 
     bool IChecklistRoutingHost.RunActive => Volatile.Read(ref _activeRuns) > 0;
 
+    FuelFigureVerdict? IChecklistRoutingHost.CheckFuelFigure(ChecklistItemDefinition item, string heard)
+        => _options.CurrentValue.ChecklistFuelFigure && FuelQuantityAnswer.IsFuelQuantityLine(item)
+            ? FuelQuantityAnswer.Check(heard, _tokens.FuelOnBoardKg())
+            : null;
+
+    string IChecklistRoutingHost.SpokenFuelOnBoard => _tokens.Snapshot().FuelQuantity;
+
     bool IChecklistRoutingHost.NoteSpokenOnAwaitingItem
     {
         get

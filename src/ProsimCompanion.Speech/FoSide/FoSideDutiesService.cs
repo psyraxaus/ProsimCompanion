@@ -51,6 +51,9 @@ public sealed class FoSideDutiesService : IVoiceFeature, Core.Hosting.IStartupMo
     private readonly IDataRefSubscription<int> _foNdMode;
     private readonly IDataRefSubscription<int> _foNdZoom;
     private CancellationTokenSource? _pending;
+
+    // What the pending action will set - the follow path leaves an equal one alone.
+    private BaroAction? _pendingAction;
     private Timer? _timer;
     private int _ticking;
 
@@ -257,7 +260,7 @@ public sealed class FoSideDutiesService : IVoiceFeature, Core.Hosting.IStartupMo
 
     // ---- the gate flow ----
 
-    private async Task RunBaroAsync(BaroAction action, string source)
+    internal async Task RunBaroAsync(BaroAction action, string source)
     {
         if (action.Kind == BaroActionKind.InchesNotice)
         {
@@ -273,11 +276,32 @@ public sealed class FoSideDutiesService : IVoiceFeature, Core.Hosting.IStartupMo
             return;
         }
 
+        // The captain turned the knob AND said the value: the voice path announced it, and the
+        // follow tick sees the same change a moment later (LGTS 2026-12-12 on rc.16: voice
+        // "QNH 1007" at 00:54:33.94Z, follow 1007 at 00:54:34.26Z - the first was cancelled
+        // and "QNH one zero zero seven." was said twice). The follow path does nothing while
+        // a pending action has the same kind and value; the pending one does the work.
+        if (source == "follow")
+        {
+            bool samePending;
+            lock (_gate)
+            {
+                samePending = _pending is not null && _pendingAction == action;
+            }
+
+            if (samePending)
+            {
+                _eventLog.Record("fo.baroFollowSkipped", new { kind = action.Kind.ToString(), requested = action.Hpa, reason = "pending-same" });
+                return;
+            }
+        }
+
         CancelPending();
         var cts = new CancellationTokenSource();
         lock (_gate)
         {
             _pending = cts;
+            _pendingAction = action;
         }
 
         var announce = action.Kind == BaroActionKind.SetStd ? "Standard." : $"QNH {Aviation.ToDigits(action.Hpa.ToString(CultureInfo.InvariantCulture))}.";
@@ -342,6 +366,7 @@ public sealed class FoSideDutiesService : IVoiceFeature, Core.Hosting.IStartupMo
                 if (ReferenceEquals(_pending, cts))
                 {
                     _pending = null;
+                    _pendingAction = null;
                 }
             }
 
@@ -437,6 +462,7 @@ public sealed class FoSideDutiesService : IVoiceFeature, Core.Hosting.IStartupMo
 
             _pending.Cancel();
             _pending = null;
+            _pendingAction = null;
             return true;
         }
     }

@@ -95,6 +95,23 @@ public sealed class SpokenTokenSource : IDisposable
         }
     }
 
+    /// <summary>The fuel on board in kilograms from the cached subscription, or null when no
+    /// value has arrived (2026-12-12, the spoken fuel figure at "Fuel Quantity").</summary>
+    public double? FuelOnBoardKg()
+    {
+        try
+        {
+            return Sub(ProsimDataRefNames.FuelTotal) is { RawValue: not null } fuel && double.IsFinite(fuel.Value) && fuel.Value > 0
+                ? fuel.Value
+                : null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Fuel on board read failed");
+            return null;
+        }
+    }
+
     /// <summary>Snapshots the token values from the cached subscriptions (registered once on
     /// first use — never a per-read round-trip).</summary>
     public CommandTokenValues Snapshot()

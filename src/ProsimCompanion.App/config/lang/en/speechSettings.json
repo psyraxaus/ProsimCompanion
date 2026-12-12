@@ -55,6 +55,11 @@
         "hint": "A checklist line whose switch is already correct is spoken with its answer and completed. No reply needed.",
         "more": "The FO says the line and the answer in one breath, e.g. \"Flaps, retracted.\" Lines that need a read-back (numbers, flap config), lines with no live value from ProSim, and lines without a dataref still wait for your reply. Off: every line waits for you."
       },
+      "fuelFigure": {
+        "label": "Accept a fuel figure at \"Fuel Quantity\"",
+        "hint": "Say the fuel on board as the answer to the Fuel Quantity line, e.g. \"nine thousand six hundred kilograms\". Within 300 kg of the fuel on board the line is checked.",
+        "more": "Kilograms, tonnes or pounds. A figure more than 300 kg away gets \"I see ... on board.\" and the line waits for your answer. Off: the line takes \"checked\" only."
+      },
       "answerCrewCalls": {
         "label": "Answer lookout calls and greetings",
         "hint": "The FO answers “Clear right side” to your “Clear left side” on the ground, and gives a short reply to “Welcome aboard” or “How are you doing?”.",
@@ -593,6 +598,10 @@
       "cruiseQueryWindow": {
         "label": "Cruise query reply window",
         "hint": "How long the purser listens for your answer."
+      },
+      "cruiseQueryLate": {
+        "label": "Accept a late answer to the cabin",
+        "hint": "For two minutes after the reply window closes, an answer about the arrival time or the ride is still taken as your answer to the purser. Off: a late answer is an ordinary sentence."
       },
       "turbulence": {
         "title": "Turbulence",

@@ -244,6 +244,8 @@ and ticks the lines.
 |---|---|---|---|
 | **Allow manual ticks** | **Settings → Display & Flight Data**, card **Checklists** | off | Leave off. Tick it only when a switch in your hardware cockpit is correct but the app does not see it. Then you can tick such a line by hand on the Checklists page. |
 | **Read through lines already set** | **Settings → Voice First Officer → General** | off | Tick it for a faster checklist. A line whose switch is already correct is spoken with its answer, for example *"Flaps, retracted."*, and needs no reply. Lines with a number still wait for you. |
+| **Accept a fuel figure at "Fuel Quantity"** | **Settings → Voice First Officer → General** | off | Tick it when you answer the Fuel Quantity line with the figure. Within 300 kg of the fuel on board the line is checked. If not, the First Officer says what he sees and waits. |
+| **Accept a late answer to the cabin** | **Settings → Crew & Company → Cabin Crew** | off | Tick it with **Purser cruise query**. An answer up to two minutes after the reply window is still taken as your answer to the purser. |
 | **Flag checklist lines** | **Settings → Crew & Company → Tech Log & Logbook** | off | Leave off. The tech log is read at duty start and in the briefings. Tick it when you also want a short note on each checklist line about a system with an open item. |
 
 **Your own checklists.** The checklists are JSON files in

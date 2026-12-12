@@ -119,6 +119,7 @@ public sealed class UtteranceRouterTests
 
     /// <summary>The flow advisories' answer seam (2026-12-10) — none by default.</summary>
     private ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline? _advisories;
+    private ProsimCompanion.Speech.Cabin.ICabinLateAnswer? _cabinLate;
 
     /// <summary>The router's own event log (the checklist switch question, 2026-12-11); null
     /// in the tests that do not read it.</summary>
@@ -194,7 +195,8 @@ public sealed class UtteranceRouterTests
             foAvailability: _foAvailability,
             intent: _intent,
             advisoryDecline: _advisories,
-            eventLog: _routerEvents);
+            eventLog: _routerEvents,
+            cabinLateAnswer: _cabinLate);
         if (_definitions is { } definitions)
         {
             router.DefinitionSource = () => definitions;
@@ -1512,5 +1514,69 @@ public sealed class UtteranceRouterTests
 
         Assert.Empty(advisories.Asked);
         Assert.Equal(["request refueling"], feature.Handled);
+    }
+
+    // ---- LGTS-EFHK 2026-12-12 on rc.16: 01:55:02Z "Arrival." (voice.intent timeout) and
+    // 01:55:03Z "On time, smooth ahead." -> "Repeat please." / "Didn't catch that.", 45 s
+    // after the purser's reply window closed ----
+
+    private sealed class LateCabin(params string[] takes) : ProsimCompanion.Speech.Cabin.ICabinLateAnswer
+    {
+        public List<string> Asked { get; } = [];
+
+        public bool TryTakeLateAnswer(string heard)
+        {
+            Asked.Add(heard);
+            return takes.Contains(heard);
+        }
+    }
+
+    [Fact]
+    public void ALateCabinAnswer_IsHandedToTheCabin_AndGetsNoRepeatPlease()
+    {
+        _window.FreeFormCapable = true;
+        var cabin = new LateCabin("Arrival.", "On time, smooth ahead.");
+        _cabinLate = cabin;
+        var questions = new ScriptedQuestions();
+        _phases.SetPhase(FlightPhase.Cruise);
+        using var router = CreateRouter(questions, new ScriptedFeature("gear up"));
+
+        _window.Hear("Arrival.");
+        _window.Hear("On time, smooth ahead.");
+
+        Assert.Equal(["Arrival.", "On time, smooth ahead."], cabin.Asked);
+        Assert.Empty(_arbiter.Requests);
+        Assert.Empty(questions.Asked);
+        Assert.Empty(_unmatched.Snapshot().Recent);
+    }
+
+    [Fact]
+    public void WhatTheCabinDoesNotTake_IsRoutedAsBefore()
+    {
+        var cabin = new LateCabin();   // takes nothing: the option is off or the window is over
+        _cabinLate = cabin;
+        var feature = new ScriptedFeature("gear up");
+        _phases.SetPhase(FlightPhase.Cruise);
+        using var router = CreateRouter(feature);
+
+        _window.Hear("On time, smooth ahead.");
+
+        Assert.Equal(["On time, smooth ahead."], cabin.Asked);
+        Assert.Contains(_arbiter.Requests, r => r.Text == "Didn't catch that.");
+    }
+
+    [Fact]
+    public void ACommand_IsNeverOfferedToTheCabin()
+    {
+        var cabin = new LateCabin("gear up");
+        _cabinLate = cabin;
+        var feature = new ScriptedFeature("gear up");
+        _phases.SetPhase(FlightPhase.Cruise);
+        using var router = CreateRouter(feature);
+
+        _window.Hear("gear up");
+
+        Assert.Empty(cabin.Asked);
+        Assert.Equal(["gear up"], feature.Handled);
     }
 }

@@ -324,4 +324,78 @@ public sealed class FoSideDutiesTests
     {
         Assert.Equal(expected, FmgcCrossCheckService.AutoDue(phase, live, origin, destination, v1, done));
     }
+
+    // ---- LGTS 2026-12-12 on rc.16: fo.baroAnnounce {SetValue, 1007, voice} at 00:54:33.94Z
+    // and {SetValue, 1007, follow} at 00:54:34.26Z - "QNH one zero zero seven." twice ----
+
+    private static async Task<(List<string> Spoken, List<string> Events)> RunVoiceThenFollow(BaroAction voice, BaroAction follow)
+    {
+        var arbiter = new FakeArbiter();
+        var log = SpeechTestSupport.TempEventLog();
+        using var service = new FoSideDutiesService(
+            SpeechTestSupport.SpeechMonitor(new ProsimCompanion.Core.Configuration.SpeechOptions()),
+            new FakeDataRefs(),                                   // the baro mode falls back to hPa
+            new FakePhaseSource(),
+            arbiter,
+            log,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<FoSideDutiesService>.Instance,
+            new GroundOpsSignals());
+
+        var first = service.RunBaroAsync(voice, "voice");          // announces, then waits its cancel window
+        var second = service.RunBaroAsync(follow, "follow");       // skipped at once, or announces and waits too
+        int Count()
+        {
+            lock (arbiter.Requests)
+            {
+                return arbiter.Requests.Count;
+            }
+        }
+
+        for (var i = 0; i < 200 && !second.IsCompleted && Count() < 2; i++)
+        {
+            await Task.Delay(10);
+        }
+
+        string[] heard;
+        lock (arbiter.Requests)
+        {
+            heard = [.. arbiter.Requests.Select(r => r.Text)];
+        }
+
+        var firstStillPending = !first.IsCompleted;
+        service.Dispose();                                         // cancels what is pending
+        await Task.WhenAll(first, second);
+        await log.DisposeAsync();
+        var events = File.ReadAllLines(log.Path)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString()!.StartsWith("fo.baro", StringComparison.Ordinal))
+            .Select(e => e.GetProperty("type").GetString() + ":" + (e.GetProperty("payload").TryGetProperty("source", out var s) ? s.GetString() : e.GetProperty("payload").GetProperty("reason").GetString()))
+            .ToList();
+        events.Add("firstStillPending:" + firstStillPending);
+        return ([.. heard], events);
+    }
+
+    [Fact]
+    public async Task TheFollowPath_DoesNothing_WhileThePendingActionHasTheSameKindAndValue()
+    {
+        var action = new BaroAction(BaroActionKind.SetValue, 1007);
+
+        var (spoken, events) = await RunVoiceThenFollow(action, new BaroAction(BaroActionKind.SetValue, 1007));
+
+        Assert.Equal(["QNH one zero zero seven."], spoken);        // once
+        Assert.Equal(["fo.baroAnnounce:voice", "fo.baroFollowSkipped:pending-same", "firstStillPending:True"], events);
+    }
+
+    [Theory]
+    [InlineData(BaroActionKind.SetValue, 1008)]   // another value
+    [InlineData(BaroActionKind.SetQnh, 1007)]     // another kind
+    public async Task TheFollowPath_StillReplacesAPendingAction_ThatIsDifferent(BaroActionKind kind, int hpa)
+    {
+        var (spoken, events) = await RunVoiceThenFollow(
+            new BaroAction(BaroActionKind.SetValue, 1007), new BaroAction(kind, hpa));
+
+        Assert.Equal(2, spoken.Count(s => s.StartsWith("QNH ", StringComparison.Ordinal) && !s.EndsWith("set.", StringComparison.Ordinal)));
+        Assert.Contains("fo.baroAnnounce:follow", events);
+        Assert.DoesNotContain("fo.baroFollowSkipped:pending-same", events);
+    }
 }

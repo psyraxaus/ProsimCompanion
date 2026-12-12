@@ -55,6 +55,11 @@
         "hint": "Een checklistregel waarvan de schakelaar al goed staat, wordt met het antwoord uitgesproken en afgerond. Geen antwoord nodig.",
         "more": "De FO zegt regel en antwoord in één adem, bijv. \"Flaps, retracted.\" Regels met een readback (getallen, flapconfiguratie), regels zonder live waarde uit ProSim en regels zonder dataref wachten nog op jouw antwoord. Uit: elke regel wacht op jou."
       },
+      "fuelFigure": {
+        "label": "Een brandstofgetal bij \"Fuel Quantity\" accepteren",
+        "hint": "Zeg de brandstof aan boord als antwoord op de regel Fuel Quantity, bijv. \"nine thousand six hundred kilograms\". Binnen 300 kg van de brandstof aan boord is de regel gecontroleerd.",
+        "more": "Kilogram, ton of pond. Een getal dat meer dan 300 kg afwijkt krijgt \"I see ... on board.\" en de regel wacht op je antwoord. Uit: de regel accepteert alleen \"checked\"."
+      },
       "answerCrewCalls": {
         "label": "Uitkijk-calls en begroetingen beantwoorden",
         "hint": "De FO antwoordt op de grond “Clear right side” op jouw “Clear left side” en geeft een kort antwoord op “Welcome aboard” of “How are you doing?”.",
@@ -593,6 +598,10 @@
       "cruiseQueryWindow": {
         "label": "Antwoordvenster cruise-vraag",
         "hint": "Hoe lang de purser naar je antwoord luistert."
+      },
+      "cruiseQueryLate": {
+        "label": "Een laat antwoord aan de cabine accepteren",
+        "hint": "Tot twee minuten na het sluiten van het antwoordvenster geldt een antwoord over de aankomsttijd of de turbulentie nog als je antwoord aan de purser. Uit: een laat antwoord is een gewone zin."
       },
       "turbulence": {
         "title": "Turbulentie",

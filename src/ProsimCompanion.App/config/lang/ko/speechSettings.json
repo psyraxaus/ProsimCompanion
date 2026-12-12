@@ -55,6 +55,11 @@
         "hint": "스위치가 이미 올바른 위치에 있는 체크리스트 항목은 FO가 응답까지 읽고 완료합니다. 대답이 필요 없습니다.",
         "more": "FO가 항목과 응답을 한 번에 말합니다(예: \"Flaps, retracted.\"). 리드백이 필요한 항목(숫자, 플랩 설정), ProSim 실시간 값이 없는 항목, 데이터레프가 없는 항목은 계속 당신의 대답을 기다립니다. 끄기: 모든 항목이 당신의 대답을 기다립니다."
       },
+      "fuelFigure": {
+        "label": "\"Fuel Quantity\"에서 연료 수치 받기",
+        "hint": "Fuel Quantity 줄의 대답으로 탑재 연료를 말합니다. 예: \"nine thousand six hundred kilograms\". 탑재 연료와 300 kg 이내이면 그 줄은 확인된 것으로 처리합니다.",
+        "more": "킬로그램, 톤 또는 파운드로 말할 수 있습니다. 300 kg 넘게 다른 수치에는 \"I see ... on board.\"라고 답하고 그 줄은 대답을 기다립니다. 끔: 그 줄은 \"checked\"만 받습니다."
+      },
       "answerCrewCalls": {
         "label": "경계 콜과 인사에 대답",
         "hint": "지상에서 “Clear left side”라고 하면 FO가 “Clear right side”라고 답하고, “Welcome aboard”나 “How are you doing?”에는 짧게 대답합니다.",
@@ -593,6 +598,10 @@
       "cruiseQueryWindow": {
         "label": "순항 문의 응답 창",
         "hint": "퍼서가 당신의 답을 듣는 시간."
+      },
+      "cruiseQueryLate": {
+        "label": "객실에 대한 늦은 대답 받기",
+        "hint": "응답 시간이 끝난 뒤 2분 동안은 도착 시간이나 기류에 대한 대답을 사무장에게 하는 대답으로 받습니다. 끔: 늦은 대답은 보통 문장으로 처리합니다."
       },
       "turbulence": {
         "title": "터뷸런스",

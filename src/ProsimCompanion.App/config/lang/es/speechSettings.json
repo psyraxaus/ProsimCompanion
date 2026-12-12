@@ -55,6 +55,11 @@
         "hint": "Una línea de checklist cuyo interruptor ya está correcto se dice con su respuesta y se completa. No hace falta responder.",
         "more": "El FO dice la línea y la respuesta de una vez, p. ej. \"Flaps, retracted.\" Las líneas con readback (números, configuración de flaps), las líneas sin valor en vivo de ProSim y las líneas sin dataref siguen esperando tu respuesta. Desactivado: cada línea espera tu respuesta."
       },
+      "fuelFigure": {
+        "label": "Aceptar una cifra de combustible en \"Fuel Quantity\"",
+        "hint": "Di el combustible a bordo como respuesta a la línea Fuel Quantity, p. ej. \"nine thousand six hundred kilograms\". Dentro de 300 kg del combustible a bordo la línea queda comprobada.",
+        "more": "Kilogramos, toneladas o libras. Una cifra a más de 300 kg recibe \"I see ... on board.\" y la línea espera tu respuesta. Desactivado: la línea solo acepta \"checked\"."
+      },
       "answerCrewCalls": {
         "label": "Responder a llamadas de vigilancia y saludos",
         "hint": "El FO responde «Clear right side» a tu «Clear left side» en tierra y da una respuesta corta a «Welcome aboard» o «How are you doing?».",
@@ -593,6 +598,10 @@
       "cruiseQueryWindow": {
         "label": "Ventana de respuesta de la consulta",
         "hint": "Cuánto escucha el sobrecargo tu respuesta."
+      },
+      "cruiseQueryLate": {
+        "label": "Aceptar una respuesta tardía a la cabina",
+        "hint": "Durante dos minutos después de cerrarse la ventana de respuesta, una respuesta sobre la hora de llegada o la turbulencia aún vale como tu respuesta al sobrecargo. Desactivado: una respuesta tardía es una frase normal."
       },
       "turbulence": {
         "title": "Turbulencia",

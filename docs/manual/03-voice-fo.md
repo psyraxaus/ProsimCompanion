@@ -177,6 +177,14 @@ waiting for you. You still hear every line, so the run never sounds as if it jum
 that need a read-back (numbers, the takeoff flap config), lines whose dataref ProSim has not
 yet reported, and every line without a dataref condition still wait for your reply.
 
+**Accept a fuel figure at "Fuel Quantity"** (Settings → Voice First Officer → General, off by
+default): answer the *Fuel Quantity* line with the fuel on board — *"nine thousand six hundred
+kilograms loaded"*, *"nine point six tonnes"* — in kilograms, tonnes or pounds. A figure within
+300 kg of the fuel on board checks the line. A figure further away gets *"I see nine thousand
+six hundred kilograms on board."*, the FO says the line again, and it waits for your answer.
+Off: the line takes *"checked"*, and a bare figure is taken as before, without a look at the
+tanks.
+
 **Answer thank you** (Settings → Voice First Officer → General, off by default): say *"thank
 you"*, *"thanks"* or *"cheers"* within 20 seconds of the FO's last word or action and it answers
 *"You're welcome, Captain."* (three wordings, in turn). Never on the takeoff roll, in the initial
@@ -697,6 +705,11 @@ a short list of likely replies instead. The call waits while another dialogue ha
 microphone (a hail, the tech log), a running spoken checklist holds
 and resumes around the window, and if the descent begins first there is no call that flight.
 The VOICE drawer's Cabin tab shows the replies it understands.
+
+**Accept a late answer to the cabin** (the same card, off by default): for two minutes after
+the reply window closed in silence, an answer about the arrival time or the ride (*"on time,
+smooth ahead"*) is still your answer to the purser and gets the usual acknowledgement. Off: a
+late answer is an ordinary sentence to the FO.
 
 ### Movement messages and delay codes
 
