@@ -76,6 +76,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
     /// always written 0; the voice override flips its owner instead.</summary>
     private readonly FoRadiosService? _foRadios;
     private readonly StepClimbStore? _stepClimb; // {stepLevel} for "request climb" (issue #189)
+    private readonly Core.Airports.Taxi.TaxiRouteStore? _taxiRoutes; // the route for the other pillars (2026-12-13)
     private readonly RadioClearGate _radioGate;
     private readonly CommsHandoverCore _handover = new();
     private readonly RunwayLookupCache _runwayCache = new();
@@ -138,13 +139,15 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         SayIntentionsFrequencyMonitor? frequencyMonitor = null,
         OfpStore? ofp = null,
         StepClimbStore? stepClimb = null,
-        FoRadiosService? foRadios = null)
+        FoRadiosService? foRadios = null,
+        Core.Airports.Taxi.TaxiRouteStore? taxiRoutes = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(eventLog);
         ArgumentNullException.ThrowIfNull(logger);
 
+        _taxiRoutes = taxiRoutes;
         _ofp = ofp;
         _options = options;
         _arbiter = arbiter;
@@ -591,6 +594,15 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         var departing = phase.IsBeforeTaxiOut() || phase is FlightPhase.TaxiOut or FlightPhase.TakeoffRoll;
         if (_taxiRoute.RouteChange(taxi, gate, departing ? departureRunway : null, phase.ToString()) is { } route)
         {
+            // The same change, for the features that use the route (2026-12-13): the text in
+            // parts and every point. In memory only; nothing is asked and nothing is said here.
+            _taxiRoutes?.Set(new Core.Airports.Taxi.TaxiRouteSnapshot(
+                Core.Airports.Taxi.TaxiRouteParser.Parse(taxi.Route),
+                [.. taxi.Path.Select(p => new GeoPoint(p.Lat, p.Lon))],
+                route.LengthM,
+                route.Gate,
+                phase,
+                DateTimeOffset.UtcNow));
             _logger.LogInformation(
                 "SayIntentions taxi route: {Route} ({Points} points, {LengthM} m)",
                 (route.Route ?? "none").ReplaceLineEndings(" "), route.Points, route.LengthM);

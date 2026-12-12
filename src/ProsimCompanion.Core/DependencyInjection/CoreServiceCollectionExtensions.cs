@@ -210,6 +210,10 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Airports.Taxi.TaxiNetworkCatalog>();
         services.AddSingleton<Airports.Taxi.ITaxiNetworkCatalog>(p => p.GetRequiredService<Airports.Taxi.TaxiNetworkCatalog>());
         services.AddStartupModule<Airports.Taxi.TaxiNetworkLoader>();
+        // SayIntentions' current taxi route for every pillar, and its check against the
+        // network - only when the network is already loaded (taxi.route-check).
+        services.AddSingleton<Airports.Taxi.TaxiRouteStore>();
+        services.AddStartupModule<Airports.Taxi.TaxiRouteChecker>();
         // Arrival-gate suffix question (issue #156, 2026-10-11): GSX's "W36 is 36A or 36B?"
         // asked here by the GSX pillar, answered by the FO dialogue, the OFP page or the
         // Status card.

@@ -72,3 +72,36 @@ Request and definition ids start at `0x5000_0000` (parkings: `0x4000_0000`).
 
 `taxi.network-loaded` `{icao, runways, points, paths, names, ms, refusedLists}` - once per
 airport load. `paths` and `names` are the rows received (every path type; the empty name too).
+
+## A taxi route on the network
+
+SayIntentions writes the route ATC gives into `flight.json` as `current_flight.taxi_route` (text,
+not documented by SayIntentions; see `sayintentions.md`) and `taxi_path` (points). The
+SayIntentions service puts each change into `TaxiRouteStore` (Core) at the moment it records
+`sayintentions.taxi-route`. A route with no points is "no route".
+
+| What | Where |
+|---|---|
+| Text → parts | `TaxiRouteParser` (`RWYnn[LRC]` is a runway part, the rest are taxiway names) |
+| Parts → path | `TaxiRouteTracer` (a port of `search()` in the spike's `analyze.mjs`) |
+| Both ends of a runway, runways in an ATC line | `TaxiRunwayNames` |
+| The current route, the check event | `TaxiRouteStore`, `TaxiRouteChecker` |
+
+- The path is the cheapest one from the start (the first path point; on the runway being vacated
+  when the route starts with a runway part on arrival) to the last path point that uses the named
+  taxiways in order. Unnamed taxiway: 3 times its length. Runway: 5 times; 1.5 times when the
+  route names that runway. A taxiway with another name: 25 times ("borrowed", reported).
+- A runway part inside the route is a **crossing** when the path is on that runway for less than
+  150 m, else a **backtrack**. The first part on arrival is the runway vacated; the last part on
+  departure is the target ("holding point 34").
+- **Both ends are one runway.** On 2026-12-12 SayIntentions wrote `RWY22L` and Helsinki Ground
+  said "hold short of runway 04R". When the ATC line names an end of the same runway, the app
+  says ATC's designator.
+- The five real routes (LGTS and EFHK, 2026-12-11/12) trace within 5 % of SayIntentions' length.
+  A short piece of another taxiway is normal where the scenery joins two named ones (LGTS: 59 m
+  of C between D and A4; EFHK: 59 m of AG between VG and AC).
+
+Event `taxi.route-check` `{route, found, missing, borrowed[{name, lengthM}], lengthM,
+crossings[{runway, route, kind, onRunwayM, why}], target, vacated, holdShortPoints, source}` -
+for each new route, **only when the airport's network is already loaded**. The checker never
+asks the simulator.
