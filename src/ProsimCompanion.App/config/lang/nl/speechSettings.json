@@ -60,6 +60,11 @@
         "hint": "Zeg de brandstof aan boord als antwoord op de regel Fuel Quantity, bijv. \"nine thousand six hundred kilograms\". Binnen 300 kg van de brandstof aan boord is de regel gecontroleerd.",
         "more": "Kilogram, ton of pond. Een getal dat meer dan 300 kg afwijkt krijgt \"I see ... on board.\" en de regel wacht op je antwoord. Uit: de regel accepteert alleen \"checked\"."
       },
+      "taxiRouteReadout": {
+        "label": "De taxiroute voorlezen",
+        "hint": "De First Officer zegt de taxiroute die SayIntentions heeft: één zin in de vertrekbriefing, een korte regel nadat de taxiklaring is teruggelezen, en de hele route als je \"what's our taxi route\" vraagt.",
+        "more": "Na de klaring zegt hij alleen wat helpt: wat er na een hold-short komt (\"After the crossing it's Alpha six to the holding point\"), een baan die de route kruist en de lengte (\"about two kilometres\"). Nooit in de startaanloop, in de uitloop na de landing of onder 1.000 ft. Heeft SayIntentions nodig. Uit: er wordt niets gezegd en de simulator wordt niet om de taxibanen gevraagd."
+      },
       "answerCrewCalls": {
         "label": "Uitkijk-calls en begroetingen beantwoorden",
         "hint": "De FO antwoordt op de grond “Clear right side” op jouw “Clear left side” en geeft een kort antwoord op “Welcome aboard” of “How are you doing?”.",

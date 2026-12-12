@@ -168,6 +168,10 @@
         "title": "최저치",
         "query": "도착 브리핑에서 확인한 최저치입니다."
       },
+      "taxiRoute": {
+        "title": "택시 경로",
+        "query": "SayIntentions의 택시 경로와 활주로 횡단입니다."
+      },
       "company": {
         "title": "회사",
         "loadsheet": "실시간 중량, 승객 수, CG로 만든 음성 로드시트입니다(ACARS 차임).",

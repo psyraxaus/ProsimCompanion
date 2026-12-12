@@ -168,6 +168,10 @@
         "title": "Minimums",
         "query": "Die Minima, die du im Arrival-Briefing bestätigt hast."
       },
+      "taxiRoute": {
+        "title": "Rollroute",
+        "query": "Die Rollroute, die SayIntentions hat, mit den Pistenkreuzungen."
+      },
       "company": {
         "title": "Company",
         "loadsheet": "Gesprochenes Loadsheet aus Live-Gewichten, Pax und CG (ACARS-Chime).",

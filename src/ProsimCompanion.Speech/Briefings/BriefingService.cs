@@ -70,6 +70,7 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
     // Tech-log consultation (2026-10-09). Optional: without the service (tests) the briefing
     // simply has no tech-log clause.
     private readonly Core.TechLog.ITechLogService? _techLog;
+    private readonly IBriefingEpilogue[] _epilogues; // fixed closing lines of other features (2026-12-13)
     private readonly IOptionsMonitor<TechLogOptions>? _techLogOptions;
 
     // Emergency brief (issue #180). Optional: the takeoff performance result fills FLEX/TOGA
@@ -129,8 +130,10 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
         Core.Aircraft.ISimLocalTime? localTime = null,
         BriefingQuestionsStore? questions = null,
         Core.State.IArrivalRunwayElevation? runwayElevation = null,
-        DepartureSurfaceStore? departureSurface = null)
+        DepartureSurfaceStore? departureSurface = null,
+        IEnumerable<IBriefingEpilogue>? epilogues = null)
     {
+        _epilogues = epilogues is null ? [] : [.. epilogues];
         _departureSurface = departureSurface;
         _questions = questions;
         _persona = persona;
@@ -249,6 +252,7 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
             // Streamed path (issue #147): the model's sentences are verified and spoken as
             // they arrive, the template finishing whatever the model does not deliver.
             RecordEmergency(facts);
+            var epilogue = await EpilogueAsync(facts).ConfigureAwait(false);
             if (_narrator is not null && _llm.IsConfigured && _options.CurrentValue.StreamLlm)
             {
                 RecordRoute(facts, departure);
@@ -261,7 +265,7 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
                     BriefingComposer.Sections(facts),
                     new SpeechRequest(
                         departure ? "Departure briefing" : "Arrival briefing", SpeechPriority.Normal, Tag: tag),
-                    Epilogue: [])
+                    Epilogue: epilogue)
                 {
                     // The sim-clock greeting is pinned here as well as in the prompt
                     // (2026-10-29: the model copied the prompt's example word twice).
@@ -273,6 +277,11 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
             }
 
             var narrative = BriefingComposer.FixGreeting(await ComposeAsync(facts).ConfigureAwait(false), facts.TimeOfDay);
+            if (epilogue.Count > 0)
+            {
+                narrative = string.Join(" ", epilogue.Prepend(narrative));
+            }
+
             RecordRoute(facts, departure);
 
             _eventLog.Record("briefing.spoken", new { departure, narrative, timeOfDay = facts.TimeOfDay });
@@ -287,6 +296,26 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
             _logger.LogError(ex, "Briefing failed");
             _ = _arbiter.SpeakAsync("Unable to compose the briefing.", SpeechPriority.Normal);
         }
+    }
+
+    /// <summary>The fixed closing lines of the features that add to a briefing; empty with
+    /// none registered or none with anything to say. One that fails adds nothing.</summary>
+    private async Task<IReadOnlyList<string>> EpilogueAsync(BriefingFacts facts)
+    {
+        var lines = new List<string>();
+        foreach (var source in _epilogues)
+        {
+            try
+            {
+                lines.AddRange(await source.LinesAsync(facts).ConfigureAwait(false));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "A briefing closing line failed - briefing without it");
+            }
+        }
+
+        return lines;
     }
 
     /// <summary>The <c>briefing.emergency</c> session event (issue #180): the facts the

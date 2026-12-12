@@ -60,6 +60,11 @@
         "hint": "Fuel Quantity 줄의 대답으로 탑재 연료를 말합니다. 예: \"nine thousand six hundred kilograms\". 탑재 연료와 300 kg 이내이면 그 줄은 확인된 것으로 처리합니다.",
         "more": "킬로그램, 톤 또는 파운드로 말할 수 있습니다. 300 kg 넘게 다른 수치에는 \"I see ... on board.\"라고 답하고 그 줄은 대답을 기다립니다. 끔: 그 줄은 \"checked\"만 받습니다."
       },
+      "taxiRouteReadout": {
+        "label": "택시 경로 읽어 주기",
+        "hint": "First Officer가 SayIntentions의 택시 경로를 말합니다. 출발 브리핑에서 한 문장, 택시 허가를 리드백한 뒤 짧은 한 줄, 그리고 \"what's our taxi route\"라고 물으면 경로 전체를 말합니다.",
+        "more": "허가 뒤에는 도움이 되는 것만 말합니다. 홀드 쇼트 다음의 경로(\"After the crossing it's Alpha six to the holding point\"), 경로가 횡단하는 활주로, 길이(\"about two kilometres\")입니다. 이륙 활주, 착륙 활주, 1,000 ft 미만에서는 말하지 않습니다. SayIntentions가 필요합니다. 끔: 아무것도 말하지 않고 시뮬레이터에 유도로를 묻지 않습니다."
+      },
       "answerCrewCalls": {
         "label": "경계 콜과 인사에 대답",
         "hint": "지상에서 “Clear left side”라고 하면 FO가 “Clear right side”라고 답하고, “Welcome aboard”나 “How are you doing?”에는 짧게 대답합니다.",

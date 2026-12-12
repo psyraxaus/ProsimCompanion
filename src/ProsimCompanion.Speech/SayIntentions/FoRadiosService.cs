@@ -120,6 +120,23 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         _simVars = simVars;
     }
 
+    /// <summary>The FO's read-back of this ATC line went out (2026-12-13): a line that must
+    /// come after the read-back waits for it. Raised on the transmit path; a handler fault
+    /// is logged and never stops the radios.</summary>
+    internal event Action<string>? ReadbackTransmitted;
+
+    private void RaiseReadbackTransmitted(string atcText)
+    {
+        try
+        {
+            ReadbackTransmitted?.Invoke(atcText);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "FO radios: a read-back listener failed");
+        }
+    }
+
     /// <summary>True while the switch is on and the pillar is on.</summary>
     public bool IsActive
     {
@@ -470,6 +487,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
                 kind = readback.Kind.ToString().ToLowerInvariant(),
                 transmit = readback.Transmit,
             }).ConfigureAwait(false);
+            RaiseReadbackTransmitted(tx.Text);
 
             if (readback.Kind != ReadbackKind.Handoff || readback.HandoffKhz is not { } khz)
             {

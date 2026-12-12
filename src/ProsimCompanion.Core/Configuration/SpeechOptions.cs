@@ -534,6 +534,14 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.general.fuelFigure")]
     public bool ChecklistFuelFigure { get; set; }
 
+    /// <summary>The First Officer reads out SayIntentions' taxi route (2026-12-13): one
+    /// sentence in the departure briefing, a short line after the taxi clearance was read
+    /// back (what comes after a hold-short, a runway crossing, the length), and the whole
+    /// route on "what's our taxi route". Off by default - nothing is said, the phrases are
+    /// not heard, and the simulator is not asked for the airport's taxiways.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.general.taxiRouteReadout")]
+    public bool TaxiRouteReadout { get; set; }
+
     // ---- Playback ----
 
     /// <summary>Output device friendly name (exact match); empty uses the system default

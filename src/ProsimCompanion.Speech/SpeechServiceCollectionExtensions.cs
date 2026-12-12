@@ -217,6 +217,14 @@ public static class SpeechServiceCollectionExtensions
         // "Information Kilo is now current": the letter reaches the board at once (2026-12-11).
         services.AddStartupModule<SayIntentions.AtisBroadcastService>();
         services.AddStartupModule<SayIntentions.TakeoffClearanceWatch>();
+        // The FO reads out SayIntentions' taxi route (2026-12-13; speech.taxiRouteReadout, off
+        // by default): a briefing sentence, a line after the taxi clearance, and on request.
+        // The gate is the wait rule of the FO's own advisory lines.
+        services.AddSingleton<Arbiter.FoLineGate>();
+        services.AddStartupModule<Taxi.TaxiRouteReadoutService>();
+        services.AddVoiceFeature<Taxi.TaxiRouteReadoutService>();
+        services.AddSingleton<Briefings.IBriefingEpilogue>(p => p.GetRequiredService<Taxi.TaxiRouteReadoutService>());
+        services.AddSingleton<Core.Airports.Taxi.ITaxiNetworkNeed, Taxi.TaxiRouteReadoutNeed>();
         // The push-and-start clearance for the beacon-orchestrated pushback (owner request
         // 2026-11-07): the GSX sequence asks ATC through this Core seam before it calls the tug.
         services.AddStartupModule<SayIntentions.PushClearanceRadio>();

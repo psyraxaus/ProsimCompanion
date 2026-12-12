@@ -168,6 +168,10 @@
         "title": "Mínimos",
         "query": "Los mínimos que confirmaste en el briefing de llegada."
       },
+      "taxiRoute": {
+        "title": "Ruta de rodaje",
+        "query": "La ruta de rodaje que tiene SayIntentions, con los cruces de pista."
+      },
       "company": {
         "title": "Compañía",
         "loadsheet": "Loadsheet hablado con los pesos, pax y CG en vivo (chime ACARS).",

@@ -60,6 +60,11 @@
         "hint": "Dites le carburant à bord en réponse à la ligne Fuel Quantity, par ex. \"nine thousand six hundred kilograms\". À moins de 300 kg du carburant à bord, la ligne est vérifiée.",
         "more": "Kilogrammes, tonnes ou livres. Un chiffre à plus de 300 kg reçoit \"I see ... on board.\" et la ligne attend votre réponse. Désactivé : la ligne n'accepte que \"checked\"."
       },
+      "taxiRouteReadout": {
+        "label": "Annoncer la route de roulage",
+        "hint": "Le First Officer dit la route de roulage que SayIntentions possède : une phrase dans le briefing départ, une ligne courte après le collationnement de la clairance de roulage, et la route entière quand vous demandez \"what's our taxi route\".",
+        "more": "Après la clairance, il dit seulement ce qui aide : ce qui vient après un hold-short (\"After the crossing it's Alpha six to the holding point\"), une piste que la route traverse et la longueur (\"about two kilometres\"). Jamais pendant la course au décollage, le roulement à l'atterrissage ou sous 1 000 ft. Nécessite SayIntentions. Désactivé : rien n'est dit et le simulateur n'est pas interrogé sur les voies de circulation."
+      },
       "answerCrewCalls": {
         "label": "Répondre aux annonces de dégagement et aux salutations",
         "hint": "Le FO répond « Clear right side » à votre « Clear left side » au sol, et donne une courte réponse à « Welcome aboard » ou « How are you doing? ».",

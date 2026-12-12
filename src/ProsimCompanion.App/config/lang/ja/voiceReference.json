@@ -168,6 +168,10 @@
         "title": "ミニマム",
         "query": "到着ブリーフィングで確認したミニマムです。"
       },
+      "taxiRoute": {
+        "title": "タクシー経路",
+        "query": "SayIntentions のタクシー経路と滑走路の横断です。"
+      },
       "company": {
         "title": "カンパニー",
         "loadsheet": "実際の重量、旅客数、CG からの音声ロードシートです（ACARS チャイム）。",

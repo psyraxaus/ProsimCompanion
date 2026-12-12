@@ -168,6 +168,10 @@
         "title": "Minimums",
         "query": "De minima die je in de aankomstbriefing hebt bevestigd."
       },
+      "taxiRoute": {
+        "title": "Taxiroute",
+        "query": "De taxiroute die SayIntentions heeft, met de baankruisingen."
+      },
       "company": {
         "title": "Company",
         "loadsheet": "Gesproken loadsheet uit de live gewichten, pax en CG (ACARS-chime).",

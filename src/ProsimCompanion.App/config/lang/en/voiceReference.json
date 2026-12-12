@@ -168,6 +168,10 @@
         "title": "Minimums",
         "query": "The minima you confirmed in the arrival briefing."
       },
+      "taxiRoute": {
+        "title": "Taxi route",
+        "query": "The taxi route SayIntentions has, with the runway crossings."
+      },
       "company": {
         "title": "Company",
         "loadsheet": "Spoken loadsheet from the live weights, pax and CG (ACARS chime).",

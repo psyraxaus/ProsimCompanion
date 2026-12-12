@@ -105,3 +105,23 @@ Event `taxi.route-check` `{route, found, missing, borrowed[{name, lengthM}], len
 crossings[{runway, route, kind, onRunwayM, why}], target, vacated, holdShortPoints, source}` -
 for each new route, **only when the airport's network is already loaded**. The checker never
 asks the simulator.
+
+## The First Officer's taxi lines
+
+Option `speech.taxiRouteReadout` (off by default). `TaxiRouteReadoutService` (Speech/Taxi) says
+the route at three moments; `TaxiRouteLine` composes the text; event `taxi.route-readout`
+`{trigger, outcome, text, route, onNetwork, missing, atc, waitReason, waitedMs}`.
+
+| Trigger | When | Text |
+|---|---|---|
+| `briefing` | The departure briefing, last sentence (`IBriefingEpilogue`: fixed text, never the language model) | "SayIntentions expects taxi via ... to holding point three four - Ground will confirm." |
+| `clearance` | An ATC line with a taxi instruction and a route change within 15 s of each other; once; after the FO's read-back went out (`FoRadiosService.ReadbackTransmitted`) | What comes after the hold-short, a crossing ATC did not name, the length |
+| `request` | "what's our taxi route", "say the taxi route", "taxi route" - the whole utterance | The whole route, or "No taxi route from SayIntentions yet." |
+
+- The two lines the FO starts wait at `FoLineGate` (Speech/Arbiter): a running checklist, a
+  dialogue with the microphone, the walkaround, COM1 busy. Takeoff roll, landing rollout and
+  below 1,000 ft radio altitude: a request is dropped, the clearance line waits (60 s at most).
+- While the option is on, `TaxiRouteReadoutNeed` makes `TaxiNetworkLoader` ask for the network.
+  Without the network the lines still work: a runway inside the route is then a crossing.
+- Not seen on the flight of 2026-12-12: a clearance where SayIntentions did not change the
+  route. By the rule of the pair it gives no line.

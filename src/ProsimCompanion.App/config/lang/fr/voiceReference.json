@@ -168,6 +168,10 @@
         "title": "Minima",
         "query": "Les minima que tu as confirmés au briefing arrivée."
       },
+      "taxiRoute": {
+        "title": "Route de roulage",
+        "query": "La route de roulage que SayIntentions possède, avec les traversées de piste."
+      },
       "company": {
         "title": "Compagnie",
         "loadsheet": "Loadsheet parlé à partir des masses, pax et CG en direct (chime ACARS).",

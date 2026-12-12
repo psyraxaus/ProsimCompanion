@@ -60,6 +60,11 @@
         "hint": "Say the fuel on board as the answer to the Fuel Quantity line, e.g. \"nine thousand six hundred kilograms\". Within 300 kg of the fuel on board the line is checked.",
         "more": "Kilograms, tonnes or pounds. A figure more than 300 kg away gets \"I see ... on board.\" and the line waits for your answer. Off: the line takes \"checked\" only."
       },
+      "taxiRouteReadout": {
+        "label": "Read out the taxi route",
+        "hint": "The First Officer says the taxi route that SayIntentions has: one sentence in the departure briefing, a short line after the taxi clearance was read back, and the whole route when you ask \"what's our taxi route\".",
+        "more": "After the clearance he says only what helps: what comes after a hold-short (\"After the crossing it's Alpha six to the holding point\"), a runway the route crosses, and the length (\"about two kilometres\"). Never in the takeoff roll, in the landing rollout or below 1,000 ft. Needs SayIntentions. Off: nothing is said and the simulator is not asked for the taxiways."
+      },
       "answerCrewCalls": {
         "label": "Answer lookout calls and greetings",
         "hint": "The FO answers “Clear right side” to your “Clear left side” on the ground, and gives a short reply to “Welcome aboard” or “How are you doing?”.",

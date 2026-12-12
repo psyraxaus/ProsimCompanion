@@ -185,6 +185,25 @@ six hundred kilograms on board."*, the FO says the line again, and it waits for 
 Off: the line takes *"checked"*, and a bare figure is taken as before, without a look at the
 tanks.
 
+**Read out the taxi route** (Settings → Voice First Officer → General, off by default; needs
+SayIntentions): the FO says the taxi route that SayIntentions has. There are three moments.
+
+- In the departure briefing, as the last sentence: *"SayIntentions expects taxi via Charlie,
+  Alpha four, Alpha, cross runway two eight, Alpha six to holding point three four - Ground
+  will confirm."* No route, no sentence.
+- After a taxi clearance was read back, once: what comes after a hold-short (*"After the
+  crossing it's Alpha six to the holding point, about two kilometres in all."*), a runway the
+  route crosses that Ground did not name, and the length. When Ground said everything, only
+  the length. This also applies after landing, when Ground gives the route to the gate.
+- When you ask: *"what's our taxi route"*, *"say the taxi route"* or *"taxi route?"*. The answer
+  is the whole route, or *"No taxi route from SayIntentions yet."*
+
+The FO waits while a checklist runs, while he is on the walkaround, while somebody talks on
+COM1 and while a question waits for your answer. He says nothing about the route in the takeoff
+roll, in the landing rollout or below 1,000 ft. A taxiway that MSFS does not have is still
+said: the route is SayIntentions' route. A runway is named as Ground named it (SayIntentions
+can write 22L where Ground says 04R - it is the same runway).
+
 **Answer thank you** (Settings → Voice First Officer → General, off by default): say *"thank
 you"*, *"thanks"* or *"cheers"* within 20 seconds of the FO's last word or action and it answers
 *"You're welcome, Captain."* (three wordings, in turn). Never on the takeoff roll, in the initial

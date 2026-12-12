@@ -6782,6 +6782,26 @@
         "Still expected: a follow action with ANOTHER value or kind replaces the pending one (a new 'fo.baroAnnounce' source 'follow')."
       ],
       "notes": "Fix 2026-12-12 (commit AJ; unverified live). FoSideDutiesService.RunBaroAsync: the follow path returns while a pending action has the same kind and value; no option. Same commit, no probe of their own: SelfEchoGuard reply words (an 'asr.self-echo' whose text begins with agreed / yes / roger / copy / affirm / negative / set / checked and whose afterPlaybackMs is positive is a miss to report: 2026-12-12 01:19:09Z 'Agreed. Engine anti-ice on.', afterPlaybackMs 706); the late cabin answer ('cabin.cruise-reply' with late true and afterWindowMs, option cabin.cruiseQueryLateAnswer, off by default)."
+    },
+    {
+      "id": "taxi-route-readout",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Needs speech.taxiRouteReadout = true (off by default) and SayIntentions. Report which setting the session had.",
+        "Trigger A (clearance): a 'sayintentions.atc-line' with a taxi instruction ('Taxi to ... via ...') and a 'sayintentions.taxi-route' with points > 0 within 15 s of each other (2026-12-12: route 01:16:55Z, clearance 01:17:04Z; route 04:42:10Z, clearance 04:42:11Z). assert-present: ONE 'taxi.route-readout' {trigger 'clearance', outcome, text, route, onNetwork, missing, atc, waitReason, waitedMs} for that clearance, AFTER the 'sayintentions.readback' of the same atc text, and with outcome 'spoken' a 'speech.spoken' tag 'taxi.route-readout' with the same text.",
+        "The text for trigger A: after a hold-short of a runway the route goes on from, 'After the crossing it's <taxiways> to the holding point|the gate, about N kilometres in all.'; a runway of the route the clearance did not name, 'That route crosses runway X.'; else the length only. A runway is said with the designator of the ATC line (route RWY22L, ATC 04R: 'zero four right').",
+        "Trigger B (briefing): a 'briefing.spoken' with departure true while SayIntentions had a route. assert-present: ONE 'taxi.route-readout' {trigger 'briefing', outcome 'spoken'} before it, and its text ('SayIntentions expects taxi via ... - Ground will confirm.') at the end of the briefing narrative.",
+        "Trigger C (request): an 'asr.utterance' 'what's our taxi route' / 'say the taxi route' / 'taxi route'. assert-present: ONE 'taxi.route-readout' {trigger 'request'}; text 'Taxi via ... to holding point X.|to <gate>.' or 'No taxi route from SayIntentions yet.'",
+        "assert-absent: a 'speech.spoken' tag 'taxi.route-readout' while the phase is TakeoffRoll or LandingRollout, or airborne below 1,000 ft radio altitude; a second trigger-'clearance' event for the same atc text; a trigger-'clearance' event for a route change with no taxi clearance within 15 s (2026-12-12 04:40:53Z, the route written in the landing rollout); any 'taxi.route-readout' with the option off.",
+        "outcome 'not-said' is correct when waitReason is 'takeoff-roll', 'landing-rollout' or 'below-1000ft' (request) or when the line waited 60 s (clearance; waitReason 'checklist', 'microphone', 'fo-away', 'radio'). Report each with its reason.",
+        "Also in the session with the option on: 'taxi.network-loaded' for the origin before taxi and for the destination from the top of descent, and one 'taxi.route-check' per 'sayintentions.taxi-route' with points > 0. With every taxi option off: none of the three event types."
+      ],
+      "notes": "New option 2026-12-13 (commit AN; unverified live). TaxiRouteReadoutService (Speech/Taxi): pairs the ATC line (SayIntentionsFrequencyMonitor.AtcTransmissionObserved) with TaxiRouteStore.Changed inside PairWindow 15 s, waits for FoRadiosService.ReadbackTransmitted (40 s at most; 10 s when the FO does not work the radios), then FoLineGate (60 s at most). TaxiRouteLine composes the text. The briefing sentence is an IBriefingEpilogue line: fixed text after the briefing, never given to the language model. Not known from the flight of 2026-12-12: whether the route always changes at the clearance - a clearance with an unchanged route gives no line (by the rule of the pair)."
     }
   ]
 }

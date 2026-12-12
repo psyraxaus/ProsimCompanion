@@ -60,6 +60,11 @@
         "hint": "Fuel Quantity の行への答えとして搭載燃料を言います。例: \"nine thousand six hundred kilograms\"。搭載燃料との差が 300 kg 以内なら、その行はチェック済みになります。",
         "more": "キログラム、トン、ポンドで言えます。300 kg を超えて違う数値には \"I see ... on board.\" と答え、その行はあなたの答えを待ちます。オフ: その行は \"checked\" だけを受け付けます。"
       },
+      "taxiRouteReadout": {
+        "label": "タクシー経路を読み上げる",
+        "hint": "First Officer が SayIntentions のタクシー経路を言います。出発ブリーフィングで 1 文、タクシー許可のリードバックの後に短い 1 行、そして \"what's our taxi route\" と聞いたときに経路の全部を言います。",
+        "more": "許可の後は役に立つことだけを言います。ホールドショートの後の経路 (\"After the crossing it's Alpha six to the holding point\")、経路が横断する滑走路、長さ (\"about two kilometres\") です。離陸滑走中、着陸滑走中、1,000 ft 未満では言いません。SayIntentions が必要です。オフ: 何も言わず、シミュレーターに誘導路を問い合わせません。"
+      },
       "answerCrewCalls": {
         "label": "見張りコールと挨拶に答える",
         "hint": "地上で「Clear left side」と言うと FO が「Clear right side」と答え、「Welcome aboard」や「How are you doing?」には短く返事をします。",
