@@ -106,12 +106,32 @@ public static class A320WeightAndBalance
         };
     }
 
+    /// <summary><c>towBasis</c> of the final's log line and the <c>loadsheet.lmc</c> event:
+    /// the take-off weight is the ramp weight less the OFP taxi fuel.</summary>
+    public const string TowBasisRampMinusTaxi = "ramp-minus-taxi";
+
+    /// <summary><c>towBasis</c>: no usable taxi figure, the take-off weight is the ramp weight.</summary>
+    public const string TowBasisRamp = "ramp";
+
+    /// <summary>Which of the two bases a calculated sheet's take-off weight has.</summary>
+    public static string TowBasis(LoadsheetData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return data.TaxiFuelDeductedKg > 0 ? TowBasisRampMinusTaxi : TowBasisRamp;
+    }
+
     /// <summary>
     /// Final loadsheet entirely from live state. LandingWeight defaults to TOW here — the
     /// orchestrator overrides it with final TOW − planned trip fuel recovered from the cached
     /// prelim (trip fuel is a dispatch-time quantity, not re-measured at final).
+    /// The take-off weight is the ramp weight less <paramref name="taxiFuelKg"/> (EFHK
+    /// 2026-12-13: PRELIM TOW 59,988 = ZFW + 6,100 − 276 taxi from the OFP, FINAL TOW 60,564 =
+    /// ZFW + 6,100 — the gross weight at the stand, with the taxi fuel still on board, and the
+    /// landing weight high by the same 276 kg). Only a figure above 0 and below the fuel in
+    /// the tanks is taken off; anything else leaves the ramp weight, as before. The fuel
+    /// weight stays the fuel in the tanks, and the take-off CG stays the gross CG at the stand.
     /// </summary>
-    public static LoadsheetData CalculateFinal(WeightAndBalanceLiveState live)
+    public static LoadsheetData CalculateFinal(WeightAndBalanceLiveState live, double taxiFuelKg = 0)
     {
         ArgumentNullException.ThrowIfNull(live);
 
@@ -131,14 +151,18 @@ public static class A320WeightAndBalance
         // bucket lookup on floor(fuel/100), no interpolation.
         var macZfw = CalculateZfwCg((int)Math.Floor(totalFuel / 100.0), grossCg);
 
+        var taxi = double.IsFinite(taxiFuelKg) && taxiFuelKg > 0 && taxiFuelKg < totalFuel ? taxiFuelKg : 0;
+        var takeoffWeight = live.GrossWeightKg - taxi;
+
         return new LoadsheetData
         {
             ZeroFuelWeight = live.ZfwKg,
             ZeroFuelWeightMac = macZfw,
-            TakeoffWeight = live.GrossWeightKg,
+            TakeoffWeight = takeoffWeight,
             TakeoffWeightMac = grossCg,
             FuelWeight = totalFuel,
-            LandingWeight = live.GrossWeightKg,
+            LandingWeight = takeoffWeight,
+            TaxiFuelDeductedKg = taxi,
             LizfwIndex = Math.Round(CalculateLoadedIndex(macZfw), 2),
             LitowIndex = Math.Round(CalculateLoadedIndex(grossCg), 2),
             TotalPassengers = live.ZoneAmounts.Sum(),

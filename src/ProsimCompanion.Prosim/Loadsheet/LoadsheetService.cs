@@ -726,7 +726,9 @@ public sealed partial class LoadsheetService : ILoadsheetControl, IDisposable
         LoadsheetData data;
         try
         {
-            data = A320WeightAndBalance.CalculateFinal(ReadLiveState());
+            // Ramp weight less the OFP taxi fuel (2026-12-13) — the prelim's TOW is SimBrief's
+            // estimate, which has it; without an OFP the ramp weight stands.
+            data = A320WeightAndBalance.CalculateFinal(ReadLiveState(), ofp?.FuelTaxiKg ?? 0);
         }
         catch (InvalidOperationException ex)
         {
@@ -790,7 +792,8 @@ public sealed partial class LoadsheetService : ILoadsheetControl, IDisposable
             sent ? null : "ACARS uplink failed (loadsheet still displayed in the EFB)"));
         RecordDecision(
             $"FINAL EDNO {ctx.EditionNumber} sent: ZFW {data.ZeroFuelWeight:F0} ({data.ZeroFuelWeightMac:F1}%MAC), " +
-            $"TOW {data.TakeoffWeight:F0} ({data.TakeoffWeightMac:F1}%MAC), pax {data.TotalPassengers}, fuel {data.FuelWeight:F0} kg");
+            $"TOW {data.TakeoffWeight:F0} ({data.TakeoffWeightMac:F1}%MAC), pax {data.TotalPassengers}, fuel {data.FuelWeight:F0} kg, " +
+            $"taxiFuelKg {data.TaxiFuelDeductedKg:F0}, towBasis {A320WeightAndBalance.TowBasis(data)}");
 
         if (sent && _options.CurrentValue.AutoSyncFmsOnFinal)
         {

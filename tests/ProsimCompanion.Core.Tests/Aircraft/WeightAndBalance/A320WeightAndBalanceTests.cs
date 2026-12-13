@@ -156,5 +156,53 @@ public sealed class A320WeightAndBalanceTests
         Assert.Equal(live.GrossWeightKg, data.LandingWeight); // orchestrator overrides with trip fuel
         Assert.Equal(98, data.TotalPassengers);
         Assert.Equal(totalFuel, data.FuelWeight);
+        Assert.Equal(0, data.TaxiFuelDeductedKg);
+        Assert.Equal(A320WeightAndBalance.TowBasisRamp, A320WeightAndBalance.TowBasis(data));
+    }
+
+    // ── Final: the taxi fuel comes off the ramp weight (EFHK-EFRO 2026-12-13) ────────────
+
+    /// <summary>The flight's own final: ZFW 54,464, 6,100 kg in the tanks, gross 60,564.</summary>
+    private static WeightAndBalanceLiveState Efhk() => new()
+    {
+        ZoneCapacities = [12, 54, 60, 60],
+        ZoneAmounts = [9, 30, 30, 30],
+        FuelCenterKg = 0,
+        FuelLeftKg = 3050,
+        FuelRightKg = 3050,
+        ZfwKg = 54464,
+        GrossWeightKg = 60564,
+        GrossCgMac = 26.0,
+        ZfwCgMac = 27.6,
+    };
+
+    [Fact]
+    public void Final_TakesTheOfpTaxiFuelOffTheRampWeight()
+    {
+        var data = A320WeightAndBalance.CalculateFinal(Efhk(), taxiFuelKg: 276);
+
+        Assert.Equal(60288, data.TakeoffWeight);          // the final printed 60,564
+        Assert.Equal(60288, data.LandingWeight);          // the orchestrator takes the trip fuel off this
+        Assert.Equal(6100, data.FuelWeight);              // the fuel in the tanks, unchanged
+        Assert.Equal(54464, data.ZeroFuelWeight);
+        Assert.Equal(26.0, data.TakeoffWeightMac);        // the CG at the stand, unchanged
+        Assert.Equal(276, data.TaxiFuelDeductedKg);
+        Assert.Equal(A320WeightAndBalance.TowBasisRampMinusTaxi, A320WeightAndBalance.TowBasis(data));
+    }
+
+    [Theory]
+    [InlineData(0)]                          // the OFP has no taxi figure
+    [InlineData(-50)]
+    [InlineData(6100)]                       // as much as the fuel on board
+    [InlineData(9000)]                       // more than the fuel on board
+    [InlineData(double.NaN)]
+    public void Final_WithoutAUsableTaxiFigure_KeepsTheRampWeight(double taxiFuelKg)
+    {
+        var data = A320WeightAndBalance.CalculateFinal(Efhk(), taxiFuelKg);
+
+        Assert.Equal(60564, data.TakeoffWeight);
+        Assert.Equal(60564, data.LandingWeight);
+        Assert.Equal(0, data.TaxiFuelDeductedKg);
+        Assert.Equal(A320WeightAndBalance.TowBasisRamp, A320WeightAndBalance.TowBasis(data));
     }
 }

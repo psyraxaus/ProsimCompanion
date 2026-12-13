@@ -68,6 +68,13 @@ public sealed class LoadsheetData
     public double FuelWeight { get; set; }
     public double LandingWeight { get; set; }
 
+    /// <summary>The taxi fuel taken off the ramp weight to give <see cref="TakeoffWeight"/>
+    /// on an app-calculated final (EFHK 2026-12-13: the final printed the ramp weight as the
+    /// take-off weight, 276 kg above the prelim with nothing changed). 0 = no deduction:
+    /// a prelim (the OFP's estimate already has it), a final with no usable OFP taxi figure,
+    /// or a sheet read back from the EFB dataref.</summary>
+    public double TaxiFuelDeductedKg { get; set; }
+
     /// <summary>Loaded indices (trim-sheet values), a linear function of the MACs — rounded to
     /// 2 dp for parity with ProSim's emitted lizfw/litow.</summary>
     public double LizfwIndex { get; set; }

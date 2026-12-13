@@ -6837,6 +6837,24 @@
         "In an exported diagnostics bundle: settings 'briefing.airportExtrasToken' is '***REDACTED***'."
       ],
       "notes": "New option 2026-12-13 (commit AP; unverified live - no service existed at build time). AirportExtrasClient (Core/Airports/Extras): GET {base}/v1/airport/{ICAO}?direction=&runway=&stand= with Authorization: Bearer; redirects not followed; 64 KiB cap; Parse and Sanitize are pure. AirportExtrasBriefing (Speech/Briefings) is an IBriefingEpilogue. Contract: docs/integrations/airport-extras.md. Stand: at the origin GSX's gate context, else the pushback advisor's stand; at the destination the confirmed arrival gate; only its last word, letters and digits."
+    },
+    {
+      "id": "loadsheet-final-tow-taxi",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "No option. Trigger: a final loadsheet from the app with an OFP that has a taxi fuel above 0 and below the fuel on board.",
+        "assert-present: every 'loadsheet.lmc' event with towBasis 'ramp-minus-taxi' has newTowKg = newZfwKg + fuelKg - taxiFuelKg (within 2 kg), and taxiFuelKg above 0. With towBasis 'ramp': taxiFuelKg 0 and newTowKg = newZfwKg + fuelKg (within 2 kg). Only the evaluation events carry these fields (those with 'verdict'); the 'outcome' events ('revised', 'captains-authority') do not.",
+        "assert-present (log): the decision 'FINAL EDNO n sent: ZFW ..., TOW ..., pax ..., fuel F kg, taxiFuelKg T, towBasis B' has TOW = ZFW + F - T (within 2 kg). With an OFP taxi figure B is 'ramp-minus-taxi'.",
+        "assert-present: with nothing changed between the two sheets, FINAL TOW - PRELIM TOW = FINAL ZFW - PRELIM ZFW (within 2 kg; a refuel that differs from the plan moves it by that difference). The fault of 2026-12-13: PRELIM TOW 59,988, FINAL TOW 60,564 with ZFW +300 - the other 276 kg was the taxi fuel.",
+        "assert-absent: a 'loadsheet.lmc' with an unchanged load (deltaPax 0, deltaZfwKg 0, deltaFuelKg within a few kg) and deltaTowKg near -taxiFuelKg or +taxiFuelKg (actual and final on two bases)."
+      ],
+      "notes": "Fix 2026-12-14 (commit AQ; unverified live). A320WeightAndBalance.CalculateFinal(live, taxiFuelKg): TOW = gross weight at the stand - taxi when 0 < taxi < fuel in the tanks, else the ramp weight; LoadsheetData.TaxiFuelDeductedKg holds the figure. LoadsheetService.GenerateFinalAsync passes OfpData.FuelTaxiKg; the LMC 'actual' takes the cached final's own figure, so an OFP reloaded between the two cannot shift the basis. FuelWeight stays the fuel in the tanks and MACTOW the CG at the stand. The EFB loadsheet in ProSim (LoadsheetEnvelope tow, law, tof), the ACARS print, the Loadsheet / Takeoff / W&B pages and the FO fact sheet read the same TOW and follow it (owner decision 2026-12-14). New event fields beside the old ones: fuelKg, taxiFuelKg, towBasis. Not changed: the PRELIM without an OFP estimate (ZFW + planned fuel, no taxi off), and the company voice loadsheet, which reads the live gross weight."
     }
   ]
 }

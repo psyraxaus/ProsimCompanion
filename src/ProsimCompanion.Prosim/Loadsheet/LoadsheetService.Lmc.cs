@@ -120,7 +120,9 @@ public sealed partial class LoadsheetService
         LoadsheetData actual;
         try
         {
-            actual = A320WeightAndBalance.CalculateFinal(ReadLiveState());
+            // The same taxi fuel off as the final had (2026-12-13), so the two take-off
+            // weights are on one basis and an unchanged load is no change.
+            actual = A320WeightAndBalance.CalculateFinal(ReadLiveState(), final.TaxiFuelDeductedKg);
         }
         catch (InvalidOperationException ex)
         {
@@ -160,6 +162,9 @@ public sealed partial class LoadsheetService
             newLawKg = Math.Round(result.NewLawKg),
             newMacZfw = Math.Round(result.NewMacZfw, 1),
             newMacTow = Math.Round(result.NewMacTow, 1),
+            fuelKg = Math.Round(actual.FuelWeight),
+            taxiFuelKg = Math.Round(actual.TaxiFuelDeductedKg),
+            towBasis = A320WeightAndBalance.TowBasis(actual),
             reasons = result.Reasons,
             tolerances = new { tolerances.MaxPax, tolerances.MaxWeightKg, tolerances.MaxMacShift },
         });

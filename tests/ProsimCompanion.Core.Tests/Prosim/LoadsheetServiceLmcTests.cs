@@ -265,6 +265,42 @@ public sealed class LoadsheetServiceLmcTests : IAsyncLifetime
         await Until(() => Decisions().Count(d => d.StartsWith("last-minute change NoChange", StringComparison.Ordinal)) == 2);
     }
 
+    // ---- the final takes the taxi fuel off (EFHK-EFRO 2026-12-13) ----
+
+    [Fact]
+    public async Task TheFinal_TakesTheOfpTaxiFuelOffTheRampWeight_AndTheLandingWeightFollows()
+    {
+        Assert.True(await _service.GeneratePreliminaryAsync());
+        Assert.True(await _service.GenerateFinalAsync());
+
+        // Gross at the stand 62,245, OFP taxi 200: TOW 62,045. Fuel is the fuel in the tanks.
+        var final = _store.Snapshot().Final;
+        Assert.Equal(62045, final.TowKg, 1);
+        Assert.Equal(7300, final.FuelKg, 1);
+        Assert.Contains(Decisions(), d => d.StartsWith("FINAL EDNO 1 sent:", StringComparison.Ordinal)
+            && d.EndsWith("taxiFuelKg 200, towBasis ramp-minus-taxi", StringComparison.Ordinal));
+
+        // The ACARS print has the same take-off weight, and the fuel in the tanks as it is.
+        Assert.Contains(Uplinks(), u => u.Contains("TOW  62045", StringComparison.Ordinal) && u.Contains("FUEL IN TANKS  7300", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnUnchangedLoad_IsNoChangeWithZeroTowDelta_ActualAndFinalOnOneBasis()
+    {
+        Assert.True(await _service.GeneratePreliminaryAsync());
+        Assert.True(await _service.GenerateFinalAsync());
+
+        Assert.True(await _service.EvaluateLastMinuteChangeAsync());
+
+        var lmc = _store.Snapshot().Lmc!;
+        Assert.Equal(Core.Aircraft.WeightAndBalance.LmcVerdict.NoChange, lmc.Result.Verdict);
+        Assert.Equal(0, lmc.Result.DeltaTowKg, 3);
+        Assert.Equal(62045, lmc.Result.NewTowKg, 1);       // the "actual" has the same 200 kg off
+        // LAW = TOW less the prelim's trip fuel (61,780 - 57,380 = 4,400): the final's own
+        // landing weight came down with its take-off weight.
+        Assert.Equal(57645, lmc.Result.NewLawKg, 1);
+    }
+
     /// <summary>Passengers on or off zone 4 at 88 kg each, as ProSim's own weights follow them.</summary>
     private void MovePassengers(int delta)
     {
