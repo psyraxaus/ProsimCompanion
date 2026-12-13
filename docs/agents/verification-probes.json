@@ -6855,6 +6855,23 @@
         "assert-absent: a 'loadsheet.lmc' with an unchanged load (deltaPax 0, deltaZfwKg 0, deltaFuelKg within a few kg) and deltaTowKg near -taxiFuelKg or +taxiFuelKg (actual and final on two bases)."
       ],
       "notes": "Fix 2026-12-14 (commit AQ; unverified live). A320WeightAndBalance.CalculateFinal(live, taxiFuelKg): TOW = gross weight at the stand - taxi when 0 < taxi < fuel in the tanks, else the ramp weight; LoadsheetData.TaxiFuelDeductedKg holds the figure. LoadsheetService.GenerateFinalAsync passes OfpData.FuelTaxiKg; the LMC 'actual' takes the cached final's own figure, so an OFP reloaded between the two cannot shift the basis. FuelWeight stays the fuel in the tanks and MACTOW the CG at the stand. The EFB loadsheet in ProSim (LoadsheetEnvelope tow, law, tof), the ACARS print, the Loadsheet / Takeoff / W&B pages and the FO fact sheet read the same TOW and follow it (owner decision 2026-12-14). New event fields beside the old ones: fuelKg, taxiFuelKg, towBasis. Not changed: the PRELIM without an OFP estimate (ZFW + planned fuel, no taxi off), and the company voice loadsheet, which reads the live gross weight."
+    },
+    {
+      "id": "pushback-suggestion-at-origin",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "No option. Look at every 'pushback-suggestion' {airport, stand, runway, standFrom, ...} and at the 'flight-sample' position nearest in time (within 30 s).",
+        "assert-absent: a 'pushback-suggestion' while that position is more than 10 km from the airport in its 'airport' field (the airport's own position: any stand or runway of it will do). The fault of 2026-12-13 06:40:39Z: airport 'EFHK', stand 'Gate 8', runway '04R', standFrom 'gsx-exact', with the aircraft at EFRO Gate 8 (66.56 N, 25.83 E) after 'day.ended'.",
+        "Allowed, and expected in that case: ONE 'pushback-suggestion-skipped' {origin, stand, distanceKm, reason 'aircraft-not-at-origin'} per origin and stand, and the log line 'Pushback suggestion skipped: aircraft is not at <origin> (<n> km)' once. distanceKm above 10.",
+        "assert-present (no regression): at the departure stand before the flight, a 'pushback-suggestion' for the origin as before (2026-12-13: EFHK Gate 24), and no 'pushback-suggestion-skipped' there."
+      ],
+      "notes": "Fix 2026-12-14 (commit AR; unverified live). PushbackSuggestionService.EvaluateCoreAsync: after ResolveStand, with a known aircraft position, DistanceToAirportKm = great-circle distance to the nearest parking of the catalogue that has a position (AirportParkings has no reference point); above OriginRadiusKm (10) the stored suggestion is cleared (PushbackChoiceStore.SetSuggestion(null, [], null, null); the pilot's own choice stays) and nothing is suggested. No position, or a catalogue without positions: as before. The real airport is not worked out; the next OFP brings it. The airport still comes from the OFP origin / the FMS departure runway, which after a turnaround describe the leg just flown - other users of that origin are listed in the report of 2026-12-14, not changed."
     }
   ]
 }

@@ -10,6 +10,8 @@
 
 - Fixed: **The final loadsheet takes off the taxi fuel** - the take-off weight on the FINAL is now the weight at the stand less the taxi fuel of the flight plan, as on the PRELIM, so the take-off and landing weights no longer go up by the taxi fuel (276 kg on EFHK-EFRO) when nothing changed.
 
+- Fixed: **No pushback suggestion for an airport you are not at** - after the duty day ended at Rovaniemi the app suggested a pushback direction for Helsinki, because the flight plan and the FMS still had the flight just flown and the stand name was the same; the app now writes no suggestion when the aircraft is more than 10 km from that airport.
+
 ## 1.0.0-rc.17
 
 Pre-release build, 2026-12-12, over 1.0.0-rc.15. 1.0.0-rc.16 was a test build, flown by the owner on 2026-12-12 and never published; its changes are part of this release. Flown on rc.15 (EFHK→LGTS on 2026-12-11, in snow): GSX was asked to de-ice two times, the arrival gate from ATC did not reach GSX, the front door stayed closed at a stairs stand, the First Officer dropped three of the captain's own sentences as its echo, engine anti-ice stayed off through the takeoff with no second call, and a FLEX takeoff on a contaminated runway passed the gross error check. Flown on rc.16 (LGTS→EFHK on 2026-12-12): a question from the First Officer between two checklist items locked the voice out until an app restart, and a CAT II decision height of 105 ft was stored as a decision altitude below the runway; both are fixed, with the smaller things that flight found. The changes for the rc.15 flight were in the rc.16 test build. The changes made after the rc.16 flight are tested by the unit tests and the flight recordings, not flown yet.

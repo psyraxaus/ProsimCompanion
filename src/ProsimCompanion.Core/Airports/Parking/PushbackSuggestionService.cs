@@ -233,6 +233,22 @@ public sealed class PushbackSuggestionService : IStartupModule, IDisposable
 
         var stand = choice.Stand;
 
+        // The aircraft must be AT that airport (EFRO 2026-12-13, 06:40:39Z, after the duty day:
+        // the OFP and the FMS still described the leg just flown, GSX's "Terminal [1-9] | Gate 8"
+        // matched EFHK's "Gate 8" by name, and EFHK's push options for runway 04R were suggested
+        // about 700 km from EFHK). Which airport the aircraft is really at is not worked out
+        // here: the next OFP brings it. Without a position, or a catalogue with no positions,
+        // nothing can be measured and the evaluation goes on as before.
+        if (view.Data?.Position is { } aircraft
+            && DistanceToAirportKm(catalogue, aircraft) is { } distanceKm
+            && distanceKm > OriginRadiusKm)
+        {
+            SkipNotAtOrigin(origin, stand.DisplayName, distanceKm);
+            return;
+        }
+
+        _lastSkipped = null;
+
         var key = $"{origin}|{stand.Identity.DefaultDisplayName}|{runwayIdent}";
         if (key == _lastKey && _store.Snapshot().Suggestion is not null)
         {
@@ -280,6 +296,72 @@ public sealed class PushbackSuggestionService : IStartupModule, IDisposable
             confidence = suggestion?.Confidence.ToString(),
             reason = suggestion?.Reason,
             bearingToRunway = suggestion?.BearingToRunwayDeg,
+        });
+    }
+
+    /// <summary>How far the aircraft may be from the airport the suggestion is for. An airport
+    /// is a few kilometres across (EFHK's stands lie within 3 km of each other); the nearest
+    /// other airport with the same stand names is far outside this.</summary>
+    public const double OriginRadiusKm = 10;
+
+    /// <summary><c>reason</c> of the <c>pushback-suggestion-skipped</c> event.</summary>
+    public const string SkippedNotAtOrigin = "aircraft-not-at-origin";
+
+    private string? _lastSkipped;
+
+    /// <summary>Kilometres from the aircraft to the airport of the catalogue: to its nearest
+    /// parking with a known position (the catalogue carries no reference point). Null when no
+    /// parking has a position. Public for tests.</summary>
+    public static double? DistanceToAirportKm(AirportParkings catalogue, GeoPoint aircraft)
+    {
+        ArgumentNullException.ThrowIfNull(catalogue);
+        double? best = null;
+        foreach (var parking in catalogue.Parkings)
+        {
+            if (parking.Pose is not { } pose)
+            {
+                continue;
+            }
+
+            var km = GreatCircle.DistanceNm(aircraft, pose.Position) * 1.852;
+            if (best is null || km < best)
+            {
+                best = km;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>No suggestion for an airport the aircraft is not at: a stored one goes (the
+    /// pilot's own choice stays), and the log line and the event are written once per airport
+    /// and stand, not on every 15 s tick.</summary>
+    private void SkipNotAtOrigin(string origin, string stand, double distanceKm)
+    {
+        var previous = _store.Snapshot();
+        if (previous.Suggestion is not null || previous.Stand is not null)
+        {
+            _store.SetSuggestion(null, [], null, null);
+        }
+
+        _lastKey = null;
+
+        var skipped = $"{origin}|{stand}";
+        if (skipped == _lastSkipped)
+        {
+            return;
+        }
+
+        _lastSkipped = skipped;
+        var rounded = Math.Round(distanceKm);
+        _logger.LogInformation(
+            "Pushback suggestion skipped: aircraft is not at {Origin} ({Distance} km)", origin, rounded);
+        _eventLog.Record("pushback-suggestion-skipped", new
+        {
+            origin,
+            stand,
+            distanceKm = rounded,
+            reason = SkippedNotAtOrigin,
         });
     }
 
