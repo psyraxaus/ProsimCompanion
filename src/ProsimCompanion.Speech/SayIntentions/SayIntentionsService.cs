@@ -582,7 +582,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         return string.IsNullOrWhiteSpace(advisorStand) ? null : (advisorStand.Trim(), StandFromPushbackAdvisor);
     }
 
-    private readonly TaxiRouteTracker _taxiRoute = new();
+    private readonly TaxiRouteIntake _taxiRoute = new();
 
     /// <summary>SayIntentions' taxi route, for a later feature (rc.16): an event when the route
     /// text or the point count changes, and the origin hold point once per change. Only the
@@ -592,7 +592,32 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
     {
         var phase = _phase?.CurrentPhase ?? FlightPhase.Unknown;
         var departing = phase.IsBeforeTaxiOut() || phase is FlightPhase.TaxiOut or FlightPhase.TakeoffRoll;
-        if (_taxiRoute.RouteChange(taxi, gate, departing ? departureRunway : null, phase.ToString()) is { } route)
+
+        // A reading left over from an earlier flight is not used (2026-12-13, EFHK, 2 s after
+        // the session started: the arrival route of an earlier flight and a hold point at
+        // LGTS; a briefing in the 16 s before the right route came would have read it). Not
+        // in the store, not the tracker's last route, no hold-point event - one line and one
+        // event per distinct reading.
+        var observed = _taxiRoute.Observe(taxi, gate, departing ? departureRunway : null, phase, _phase?.Snapshot().Data?.Position);
+        if (observed.Ignored is { } ignored)
+        {
+            _logger.LogInformation(
+                "SayIntentions taxi route ignored ({Reason}, {DistanceKm} km): {Route} to {Gate}",
+                ignored.Reason, ignored.DistanceKm, (ignored.Route ?? "none").ReplaceLineEndings(" "),
+                (ignored.Gate ?? "no gate").ReplaceLineEndings(" "));
+            _eventLog.Record("sayintentions.taxi-route-ignored", new
+            {
+                reason = ignored.Reason,
+                route = ignored.Route,
+                gate = ignored.Gate,
+                distanceKm = ignored.DistanceKm,
+                points = ignored.Points,
+                phase = ignored.Phase,
+            });
+            return;
+        }
+
+        if (observed.Route is { } route)
         {
             // The same change, for the features that use the route (2026-12-13): the text in
             // parts and every point. In memory only; nothing is asked and nothing is said here.
@@ -623,7 +648,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             });
         }
 
-        if (_taxiRoute.HoldPointChange(taxi) is { } hold)
+        if (observed.HoldPoint is { } hold)
         {
             _eventLog.Record("sayintentions.hold-point", new { lat = hold.Lat, lon = hold.Lon, heading = hold.Heading });
         }

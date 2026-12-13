@@ -6872,6 +6872,24 @@
         "assert-present (no regression): at the departure stand before the flight, a 'pushback-suggestion' for the origin as before (2026-12-13: EFHK Gate 24), and no 'pushback-suggestion-skipped' there."
       ],
       "notes": "Fix 2026-12-14 (commit AR; unverified live). PushbackSuggestionService.EvaluateCoreAsync: after ResolveStand, with a known aircraft position, DistanceToAirportKm = great-circle distance to the nearest parking of the catalogue that has a position (AirportParkings has no reference point); above OriginRadiusKm (10) the stored suggestion is cleared (PushbackChoiceStore.SetSuggestion(null, [], null, null); the pilot's own choice stays) and nothing is suggested. No position, or a catalogue without positions: as before. The real airport is not worked out; the next OFP brings it. The airport still comes from the OFP origin / the FMS departure runway, which after a turnaround describe the leg just flown - other users of that origin are listed in the report of 2026-12-14, not changed."
+    },
+    {
+      "id": "si-taxi-route-stale-ignored",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "No option. Needs SayIntentions (sayIntentions.enabled). Look at every 'sayintentions.hold-point' {lat, lon, heading} and 'sayintentions.taxi-route' {route, first, last, gate, runway, phase}, and at the 'flight-sample' position nearest in time.",
+        "assert-absent: a 'sayintentions.hold-point' more than 20 km from the aircraft position at that time. The fault of 2026-12-13 04:05:56Z: {lat 40.50986, lon 22.97557} (LGTS) with the aircraft at EFHK Gate 24.",
+        "assert-absent: a 'sayintentions.taxi-route' whose 'first' and 'last' are both more than 20 km from the aircraft; and one with phase Unknown, ColdAndDark, Preflight, Departure or PushbackAndStart that has a 'gate' and a 'route' that does not end on a 'RWYnn' part (an arrival route before the taxi out - 04:05:56Z: 'WM, WL, W, G, PG, RWY22L, ZG, VG, AC', gate 'Terminal 2 Gate 26').",
+        "Allowed, and expected for such a reading: ONE 'sayintentions.taxi-route-ignored' {reason, route, gate, distanceKm, points, phase} per distinct reading; reason 'hold-point-far' | 'route-far' | 'arrival-route-before-taxi'; distanceKm null for the last one. Log: 'SayIntentions taxi route ignored (<reason>, <n> km): <route> to <gate>'. No 'speech.spoken' line and no 'taxi.route-check' with the ignored route.",
+        "assert-present (no regression): the route of this flight is recorded as before ('sayintentions.taxi-route' 'AC, VG, Z, ZT, RWY04R' and its hold point 16 s later on 2026-12-13), and the arrival route after landing (phase LandingRollout or TaxiIn, gate set). After the takeoff no new hold-point event is expected: flight.json keeps the ORIGIN's hold point, which is then far away."
+      ],
+      "notes": "Fix 2026-12-14 (commit AS; unverified live). TaxiRouteStaleGuard.Judge (Speech/SayIntentions, pure) in front of TaxiRouteTracker, both inside TaxiRouteIntake; SayIntentionsService.RecordTaxiRoute passes the phase and FlightStateView.Data.Position. flight.json has no flight id or time that the app reads, so position and phase are the signal. Rules: (1) hold point > 20 km while the aircraft has still to depart (IsBeforeTaxiOut, TaxiOut, Unknown) - the hold point is flight_plan_origin_hold_point_*, rightly far after the takeoff, so later it is only kept out of the event; (2) route first AND last point > 20 km, any phase; (3) before TaxiOut or Unknown: a gate and a route with no trailing runway part. An ignored reading is not put in TaxiRouteStore and not remembered as the last route, so the same route later for real is a change. Not judged: a route with no gate and no path (nothing to measure). The stale 'assigned_gate' still reaches SayIntentionsArrivalGateSource (option arrivalGateFromAtc): before the takeoff it can only be noted as the departure stand - not changed."
     }
   ]
 }
