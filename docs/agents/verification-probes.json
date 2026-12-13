@@ -6890,6 +6890,23 @@
         "assert-present (no regression): the route of this flight is recorded as before ('sayintentions.taxi-route' 'AC, VG, Z, ZT, RWY04R' and its hold point 16 s later on 2026-12-13), and the arrival route after landing (phase LandingRollout or TaxiIn, gate set). After the takeoff no new hold-point event is expected: flight.json keeps the ORIGIN's hold point, which is then far away."
       ],
       "notes": "Fix 2026-12-14 (commit AS; unverified live). TaxiRouteStaleGuard.Judge (Speech/SayIntentions, pure) in front of TaxiRouteTracker, both inside TaxiRouteIntake; SayIntentionsService.RecordTaxiRoute passes the phase and FlightStateView.Data.Position. flight.json has no flight id or time that the app reads, so position and phase are the signal. Rules: (1) hold point > 20 km while the aircraft has still to depart (IsBeforeTaxiOut, TaxiOut, Unknown) - the hold point is flight_plan_origin_hold_point_*, rightly far after the takeoff, so later it is only kept out of the event; (2) route first AND last point > 20 km, any phase; (3) before TaxiOut or Unknown: a gate and a route with no trailing runway part. An ignored reading is not put in TaxiRouteStore and not remembered as the last route, so the same route later for real is a change. Not judged: a route with no gate and no path (nothing to measure). The stale 'assigned_gate' still reaches SayIntentionsArrivalGateSource (option arrivalGateFromAtc): before the takeoff it can only be noted as the departure stand - not changed."
+    },
+    {
+      "id": "approach-checklist-baro-std",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "No option. Trigger: the spoken Approach checklist ('checklist.voice' {name 'Approach', phase 'start'}) run while the First Officer's altimeter is on standard (above the transition level).",
+        "assert-present: every 'checklist.voice.item' {name 'Approach', item 'Baro Reference', altimeter 'std'} goes with a 'speech.spoken' tag 'checklist' whose text contains 'at transition' - 'Baro reference standard. QNH <digits> at transition.' with a destination QNH on the weather card, else 'Baro reference standard. QNH at transition.'. The spoken line comes a few milliseconds BEFORE the item event (2026-12-13: spoken 06:18:58.388Z, item 06:18:58.390Z); look in the 10 s before it.",
+        "assert-absent: 'Baro reference, standard, set' in the Approach checklist (the line of 2026-12-13 06:18:58Z, at about 9,700 ft with 'QNH 1020' given at 06:17:38Z).",
+        "assert-present (no regression): with altimeter a number (the hPa value, e.g. 1020) the line is the file's callout, 'Baro reference, one zero two zero, set'; the Descent checklist's 'Baro Reference' on 'std' still says 'Baro reference, standard, set'; result is 'done' in every case - the checklist is not held.",
+        "'altimeter' is on every 'Baro Reference' item event (Cockpit Preparation, Before Start, After Takeoff, Descent, Approach): 'std' or the whole hPa value; absent on every other line and when the altimeter was never read."
+      ],
+      "notes": "Fix 2026-12-14 (commit AT; unverified live). SpokenChecklistEngine.SpeakConfirm: for the line 'Baro Reference' of the checklist named 'Approach' with SpokenTokenSource.FoAltimeter().Std true, ApproachBaroReference.StandardConfirm(destination QNH) is spoken in place of the file's confirmCallout. In code, not in approach.json: the checklist files are the user's (ADR-0007) and an edited copy would not get a new callout. Destination QNH: HeroWeatherDestinationQnh - the Flight Status card of the OFP destination (METAR, ATIS QNH over it); a QNH given by ATC in a clearance is not kept by the app and is not used (owner decision 2026-12-14). TransitionReminderService is unchanged: on 2026-12-13 it stayed quiet because the captain set 1020 inside the patience delay. Not covered: a 'Baro Reference' line that a user changed to 'verify' and that is read through (the read-through path speaks the file's callout)."
     }
   ]
 }

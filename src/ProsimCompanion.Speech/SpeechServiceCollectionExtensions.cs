@@ -127,6 +127,8 @@ public static class SpeechServiceCollectionExtensions
         // when a new OFP lands while the FMS still carries the flown pair.
         services.AddStartupModule<FoSide.FmsPlanReminderService>();
         services.AddSingleton<Commands.SpokenTokenSource>();
+        // The destination QNH for the Approach "Baro Reference" line on standard (2026-12-14).
+        services.AddSingleton<Checklists.IDestinationQnh, Checklists.HeroWeatherDestinationQnh>();
         services.AddVoiceFeature<Commands.ConfiguredVoiceCommands>();
         services.AddVoiceFeature<Callouts.EngineFlapCallFeature>();
         services.AddVoiceFeature<Callouts.AntiIceCallFeature>(); // anti-ice calls checked against the overhead (2026-10-25)

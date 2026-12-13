@@ -112,6 +112,23 @@ public sealed class SpokenTokenSource : IDisposable
         }
     }
 
+    /// <summary>The First Officer's altimeter from the cached subscriptions (2026-12-14, the
+    /// Approach "Baro Reference" line): the same STD gate and hPa reading as {altimeter}.
+    /// <c>Std</c> null = no value has arrived yet.</summary>
+    public (bool? Std, double Hpa) FoAltimeter()
+    {
+        try
+        {
+            var std = Sub(ProsimDataRefNames.Efis2BaroStdGate);
+            return (std.RawValue is null ? null : std.Value, Sub(ProsimDataRefNames.Efis2BaroHpa).Value);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "FO altimeter read failed");
+            return (null, 0);
+        }
+    }
+
     /// <summary>Snapshots the token values from the cached subscriptions (registered once on
     /// first use — never a per-read round-trip).</summary>
     public CommandTokenValues Snapshot()

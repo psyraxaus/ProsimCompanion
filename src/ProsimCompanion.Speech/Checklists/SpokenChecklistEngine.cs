@@ -107,6 +107,14 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// (tests) = no DA/MDA check, as before 2026-12-10.</summary>
     private readonly Core.State.IArrivalRunwayElevation? _runwayElevation;
 
+    /// <summary>The destination QNH for the Approach "Baro Reference" line on standard
+    /// (2026-12-14); null (tests) = the line names no figure.</summary>
+    private readonly IDestinationQnh? _destinationQnh;
+
+    /// <summary>The FO's altimeter as the "Baro Reference" confirm found it - the
+    /// <c>altimeter</c> field of that line's event. Null on every other line.</summary>
+    private object? _baroAltimeter;
+
     /// <summary>The flow monitor's word on an answered line; null (tests) = none.</summary>
     private readonly Monitoring.IChecklistLineCaution? _lineCaution;
 
@@ -131,8 +139,10 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         IOptionsMonitor<TechLogOptions>? techLogOptions = null,
         Core.State.IArrivalRunwayElevation? runwayElevation = null,
         Monitoring.IChecklistLineCaution? lineCaution = null,
-        ChecklistActivity? activity = null)
+        ChecklistActivity? activity = null,
+        IDestinationQnh? destinationQnh = null)
     {
+        _destinationQnh = destinationQnh;
         activity?.Attach(() => Volatile.Read(ref _activeRuns) > 0 && ((IChecklistRoutingHost)this).HeldItem is null);
         _lineCaution = lineCaution;
         _runwayElevation = runwayElevation;
@@ -468,6 +478,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 var item = definition.Items[index];
                 ct.ThrowIfCancellationRequested();
                 _store.Update(s => s with { SpokenChecklistItem = item.Say });
+                _baroAltimeter = null;
 
                 // Already-set verify lines are read through (2026-10-18) when the switch is on;
                 // everything else runs its behaviour's dialogue.
@@ -497,6 +508,9 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                     item = item.Say,
                     result = completed ? "done" : "skipped",
                     readThrough,
+                    // "Baro Reference" lines only (2026-12-14): "std" or the hPa value the
+                    // FO's altimeter had at the confirm; left out on every other line.
+                    altimeter = BaroAltimeterField(item),
                 });
             }
 
@@ -1217,8 +1231,54 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         => await _arbiter.EnqueueAsync(new SpeechRequest(text, SpeechPriority.Normal, Tag: tag))
             .ConfigureAwait(false);
 
+    /// <summary>The event's <c>altimeter</c> for a "Baro Reference" line: what the confirm
+    /// found, else (a skipped line, a line answered with a caution) what it reads now.</summary>
+    private object? BaroAltimeterField(ChecklistItemDefinition item)
+    {
+        if (!ApproachBaroReference.IsBaroReferenceLine(item))
+        {
+            return null;
+        }
+
+        if (_baroAltimeter is null)
+        {
+            var (std, hpa) = _tokens.FoAltimeter();
+            _baroAltimeter = ApproachBaroReference.AltimeterField(std, hpa);
+        }
+
+        return _baroAltimeter;
+    }
+
+    private double? DestinationQnh()
+    {
+        try
+        {
+            return _destinationQnh?.Hpa();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Destination QNH lookup failed");
+            return null;
+        }
+    }
+
     private async Task SpeakConfirm(ChecklistItemDefinition item)
     {
+        if (ApproachBaroReference.IsBaroReferenceLine(item))
+        {
+            var (std, hpa) = _tokens.FoAltimeter();
+            _baroAltimeter = ApproachBaroReference.AltimeterField(std, hpa);
+
+            // Approach only, and only on standard (EFRO 2026-12-13: "Baro reference, standard,
+            // set" above the transition level, with the QNH already given). The line still
+            // completes - the checklist is not held; on a QNH the file's callout stands.
+            if (std == true && ApproachBaroReference.IsApproachLine(_runChecklistName, item))
+            {
+                await Speak(ApproachBaroReference.StandardConfirm(DestinationQnh())).ConfigureAwait(false);
+                return;
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(item.ConfirmCallout))
         {
             // Confirm callouts carry the same {altimeter}/{v1}/… tokens as voice-command
