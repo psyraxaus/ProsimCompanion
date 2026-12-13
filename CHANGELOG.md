@@ -2,18 +2,16 @@
 
 ## Unreleased
 
-- New: **Airport extras** (Settings → Flight Deck → Briefings & LLM, off by default) - a hook for a notes service that you run yourself: before a briefing the app asks it for the airport, with the direction, the runway and the stand only, and the First Officer says at most two notes at the end ("From your airport notes: ..."); with a Test connection button, and silence when the service does not answer in time.
+## 1.0.0-rc.18
 
-- New: **Tell me when the runway changed** (Settings → Voice First Officer → General, off by default) - after the departure briefing the First Officer says once when Ground, SayIntentions or the ATIS has another runway than the planned one the FMS still has ("ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU."), and in the descent when the destination ATIS has another landing runway; he says nothing when you changed the FMS already, and he does not change the MCDU.
+Pre-release build, 2026-12-14, over 1.0.0-rc.17. It adds the taxi guidance: the app reads the taxi network of an airport from the MSFS facility data (runways, taxiways and their names), it can read out the taxi route that SayIntentions gives, the First Officer can tell you when the runway in use is not the planned runway, and a hook lets a notes service that you run yourself add up to two notes to a briefing. All three options are off by default. It also has four fixes from the validation flight. Flown: one validation flight on 2026-12-13 on the taxi test build `83bbad23`, with the taxi network, the taxi route in parts, the taxi route read-out and the airport extras in use; the runway-change advice was not seen, because no runway changed on that flight. Not flown yet: the four fixes below. They are tested by the unit tests.
 
 - New: **Read out the taxi route** (Settings → Voice First Officer → General, off by default; needs SayIntentions) - the First Officer says SayIntentions' taxi route as the last sentence of the departure briefing, adds one short line after a taxi clearance was read back (what comes after a hold-short, a runway crossing Ground did not name, the length), and says the whole route when you ask "what's our taxi route".
-
+- New: **Tell me when the runway changed** (Settings → Voice First Officer → General, off by default) - after the departure briefing the First Officer says once when Ground, SayIntentions or the ATIS has another runway than the planned one the FMS still has ("ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU."), and in the descent when the destination ATIS has another landing runway; he says nothing when you changed the FMS already, and he does not change the MCDU.
+- New: **Airport extras** (Settings → Flight Deck → Briefings & LLM, off by default) - a hook for a notes service that you run yourself: before a briefing the app asks it for the airport, with the direction, the runway and the stand only, and the First Officer says at most two notes at the end ("From your airport notes: ..."); with a Test connection button, and silence when the service does not answer in time.
 - Fixed: **The final loadsheet takes off the taxi fuel** - the take-off weight on the FINAL is now the weight at the stand less the taxi fuel of the flight plan, as on the PRELIM, so the take-off and landing weights no longer go up by the taxi fuel (276 kg on EFHK-EFRO) when nothing changed.
-
 - Fixed: **No pushback suggestion for an airport you are not at** - after the duty day ended at Rovaniemi the app suggested a pushback direction for Helsinki, because the flight plan and the FMS still had the flight just flown and the stand name was the same; the app now writes no suggestion when the aircraft is more than 10 km from that airport.
-
 - Fixed: **A taxi route from an earlier flight is ignored** - at start-up SayIntentions can still hold the taxi route and the hold point of an earlier flight; the app no longer keeps or reads out a route that is more than 20 km away, a hold point at another airport, or a route to a gate while you are still at the stand.
-
 - Fixed: **The Approach checklist no longer says "Baro reference, standard, set"** - when the First Officer's altimeter is still on standard at the Baro Reference line, he says "Baro reference standard. QNH one zero two zero at transition." (the destination QNH when it is known), and the checklist goes on; in the Descent checklist and with the QNH set the line is as before.
 
 ## 1.0.0-rc.17
