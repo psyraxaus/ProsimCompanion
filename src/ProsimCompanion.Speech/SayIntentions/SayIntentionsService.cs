@@ -648,6 +648,22 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             });
         }
 
+        if (observed.Cleared is { } cleared)
+        {
+            // SayIntentions sent no route after one was held: the store above now holds
+            // none (rc.19). One event, beside the taxi-route event with route null.
+            _logger.LogInformation(
+                "SayIntentions taxi route cleared (was {Route}, {Points} points)",
+                (cleared.PreviousRoute ?? "none").ReplaceLineEndings(" "), cleared.PreviousPoints);
+            _eventLog.Record("sayintentions.taxi-route-cleared", new
+            {
+                previousRoute = cleared.PreviousRoute,
+                previousPoints = cleared.PreviousPoints,
+                gate = cleared.Gate,
+                phase = cleared.Phase,
+            });
+        }
+
         if (observed.HoldPoint is { } hold)
         {
             _eventLog.Record("sayintentions.hold-point", new { lat = hold.Lat, lon = hold.Lon, heading = hold.Heading });

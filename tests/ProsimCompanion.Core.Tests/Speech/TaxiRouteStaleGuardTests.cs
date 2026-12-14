@@ -181,3 +181,137 @@ public sealed class TaxiRouteStaleGuardTests
         Assert.False(TaxiRouteStaleGuard.HoldPointIsHere(null, EfhkGate24));
     }
 }
+
+/// <summary>
+/// Commit BD (rc.19, 2026-12-15): a route that SayIntentions cleared clears the stored one.
+/// Before, a cleared reading at the stand with a gate set (the text left, no points), or one
+/// that still carried a hold point of another airport, was "ignored" - and the store kept
+/// the old route.
+/// </summary>
+public sealed class TaxiRouteClearedTests
+{
+    private static readonly GeoPoint EfhkGate24 = new(60.3142, 24.9689);
+    private const string Gate = "Terminal 2 Gate 24";
+
+    private static readonly TaxiRouteReading Route = new(
+        "AC, VG, Z, ZT, RWY04R",
+        [new TaxiPoint(60.32032, 24.96853), new TaxiPoint(60.31500, 24.95000), new TaxiPoint(60.30988, 24.93324)],
+        new TaxiHoldPoint(60.30838, 24.93396, 339));
+
+    // The three shapes of "no route".
+    private static readonly TaxiRouteReading NoRoute = TaxiRouteReading.None;
+    private static readonly TaxiRouteReading TextLeft = new("WM, WL, W, G", [], null);
+    private static readonly TaxiRouteReading FarHoldPointLeft = new(null, [], new TaxiHoldPoint(40.50986, 22.97557, 214));
+
+    public static TheoryData<string> Shapes => new() { "none", "text-left", "far-hold-point-left" };
+
+    private static TaxiRouteReading Shape(string name) => name switch
+    {
+        "none" => NoRoute,
+        "text-left" => TextLeft,
+        _ => FarHoldPointLeft,
+    };
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void AnEmptyReading_AtTheStandWithAGateSet_IsNeverIgnored(string shape)
+    {
+        foreach (var phase in new[] { FlightPhase.Unknown, FlightPhase.Preflight, FlightPhase.Departure, FlightPhase.PushbackAndStart, FlightPhase.TaxiOut })
+        {
+            Assert.Null(TaxiRouteStaleGuard.Judge(Shape(shape), Gate, phase, EfhkGate24).Reason);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void AfterARouteWasHeld_AnEmptyReading_IsAClear(string shape)
+    {
+        var intake = new TaxiRouteIntake();
+        Assert.NotNull(intake.Observe(Route, Gate, "04R", FlightPhase.Preflight, EfhkGate24).Route);
+
+        var result = intake.Observe(Shape(shape), Gate, "04R", FlightPhase.Preflight, EfhkGate24);
+
+        Assert.Null(result.Ignored);
+        Assert.NotNull(result.Route);                 // the taxi-route event with no points, as before
+        Assert.Equal(0, result.Route!.Points);
+        Assert.Null(result.HoldPoint);                // no hold-point event for another airport
+        var cleared = result.Cleared!;
+        Assert.Equal("AC, VG, Z, ZT, RWY04R", cleared.PreviousRoute);
+        Assert.Equal(3, cleared.PreviousPoints);
+        Assert.Equal(Gate, cleared.Gate);
+        Assert.Equal("Preflight", cleared.Phase);
+
+        // The 1 Hz poll reads the same file again: said once.
+        Assert.Same(TaxiRouteIntakeResult.Nothing, intake.Observe(Shape(shape), Gate, "04R", FlightPhase.Preflight, EfhkGate24));
+    }
+
+    [Fact]
+    public void TheStore_HoldsNoRoute_AfterTheClear()
+    {
+        // What SayIntentionsService does with the two changes.
+        var store = new ProsimCompanion.Core.Airports.Taxi.TaxiRouteStore();
+        store.Set(Snapshot(Route));
+        Assert.NotNull(store.Current.Route);
+
+        store.Set(Snapshot(TextLeft));
+
+        Assert.Null(store.Current.Route);
+        Assert.Empty(store.Current.Path);
+    }
+
+    private static ProsimCompanion.Core.Airports.Taxi.TaxiRouteSnapshot Snapshot(TaxiRouteReading reading)
+        => new(
+            ProsimCompanion.Core.Airports.Taxi.TaxiRouteParser.Parse(reading.Route),
+            [.. reading.Path.Select(p => new GeoPoint(p.Lat, p.Lon))], 0, Gate, FlightPhase.Preflight, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void AnEmptyFirstReading_IsNoClear_NothingWasHeld()
+    {
+        var intake = new TaxiRouteIntake();
+
+        var result = intake.Observe(NoRoute, Gate, null, FlightPhase.Preflight, EfhkGate24);
+
+        Assert.Null(result.Cleared);
+        Assert.Null(result.Ignored);
+    }
+
+    [Fact]
+    public void ARouteChange_IsNoClear()
+    {
+        var intake = new TaxiRouteIntake();
+        intake.Observe(Route, Gate, "04R", FlightPhase.Preflight, EfhkGate24);
+
+        var other = Route with { Route = "AC, VG, Z, ZS, RWY04R" };
+        var result = intake.Observe(other, Gate, "04R", FlightPhase.Preflight, EfhkGate24);
+
+        Assert.NotNull(result.Route);
+        Assert.Null(result.Cleared);
+    }
+
+    [Fact]
+    public void AfterAClear_TheSameRouteAgain_IsAChange_AndALaterClearIsReportedAgain()
+    {
+        var intake = new TaxiRouteIntake();
+        intake.Observe(Route, Gate, "04R", FlightPhase.Preflight, EfhkGate24);
+        Assert.NotNull(intake.Observe(NoRoute, Gate, "04R", FlightPhase.Preflight, EfhkGate24).Cleared);
+
+        Assert.NotNull(intake.Observe(Route, Gate, "04R", FlightPhase.Preflight, EfhkGate24).Route);
+        Assert.NotNull(intake.Observe(NoRoute, Gate, "04R", FlightPhase.TaxiOut, EfhkGate24).Cleared);
+    }
+
+    [Fact]
+    public void AnIgnoredStaleRoute_DoesNotClearTheHeldRoute()
+    {
+        // A route of another flight (with points, far away) is still ignored: the held route stays.
+        var intake = new TaxiRouteIntake();
+        intake.Observe(Route, Gate, "04R", FlightPhase.Preflight, EfhkGate24);
+        var stale = new TaxiRouteReading(
+            "A, B, RWY34", [new TaxiPoint(40.52, 22.97), new TaxiPoint(40.51, 22.98)], new TaxiHoldPoint(40.50986, 22.97557, 214));
+
+        var result = intake.Observe(stale, Gate, "04R", FlightPhase.Preflight, EfhkGate24);
+
+        Assert.NotNull(result.Ignored);
+        Assert.Null(result.Cleared);
+        Assert.Null(result.Route);
+    }
+}

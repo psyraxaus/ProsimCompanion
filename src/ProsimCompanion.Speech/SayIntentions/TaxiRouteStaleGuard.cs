@@ -47,6 +47,17 @@ public static class TaxiRouteStaleGuard
     public static TaxiRouteVerdict Judge(TaxiRouteReading reading, string? gate, FlightPhase phase, GeoPoint? aircraft)
     {
         ArgumentNullException.ThrowIfNull(reading);
+
+        // No points is SayIntentions CLEARING the route, not a route of another flight: it
+        // is always used, so the stored route goes (rc.19). Before this, a cleared route
+        // whose text was left ("... to a gate", at the stand with a gate set), or one with a
+        // hold point of another airport, was ignored and the store kept the old route. The
+        // far hold point is still kept out of the hold-point event by HoldPointIsHere.
+        if (IsEmpty(reading))
+        {
+            return TaxiRouteVerdict.Use;
+        }
+
         var atStand = phase.IsBeforeTaxiOut() || phase == FlightPhase.Unknown;
         var departing = atStand || phase == FlightPhase.TaxiOut;
 
@@ -78,6 +89,15 @@ public static class TaxiRouteStaleGuard
         return TaxiRouteVerdict.Use;
     }
 
+    /// <summary>True for a reading with no route: no points. Text may be left - the route
+    /// store has the same rule (01:26:38Z on 2026-12-12, at the holding point: SayIntentions
+    /// cleared the points and left the text).</summary>
+    public static bool IsEmpty(TaxiRouteReading reading)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+        return reading.Path.Count == 0;
+    }
+
     /// <summary>True when the hold point may be recorded: within <see cref="MaxDistanceKm"/>
     /// of the aircraft, or no aircraft position to measure from.</summary>
     public static bool HoldPointIsHere(TaxiHoldPoint? hold, GeoPoint? aircraft)
@@ -95,7 +115,15 @@ public sealed record TaxiRouteIgnored(string Reason, string? Route, string? Gate
 public sealed record TaxiRouteIntakeResult(TaxiRouteEvent? Route, TaxiHoldPoint? HoldPoint, TaxiRouteIgnored? Ignored)
 {
     public static TaxiRouteIntakeResult Nothing { get; } = new(null, null, null);
+
+    /// <summary>Set with <see cref="Route"/> when this change took a route away: the reading
+    /// has no route and the one before it had one (rc.19).</summary>
+    public TaxiRouteCleared? Cleared { get; init; }
 }
+
+/// <summary>The payload of one <c>sayintentions.taxi-route-cleared</c> event: the route that
+/// was held until SayIntentions sent none.</summary>
+public sealed record TaxiRouteCleared(string? PreviousRoute, int PreviousPoints, string? Gate, string Phase);
 
 /// <summary>
 /// The guard in front of the change detection (2026-12-14). An ignored reading never reaches
@@ -107,6 +135,9 @@ public sealed class TaxiRouteIntake
 {
     private readonly TaxiRouteTracker _tracker = new();
     private string? _lastIgnored;
+    private string? _heldRoute;
+    private int _heldPoints;
+    private bool _holding;
 
     public TaxiRouteIntakeResult Observe(
         TaxiRouteReading reading, string? gate, string? departureRunway, FlightPhase phase, GeoPoint? aircraft)
@@ -137,6 +168,33 @@ public sealed class TaxiRouteIntake
         _lastIgnored = null;
         var route = _tracker.RouteChange(reading, gate, departureRunway, phase.ToString());
         var holdPoint = TaxiRouteStaleGuard.HoldPointIsHere(reading.HoldPoint, aircraft) ? _tracker.HoldPointChange(reading) : null;
-        return route is null && holdPoint is null ? TaxiRouteIntakeResult.Nothing : new TaxiRouteIntakeResult(route, holdPoint, null);
+
+        // A change to "no route" after a route was held is a clear.
+        TaxiRouteCleared? cleared = null;
+        if (route is not null)
+        {
+            if (TaxiRouteStaleGuard.IsEmpty(reading))
+            {
+                if (_holding)
+                {
+                    cleared = new TaxiRouteCleared(
+                        _heldRoute, _heldPoints, string.IsNullOrWhiteSpace(gate) ? null : gate.Trim(), phase.ToString());
+                }
+
+                _holding = false;
+                _heldRoute = null;
+                _heldPoints = 0;
+            }
+            else
+            {
+                _holding = true;
+                _heldRoute = reading.Route;
+                _heldPoints = reading.Path.Count;
+            }
+        }
+
+        return route is null && holdPoint is null
+            ? TaxiRouteIntakeResult.Nothing
+            : new TaxiRouteIntakeResult(route, holdPoint, null) { Cleared = cleared };
     }
 }
