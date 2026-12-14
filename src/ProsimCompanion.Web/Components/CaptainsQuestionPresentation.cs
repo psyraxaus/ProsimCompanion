@@ -91,6 +91,18 @@ public static class CaptainsQuestionPresentation
         return views;
     }
 
+    /// <summary>The text id of the "the FO cannot hear you" note above the open questions
+    /// (rc.19, <c>speech.questionHearingNote</c>): no microphone input before paused
+    /// listening; null with the option off or when the FO can hear. Pure.</summary>
+    public static string? HearingNoteId(bool optionOn, SpeechStatusSnapshot status)
+    {
+        ArgumentNullException.ThrowIfNull(status);
+        return !optionOn ? null
+            : status.MicNoInput ? "gsxSettings.captainsQuestions.noInput"
+            : status.ListeningPaused ? "gsxSettings.captainsQuestions.listeningPaused"
+            : null;
+    }
+
     /// <summary>The card for one question, or null when none stands or its TTL has passed
     /// at <paramref name="nowUtc"/> (the sweeper settles it within its cadence).</summary>
     public static OpenQuestionView? View(CaptainsQuestionDefinition definition, CaptainsQuestionState state, DateTimeOffset nowUtc)

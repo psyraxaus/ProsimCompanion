@@ -47,8 +47,21 @@ public sealed class TechLogDialogueCore
     private readonly ITechLogDialogueIo _io;
     private readonly JsonlEventLog _eventLog;
 
-    public TechLogDialogueCore(ITechLogService techLog, ITechLogDialogueIo io, JsonlEventLog eventLog)
+    /// <summary>The line after a confirm question the FO cannot hear the answer to
+    /// (<see cref="Recognition.QuestionHearingNote.Take"/>); null = never a line.</summary>
+    private readonly Func<string, string?>? _hearingNote;
+
+    private async Task SayHearingNoteAsync(string topic, CancellationToken cancellationToken)
     {
+        if (_hearingNote?.Invoke(topic) is { } line)
+        {
+            await _io.SpeakAsync(line, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public TechLogDialogueCore(ITechLogService techLog, ITechLogDialogueIo io, JsonlEventLog eventLog, Func<string, string?>? hearingNote = null)
+    {
+        _hearingNote = hearingNote;
         ArgumentNullException.ThrowIfNull(techLog);
         ArgumentNullException.ThrowIfNull(io);
         ArgumentNullException.ThrowIfNull(eventLog);
@@ -93,6 +106,7 @@ public sealed class TechLogDialogueCore
         await _io.SpeakAsync(
             $"Logging {title}. M E L category {SpokenCategory(category)}, {days} day interval. Confirm?",
             cancellationToken).ConfigureAwait(false);
+        await SayHearingNoteAsync("techlog.confirm", cancellationToken).ConfigureAwait(false);
         var confirm = await _io.ListenAsync(ConfirmVocabulary.All, PromptTimeout, cancellationToken)
             .ConfigureAwait(false);
         if (!IsAffirm(confirm))
@@ -127,6 +141,7 @@ public sealed class TechLogDialogueCore
         await _io.SpeakAsync(
             $"Logging {title}. M E L category {SpokenCategory(category)}, {days} day interval. Confirm?",
             cancellationToken).ConfigureAwait(false);
+        await SayHearingNoteAsync("techlog.confirm", cancellationToken).ConfigureAwait(false);
         var confirm = await _io.ListenAsync(ConfirmVocabulary.All, PromptTimeout, cancellationToken)
             .ConfigureAwait(false);
         _eventLog.Record("techlog.prefilledRaise", new { title, category = category.ToString(), source, confirmed = IsAffirm(confirm) });
@@ -158,6 +173,7 @@ public sealed class TechLogDialogueCore
         var target = open[0]; // OpenDefects is most-due first
         await _io.SpeakAsync($"Rectify {target.Title}? Affirm or negative.", cancellationToken)
             .ConfigureAwait(false);
+        await SayHearingNoteAsync("techlog.rectify", cancellationToken).ConfigureAwait(false);
         var confirm = await _io.ListenAsync(ConfirmVocabulary.All, PromptTimeout, cancellationToken)
             .ConfigureAwait(false);
         if (!IsAffirm(confirm))

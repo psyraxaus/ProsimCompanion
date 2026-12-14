@@ -41,6 +41,7 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
     private readonly ILogger<CaptainsQuestionDialogue> _logger;
     private readonly Checklists.ChecklistActivity? _checklist;
     private readonly Core.State.FoAvailabilityStore? _foAvailability;
+    private readonly QuestionHearingNote? _hearingNote;
     private readonly CancellationTokenSource _stopping = new();
     private int _running;
 
@@ -59,8 +60,10 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
         JsonlEventLog eventLog,
         ILogger<CaptainsQuestionDialogue> logger,
         Checklists.ChecklistActivity? checklist = null,
-        Core.State.FoAvailabilityStore? foAvailability = null)
+        Core.State.FoAvailabilityStore? foAvailability = null,
+        QuestionHearingNote? hearingNote = null)
     {
+        _hearingNote = hearingNote;
         _checklist = checklist;
         _foAvailability = foAvailability;
         ArgumentNullException.ThrowIfNull(stores);
@@ -234,6 +237,13 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
             {
                 _eventLog.Record(table.EventName, table.RaisedPayload(question));
                 await _arbiter.SpeakAsync(table.SpokenPrompt(question), SpeechPriority.High, cancellationToken).ConfigureAwait(false);
+
+                // The FO cannot hear the answer (listening paused, no microphone input):
+                // say so once after the question (speech.questionHearingNote, off by default).
+                if (_hearingNote?.Take(question.Topic) is { } unheard)
+                {
+                    await _arbiter.SpeakAsync(unheard, SpeechPriority.High, cancellationToken).ConfigureAwait(false);
+                }
                 var grammar = table.Grammar(question);
                 var repeat = table.RepeatPrompt ?? table.SpokenPrompt;
 

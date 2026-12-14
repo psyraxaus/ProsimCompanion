@@ -7,6 +7,8 @@
 @inherits StoreObserverComponent
 @inject IEnumerable<ICaptainsQuestionStore> Stores
 @inject IStringLocalizer T
+@inject SpeechStatusStore SpeechStatus
+@inject Microsoft.Extensions.Options.IOptionsMonitor<SpeechOptions> SpeechSettings
 
 @if (Framed)
 {
@@ -26,6 +28,7 @@ else
 @code {
     private IReadOnlyList<OpenQuestionView> _views = [];
     private IReadOnlySet<string>? _topics;
+    private SpeechStatusSnapshot _hearing = default!;
 
     /// <summary>Comma-separated topics to show; null = every open question.</summary>
     [Parameter] public string? Topics { get; set; }
@@ -50,6 +53,12 @@ else
         }
         else
         {
+            @* The FO cannot hear a spoken answer (speech.questionHearingNote, rc.19): say so
+               here too - the buttons below still answer. *@
+            @if (CaptainsQuestionPresentation.HearingNoteId(SpeechSettings.CurrentValue.QuestionHearingNote, _hearing) is { } note)
+            {
+                <div class="field-hint" style="margin:8px 0; color:var(--warn, #d9a441);">@T[note]</div>
+            }
             @foreach (var view in _views)
             {
                 var question = view;
@@ -74,6 +83,8 @@ else
 
     protected override void OnInitialized()
     {
+        _hearing = SpeechStatus.Snapshot();
+        Watch(SpeechStatus, s => _hearing = s);
         foreach (var store in Stores)
         {
             var watched = store;

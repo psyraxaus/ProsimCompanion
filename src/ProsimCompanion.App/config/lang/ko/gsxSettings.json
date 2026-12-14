@@ -420,6 +420,8 @@
       "lvarsValue": "상태 {0}, 액체 유형 {1}"
     },
     "captainsQuestions": {
+      "listeningPaused": "듣기가 일시 정지되었습니다 — 부기장은 말로 한 답을 들을 수 없습니다. 버튼을 사용하거나 듣기를 다시 시작하세요.",
+      "noInput": "마이크 입력이 없습니다 — 부기장이 들을 수 없습니다. 마이크를 확인하거나 버튼을 사용하세요.",
       "threatsBriefed": "위협 브리핑 완료",
       "noFurtherThreats": "추가 위협 없음",
       "issueRevisedFinal": "개정 파이널 발행",

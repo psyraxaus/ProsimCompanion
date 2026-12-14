@@ -420,6 +420,8 @@
       "lvarsValue": "状態 {0}、液剤タイプ {1}"
     },
     "captainsQuestions": {
+      "listeningPaused": "聞き取りは一時停止中です — 副操縦士は音声の返事を聞けません。ボタンを使うか、聞き取りを再開してください。",
+      "noInput": "マイク入力がありません — 副操縦士には聞こえません。マイクを確認するか、ボタンを使ってください。",
       "threatsBriefed": "脅威をブリーフ済み",
       "noFurtherThreats": "他の脅威なし",
       "issueRevisedFinal": "改訂ファイナルを発行",

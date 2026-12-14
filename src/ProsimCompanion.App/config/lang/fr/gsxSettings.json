@@ -420,6 +420,8 @@
       "lvarsValue": "état {0}, type de fluide {1}"
     },
     "captainsQuestions": {
+      "listeningPaused": "L'écoute est en pause — le copilote ne peut pas entendre une réponse parlée. Utilise les boutons ou reprends l'écoute.",
+      "noInput": "Pas de signal micro — le copilote ne peut pas t'entendre. Vérifie le micro ou utilise les boutons.",
       "threatsBriefed": "Menaces briefées",
       "noFurtherThreats": "Pas d'autres menaces",
       "issueRevisedFinal": "Émettre le final révisé",

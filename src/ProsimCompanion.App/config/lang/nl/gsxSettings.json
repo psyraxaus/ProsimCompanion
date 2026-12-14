@@ -420,6 +420,8 @@
       "lvarsValue": "toestand {0}, vloeistoftype {1}"
     },
     "captainsQuestions": {
+      "listeningPaused": "Luisteren is gepauzeerd — de FO kan een gesproken antwoord niet horen. Gebruik de knoppen of hervat het luisteren.",
+      "noInput": "Geen microfoonsignaal — de FO kan je niet horen. Controleer de microfoon of gebruik de knoppen.",
       "threatsBriefed": "Threats gebrieft",
       "noFurtherThreats": "Geen verdere threats",
       "issueRevisedFinal": "Herzien final uitgeven",

@@ -7024,6 +7024,32 @@
         "requires-human: the SD shows the F/CTL page during the check and the normal page after it; the F/CTL button is not stuck in."
       ],
       "notes": "Fix + feature 2026-12-15 (commit AY, rc.19 batch; unverified live). B9: config/checklists/flight-control-check.json pitch steps swapped to +1, -1, 0 on the owner's report (2026-12-14: the FO stick moved the wrong way); the catalogue says only 'Sidestick f/o pitch input [0 - 1024]', no direction. Roll and rudder left as they were (owner decision 2026-12-15: swap pitch only). ControlSweepService / CopilotControls.NormalizedToRaw are unchanged (-1 → 0, +1 → 1024). UserConfigSeeder refreshes a user copy whose hash equals the last-seeded hash and keeps an edited one. B8: FctlPageSelector (Speech/Checklists) around SpokenChecklistEngine.RunMonitorControlsAsync; IProsimDataRefs.PressMomentaryAsync on system.switches.S_ECAM_FCTL (added to ProsimWriteGate by exact name - the only ECAM button), light system.indicators.I_ECAM_FCTL read from one cached subscription with a wait of up to 1 s for its first value."
+    },
+    {
+      "id": "question-while-fo-cannot-hear",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "voice.question-unheard",
+        "fields": [
+          "topic",
+          "reason"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Only with speech.questionHearingNote on (off by default; with it off assert-absent every 'voice.question-unheard').",
+        "Trigger A (paused): a question raised ('deice-question', a 'techlog.prefilledRaise', a COM1 tune offer) while the last 'voice.listening' event reads paused true. assert-present: one 'voice.question-unheard' {reason 'paused', said 'Listening is paused.'} within a few seconds after the question event, and a 'speech.spoken' with that text right after the question's own text.",
+        "Trigger B (no input): a question raised between 'asr.no-input' {state 'raised'} and the next {state 'cleared'}. assert-present: 'voice.question-unheard' {reason 'no-input'}; the FIRST one of the episode has said \"I can't hear you — check the microphone.\"; later ones in the same episode have said null (or 'Listening is paused.' when listening is paused too).",
+        "assert-absent: 'voice.question-unheard' while listening is not paused and no asr.no-input episode is open; two events with the microphone line inside one asr.no-input episode.",
+        "requires-human: the question card on the Status board shows the amber note (paused / no microphone input) above the question while the condition lasts, and the buttons still answer."
+      ],
+      "notes": "Feature 2026-12-15 (commit AZ, rc.19 batch; unverified live). 2026-12-14: 'deice-question' at 20:51:39Z with listening paused since 20:40:39Z; the walkaround 'Confirm?' one second after a pause at 00:45:37Z. QuestionHearingNote (Speech/Recognition) is asked by CaptainsQuestionDialogue after the spoken prompt (every captain's question: de-icing, turnaround, gate, pushback direction, COM1 tune offer) and by TechLogDialogueCore after 'Confirm?' (guided and prefilled raise - the walkaround raise is the prefilled one) and after 'Rectify ...?'. The no-input state is SpeechStatusSnapshot.MicNoInput, set by LanAsrRecognizer on the asr.no-input edges - LAN recognizer only; other engines never set it, so they give the paused line only. Not covered: the ECAM dialogue confirm (EcamDialogueCore) and the minima capture confirm (MinimaCapture) - the pilot starts those by voice."
     }
   ]
 }

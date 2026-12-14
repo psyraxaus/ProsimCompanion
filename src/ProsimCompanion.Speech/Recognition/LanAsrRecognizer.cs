@@ -46,6 +46,7 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
 
     private readonly SelfEchoGuard _echoGuard = new();
     private readonly IDisposable? _speechStatusWatch;
+    private readonly SpeechStatusStore? _speechStatus;
     private readonly IExpectedReplyProvider? _expectedReplies;
     private volatile IReadOnlyList<SelfEchoGuard.SpokenLine> _recentlySpoken = [];
     private bool _suppressing;
@@ -92,6 +93,7 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
         _logger = logger;
         _eventLog = eventLog;
         _expectedReplies = expectedReplies;
+        _speechStatus = speechStatus;
         _speechStatusWatch = speechStatus?.Observe(OnSpeechStatus);
         _asrLatency = latency?[Core.Diagnostics.Metrics.LatencyNames.Asr];
         _turns = turns;
@@ -400,6 +402,10 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
                 {
                     _logger.LogInformation("Microphone input is back after {Seconds:F0} s on {InputDevice}", edge.Seconds, device);
                 }
+
+                // The episode on the status snapshot (rc.19): the FO's "I can't hear you" line
+                // after a question and the Status board's question card read it.
+                _speechStatus?.Update(s => s.MicNoInput == edge.Raised ? s : s with { MicNoInput = edge.Raised });
 
                 _eventLog?.Record("asr.no-input", new
                 {

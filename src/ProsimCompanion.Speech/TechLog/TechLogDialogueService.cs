@@ -49,7 +49,8 @@ public sealed class TechLogDialogueService : IVoiceFeature, ISessionFinalization
         IMicOwnership mic,
         IOptionsMonitor<TechLogOptions> options,
         JsonlEventLog eventLog,
-        ILogger<TechLogDialogueService> logger)
+        ILogger<TechLogDialogueService> logger,
+        Recognition.QuestionHearingNote? hearingNote = null)
     {
         ArgumentNullException.ThrowIfNull(techLog);
         ArgumentNullException.ThrowIfNull(voice);
@@ -64,7 +65,7 @@ public sealed class TechLogDialogueService : IVoiceFeature, ISessionFinalization
         _mic = mic;
         _options = options;
         _logger = logger;
-        _core = new TechLogDialogueCore(techLog, this, eventLog);
+        _core = new TechLogDialogueCore(techLog, this, eventLog, hearingNote is null ? null : hearingNote.Take);
     }
 
     /// <summary>Roster declaration (see <see cref="VoiceFeatureDeclaration"/>): the guided

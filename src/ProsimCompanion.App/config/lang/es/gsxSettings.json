@@ -420,6 +420,8 @@
       "lvarsValue": "estado {0}, tipo de fluido {1}"
     },
     "captainsQuestions": {
+      "listeningPaused": "La escucha está en pausa — el FO no puede oír una respuesta hablada. Usa los botones o reanuda la escucha.",
+      "noInput": "Sin señal de micrófono — el FO no puede oírte. Comprueba el micrófono o usa los botones.",
       "threatsBriefed": "Amenazas brifeadas",
       "noFurtherThreats": "Sin más amenazas",
       "issueRevisedFinal": "Emitir final revisado",

@@ -236,6 +236,11 @@
     "listening": {
       "title": "Erkennung & Push-to-Talk",
       "hint": "Wie der Erste Offizier dich hört",
+      "hearingNote": {
+        "label": "Sag mir, wenn der FO meine Antwort nicht hören kann",
+        "hint": "Stellt der FO eine Frage, während das Zuhören pausiert ist, fügt der FO „Listening is paused.“ hinzu. Ohne Mikrofonsignal sagt der FO „I can't hear you — check the microphone.“",
+        "more": "Das gilt für die eigenen Fragen des FO: Enteisung, ein Walkaround-Befund, eine Tech-Log-Bestätigung, ein Frequenzangebot. Die Mikrofonzeile kommt einmal pro Ausfall des Signals. Die Fragenkarte auf der Statustafel zeigt denselben Hinweis, und ihre Schaltflächen beantworten die Frage weiterhin. Standardmäßig aus."
+      },
       "mode": {
         "label": "Zuhörmodus",
         "hint": "Push-to-Talk: der FO hört nur zu, solange deine FO-Taste gehalten wird.",

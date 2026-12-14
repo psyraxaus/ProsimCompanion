@@ -236,6 +236,11 @@
     "listening": {
       "title": "Reconocimiento y Push-to-Talk",
       "hint": "Cómo te oye el Primer Oficial",
+      "hearingNote": {
+        "label": "Avísame cuando el FO no pueda oír mi respuesta",
+        "hint": "Cuando el FO te hace una pregunta con la escucha en pausa, añade «Listening is paused.» Sin señal de micrófono el FO dice «I can't hear you — check the microphone.»",
+        "more": "Es para las preguntas propias del FO: deshielo, un defecto de la inspección exterior, una confirmación del tech log, una oferta de frecuencia. La frase del micrófono se dice una vez cada vez que se corta la señal. La tarjeta de preguntas del tablero de Estado muestra la misma nota, y sus botones siguen respondiendo. Apagado por defecto."
+      },
       "mode": {
         "label": "Modo de escucha",
         "hint": "Push-to-talk: el FO escucha solo mientras mantienes tu tecla de FO.",

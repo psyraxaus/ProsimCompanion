@@ -526,6 +526,16 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.general.readThrough")]
     public bool ChecklistReadThroughSatisfied { get; set; }
 
+    /// <summary>Off by default (rc.19, 2026-12-15). On: when the FO asks the captain a
+    /// question (de-icing, the walkaround defect, a tech-log confirm, a frequency offer) and
+    /// cannot hear the answer, the FO says so after the question: "Listening is paused."
+    /// while recognition is paused, or "I can't hear you — check the microphone." while the
+    /// microphone gives no input (once per no-input episode). The Status board's question
+    /// card shows the same. 2026-12-14: the de-icing question and the walkaround "Confirm?"
+    /// were asked with listening paused, and went unanswered.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.listening.hearingNote")]
+    public bool QuestionHearingNote { get; set; }
+
     /// <summary>Off by default (owner request, rc.19 2026-12-15). On: when the spoken Flight
     /// Control Check starts, the FO presses the ECAM F/CTL button so the SD shows the F/CTL
     /// page, and presses it again when the check ends (completed, skipped or aborted) to

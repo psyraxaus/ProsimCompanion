@@ -104,6 +104,7 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<ControlMonitor>();
         services.AddSingleton<ControlSweepService>();
         services.AddSingleton<FctlPageSelector>();
+        services.AddSingleton<QuestionHearingNote>();
         services.AddStartupModule<Abnormals.FailureMonitor>();
         // Web-side ECAM escape hatch (issue #56) — the Web project reaches the running
         // dialogue only through this Core seam.

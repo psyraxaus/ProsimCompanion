@@ -59,7 +59,8 @@ public sealed record SpeechStatusSnapshot(
     CabinSecureState CabinSecure = CabinSecureState.None,
     bool ListeningPaused = false,
     string RecognizerEngine = "",
-    string RecognizerDetail = "")
+    string RecognizerDetail = "",
+    bool MicNoInput = false)
 {
     public static SpeechStatusSnapshot Empty { get; } = new(
         Enabled: false,
