@@ -310,6 +310,11 @@
         "afterBoarding": "Après embarquement terminé (redemandé une fois quand l'étape est la suivante)"
       },
       "timeout": { "label": "Délai de réponse", "hint": "Combien de temps la question reste posée avant de compter comme non. Le silence du copilote ne la tranche jamais — dis 'request de-icing' ou 'no de-icing', ou utilise les boutons du tableau d'État, jusqu'à expiration." },
+      "remindWhenUnanswered": {
+        "label": "Me rappeler une question de dégivrage sans réponse",
+        "hint": "En conditions givrantes, une question sans réponse ne compte pas comme non : elle reste sur le tableau d'État et le copilote la repose une fois à la check-list Before Start et une fois quand tu demandes le repoussage.",
+        "more": "Conditions givrantes : le METAR de départ signale des précipitations ou du brouillard givrant, ou le givre est probable. La séquence de départ n'attend plus après le délai de réponse, le repoussage n'est donc jamais bloqué. Sans ce temps, le délai compte toujours comme non, et le copilote dit alors une fois 'De-icing was not requested.' quand tu demandes le repoussage. Désactivé par défaut."
+      },
       "packs": {
         "label": "Procédure packs",
         "hint": "Le copilote annonce 'De-icing starting — packs off, ditching on' à l'arrivée de l'équipe de dégivrage et 'De-icing complete — packs on, ditching off' à son départ, et vérifie les voyants du plafonnier vingt secondes plus tard (un rappel s'ils ne concordent pas).",
@@ -395,6 +400,7 @@
       "question": "Question",
       "questionTitle": "Le silence ne la refuse jamais — seule cette expiration le fait (Réglages → Services au sol → Dégivrage → Délai de réponse)",
       "questionState": "{0} · compte comme non à {1}",
+      "questionKeptOpen": "ouverte · sans réponse à temps · reste posée jusqu'à ta réponse",
       "reAsked": "redemandée (l'étape est la suivante)",
       "open": "ouverte",
       "request": "Demander le dégivrage",

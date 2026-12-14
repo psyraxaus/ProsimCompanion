@@ -48,8 +48,17 @@ public sealed record DeiceRequestSnapshot(
     CaptainsQuestionState Asking,
     DateTimeOffset? DecidedAtUtc,
     bool StepNext = false,
-    DeiceCompletion? Completed = null) : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
+    DeiceCompletion? Completed = null,
+    bool KeepOpenOnTimeout = false,
+    bool KeptOpenAfterTimeout = false,
+    string Reminded = "") : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
 {
+    /// <summary>True while the open question holds the departure sequence: it stands, its
+    /// TTL has not passed, and it is not one kept open after its timeout
+    /// (<see cref="KeptOpenAfterTimeout"/> — that one waits for the captain on the Status
+    /// board and by voice, but the departure no longer waits for it).</summary>
+    public bool HoldsDeparture(DateTimeOffset nowUtc) => QuestionOpen(nowUtc) && !KeptOpenAfterTimeout;
+
     public static DeiceRequestSnapshot Empty { get; } =
         new(DeicePolicyVerdict.Pending, "not evaluated yet", null, "unknown", null, CaptainsQuestionState.Empty, null);
 
@@ -139,7 +148,18 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
     /// <c>Request</c> verdict marks the cycle; anything else only records itself. A verdict
     /// never un-does an answer already given this cycle.</summary>
     /// <param name="questionTtl">How long the question stands (null = <see cref="DeiceRequestSnapshot.QuestionTtl"/>).</param>
-    public void Publish(DeicePolicyVerdict verdict, string reason, double? oatC, string precip, string? icao, string prompt, TimeSpan? questionTtl = null)
+    /// <param name="keepOpenOnTimeout">True: an unanswered question is not declined when its
+    /// TTL passes (<see cref="ExpireOverdue"/>) — icing conditions with
+    /// <c>gsx.deice.remindWhenUnanswered</c> on.</param>
+    public void Publish(
+        DeicePolicyVerdict verdict,
+        string reason,
+        double? oatC,
+        string precip,
+        string? icao,
+        string prompt,
+        TimeSpan? questionTtl = null,
+        bool keepOpenOnTimeout = false)
     {
         ArgumentNullException.ThrowIfNull(reason);
         ArgumentNullException.ThrowIfNull(precip);
@@ -160,6 +180,8 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
                     Precip = precip,
                     Icao = icao,
                     DecidedAtUtc = now,
+                    KeepOpenOnTimeout = keepOpenOnTimeout && verdict == DeicePolicyVerdict.Ask,
+                    KeptOpenAfterTimeout = s.KeptOpenAfterTimeout && verdict == DeicePolicyVerdict.Ask,
                 };
 
                 if (s.Asking.Answer is not null)
@@ -178,6 +200,101 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
             },
             announceAnswer: false);
     }
+
+    /// <summary>Raised when an unanswered question passed its TTL and was kept open instead of
+    /// declined (rc.19, 2026-12-15) — the policy service logs it.</summary>
+    public event EventHandler? KeptOpen;
+
+    /// <summary>
+    /// The TTL verdict for this question. 2026-12-14 EFRO: the question went unanswered for
+    /// five minutes in freezing precipitation (the microphone was dead), was recorded
+    /// "declined (timeout)", and the Before Start checklist completed with no word about it.
+    /// With <see cref="DeiceRequestSnapshot.KeepOpenOnTimeout"/> the timeout does not decline:
+    /// the question loses its TTL and stays on the Status board and answerable by voice, but
+    /// it stops holding the departure sequence
+    /// (<see cref="DeiceRequestSnapshot.HoldsDeparture"/>) — an unanswered question must
+    /// never block the push. Without the flag the base rule applies, as before.
+    /// </summary>
+    public override CaptainsQuestionExpiry ExpireOverdue(DateTimeOffset nowUtc)
+    {
+        var kept = false;
+        Update(s =>
+        {
+            if (!s.KeepOpenOnTimeout || s.KeptOpenAfterTimeout
+                || s.Asking.Question is not { Ttl: not null } question || question.OpenAt(nowUtc))
+            {
+                return s;
+            }
+
+            // The same question object with no TTL: no QuestionRaised edge (it is not asked
+            // again here — the reminders do that), only a Changed for the web card.
+            kept = true;
+            return s with
+            {
+                KeptOpenAfterTimeout = true,
+                Asking = s.Asking with { Question = question with { Ttl = null } },
+            };
+        });
+
+        if (kept)
+        {
+            KeptOpen?.Invoke(this, EventArgs.Empty);
+            return CaptainsQuestionExpiry.Never;
+        }
+
+        return base.ExpireOverdue(nowUtc);
+    }
+
+    /// <summary>Asks the kept-open question once more at a named moment ("beforeStart",
+    /// "pushback") — each moment at most once per departure. The question as re-raised (with
+    /// <see cref="CaptainsQuestion.Reminder"/> set, so the FO words it as a reminder), or null
+    /// when no kept-open question stands or this moment was used.</summary>
+    public CaptainsQuestion? Remind(string moment)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(moment);
+        return Commit(s =>
+        {
+            if (!s.KeptOpenAfterTimeout || s.Asking.Question is not { } question || HasMoment(s.Reminded, moment))
+            {
+                return s;
+            }
+
+            return s with
+            {
+                Reminded = AddMoment(s.Reminded, moment),
+                Asking = s.Asking with
+                {
+                    Question = question with { AskedAtUtc = DateTimeOffset.UtcNow, Attempt = question.Attempt + 1, Reminder = true },
+                },
+            };
+        }).Raised;
+    }
+
+    /// <summary>True once per departure when the question was declined by the clock (source
+    /// <c>timeout</c>) — the caller then says "De-icing was not requested." at the pushback
+    /// request. False for every other state and on every later call.</summary>
+    public bool TakeTimeoutNote()
+    {
+        const string Moment = "timeoutNote";
+        var due = false;
+        Update(s =>
+        {
+            if (s.Asking.Answer is not { Accepted: false, Source: "timeout" } || HasMoment(s.Reminded, Moment))
+            {
+                return s;
+            }
+
+            due = true;
+            return s with { Reminded = AddMoment(s.Reminded, Moment) };
+        });
+        return due;
+    }
+
+    private static bool HasMoment(string reminded, string moment)
+        => reminded.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(moment, StringComparer.Ordinal);
+
+    private static string AddMoment(string reminded, string moment)
+        => reminded.Length == 0 ? moment : reminded + "," + moment;
 
     /// <summary>Puts back the answer of this departure after an app restart (issue #166, EGLL
     /// 2026-11-14 — see <see cref="DeiceVerdictMemory"/>). No <see cref="ICaptainsQuestionStore.Answered"/>

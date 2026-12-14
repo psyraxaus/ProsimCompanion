@@ -176,6 +176,9 @@ public sealed class GsxServiceControl : IGsxServiceControl, IDisposable
                 return new(GsxServiceCallStatus.AlreadySatisfied, "Pushback is already called.");
             }
 
+            // The FO's de-icing reminder hangs on the request (rc.19); raised on every
+            // request, the subscriber keeps its own once-only rule.
+            _groundOpsSignals.RaisePushbackRequested();
             if (_pushbackLatches.RequestPushback())
             {
                 const string Reason = "pushback requested by the pilot — the tug is called at ready-for-push";

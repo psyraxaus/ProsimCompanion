@@ -83,6 +83,8 @@ public sealed record QuestionChoice(string Label, string Token, string? Detail);
 /// default where it has one); empty for a yes/no question.</param>
 /// <param name="Subject">What the question is about when a raiser may ask about several
 /// things per cycle (the gate as the pilot named it, "W36"); null otherwise.</param>
+/// <param name="Reminder">True when this attempt is a reminder of a question kept open after
+/// its timeout (rc.19, the de-icing question) — the FO words it as "still open".</param>
 public sealed record CaptainsQuestion(
     string Topic,
     DateTimeOffset AskedAtUtc,
@@ -90,7 +92,8 @@ public sealed record CaptainsQuestion(
     TimeSpan? Ttl,
     int Attempt,
     IReadOnlyList<QuestionChoice> Choices,
-    string? Subject)
+    string? Subject,
+    bool Reminder = false)
 {
     /// <summary>When this attempt expires; null when it stands until settled.</summary>
     public DateTimeOffset? ExpiresAtUtc => Ttl is { } ttl ? AskedAtUtc + ttl : null;

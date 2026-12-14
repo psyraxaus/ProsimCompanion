@@ -119,6 +119,14 @@ public sealed class GroundOpsSignals
     public event Action<PushbackStage>? PushbackProgress;
 
     public void RaisePushbackProgress(PushbackStage stage) => PushbackProgress?.Invoke(stage);
+
+    /// <summary>The pilot asked for pushback ("request pushback", the web or Stream Deck key)
+    /// or GSX's pushback service was requested on its own menu (rc.19, 2026-12-15) — the
+    /// moment the FO says what is still open about de-icing. May be raised more than once per
+    /// departure; subscribers keep their own once-only rule.</summary>
+    public event Action? PushbackRequested;
+
+    public void RaisePushbackRequested() => PushbackRequested?.Invoke();
 }
 
 /// <summary>Why a <see cref="GroundOpsSignals.FlightCycleReset"/> was raised.</summary>

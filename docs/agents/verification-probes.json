@@ -6907,6 +6907,36 @@
         "'altimeter' is on every 'Baro Reference' item event (Cockpit Preparation, Before Start, After Takeoff, Descent, Approach): 'std' or the whole hPa value; absent on every other line and when the altimeter was never read."
       ],
       "notes": "Fix 2026-12-14 (commit AT; unverified live). SpokenChecklistEngine.SpeakConfirm: for the line 'Baro Reference' of the checklist named 'Approach' with SpokenTokenSource.FoAltimeter().Std true, ApproachBaroReference.StandardConfirm(destination QNH) is spoken in place of the file's confirmCallout. In code, not in approach.json: the checklist files are the user's (ADR-0007) and an edited copy would not get a new callout. Destination QNH: HeroWeatherDestinationQnh - the Flight Status card of the OFP destination (METAR, ATIS QNH over it); a QNH given by ATC in a clearance is not kept by the app and is not used (owner decision 2026-12-14). TransitionReminderService is unchanged: on 2026-12-13 it stayed quiet because the captain set 1020 inside the patience delay. Not covered: a 'Baro Reference' line that a user changed to 'verify' and that is read through (the read-through path speaks the file's callout)."
+    },
+    {
+      "id": "deice-reminder",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "deice.reminder",
+        "fields": [
+          "moment",
+          "kind",
+          "waitedMs"
+        ]
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with gsx.deice.remindWhenUnanswered on (off by default) and gsx.deice.autoRequest = ask. With the option off: assert-absent every 'deice.reminder' event, every 'gsx-deice-policy' {verdict 'kept-open'}, and the two lines below.",
+        "Trigger A (kept open): a 'deice-question' that nobody answered, in icing weather - the 'gsx-deice-policy' Ask verdict before it has precip other than 'none' / 'unknown', or a reason with 'frost likely'. assert-present: at the question's expiresAtUtc (within the 15 s sweep) one 'gsx-deice-policy' {verdict 'kept-open', source 'timeout', precip} and the gsx-decision 'de-ice question' line 'no answer within N minutes — kept open, not declined'. assert-absent: a 'gsx-deice-policy' {verdict 'declined', source 'timeout'} for that question (the 2026-12-14 EFRO signature: OAT -12, freezing precipitation, declined by timeout).",
+        "assert-present (never blocks): after 'kept-open' the gsx-decision 'hold DeIce' line 'waiting for the captain's answer' stops and 'gsx-departure-complete' follows when the other steps are done; the pushback sequence runs as on any other departure.",
+        "assert-present (re-voice): after 'checklist.voice' {name 'Before Start', phase 'start'} one 'deice.reminder' {moment 'beforeStart', kind 'question'} and a 'deice-question' with reminder true, then 'speech.spoken' with 'Captain, de-icing is still open'. After the pilot's pushback request (command gsx.requestPushback, or the GSX Departure service Requested edge) one 'deice.reminder' {moment 'pushback', kind 'question'} and the same line. At most one of each moment per departure. waitedFor names what the line waited for (checklist, fo-away, microphone, radio): with 'checklist' the question comes after the Before Start checklist, not in it.",
+        "assert-present (answer still works): 'request de-icing' / 'no de-icing' or the Status board buttons after 'kept-open' give 'gsx-deice-policy' accepted | declined with source voice | web | called, and no later 'deice.reminder'. With the departure sequence complete, an accepted answer gives gsx-decision 'de-ice request' 'departure sequence already complete — called directly'.",
+        "Trigger B (declined by timeout): 'gsx-deice-policy' {verdict 'declined', source 'timeout'} (weather with no precipitation, freezing fog or frost) and then a pushback request. assert-present: one 'deice.reminder' {moment 'pushback', kind 'note'} and 'speech.spoken' tag 'deice.reminder' text 'De-icing was not requested.'. assert-absent: the line a second time in the same departure, and the line after a decline with source voice or web.",
+        "watch: 'deice.reminder' {kind 'dropped'} - the line waited more than 10 minutes or a critical phase held it; quote waitedFor.",
+        "requires-human: the De-Icing card on the Status board reads 'open · not answered in time · stands until you answer' for a kept-open question, and the Open questions card shows it with its two buttons."
+      ],
+      "notes": "Feature 2026-12-15 (commit AV, rc.19 batch; unverified live). From the EFRO flight of 2026-12-14: the de-icing question was declined by its timeout in freezing precipitation and nothing was said before the push. DeiceRequestPolicy.IcingMoisture (Gsx) decides 'icing weather'; GsxDeiceRequestService passes keepOpenOnTimeout to DeiceRequestStore.Publish; DeiceRequestStore.ExpireOverdue removes the TTL of the question in place of the decline (KeptOpenAfterTimeout) and raises KeptOpen; DeiceRequestSnapshot.HoldsDeparture is what the departure sequence now reads (EffectiveSteps, HoldReason), so a kept-open question does not hold it. DeiceReminderService (Speech) waits for FoLineGate (checklist, FO away, microphone, radio) and calls DeiceRequestStore.Remind(moment); the store raises the question again with Reminder true and CaptainsQuestionDialogue voices DeiceQuestionPhrases.StillOpenPrompt. The Before Start moment is the SpeechStatusStore.SpokenChecklist edge to 'Before Start'; the pushback moment is GroundOpsSignals.PushbackRequested (GsxServiceControl for the command, GsxDeiceRequestService for the GSX Departure Requested edge). GSX's own ice-warning offer is left to the pilot while the question is open, as before."
     }
   ]
 }

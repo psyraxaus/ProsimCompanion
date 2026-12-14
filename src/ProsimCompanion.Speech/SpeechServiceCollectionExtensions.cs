@@ -310,6 +310,8 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<Gsx.CaptainsQuestionPhrases>(p => Company.DelayCodePhrases.Create(p.GetRequiredService<Core.Company.DelayCodeCatalog>()));
         services.AddStartupModule<Company.MovementMessageService>();
         services.AddStartupModule<Gsx.CaptainsQuestionDialogue>();
+        // The reminders about an unanswered de-icing question (rc.19, off by default).
+        services.AddStartupModule<Gsx.DeiceReminderService>();
         // A checklist file that failed to parse is said once, after a running checklist
         // (2026-12-12: the edited Cockpit Preparation file vanished from voice with no word).
         services.AddStartupModule<Checklists.ChecklistFileErrorAnnouncer>();

@@ -111,6 +111,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _lifecycle.ServiceEvent += OnServiceEvent;
         _store.Answered += OnAnswered;
         _store.StepBecameNext += OnStepBecameNext;
+        _store.KeptOpen += OnKeptOpen;
         _signals.FlightCycleReset += OnFlightCycleReset;
         Evaluate();
     }
@@ -124,6 +125,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _lifecycle.ServiceEvent -= OnServiceEvent;
         _store.Answered -= OnAnswered;
         _store.StepBecameNext -= OnStepBecameNext;
+        _store.KeptOpen -= OnKeptOpen;
         _signals.FlightCycleReset -= OnFlightCycleReset;
         _oat.Dispose();
     }
@@ -133,6 +135,26 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
     private void OnOatChanged(object? sender, EventArgs e) => Evaluate();
 
     private void OnStepBecameNext(object? sender, EventArgs e) => Evaluate();
+
+    /// <summary>The question passed its TTL in icing conditions and was kept open
+    /// (<c>gsx.deice.remindWhenUnanswered</c>): one decision and one <c>gsx-deice-policy</c>
+    /// event, so the session says "kept open", not "declined".</summary>
+    private void OnKeptOpen(object? sender, EventArgs e)
+    {
+        var snapshot = _store.Snapshot();
+        var minutes = (int)_options.CurrentValue.Deice.QuestionTtl.TotalMinutes;
+        var reason = $"no answer within {minutes} minutes — kept open, not declined ({snapshot.Precip}); "
+            + "the departure sequence no longer waits, the question stays on the Status board";
+        RecordDecision("de-ice question", reason);
+        _eventLog.Record("gsx-deice-policy", new
+        {
+            verdict = "kept-open",
+            source = "timeout",
+            reason,
+            precip = snapshot.Precip,
+            askWhen = AskWhen(_options.CurrentValue),
+        });
+    }
 
     /// <summary>The store is back to Pending for the new cycle — the "Off" verdict (or the
     /// per-cycle log line) must be published again, and the log dedupe starts over.</summary>
@@ -167,6 +189,14 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
             && lifecycleEvent == GsxServiceLifecycleEvent.Completed)
         {
             Evaluate();
+        }
+
+        // Pushback called on GSX's own menu is a pushback request too (the pilot's command
+        // raises the same signal from GsxServiceControl) — the FO's de-icing reminder hangs on it.
+        if (serviceId.Equals(GsxServiceIds.Departure, StringComparison.OrdinalIgnoreCase)
+            && lifecycleEvent == GsxServiceLifecycleEvent.Requested)
+        {
+            _signals.RaisePushbackRequested();
         }
     }
 
@@ -269,7 +299,15 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
                     Weather: weather,
                     Icao: origin));
 
-                _store.Publish(result.Verdict, result.Reason, result.OatC, result.Precip, origin, DeiceRequestPolicy.Prompt(result), options.Deice.QuestionTtl);
+                _store.Publish(
+                    result.Verdict,
+                    result.Reason,
+                    result.OatC,
+                    result.Precip,
+                    origin,
+                    DeiceRequestPolicy.Prompt(result),
+                    options.Deice.QuestionTtl,
+                    keepOpenOnTimeout: options.Deice.RemindWhenUnanswered && DeiceRequestPolicy.IcingMoisture(result));
 
                 if (result.Verdict != _lastLoggedVerdict || !string.Equals(result.Reason, _lastLoggedReason, StringComparison.Ordinal))
                 {

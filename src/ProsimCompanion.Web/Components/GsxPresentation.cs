@@ -279,10 +279,14 @@ public static class GsxPresentation
         DeiceQuestionView? question = null;
         if (deice.QuestionOpen(nowUtc) && deice.Question is { } open)
         {
-            question = new DeiceQuestionView(open.Prompt, DisplayText.Id("gsxSettings.deiceStatus.questionState",
-                DisplayText.Id(open.Attempt > 1 ? "gsxSettings.deiceStatus.reAsked" : "gsxSettings.deiceStatus.open"),
-                // A de-icing question always carries a TTL (the definition's default or the option).
-                (open.ExpiresAtUtc ?? open.AskedAtUtc).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)));
+            // No TTL = kept open after its timeout in icing conditions (rc.19,
+            // gsx.deice.remindWhenUnanswered): it stands until answered. Every other
+            // de-icing question carries a TTL (the definition's default or the option).
+            question = open.ExpiresAtUtc is { } expires
+                ? new DeiceQuestionView(open.Prompt, DisplayText.Id("gsxSettings.deiceStatus.questionState",
+                    DisplayText.Id(open.Attempt > 1 ? "gsxSettings.deiceStatus.reAsked" : "gsxSettings.deiceStatus.open"),
+                    expires.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)))
+                : new DeiceQuestionView(open.Prompt, DisplayText.Id("gsxSettings.deiceStatus.questionKeptOpen"));
         }
 
         return new DeiceView(

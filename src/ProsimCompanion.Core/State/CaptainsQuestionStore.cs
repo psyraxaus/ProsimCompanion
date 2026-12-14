@@ -137,7 +137,7 @@ public abstract class CaptainsQuestionStore<TSnapshot> : SnapshotStore<TSnapshot
     public void Withdraw() => Commit(s => s.WithAsking(CaptainsQuestionRules.Withdraw(s.Asking)));
 
     /// <inheritdoc />
-    public CaptainsQuestionExpiry ExpireOverdue(DateTimeOffset nowUtc)
+    public virtual CaptainsQuestionExpiry ExpireOverdue(DateTimeOffset nowUtc)
     {
         var outcome = CaptainsQuestionExpiry.Never;
         Commit(s =>

@@ -108,6 +108,18 @@ public static class DeiceRequestPolicy
         return Decide(mode, $"{oatText} with {evidence} at {icao}", oat, precip, evidence);
     }
 
+    /// <summary>True when the verdict rests on moisture that ices an airframe: the METAR's
+    /// precipitation (rain, snow, freezing precipitation, ice pellets, a thunderstorm),
+    /// freezing fog, or a frost-likely spread. A cold OAT alone, or no METAR, is false. With
+    /// <c>gsx.deice.remindWhenUnanswered</c> an unanswered question is then not declined by
+    /// the timeout (2026-12-14 EFRO: OAT -12, freezing precipitation, "declined (timeout)").</summary>
+    public static bool IcingMoisture(Result result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        return result.Precip is not ("none" or "unknown")
+            || (result.Evidence?.StartsWith("frost", StringComparison.Ordinal) ?? false);
+    }
+
     /// <summary>The captain's question for an <c>ask</c> verdict.</summary>
     public static string Prompt(Result result)
     {
@@ -143,7 +155,7 @@ public static class DeiceRequestPolicy
         ArgumentNullException.ThrowIfNull(configured);
         ArgumentNullException.ThrowIfNull(deice);
 
-        var place = deice.RequestThisCycle || deice.QuestionOpen(nowUtc) || deice.Undecided;
+        var place = deice.RequestThisCycle || deice.HoldsDeparture(nowUtc) || deice.Undecided;
         if (!place)
         {
             return configured;
@@ -186,7 +198,7 @@ public static class DeiceRequestPolicy
             return null;
         }
 
-        if (deice.QuestionOpen(nowUtc))
+        if (deice.HoldsDeparture(nowUtc))
         {
             return "waiting for the captain's answer — conditions call for de-icing (say 'request de-icing' / 'no de-icing', or use the Status board)";
         }

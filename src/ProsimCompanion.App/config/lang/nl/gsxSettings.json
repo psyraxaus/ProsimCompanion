@@ -310,6 +310,11 @@
         "afterBoarding": "Na boarding voltooid (één keer opnieuw gevraagd als de stap de volgende is)"
       },
       "timeout": { "label": "Antwoordtime-out", "hint": "Hoe lang de vraag open staat voordat ze als nee telt. Het zwijgen van de FO beslist het nooit — zeg 'request de-icing' of 'no de-icing', of gebruik de knoppen van het Status-bord, tot dit afloopt." },
+      "remindWhenUnanswered": {
+        "label": "Herinner me aan een onbeantwoorde de-icingvraag",
+        "hint": "Bij ijsvorming telt een onbeantwoorde vraag niet als nee: ze blijft op het Status-bord staan en de FO vraagt het nog één keer bij de Before Start-checklist en één keer als je pushback aanvraagt.",
+        "more": "IJsvorming: de vertrek-METAR meldt neerslag of aanvriezende mist, of rijp is waarschijnlijk. De vertreksequentie wacht na de antwoordtime-out niet meer, dus de pushback wordt nooit geblokkeerd. Zonder zulk weer telt de time-out nog steeds als nee, en de FO zegt dan één keer 'De-icing was not requested.' als je pushback aanvraagt. Standaard uit."
+      },
       "packs": {
         "label": "Packs-procedure",
         "hint": "De FO roept 'De-icing starting — packs off, ditching on' als de de-icingploeg aankomt en 'De-icing complete — packs on, ditching off' als die vertrekt, en controleert twintig seconden later de overhead-lampjes (één herinnering als ze niet kloppen).",
@@ -395,6 +400,7 @@
       "question": "Vraag",
       "questionTitle": "Zwijgen wijst ze nooit af — alleen dit verlopen doet dat (Instellingen → Grondservices → De-icing → Antwoordtime-out)",
       "questionState": "{0} · telt als nee om {1}",
+      "questionKeptOpen": "open · niet op tijd beantwoord · blijft staan tot je antwoordt",
       "reAsked": "opnieuw gevraagd (stap is de volgende)",
       "open": "open",
       "request": "De-icing aanvragen",

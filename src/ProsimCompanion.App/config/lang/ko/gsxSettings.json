@@ -310,6 +310,11 @@
         "afterBoarding": "탑승 완료 후 (단계가 다음이 되면 한 번 다시 묻기)"
       },
       "timeout": { "label": "답 시간 제한", "hint": "no로 간주되기 전까지 질문이 유지되는 시간. 부기장의 침묵으로는 결정되지 않습니다 — 시간이 끝날 때까지 'request de-icing' 또는 'no de-icing'이라고 말하거나 상태 보드 버튼을 사용하세요." },
+      "remindWhenUnanswered": {
+        "label": "답하지 않은 제빙 질문 알려 주기",
+        "hint": "착빙 기상에서는 답하지 않은 질문을 no로 간주하지 않습니다. 질문은 상태 보드에 남고, 부기장이 Before Start 체크리스트에서 한 번, 푸시백을 요청할 때 한 번 다시 묻습니다.",
+        "more": "착빙 기상: 출발 METAR에 강수 또는 어는 안개가 보고되거나 서리 가능성이 높은 경우. 답 시간 제한이 지나면 출발 시퀀스가 더 기다리지 않으므로 푸시백이 막히지 않습니다. 그런 날씨가 아니면 시간 제한은 계속 no로 간주되고, 푸시백을 요청할 때 부기장이 한 번 'De-icing was not requested.'라고 말합니다. 기본값은 꺼짐."
+      },
       "packs": {
         "label": "팩 절차",
         "hint": "제빙 팀이 도착하면 부기장이 'De-icing starting — packs off, ditching on', 떠나면 'De-icing complete — packs on, ditching off'를 콜하고 20초 뒤 오버헤드 표시등을 확인합니다 (불일치하면 한 번 알림).",
@@ -395,6 +400,7 @@
       "question": "질문",
       "questionTitle": "침묵으로는 거절되지 않습니다 — 이 만료만이 결정합니다 (설정 → 지상 서비스 → 제빙 → 답 시간 제한)",
       "questionState": "{0} · {1}에 no로 간주",
+      "questionKeptOpen": "열림 · 시간 내 답 없음 · 답할 때까지 유지",
       "reAsked": "다시 물음 (단계가 다음)",
       "open": "열림",
       "request": "제빙 요청",

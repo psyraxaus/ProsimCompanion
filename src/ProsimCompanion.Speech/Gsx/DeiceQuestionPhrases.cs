@@ -18,6 +18,11 @@ public static class DeiceQuestionPhrases
     public const string QuestionStandsPhrase =
         "Your call — the question stands. Say request de-icing or no de-icing when you decide, or use the Status board.";
 
+    /// <summary>The reminder for a question kept open after its timeout (rc.19,
+    /// <c>gsx.deice.remindWhenUnanswered</c>): said at the Before Start checklist and at the
+    /// pushback request. Probed by <c>deice-reminder</c>; keep the wording stable.</summary>
+    public const string StillOpenPrompt = "Captain, de-icing is still open — request it or no de-icing?";
+
     private static readonly IReadOnlyList<string> Grammar =
     [
         .. ConfirmVocabulary.Affirm, .. ConfirmVocabulary.Negative, .. ConfirmVocabulary.SayAgain,
@@ -40,7 +45,7 @@ public static class DeiceQuestionPhrases
         },
         UnclearPrompt: _ => "Say again — request de-icing, or negative?",
         UnansweredPhrase: (_, _) => QuestionStandsPhrase,
-        RaisedPayload: question => new { prompt = question.Prompt, attempt = question.Attempt },
+        RaisedPayload: question => new { prompt = question.Prompt, attempt = question.Attempt, reminder = question.Reminder },
         AnsweredPayload: (question, reply, heard) => new
         {
             outcome = reply.Kind == QuestionReplyKind.Yes ? "accepted" : "declined",
@@ -98,6 +103,11 @@ public static class DeiceQuestionPhrases
     public static string SpokenPrompt(CaptainsQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
+        if (question.Reminder)
+        {
+            return StillOpenPrompt;
+        }
+
         return question.Attempt > 1
             ? $"Captain, de-icing is the last item before pushback and still needs your call. {question.Prompt}"
             : question.Prompt;

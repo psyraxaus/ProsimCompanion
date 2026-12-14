@@ -310,6 +310,11 @@
         "afterBoarding": "Tras completar el embarque (se vuelve a preguntar una vez cuando el paso es el siguiente)"
       },
       "timeout": { "label": "Tiempo de respuesta", "hint": "Cuánto tiempo se mantiene la pregunta antes de contar como no. El silencio del FO nunca la decide — di 'request de-icing' o 'no de-icing', o usa los botones del tablero de Estado, hasta que se agote." },
+      "remindWhenUnanswered": {
+        "label": "Recordarme una pregunta de deshielo sin responder",
+        "hint": "En condiciones de engelamiento una pregunta sin responder no cuenta como no: se queda en el tablero de Estado y el FO pregunta una vez más en la lista Before Start y otra cuando pides el pushback.",
+        "more": "Condiciones de engelamiento: el METAR de salida informa precipitación o niebla engelante, o es probable la escarcha. La secuencia de salida deja de esperar al agotarse el tiempo de respuesta, así que el pushback nunca se bloquea. Sin ese tiempo meteorológico el tiempo agotado sigue contando como no, y el FO dice entonces una vez 'De-icing was not requested.' cuando pides el pushback. Apagado por defecto."
+      },
       "packs": {
         "label": "Procedimiento de packs",
         "hint": "El FO canta 'De-icing starting — packs off, ditching on' cuando llega el equipo de deshielo y 'De-icing complete — packs on, ditching off' cuando se va, y comprueba las luces del overhead veinte segundos después (un recordatorio si no coinciden).",
@@ -395,6 +400,7 @@
       "question": "Pregunta",
       "questionTitle": "El silencio nunca la rechaza — solo este vencimiento lo hace (Ajustes → Servicios de tierra → Deshielo → Tiempo de respuesta)",
       "questionState": "{0} · cuenta como no a las {1}",
+      "questionKeptOpen": "abierta · sin respuesta a tiempo · se mantiene hasta que respondas",
       "reAsked": "repetida (el paso es el siguiente)",
       "open": "abierta",
       "request": "Solicitar deshielo",

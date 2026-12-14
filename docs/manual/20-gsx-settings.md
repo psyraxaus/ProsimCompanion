@@ -298,6 +298,7 @@ The pop-up questions GSX asks, and de-icing.
 | **Tug question during boarding** | **No** | **Don't answer** leaves the menu to you. |
 | **Auto-accept de-ice offer** | off | On: the app accepts GSX's ice warning and picks **De-ice fluid** (`Type IV`) and **Concentration** (`75 / 25`). |
 | **Request de-icing from the weather** | **Off — GSX's offer and my own request only** | **Ask me**: the First Officer asks when the weather calls for it (**OAT threshold** `3` °C). |
+| **Remind me of an unanswered de-icing question** | off | On: in icing weather an unanswered question is not a no. It stays open, and the First Officer asks again after the Before Start checklist and at the pushback request. The pushback is never held. |
 
 **Check it:** during a turnaround no crew or Follow-Me question stays open in the sim. A
 question the app leaves for you appears as buttons in the **GSX menu** card.
@@ -306,6 +307,15 @@ question the app leaves for you appears as buttons in the **GSX menu** card.
 **Ask me**, the question comes when the de-icing step has its turn (see **When to ask**).
 If you say nothing, the question stays open. Say *"request de-icing"* or *"no de-icing"* at
 any time until the **Answer timeout** ends; only the end of that time counts as a no.
+
+**Remind me of an unanswered de-icing question** (off by default). On: in icing weather (the
+departure METAR reports precipitation or freezing fog, or frost is likely) the end of the
+**Answer timeout** does not count as a no. The question stays on the Status board and the
+card reads *"stands until you answer"*. The departure sequence does not wait for it, so the
+pushback is never held. The First Officer asks once more after the Before Start checklist
+and once more when you request pushback: *"Captain, de-icing is still open — request it or
+no de-icing?"*. In other weather the timeout still counts as a no, and the First Officer
+says once *"De-icing was not requested."* when you request pushback.
 
 **The GSX menu card and the automation.** The card does not take your click while the
 automation is answering the same menu. A line that moved before your click arrived is not

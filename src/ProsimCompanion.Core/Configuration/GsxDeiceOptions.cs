@@ -47,6 +47,16 @@ public sealed class GsxDeiceOptions
     [OptionField(FieldKind.Number, "gsxSettings.deice.timeout", Suffix = "min", Min = "1", Max = "30", DependsOn = "AutoRequest=ask | AutoRequest=auto", Advanced = true)]
     public int QuestionTimeoutMinutes { get; set; } = 5;
 
+    /// <summary>Off by default (rc.19, 2026-12-15). On: in icing conditions (the departure
+    /// METAR reports precipitation or freezing fog, or frost is likely) an unanswered question
+    /// is not declined by <see cref="QuestionTimeoutMinutes"/> — it stays on the Status board,
+    /// stops holding the departure sequence, and the FO asks once more at the Before Start
+    /// checklist and once when pushback is requested. And after a question that WAS declined
+    /// by the timeout, the FO says once "De-icing was not requested." at the pushback request.
+    /// The push is never blocked.</summary>
+    [OptionField(FieldKind.Bool, "gsxSettings.deice.remindWhenUnanswered", DependsOn = "AutoRequest=ask")]
+    public bool RemindWhenUnanswered { get; set; }
+
     /// <summary>Off by default. On, the FO runs the cockpit side of the treatment the way
     /// real crews do: at the de-icing crew's Requested/Active edge "De-icing starting — packs
     /// off, ditching on", twenty seconds later a read-only check of the pack OFF lights and

@@ -310,6 +310,11 @@
         "afterBoarding": "Nach Boarding abgeschlossen (einmal erneut gefragt, wenn der Schritt dran ist)"
       },
       "timeout": { "label": "Antwort-Timeout", "hint": "Wie lange die Frage steht, bevor sie als Nein zählt. Das Schweigen des FO entscheidet sie nie — sage 'request de-icing' oder 'no de-icing' oder nutze die Schaltflächen der Statustafel, bis das abläuft." },
+      "remindWhenUnanswered": {
+        "label": "An eine unbeantwortete Enteisungsfrage erinnern",
+        "hint": "Bei Vereisungsbedingungen zählt eine unbeantwortete Frage nicht als Nein: sie bleibt auf der Statustafel, und der FO fragt noch einmal bei der Before-Start-Checkliste und einmal, wenn du den Pushback anforderst.",
+        "more": "Vereisungsbedingungen: das Abflug-METAR meldet Niederschlag oder gefrierenden Nebel, oder Reif ist wahrscheinlich. Die Abflugsequenz wartet nach dem Antwort-Timeout nicht mehr, der Pushback wird also nie blockiert. Ohne solches Wetter zählt der Timeout weiter als Nein, und der FO sagt dann einmal 'De-icing was not requested.', wenn du den Pushback anforderst. Standardmäßig aus."
+      },
       "packs": {
         "label": "Packs-Verfahren",
         "hint": "Der FO ruft 'De-icing starting — packs off, ditching on', wenn die Enteisungscrew eintrifft, und 'De-icing complete — packs on, ditching off', wenn sie geht, und prüft zwanzig Sekunden später die Overhead-Lichter (eine Erinnerung, wenn sie nicht passen).",
@@ -395,6 +400,7 @@
       "question": "Frage",
       "questionTitle": "Schweigen lehnt sie nie ab — nur dieser Ablauf tut das (Einstellungen → Bodendienste → Enteisung → Antwort-Timeout)",
       "questionState": "{0} · zählt als Nein um {1}",
+      "questionKeptOpen": "offen · nicht rechtzeitig beantwortet · steht, bis du antwortest",
       "reAsked": "erneut gefragt (Schritt ist dran)",
       "open": "offen",
       "request": "Enteisung anfordern",

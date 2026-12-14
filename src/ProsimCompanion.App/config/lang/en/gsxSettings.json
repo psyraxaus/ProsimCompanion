@@ -310,6 +310,11 @@
         "afterBoarding": "After boarding complete (re-asked once when the step is next)"
       },
       "timeout": { "label": "Answer timeout", "hint": "How long the question stands before it counts as no. The FO's silence never decides it — say 'request de-icing' or 'no de-icing', or use the Status board buttons, until this runs out." },
+      "remindWhenUnanswered": {
+        "label": "Remind me of an unanswered de-icing question",
+        "hint": "In icing conditions an unanswered question is not counted as no: it stays on the Status board and the FO asks once more at the Before Start checklist and once when you request pushback.",
+        "more": "Icing conditions: the departure METAR reports precipitation or freezing fog, or frost is likely. The departure sequence stops waiting at the answer timeout, so the pushback is never blocked. Without such weather the timeout still counts as no, and the FO then says once 'De-icing was not requested.' when you request pushback. Off by default."
+      },
       "packs": {
         "label": "Packs procedure",
         "hint": "The FO calls 'De-icing starting — packs off, ditching on' when the de-icing crew arrives and 'De-icing complete — packs on, ditching off' when it leaves, and checks the overhead lights twenty seconds later (one reminder if they disagree).",
@@ -395,6 +400,7 @@
       "question": "Question",
       "questionTitle": "Silence never declines it — only this expiry does (Settings → Ground Services → De-Icing → Answer timeout)",
       "questionState": "{0} · counts as no at {1}",
+      "questionKeptOpen": "open · not answered in time · stands until you answer",
       "reAsked": "re-asked (step is next)",
       "open": "open",
       "request": "Request de-icing",
