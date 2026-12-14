@@ -50,6 +50,11 @@
         "hint": "Le copilote annonce chaque démarrage : starting, available, both stabilized.",
         "more": "Lu dans les données moteur au sol, une fois par démarrage. Aucun appel pilote nécessaire."
       },
+      "fctlPage": {
+        "label": "Sélectionner la page F/CTL pour le Flight Control Check",
+        "hint": "Quand le Flight Control Check parlé commence, le copilote appuie sur ECAM F/CTL pour que l'écran inférieur montre les commandes de vol. À la fin du check, le copilote appuie de nouveau.",
+        "more": "Le copilote lit d'abord le voyant du bouton F/CTL. Si la page est déjà sélectionnée, le copilote n'appuie pas et laisse la page telle quelle à la fin. À la fin, le copilote n'appuie que si le voyant est allumé. C'est le seul bouton ECAM sur lequel l'application appuie."
+      },
       "readThrough": {
         "label": "Lire d'un trait les lignes déjà correctes",
         "hint": "Une ligne de checklist dont l'interrupteur est déjà correct est lue avec sa réponse et validée. Aucune réponse nécessaire.",

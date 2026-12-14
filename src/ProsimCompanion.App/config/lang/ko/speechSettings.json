@@ -50,6 +50,11 @@
         "hint": "FO가 각 엔진 시동을 콜합니다: starting, available, both stabilized.",
         "more": "지상에서 엔진 데이터로부터 읽으며, 시동마다 한 번. 조종사 콜은 필요 없습니다."
       },
+      "fctlPage": {
+        "label": "Flight Control Check 때 F/CTL 페이지 선택",
+        "hint": "음성 Flight Control Check가 시작되면 부기장이 ECAM F/CTL을 눌러 아래 디스플레이에 조종면을 표시합니다. 체크가 끝나면 다시 누릅니다.",
+        "more": "부기장은 먼저 F/CTL 버튼의 표시등을 읽습니다. 페이지가 이미 선택되어 있으면 버튼을 누르지 않고, 끝날 때도 그대로 둡니다. 끝날 때는 표시등이 켜져 있는 동안에만 버튼을 누릅니다. 앱이 누르는 ECAM 버튼은 이것 하나뿐입니다."
+      },
       "readThrough": {
         "label": "이미 설정된 항목 읽고 넘기기",
         "hint": "스위치가 이미 올바른 위치에 있는 체크리스트 항목은 FO가 응답까지 읽고 완료합니다. 대답이 필요 없습니다.",

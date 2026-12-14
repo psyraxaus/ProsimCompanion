@@ -19,10 +19,10 @@
       },
       "action": {
         "type": "sequence",
-        "comment": "Copilot (F/O) self-sweep after the monitor phase. Normalized -1..0..+1 -> ProSim analog 0..512..1024 at write time.",
+        "comment": "Copilot (F/O) self-sweep after the monitor phase. Normalized -1..0..+1 -> ProSim analog 0..512..1024 at write time. Airbus order: full aft (up) first, then full forward (down), then neutral. Pitch: +1 (analog 1024) is the AFT stop on the F/O sidestick analog - the opposite sign of the captain-side input dataref above (owner report 2026-12-14: with -1 first the stick went forward first). Roll and rudder: -1 is left.",
         "steps": [
-          { "dataref": "system.analog.A_FC_FO_PITCH",  "to": -1.0, "rampMs": 700,  "holdMs": 250 },
-          { "dataref": "system.analog.A_FC_FO_PITCH",  "to":  1.0, "rampMs": 1400, "holdMs": 250 },
+          { "dataref": "system.analog.A_FC_FO_PITCH",  "to":  1.0, "rampMs": 700,  "holdMs": 250 },
+          { "dataref": "system.analog.A_FC_FO_PITCH",  "to": -1.0, "rampMs": 1400, "holdMs": 250 },
           { "dataref": "system.analog.A_FC_FO_PITCH",  "to":  0.0, "rampMs": 700 },
           { "dataref": "system.analog.A_FC_FO_ROLL",   "to": -1.0, "rampMs": 700,  "holdMs": 250 },
           { "dataref": "system.analog.A_FC_FO_ROLL",   "to":  1.0, "rampMs": 1400, "holdMs": 250 },

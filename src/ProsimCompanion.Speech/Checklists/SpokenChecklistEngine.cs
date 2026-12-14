@@ -118,6 +118,9 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// <summary>The flow monitor's word on an answered line; null (tests) = none.</summary>
     private readonly Monitoring.IChecklistLineCaution? _lineCaution;
 
+    /// <summary>The ECAM F/CTL page for the flight control check; null (tests) = none.</summary>
+    private readonly FctlPageSelector? _fctlPage;
+
     public SpokenChecklistEngine(
         IOptionsMonitor<SpeechOptions> options,
         ISpeechArbiter arbiter,
@@ -140,9 +143,11 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         Core.State.IArrivalRunwayElevation? runwayElevation = null,
         Monitoring.IChecklistLineCaution? lineCaution = null,
         ChecklistActivity? activity = null,
-        IDestinationQnh? destinationQnh = null)
+        IDestinationQnh? destinationQnh = null,
+        FctlPageSelector? fctlPage = null)
     {
         _destinationQnh = destinationQnh;
+        _fctlPage = fctlPage;
         activity?.Attach(() => Volatile.Read(ref _activeRuns) > 0 && ((IChecklistRoutingHost)this).HeldItem is null);
         _lineCaution = lineCaution;
         _runwayElevation = runwayElevation;
@@ -706,6 +711,26 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     }
 
     private async Task<bool> RunMonitorControlsAsync(ChecklistItemDefinition item, CancellationToken ct)
+    {
+        // The ECAM F/CTL page for the check (speech.fctlPageForControlCheck, off by default):
+        // selected before the challenge, given back however the check ends.
+        if (_fctlPage is null)
+        {
+            return await RunMonitorControlsCoreAsync(item, ct).ConfigureAwait(false);
+        }
+
+        await _fctlPage.SelectAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await RunMonitorControlsCoreAsync(item, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            await _fctlPage.RestoreAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task<bool> RunMonitorControlsCoreAsync(ChecklistItemDefinition item, CancellationToken ct)
     {
         await SpeakChallenge(item).ConfigureAwait(false);
 

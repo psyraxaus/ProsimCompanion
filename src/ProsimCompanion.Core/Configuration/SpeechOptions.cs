@@ -526,6 +526,15 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.general.readThrough")]
     public bool ChecklistReadThroughSatisfied { get; set; }
 
+    /// <summary>Off by default (owner request, rc.19 2026-12-15). On: when the spoken Flight
+    /// Control Check starts, the FO presses the ECAM F/CTL button so the SD shows the F/CTL
+    /// page, and presses it again when the check ends (completed, skipped or aborted) to
+    /// return to the normal page. The button's light is read first: no press at the start
+    /// when the page is already selected (and then none at the end - the page was the
+    /// pilot's choice), and at the end a press only while the light is on.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.general.fctlPage")]
+    public bool FctlPageForControlCheck { get; set; }
+
     /// <summary>A spoken fuel figure answers the "Fuel Quantity" checklist line (LGTS
     /// 2026-12-12: "Nine thousand six hundred kilograms loaded." was refused twice). A figure
     /// in kilograms, tonnes or pounds within 300 kg of the fuel on board completes the line

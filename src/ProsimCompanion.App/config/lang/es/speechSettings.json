@@ -50,6 +50,11 @@
         "hint": "El FO canta cada arranque: starting, available, both stabilized.",
         "more": "Leído de los datos de motor en tierra, una vez por arranque. No hace falta llamada del piloto."
       },
+      "fctlPage": {
+        "label": "Seleccionar la página F/CTL para el Flight Control Check",
+        "hint": "Cuando empieza el Flight Control Check hablado, el FO pulsa ECAM F/CTL para que la pantalla inferior muestre los mandos de vuelo. Cuando termina, el FO lo pulsa otra vez.",
+        "more": "El FO lee primero la luz del botón F/CTL. Si la página ya está seleccionada, el FO no pulsa el botón y deja la página como está al final. Al final el FO pulsa el botón solo mientras su luz está encendida. Es el único botón del ECAM que pulsa la app."
+      },
       "readThrough": {
         "label": "Leer de corrido las líneas ya correctas",
         "hint": "Una línea de checklist cuyo interruptor ya está correcto se dice con su respuesta y se completa. No hace falta responder.",

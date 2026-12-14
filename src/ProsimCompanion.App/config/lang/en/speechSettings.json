@@ -50,6 +50,11 @@
         "hint": "The FO calls each engine start: starting, available, both stabilized.",
         "more": "Read from the engine data on the ground, once per start. No pilot call needed."
       },
+      "fctlPage": {
+        "label": "Select the F/CTL page for the flight control check",
+        "hint": "When the spoken Flight Control Check starts, the FO presses ECAM F/CTL so the lower display shows the flight controls. When the check ends, the FO presses it again.",
+        "more": "The FO reads the light of the F/CTL button first. If the page is already selected, the FO does not press the button, and leaves the page as it is at the end. At the end the FO presses the button only while its light is on. This is the only ECAM button the app presses."
+      },
       "readThrough": {
         "label": "Read through lines already set",
         "hint": "A checklist line whose switch is already correct is spoken with its answer and completed. No reply needed.",

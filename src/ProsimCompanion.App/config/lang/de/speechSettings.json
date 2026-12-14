@@ -50,6 +50,11 @@
         "hint": "Der FO meldet jeden Triebwerkstart: starting, available, both stabilized.",
         "more": "Am Boden aus den Triebwerksdaten gelesen, einmal pro Start. Kein Pilotenruf nötig."
       },
+      "fctlPage": {
+        "label": "F/CTL-Seite für den Flight Control Check wählen",
+        "hint": "Wenn der gesprochene Flight Control Check beginnt, drückt der FO ECAM F/CTL, damit das untere Display die Steuerflächen zeigt. Am Ende des Checks drückt der FO die Taste erneut.",
+        "more": "Der FO liest zuerst das Licht der F/CTL-Taste. Ist die Seite schon gewählt, drückt der FO die Taste nicht und lässt die Seite am Ende, wie sie ist. Am Ende drückt der FO die Taste nur, solange ihr Licht leuchtet. Dies ist die einzige ECAM-Taste, die die App drückt."
+      },
       "readThrough": {
         "label": "Bereits gesetzte Zeilen durchlesen",
         "hint": "Eine Checklistenzeile, deren Schalter schon richtig steht, wird mit ihrer Antwort gesprochen und abgeschlossen. Keine Antwort nötig.",

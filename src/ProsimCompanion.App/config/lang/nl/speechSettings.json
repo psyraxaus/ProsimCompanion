@@ -50,6 +50,11 @@
         "hint": "De FO roept elke motorstart: starting, available, both stabilized.",
         "more": "Op de grond gelezen uit de motorgegevens, eenmaal per start. Geen call van de piloot nodig."
       },
+      "fctlPage": {
+        "label": "De F/CTL-pagina kiezen voor de Flight Control Check",
+        "hint": "Als de gesproken Flight Control Check begint, drukt de FO op ECAM F/CTL zodat het onderste scherm de stuurvlakken toont. Als de check eindigt, drukt de FO er opnieuw op.",
+        "more": "De FO leest eerst het lampje van de F/CTL-knop. Is de pagina al gekozen, dan drukt de FO niet op de knop en laat de pagina aan het einde zoals ze is. Aan het einde drukt de FO alleen op de knop zolang het lampje brandt. Dit is de enige ECAM-knop waarop de app drukt."
+      },
       "readThrough": {
         "label": "Al ingestelde regels doorlezen",
         "hint": "Een checklistregel waarvan de schakelaar al goed staat, wordt met het antwoord uitgesproken en afgerond. Geen antwoord nodig.",

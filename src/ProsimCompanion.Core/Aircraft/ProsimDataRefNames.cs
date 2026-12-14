@@ -895,6 +895,14 @@ public static class ProsimDataRefNames
     public const string EcamEngine = "system.switches.S_ECAM_ENGINE";
     public const string EcamEngineIndicator = "system.indicators.I_ECAM_ENGINE";
     public const string EcamDoor = "system.switches.S_ECAM_DOOR";
+
+    /// <summary>ECAM control panel F/CTL page button: 0 Normal, 1 Pushed (momentary). The one
+    /// ECAM page button on the write allow-list (rc.19: the FO selects the F/CTL page for the
+    /// flight control check, <c>speech.fctlPageForControlCheck</c>).</summary>
+    public const string EcamFctl = "system.switches.S_ECAM_FCTL";
+
+    /// <summary>The F/CTL button's light: non-zero while the SD shows the F/CTL page.</summary>
+    public static readonly DataRef<double> EcamFctlIndicator = new("system.indicators.I_ECAM_FCTL", DataRefTier.Normal, 0.0);
     public const string EcamHyd = "system.switches.S_ECAM_HYD";
     public const string EcamStatus = "system.switches.S_ECAM_STATUS";
     public const string EcamStatusIndicator = "system.indicators.I_ECAM_STATUS";

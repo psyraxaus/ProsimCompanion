@@ -6996,6 +6996,34 @@
         "watch: how long the advisory stays open after the aircraft leaves the cloud (flow.resolved about 30 s after the in-cloud flag ends)."
       ],
       "notes": "Fix 2026-12-15 (commit AX, rc.19 batch; unverified live). FlowMonitor.IcingEnvironment: TAT <= IcingTatMaxC, not (airborne and SAT < IcingSatMinC), and visible moisture = in cloud | visibility <= MoistureVisibilityM | (on the ground and the departure METAR's precipitation is Snow, Freezing or Other = ice pellets / hail). SAT is FlightDataSnapshot.OatC = ProSim aircraft.temperature.oat. FlowMonitor.SettleIcing gives the conditions a raise time and a resolve time; the engine anti-ice switches stay outside it and are read live. The departure METAR is HeroWeatherStore's local card while its role is Local. The reminder at the line-up and the Anti Ice checklist note use the same conditions without the two times. Not changed: rain on a cold wing on the ground counts only through the sim's visibility, as before."
+    },
+    {
+      "id": "control-check-sweep-and-fctl",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "controlcheck.fctl-page",
+        "fields": [
+          "moment",
+          "action"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Trigger: the spoken Flight Control Check ('checklist.voice' {name 'Flight Control Check', phase 'start'}) with the First Officer's own sweep ('controlcheck.sweep-step' events).",
+        "assert-present (sweep order): the three 'controlcheck.sweep-step' events with dataref 'system.analog.A_FC_FO_PITCH' read target 1 (raw 1024), then -1 (raw 0), then 0 (raw 512); roll and rudder read -1, 1, 0. A pitch sweep that starts with target -1 means an edited or not-refreshed user copy of flight-control-check.json (the seeder keeps an edited copy).",
+        "THE OPEN QUESTION this probe answers (no proof in the repo, owner report only): which end of A_FC_FO_PITCH is aft. Read inputBefore / inputAfter (aircraft.flightControls.input.pitch.fo) of the first pitch step: with the captain-side convention positive = down, 'aft first' is a NEGATIVE inputAfter on the first step. If inputAfter is positive on the first step, the swap of 2026-12-15 was wrong - report it; do not guess. Do the same reading for roll (input.roll.fo, negative = left expected first) and rudder (input.yaw).",
+        "requires-human: the F/O sidestick and its surface indication move up (aft) first, then down, then neutral; roll left then right; rudder left then right.",
+        "Only with speech.fctlPageForControlCheck on (off by default; with it off assert-absent every 'controlcheck.fctl-page'). assert-present: before the challenge one 'controlcheck.fctl-page' {moment 'start', action 'pressed', litAfter true} or {action 'already-lit'}; after the check (completed, skipped or aborted) one {moment 'end', action 'pressed', litBefore true, litAfter false} when the start was 'pressed'. After 'already-lit' there is no end event (the page was the pilot's). 'not-lit' / 'light-unknown' at the end = the pilot changed the page, or the light had no value: no press.",
+        "assert-absent: {moment 'start', action 'pressed'} with litBefore true; two 'pressed' events of the same moment in one check; 'failed'.",
+        "requires-human: the SD shows the F/CTL page during the check and the normal page after it; the F/CTL button is not stuck in."
+      ],
+      "notes": "Fix + feature 2026-12-15 (commit AY, rc.19 batch; unverified live). B9: config/checklists/flight-control-check.json pitch steps swapped to +1, -1, 0 on the owner's report (2026-12-14: the FO stick moved the wrong way); the catalogue says only 'Sidestick f/o pitch input [0 - 1024]', no direction. Roll and rudder left as they were (owner decision 2026-12-15: swap pitch only). ControlSweepService / CopilotControls.NormalizedToRaw are unchanged (-1 → 0, +1 → 1024). UserConfigSeeder refreshes a user copy whose hash equals the last-seeded hash and keeps an edited one. B8: FctlPageSelector (Speech/Checklists) around SpokenChecklistEngine.RunMonitorControlsAsync; IProsimDataRefs.PressMomentaryAsync on system.switches.S_ECAM_FCTL (added to ProsimWriteGate by exact name - the only ECAM button), light system.indicators.I_ECAM_FCTL read from one cached subscription with a wait of up to 1 s for its first value."
     }
   ]
 }

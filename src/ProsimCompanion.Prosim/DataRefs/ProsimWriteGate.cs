@@ -14,6 +14,10 @@ public static class ProsimWriteGate
 {
     private static readonly FrozenSet<string> AllowedNames = new[]
     {
+        // Voice FO flight control check (rc.19): the ECAM F/CTL page button only, as a
+        // momentary press. No other ECAM page button is listed.
+        ProsimDataRefNames.EcamFctl,
+
         // Refuel
         ProsimDataRefNames.RefuelFuelTarget.Name,
         ProsimDataRefNames.RefuelFuelTargetKg.Name,
