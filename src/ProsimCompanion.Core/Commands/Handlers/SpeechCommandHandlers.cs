@@ -68,7 +68,8 @@ public static class SpeechCommandHandlers
             return CommandResult.Unavailable("The speech pillar is not running.");
         }
 
-        if (!control.SetPaused(paused))
+        // The caller's surface (streamdeck, api, voice, …) goes into the voice.listening event.
+        if (!control.SetPaused(paused, CommandRegistry.CurrentSource ?? "command"))
         {
             return CommandResult.AlreadySatisfied(
                 paused ? "Voice recognition is already paused." : "Voice recognition is already listening.");

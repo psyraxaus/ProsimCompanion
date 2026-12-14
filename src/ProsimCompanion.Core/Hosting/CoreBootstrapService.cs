@@ -200,8 +200,37 @@ public sealed class CoreBootstrapService : IHostedService
             title = _profiles.AircraftTitle,
         });
 
+    private readonly SubsystemChangeTracker _subsystemChanges = new();
+    private readonly object _subsystemGate = new();
+
     private void OnStatusChanged(object? sender, EventArgs e)
-        => _eventLog.Record(
+    {
+        var snapshot = _status.Snapshot();
+        _eventLog.Record(
             "subsystem-status",
-            _status.Snapshot().ToDictionary(pair => pair.Key, pair => pair.Value.ToString()));
+            snapshot.ToDictionary(pair => pair.Key, pair => pair.Value.ToString()));
+
+        // Beside the whole map (rc.19): the entry that moved, why, and the reconnect counts.
+        // The store raises Changed on the writer's thread, so two writers can arrive together.
+        IReadOnlyList<SubsystemChange> changes;
+        int prosimReconnects;
+        lock (_subsystemGate)
+        {
+            changes = _subsystemChanges.Changes(snapshot);
+            prosimReconnects = _subsystemChanges.ReconnectsOf(Subsystems.Prosim);
+        }
+
+        foreach (var change in changes)
+        {
+            _eventLog.Record("subsystem-change", new
+            {
+                name = change.Name,
+                from = change.From,
+                to = change.To,
+                reason = _status.ReasonOf(change.Name),
+                reconnects = change.Reconnects,
+                prosimReconnects,
+            });
+        }
+    }
 }

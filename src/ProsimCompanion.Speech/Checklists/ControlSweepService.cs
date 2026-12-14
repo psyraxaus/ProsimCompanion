@@ -69,11 +69,16 @@ public sealed class ControlSweepService
     private readonly ILogger<ControlSweepService> _logger;
     private readonly IOptionsMonitor<SpeechOptions>? _speech;
     private readonly Dictionary<string, IDataRefSubscription<int>> _reads = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IDataRefSubscription<double>> _inputs = new(StringComparer.Ordinal);
+    private readonly Core.EventLog.JsonlEventLog? _eventLog;
 
+    /// <param name="eventLog">Session log for the <c>controlcheck.sweep-step</c> telemetry;
+    /// null (tests) records nothing.</param>
     public ControlSweepService(
         IProsimDataRefs dataRefs,
         ILogger<ControlSweepService> logger,
-        IOptionsMonitor<SpeechOptions>? speech = null)
+        IOptionsMonitor<SpeechOptions>? speech = null,
+        Core.EventLog.JsonlEventLog? eventLog = null)
     {
         ArgumentNullException.ThrowIfNull(dataRefs);
         ArgumentNullException.ThrowIfNull(logger);
@@ -81,6 +86,44 @@ public sealed class ControlSweepService
         _dataRefs = dataRefs;
         _logger = logger;
         _speech = speech;
+        _eventLog = eventLog;
+    }
+
+    /// <summary>The normalised input ProSim derives from a written analog — the read-back that
+    /// tells which analog end is which direction. Null for an unknown name.</summary>
+    internal static DataRef<double>? InputFor(string writtenAnalog)
+    {
+        ArgumentNullException.ThrowIfNull(writtenAnalog);
+        var captain = writtenAnalog.Contains("_CAPT_", StringComparison.Ordinal);
+        if (writtenAnalog.EndsWith("_PITCH", StringComparison.Ordinal))
+        {
+            return captain ? ProsimDataRefNames.FcInputPitchCaptain : ProsimDataRefNames.FcInputPitchFo;
+        }
+
+        if (writtenAnalog.EndsWith("_ROLL", StringComparison.Ordinal))
+        {
+            return captain ? ProsimDataRefNames.FcInputRollCaptain : ProsimDataRefNames.FcInputRollFo;
+        }
+
+        return writtenAnalog.EndsWith("_RUDDER", StringComparison.Ordinal) ? ProsimDataRefNames.FcInputYaw : null;
+    }
+
+    /// <summary>The cached read of an input, registered on first use; null when it has no
+    /// value yet (or for an axis without an input).</summary>
+    private double? ReadInput(DataRef<double>? input)
+    {
+        if (input is not { } known)
+        {
+            return null;
+        }
+
+        if (!_inputs.TryGetValue(known.Name, out var subscription))
+        {
+            subscription = _dataRefs.Subscribe(known);
+            _inputs[known.Name] = subscription;
+        }
+
+        return subscription.LastUpdatedUtc is null ? null : Math.Round(subscription.Value, 3);
     }
 
     /// <summary>Seat-relative target: checklist JSON is authored FO-side; with the human in
@@ -107,11 +150,28 @@ public sealed class ControlSweepService
                     continue;
                 }
 
+                // Telemetry only (rc.19): what was written and what ProSim made of it.
+                var written = Side(axis);
+                var input = _eventLog is null ? null : InputFor(written.Name);
+                var inputBefore = _eventLog is null ? null : ReadInput(input);
                 await RampAsync(axis, step, cancellationToken).ConfigureAwait(false);
                 if (step.HoldMs > 0)
                 {
                     await Task.Delay(step.HoldMs, cancellationToken).ConfigureAwait(false);
                 }
+
+                _eventLog?.Record("controlcheck.sweep-step", new
+                {
+                    dataref = step.Dataref,
+                    written = written.Name,
+                    target = step.To,
+                    raw = CopilotControls.NormalizedToRaw(step.To),
+                    rampMs = step.RampMs,
+                    holdMs = step.HoldMs,
+                    inputDataref = input?.Name,
+                    inputBefore,
+                    inputAfter = ReadInput(input),
+                });
             }
         }
         catch (OperationCanceledException)

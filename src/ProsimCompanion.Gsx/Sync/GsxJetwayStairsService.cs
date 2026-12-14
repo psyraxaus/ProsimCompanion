@@ -83,10 +83,12 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         GsxDiagnosticsStore diagnostics,
         ILogger<GsxJetwayStairsService> logger,
         Menu.GsxJetwayMenuExpectation? jetwayMenu = null,
-        GsxJetwayEvidence? jetwayEvidence = null)
+        GsxJetwayEvidence? jetwayEvidence = null,
+        Core.EventLog.JsonlEventLog? eventLog = null)
     {
         _jetwayMenu = jetwayMenu;
         _jetwayEvidence = jetwayEvidence;
+        _eventLog = eventLog;
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(slot);
         ArgumentNullException.ThrowIfNull(simVars);
@@ -110,6 +112,93 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         _api.Mirror.SidChanged += OnSidChanged;
         _api.Mirror.Updated += OnMirrorUpdated;
         _signals.FlightCycleReset += OnFlightCycleReset;
+        if (_eventLog is not null)
+        {
+            _jetwayLvar.ValueChanged += OnJetwayTelemetryInput;
+            _stairsLvar.ValueChanged += OnJetwayTelemetryInput;
+            _operateJetwaysState.ValueChanged += OnJetwayTelemetryInput;
+            _operateStairsState.ValueChanged += OnJetwayTelemetryInput;
+        }
+    }
+
+    // ---- jetway.state telemetry (rc.19, 2026-12-15) ----
+    // 2026-12-14 EFRO: the app sent OperateJetways in the second GSX reported
+    // jetwayDisconnected, and nothing in the session said what the jetway did next. Every
+    // change of what the app reads about the jetway and the stairs is one event, with the
+    // last command the app sent and how long ago. Telemetry only.
+    private readonly Core.EventLog.JsonlEventLog? _eventLog;
+    private readonly object _telemetryGate = new();
+    private string? _lastTelemetry;
+    private (string Command, string Service, string Source, DateTimeOffset AtUtc)? _lastCommand;
+
+    private void OnJetwayTelemetryInput(object? sender, EventArgs e) => RecordJetwayState();
+
+    private void NoteCommand(string command, string serviceId, string source)
+    {
+        lock (_telemetryGate)
+        {
+            _lastCommand = (command, serviceId, source, DateTimeOffset.UtcNow);
+        }
+    }
+
+    /// <summary>connected / moving / disconnected from the two mirror states: a docked
+    /// jetway or stairs reads Active or Completed, a requested one is on its way.</summary>
+    internal static string JetwayStateWord(GsxServiceState? jetway, GsxServiceState? stairs)
+        => jetway is GsxServiceState.Active or GsxServiceState.Completed
+            || stairs is GsxServiceState.Active or GsxServiceState.Completed ? "connected"
+            : jetway is GsxServiceState.Requested || stairs is GsxServiceState.Requested ? "moving"
+            : "disconnected";
+
+    private void RecordJetwayState()
+    {
+        if (_eventLog is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var services = _api.Mirror.Services;
+            var jetway = services.GetValueOrDefault(JetwayServiceId);
+            var stairs = services.GetValueOrDefault(StairsServiceId);
+            var state = JetwayStateWord(jetway?.State, stairs?.State);
+            var jetwayLvar = (int)_jetwayLvar.Value;
+            var stairsLvar = (int)_stairsLvar.Value;
+            var opJetways = (int)_operateJetwaysState.Value;
+            var opStairs = (int)_operateStairsState.Value;
+            var signature = $"{state}|{jetway?.SemanticState}|{stairs?.SemanticState}|{jetwayLvar}|{stairsLvar}|{opJetways}|{opStairs}";
+            (string Command, string Service, string Source, DateTimeOffset AtUtc)? command;
+            lock (_telemetryGate)
+            {
+                if (string.Equals(signature, _lastTelemetry, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _lastTelemetry = signature;
+                command = _lastCommand;
+            }
+
+            _eventLog.Record("jetway.state", new
+            {
+                state,
+                jetway = jetway?.SemanticState,
+                stairs = stairs?.SemanticState,
+                jetwayLvar,
+                stairsLvar,
+                operateJetwaysLvar = opJetways,
+                operateStairsLvar = opStairs,
+                lastCommand = command?.Command,
+                lastCommandService = command?.Service,
+                lastCommandSource = command?.Source,
+                lastCommandAtUtc = command?.AtUtc,
+                secondsSinceCommand = command is { } sent ? Math.Round((DateTimeOffset.UtcNow - sent.AtUtc).TotalSeconds, 1) : (double?)null,
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Jetway telemetry failed");
+        }
     }
 
     public void Dispose()
@@ -117,6 +206,10 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
         _api.Mirror.SidChanged -= OnSidChanged;
         _api.Mirror.Updated -= OnMirrorUpdated;
         _signals.FlightCycleReset -= OnFlightCycleReset;
+        _jetwayLvar.ValueChanged -= OnJetwayTelemetryInput;
+        _stairsLvar.ValueChanged -= OnJetwayTelemetryInput;
+        _operateJetwaysState.ValueChanged -= OnJetwayTelemetryInput;
+        _operateStairsState.ValueChanged -= OnJetwayTelemetryInput;
         _jetwayLvar.Dispose();
         _stairsLvar.Dispose();
         _operateJetwaysState.Dispose();
@@ -144,6 +237,7 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
             return;
         }
 
+        RecordJetwayState();
         List<string>? released = null;
         var services = _api.Mirror.Services;
         lock (_retractionGate)
@@ -473,6 +567,11 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
             throw;
         }
 
+        if (dispatch.Status == GsxTriggerDispatchStatus.Dispatched)
+        {
+            NoteCommand("retract", serviceId, source);
+        }
+
         if (dispatch.Status != GsxTriggerDispatchStatus.Dispatched)
         {
             // Nothing went out — the latch must not stand in the way of the next attempt.
@@ -566,6 +665,11 @@ public sealed class GsxJetwayStairsService : IGsxJetwayRetraction, IDisposable
                     OnResolved = resolution => OnConnectResolved(serviceId, gateKey, resolution),
                 })
                 .ConfigureAwait(false);
+            if (dispatch.Status == GsxTriggerDispatchStatus.Dispatched)
+            {
+                NoteCommand("connect", serviceId, "jetway/stairs connect");
+            }
+
             if (dispatch.Status == GsxTriggerDispatchStatus.Busy
                 && string.Equals(_pendingServiceId, serviceId, StringComparison.OrdinalIgnoreCase))
             {

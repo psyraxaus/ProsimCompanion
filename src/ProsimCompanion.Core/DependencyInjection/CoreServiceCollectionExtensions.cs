@@ -444,6 +444,10 @@ public static class CoreServiceCollectionExtensions
         // Per-second flight-sample recorder: makes every flight replayable through the phase
         // rule table (FlightReplay) — the regression harness for phase fixes.
         services.AddHostedService<FlightSampleRecorder>();
+        // Diagnostics telemetry (rc.19): who changed a door, and the frozen-sim suspicion.
+        services.AddSingleton<Aircraft.DoorWriteLedger>();
+        services.AddSingleton<Commands.ViewPressProbe>();
+        services.AddHostedService<FlightDiagnosticsWatch>();
         // The simulated clock as a value (issue #95): loadsheet timestamps and STD triggers
         // follow the sim's day, falling back to real UTC when the sim clock is not live.
         services.AddSingleton<Aircraft.SimClock>();

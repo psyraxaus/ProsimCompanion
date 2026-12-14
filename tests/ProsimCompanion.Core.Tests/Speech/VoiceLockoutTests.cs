@@ -642,7 +642,7 @@ public sealed class VoiceLockoutTests : IAsyncDisposable
         var said = _guard.Reset("web");
 
         Assert.False(_mic.IsBorrowed);
-        _listening.Verify(l => l.SetPaused(false), Times.Once);
+        _listening.Verify(l => l.SetPaused(false, "voice-reset"), Times.Once);
         AssertItemWindow("Gear Pins and Covers", "removed");
         Assert.Equal("Voice reset. Listening for the checklist answer.", said);
         _window.Hear("removed");

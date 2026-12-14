@@ -51,7 +51,8 @@ public static class CommandsBootstrap
         InputCommandHandlers.Register(
             registry,
             services.GetService<IInputRelay>(),
-            services.GetService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.InputRelayOptions>>());
+            services.GetService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.InputRelayOptions>>(),
+            services.GetService<ViewPressProbe>());
         // Cockpit switches (2026-10-24): the ProSim pillar implements the seam.
         CockpitCommandHandlers.Register(registry, services.GetService<ICockpitSwitchControl>());
         // Scenario mode (issue #197, ADR-0018): the Speech pillar implements the one serialised

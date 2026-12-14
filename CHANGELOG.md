@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: **More diagnostics in the telemetry** (no option, logging only) - the session log now says which door changed and whether the app or something else changed it, every door the app writes and why, every change of the GSX jetway and stairs with the last command the app sent, whether a view key press changed the MSFS camera, a "sim looks frozen" suspicion (the fuel does not move with the APU or an engine running, or nothing at all moves), the microphone level once a minute and a "no input" episode when the device delivers nothing, who paused or resumed listening (Stream Deck, web, …), the values behind each flight control check callout and each step of the First Officer's own sweep, and each connection that dropped or came back with a reconnect count. The list is in `docs/integrations/diagnostics-telemetry.md`.
+
 ## 1.0.0-rc.18
 
 Pre-release build, 2026-12-14, over 1.0.0-rc.17. It adds the taxi guidance: the app reads the taxi network of an airport from the MSFS facility data (runways, taxiways and their names), it can read out the taxi route that SayIntentions gives, the First Officer can tell you when the runway in use is not the planned runway, and a hook lets a notes service that you run yourself add up to two notes to a briefing. All three options are off by default. It also has four fixes from the validation flight. Flown: one validation flight on 2026-12-13 on the taxi test build `83bbad23`, with the taxi network, the taxi route in parts, the taxi route read-out and the airport extras in use; the runway-change advice was not seen, because no runway changed on that flight. Not flown yet: the four fixes below. They are tested by the unit tests.

@@ -43,14 +43,62 @@ public sealed class ControlMonitor
 
     private readonly IProsimDataRefs _dataRefs;
     private readonly ILogger<ControlMonitor> _logger;
+    private readonly Core.EventLog.JsonlEventLog? _eventLog;
 
-    public ControlMonitor(IProsimDataRefs dataRefs, ILogger<ControlMonitor> logger)
+    /// <param name="eventLog">Session log for the <c>controlcheck.callout</c> telemetry; null
+    /// (tests) records nothing.</param>
+    public ControlMonitor(IProsimDataRefs dataRefs, ILogger<ControlMonitor> logger, Core.EventLog.JsonlEventLog? eventLog = null)
     {
         ArgumentNullException.ThrowIfNull(dataRefs);
         ArgumentNullException.ThrowIfNull(logger);
 
         _dataRefs = dataRefs;
         _logger = logger;
+        _eventLog = eventLog;
+    }
+
+    /// <summary>The raw analog (0..1024) behind a monitored axis, for the telemetry: the
+    /// side follows the monitored dataref (".fo" = the F/O stick, else the captain's). Null for
+    /// an axis name the catalogue has no analog for.</summary>
+    internal static string? RawAnalogName(MonitorAxisSpec axis)
+    {
+        ArgumentNullException.ThrowIfNull(axis);
+        var side = axis.Dataref.EndsWith(".fo", StringComparison.OrdinalIgnoreCase) ? "FO" : "CAPT";
+        return axis.Name.Trim().ToLowerInvariant() switch
+        {
+            "pitch" => $"system.analog.A_FC_{side}_PITCH",
+            "roll" => $"system.analog.A_FC_{side}_ROLL",
+            "rudder" => $"system.analog.A_FC_{side}_RUDDER",
+            _ => null,
+        };
+    }
+
+    /// <summary>One callout of the captain's check with the values that caused it. Telemetry only.</summary>
+    private void RecordCallout(
+        MonitorAxisSpec axis,
+        string zone,
+        string callout,
+        double value,
+        Dictionary<string, IDataRefSubscription> raws)
+    {
+        if (_eventLog is null)
+        {
+            return;
+        }
+
+        int? raw = raws.TryGetValue(axis.Name, out var subscription) && subscription.LastUpdatedUtc is not null
+            ? subscription.GetValue(512)
+            : null;
+        _eventLog.Record("controlcheck.callout", new
+        {
+            axis = axis.Name,
+            zone,
+            callout,
+            dataref = axis.Dataref,
+            normalised = Math.Round(value, 3),
+            raw,
+            rawDataref = RawAnalogName(axis),
+        });
     }
 
     /// <summary>Runs until every axis completes (true) or the token cancels (skip/cancel —
@@ -71,6 +119,13 @@ public sealed class ControlMonitor
         // brisk sweep's full stops.
         var subscriptions = spec.Axes
             .ToDictionary(a => a.Name, a => _dataRefs.SubscribeDynamic(a.Dataref, DataRefTier.Critical));
+        // Telemetry only (rc.19): the raw analog beside each monitored axis. Normal tier —
+        // it is read once per callout, not sampled.
+        var raws = _eventLog is null
+            ? []
+            : spec.Axes
+                .Where(a => RawAnalogName(a) is not null)
+                .ToDictionary(a => a.Name, a => _dataRefs.SubscribeDynamic(RawAnalogName(a)!, DataRefTier.Normal));
         try
         {
             var state = spec.Axes.ToDictionary(a => a.Name, _ => new AxisState());
@@ -134,17 +189,20 @@ public sealed class ControlMonitor
                         case Zone.FullPositive when !axisState.HasPositive:
                             axisState.HasPositive = true;
                             _ = speakAsync(axis.FullPositiveCallout);
+                            RecordCallout(axis, "full+", axis.FullPositiveCallout, value, raws);
                             break;
 
                         case Zone.FullNegative when !axisState.HasNegative:
                             axisState.HasNegative = true;
                             _ = speakAsync(axis.FullNegativeCallout);
+                            RecordCallout(axis, "full-", axis.FullNegativeCallout, value, raws);
                             break;
 
                         case Zone.Neutral when axisState.HasPositive && axisState.HasNegative
                             && !axisState.IsComplete:
                             axisState.IsComplete = true;
                             _ = speakAsync(axis.NeutralCallout);
+                            RecordCallout(axis, "neutral", axis.NeutralCallout, value, raws);
                             break;
                     }
                 }
@@ -179,6 +237,11 @@ public sealed class ControlMonitor
         finally
         {
             foreach (var subscription in subscriptions.Values)
+            {
+                subscription.Dispose();
+            }
+
+            foreach (var subscription in raws.Values)
             {
                 subscription.Dispose();
             }

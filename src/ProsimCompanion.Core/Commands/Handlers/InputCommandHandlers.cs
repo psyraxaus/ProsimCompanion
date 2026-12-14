@@ -30,13 +30,14 @@ public static class InputCommandHandlers
     public static void Register(
         CommandRegistry registry,
         IInputRelay? relay,
-        IOptionsMonitor<InputRelayOptions>? options)
+        IOptionsMonitor<InputRelayOptions>? options,
+        ViewPressProbe? probe = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
         registry.Register<InputPressViewRequest, CommandResult>(
             "input.pressView",
-            (request, cancellationToken) => PressViewAsync(relay, options?.CurrentValue, request, cancellationToken));
+            (request, cancellationToken) => PressViewAsync(relay, options?.CurrentValue, request, cancellationToken, probe));
     }
 
     /// <summary>Finds the view row for a name (trimmed, case-insensitive). Null when there is no
@@ -55,11 +56,14 @@ public static class InputCommandHandlers
 
     /// <summary>Presses the button a named view row maps. Validation first (a missing name is a
     /// 400), then the row lookup, then the pillar check — so the reason always says why.</summary>
+    /// <param name="probe">Optional telemetry: reads the camera state before and after a press
+    /// that went out and records <c>view.pressed</c>. It never changes the answer.</param>
     public static Task<CommandResult> PressViewAsync(
         IInputRelay? relay,
         InputRelayOptions? options,
         InputPressViewRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ViewPressProbe? probe = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrWhiteSpace(request.Name))
@@ -88,6 +92,26 @@ public static class InputCommandHandlers
             return Task.FromResult(CommandResult.Unavailable("The Sim pillar is not running — the vJoy relay lives there."));
         }
 
-        return relay.PressAsync(view.Button, null, view.Name.Trim(), cancellationToken);
+        return probe is null
+            ? relay.PressAsync(view.Button, null, view.Name.Trim(), cancellationToken)
+            : PressAndObserveAsync(relay, view, probe, cancellationToken);
+    }
+
+    private static async Task<CommandResult> PressAndObserveAsync(
+        IInputRelay relay,
+        InputViewButton view,
+        ViewPressProbe probe,
+        CancellationToken cancellationToken)
+    {
+        var before = probe.Before();
+        var result = await relay.PressAsync(view.Button, null, view.Name.Trim(), cancellationToken).ConfigureAwait(false);
+        if (result.Outcome == CommandOutcome.Success)
+        {
+            // Not awaited: the caller gets the press answer at once; the probe reads the
+            // camera a second later.
+            _ = probe.ObserveAsync(view.Name.Trim(), before, result.Outcome.ToString());
+        }
+
+        return result;
     }
 }

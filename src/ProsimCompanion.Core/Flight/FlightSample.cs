@@ -87,6 +87,13 @@ public sealed record FlightSample
     [JsonPropertyName("ext"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExternalPowerOn { get; init; }
 
+    /// <summary>The open doors as ProSim reads them ("1L 4L FWD-CGO"), empty with every door
+    /// closed, omitted while no door is known (2026-12-15: a door that reopened on the stand
+    /// left no trace). Set by the recorder, not by <see cref="From"/>: the phase engine does
+    /// not read it, and recordings made before parse unchanged.</summary>
+    [JsonPropertyName("drs"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Doors { get; init; }
+
     /// <summary>Builds the record from the engine's view. Values are rounded to what the rule
     /// table can distinguish so unchanged flight states compare equal and are not re-written.</summary>
     public static FlightSample From(FlightStateView view)

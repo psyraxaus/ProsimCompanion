@@ -17,7 +17,9 @@ public sealed class FlightSampleRecorderCore
     private DateTimeOffset _lastAt;
 
     /// <summary>Returns the sample to record for this tick, or null to skip it.</summary>
-    public FlightSample? Next(FlightStateView view, DateTimeOffset now, FlightStateOptions options)
+    /// <param name="doors">The compact open-door field (<see cref="Aircraft.DoorChangeTracker.Compact"/>),
+    /// null while no door is known. A door change makes the sample a new one.</param>
+    public FlightSample? Next(FlightStateView view, DateTimeOffset now, FlightStateOptions options, string? doors = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(options);
@@ -30,7 +32,7 @@ public sealed class FlightSampleRecorderCore
             return null;
         }
 
-        var sample = FlightSample.From(view);
+        var sample = FlightSample.From(view) with { Doors = doors };
         if (_last is not null && sample == _last
             && now - _lastAt < TimeSpan.FromSeconds(Math.Max(1, options.SampleKeepAliveSeconds)))
         {
@@ -57,6 +59,7 @@ public sealed class FlightSampleRecorder : IHostedService, IDisposable
     private readonly IOptionsMonitor<FlightStateOptions> _options;
     private readonly ILogger<FlightSampleRecorder> _logger;
     private readonly FlightSampleRecorderCore _core = new();
+    private readonly Aircraft.DoorStateReader? _doors;
     private readonly Timer _timer;
     private TimeSpan _period = Timeout.InfiniteTimeSpan;
     private int _ticking;
@@ -65,7 +68,8 @@ public sealed class FlightSampleRecorder : IHostedService, IDisposable
         IFlightPhaseSource flight,
         JsonlEventLog eventLog,
         IOptionsMonitor<FlightStateOptions> options,
-        ILogger<FlightSampleRecorder> logger)
+        ILogger<FlightSampleRecorder> logger,
+        Aircraft.DoorStateReader? doors = null)
     {
         ArgumentNullException.ThrowIfNull(flight);
         ArgumentNullException.ThrowIfNull(eventLog);
@@ -76,6 +80,8 @@ public sealed class FlightSampleRecorder : IHostedService, IDisposable
         _eventLog = eventLog;
         _options = options;
         _logger = logger;
+        // Optional: the ProSim pillar registers the reader; without it the field is omitted.
+        _doors = doors;
         _timer = new Timer(_ => Tick(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
@@ -117,7 +123,11 @@ public sealed class FlightSampleRecorder : IHostedService, IDisposable
 
         try
         {
-            var sample = _core.Next(_flight.Snapshot(), DateTimeOffset.UtcNow, _options.CurrentValue);
+            var view = _flight.Snapshot();
+            // Read the doors only for a sample that can be written (the reader subscribes on
+            // its first read).
+            var doors = view.IsLive && _doors is not null ? Aircraft.DoorChangeTracker.Compact(_doors.Read()) : null;
+            var sample = _core.Next(view, DateTimeOffset.UtcNow, _options.CurrentValue, doors);
             if (sample is not null)
             {
                 _eventLog.Record("flight-sample", sample);

@@ -223,7 +223,7 @@ public sealed class VoiceWindowGuard : Core.Hosting.IStartupModule, IVoiceResetC
         // Outside the gate: clearing the pause raises Resumed, which comes back in here.
         if (wasPaused)
         {
-            _listening!.SetPaused(false);
+            _listening!.SetPaused(false, "voice-reset");
         }
 
         opened = _router.ReestablishWindow();

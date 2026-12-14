@@ -548,6 +548,15 @@ public static class ProsimDataRefNames
     public static readonly DataRef<int> AnalogFoRoll = new("system.analog.A_FC_FO_ROLL", DataRefTier.Normal, 512);
     public static readonly DataRef<int> AnalogFoRudder = new("system.analog.A_FC_FO_RUDDER", DataRefTier.Normal, 512);
 
+    // Sidestick / pedal INPUT positions as ProSim normalises them (Double, about -1..+1) —
+    // read-only. The flight-control check's telemetry reads them back after each sweep step
+    // (2026-12-15: which analog end is aft was never written down; the read-back says).
+    public static readonly DataRef<double> FcInputPitchCaptain = new("aircraft.flightControls.input.pitch.captain", DataRefTier.Normal, 0.0);
+    public static readonly DataRef<double> FcInputPitchFo = new("aircraft.flightControls.input.pitch.fo", DataRefTier.Normal, 0.0);
+    public static readonly DataRef<double> FcInputRollCaptain = new("aircraft.flightControls.input.roll.captain", DataRefTier.Normal, 0.0);
+    public static readonly DataRef<double> FcInputRollFo = new("aircraft.flightControls.input.roll.fo", DataRefTier.Normal, 0.0);
+    public static readonly DataRef<double> FcInputYaw = new("aircraft.flightControls.input.yaw", DataRefTier.Normal, 0.0);
+
     public const string FcRudderNum = "system.numerical.N_FC_RUDDER";
 
     public const string Throttle1Input = "system.numerical.N_FC_THROTTLE1";
@@ -1063,6 +1072,10 @@ public static class ProsimDataRefNames
     {
         /// <summary>MSFS camera state — drives the sim-session gate.</summary>
         public static readonly SimVarRef<int> CameraState = new("CAMERA STATE", "Enum", DataRefTier.Normal, 0);
+
+        /// <summary>MSFS simulation rate, 1 = normal time. Read for the
+        /// <c>sim.frozen-suspect</c> telemetry only (2026-12-15).</summary>
+        public static readonly SimVarRef<double> SimulationRate = new("SIMULATION RATE", "number", DataRefTier.Infrequent, 1.0);
 
         /// <summary>True while the user is walking around as an avatar (MSFS 2024).</summary>
         public static readonly SimVarRef<bool> IsAvatar = new("IS AVATAR", "Bool", DataRefTier.Normal, false);

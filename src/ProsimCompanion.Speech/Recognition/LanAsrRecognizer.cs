@@ -59,6 +59,12 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
     private string _vadEngine = "";
     private long _lastSignalPublishTicks;
 
+    // Microphone telemetry (rc.19): the level once a minute and the no-input episode. The
+    // meter is fed under the gate; the timer is made on the first StartListening.
+    private readonly AsrInputMeter _inputMeter = new();
+    private Timer? _inputMeterTimer;
+    private string _inputDeviceName = "";
+
     /// <param name="eventLog">Session JSONL for per-utterance VAD diagnostics; null (tests,
     /// degraded mode) simply skips the records.</param>
     /// <param name="speechStatus">The arbiter's playing state and recent lines, for the
@@ -160,7 +166,9 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
                 };
                 _waveIn.DataAvailable += OnData;
                 _segmenter = CreateSegmenter();
+                _inputDeviceName = DeviceName(_waveIn.DeviceNumber);
                 _waveIn.StartRecording();
+                _inputMeterTimer ??= new Timer(_ => InputMeterTick(), null, InputMeterTickPeriod, InputMeterTickPeriod);
             }
             catch (Exception ex)
             {
@@ -219,6 +227,8 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
         StopListening();
         lock (_gate)
         {
+            _inputMeterTimer?.Dispose();
+            _inputMeterTimer = null;
             _silero?.Dispose();
             _silero = null;
         }
@@ -328,6 +338,8 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
                 return;
             }
 
+            // Before the self-echo gate: the meter measures the device, not what is kept.
+            _inputMeter.Push(e.Buffer, e.BytesRecorded);
             var options = _options.CurrentValue;
             if (options.MuteMicWhileSpeaking && _echoGuard.IsSuppressed(DateTimeOffset.UtcNow, options.MicTailAfterSpeakingMs))
             {
@@ -346,6 +358,76 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
             _suppressing = false;
             _segmenter.Push(e.Buffer, e.BytesRecorded);
             PublishSignal(e.Buffer, e.BytesRecorded, _segmenter.InSpeech);
+        }
+    }
+
+    private static readonly TimeSpan InputMeterTickPeriod = TimeSpan.FromSeconds(5);
+
+    /// <summary>Records <c>asr.input-level</c> (once a minute while the capture is open) and
+    /// the <c>asr.no-input</c> edges. Telemetry only.</summary>
+    private void InputMeterTick()
+    {
+        try
+        {
+            AsrInputReport report;
+            string device;
+            lock (_gate)
+            {
+                report = _inputMeter.Tick(DateTimeOffset.UtcNow, _waveIn is not null);
+                device = _inputDeviceName;
+            }
+
+            if (report.Level is { } level)
+            {
+                _eventLog?.Record("asr.input-level", new
+                {
+                    rmsDb = level.RmsDb,
+                    peakDb = level.PeakDb,
+                    frames = level.Frames,
+                    seconds = level.Seconds,
+                    device,
+                });
+            }
+
+            if (report.NoInput is { } edge)
+            {
+                if (edge.Raised)
+                {
+                    _logger.LogWarning(
+                        "No microphone input for {Seconds:F0} s ({NoInputReason}) on {InputDevice}", edge.Seconds, edge.Reason, device);
+                }
+                else
+                {
+                    _logger.LogInformation("Microphone input is back after {Seconds:F0} s on {InputDevice}", edge.Seconds, device);
+                }
+
+                _eventLog?.Record("asr.no-input", new
+                {
+                    state = edge.Raised ? "raised" : "cleared",
+                    reason = edge.Reason,
+                    seconds = Math.Round(edge.Seconds),
+                    device,
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Microphone telemetry tick failed");
+        }
+    }
+
+    /// <summary>The capture device's product name, for the telemetry; empty when it cannot be read.</summary>
+    private static string DeviceName(int deviceNumber)
+    {
+        try
+        {
+            return deviceNumber >= 0 && deviceNumber < WaveInEvent.DeviceCount
+                ? WaveInEvent.GetCapabilities(deviceNumber).ProductName
+                : "";
+        }
+        catch (Exception)
+        {
+            return "";
         }
     }
 

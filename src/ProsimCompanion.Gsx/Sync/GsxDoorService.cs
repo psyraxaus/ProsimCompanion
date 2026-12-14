@@ -62,6 +62,10 @@ public sealed class GsxDoorService : IDisposable
     // (2026-12-12). Optional: without it the LVAR at the docking moment decides, as before.
     private readonly GsxJetwayEvidence? _jetwayEvidence;
 
+    // Telemetry (rc.19): both optional, a hand-built service (tests) records nothing.
+    private readonly DoorWriteLedger? _doorWrites;
+    private readonly Core.EventLog.JsonlEventLog? _eventLog;
+
     private readonly Timer _reassertTimer;
     private double _lastToggleCargo1;
     private double _lastToggleCargo2;
@@ -93,9 +97,13 @@ public sealed class GsxDoorService : IDisposable
         GsxDiagnosticsStore diagnostics,
         SettingsWriter settings,
         ILogger<GsxDoorService> logger,
-        GsxJetwayEvidence? jetwayEvidence = null)
+        GsxJetwayEvidence? jetwayEvidence = null,
+        DoorWriteLedger? doorWrites = null,
+        Core.EventLog.JsonlEventLog? eventLog = null)
     {
         _jetwayEvidence = jetwayEvidence;
+        _doorWrites = doorWrites;
+        _eventLog = eventLog;
         ArgumentNullException.ThrowIfNull(prosim);
         ArgumentNullException.ThrowIfNull(simVars);
         ArgumentNullException.ThrowIfNull(writer);
@@ -184,13 +192,13 @@ public sealed class GsxDoorService : IDisposable
     public async Task CloseAllDoorsAsync()
     {
         RecordDecision("doors", "closing all doors");
-        await SetDoorAsync(_door1L, ProsimDataRefNames.Door1L, false, "1L").ConfigureAwait(false);
-        await SetDoorAsync(_door4L, ProsimDataRefNames.Door4L, false, "4L").ConfigureAwait(false);
-        await SetDoorAsync(_door1R, ProsimDataRefNames.Door1R, false, "1R").ConfigureAwait(false);
-        await SetDoorAsync(_door4R, ProsimDataRefNames.Door4R, false, "4R").ConfigureAwait(false);
-        await SetDoorAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, false, "cargo fwd").ConfigureAwait(false);
-        await SetDoorAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, false, "cargo aft").ConfigureAwait(false);
-        await SetDoorAsync(_cargoBulk, ProsimDataRefNames.DoorCargoBulk, false, "cargo bulk").ConfigureAwait(false);
+        await SetDoorAsync(_door1L, ProsimDataRefNames.Door1L, false, "1L", "closing all doors").ConfigureAwait(false);
+        await SetDoorAsync(_door4L, ProsimDataRefNames.Door4L, false, "4L", "closing all doors").ConfigureAwait(false);
+        await SetDoorAsync(_door1R, ProsimDataRefNames.Door1R, false, "1R", "closing all doors").ConfigureAwait(false);
+        await SetDoorAsync(_door4R, ProsimDataRefNames.Door4R, false, "4R", "closing all doors").ConfigureAwait(false);
+        await SetDoorAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, false, "cargo fwd", "closing all doors").ConfigureAwait(false);
+        await SetDoorAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, false, "cargo aft", "closing all doors").ConfigureAwait(false);
+        await SetDoorAsync(_cargoBulk, ProsimDataRefNames.DoorCargoBulk, false, "cargo bulk", "closing all doors").ConfigureAwait(false);
     }
 
     /// <summary>DISABLE_DOORS_MSG resets to 0 whenever Couatl restarts — this periodic
@@ -265,8 +273,8 @@ public sealed class GsxDoorService : IDisposable
                 TimeSpan.FromSeconds(Math.Max(0, _options.CurrentValue.CargoDoorOpenDelaySec)),
                 _shutdown.Token).ConfigureAwait(false);
             RecordDecision("doors", $"{reason} started — opening cargo doors");
-            await SetDoorAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, true, "cargo fwd").ConfigureAwait(false);
-            await SetDoorAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, true, "cargo aft").ConfigureAwait(false);
+            await SetDoorAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, true, "cargo fwd", $"{reason} started").ConfigureAwait(false);
+            await SetDoorAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, true, "cargo aft", $"{reason} started").ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -282,9 +290,9 @@ public sealed class GsxDoorService : IDisposable
         try
         {
             RecordDecision("doors", $"{reason} — closing cargo doors");
-            await SetDoorAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, false, "cargo fwd").ConfigureAwait(false);
-            await SetDoorAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, false, "cargo aft").ConfigureAwait(false);
-            await SetDoorAsync(_cargoBulk, ProsimDataRefNames.DoorCargoBulk, false, "cargo bulk").ConfigureAwait(false);
+            await SetDoorAsync(_cargoFwd, ProsimDataRefNames.DoorCargoForward, false, "cargo fwd", reason).ConfigureAwait(false);
+            await SetDoorAsync(_cargoAft, ProsimDataRefNames.DoorCargoAft, false, "cargo aft", reason).ConfigureAwait(false);
+            await SetDoorAsync(_cargoBulk, ProsimDataRefNames.DoorCargoBulk, false, "cargo bulk", reason).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -446,7 +454,7 @@ public sealed class GsxDoorService : IDisposable
                 try
                 {
                     await Task.Delay(TimeSpan.FromSeconds(delay), _shutdown.Token).ConfigureAwait(false);
-                    await SetDoorAsync(door, doorRef, false, label).ConfigureAwait(false);
+                    await SetDoorAsync(door, doorRef, false, label, $"{label} loader finished").ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -513,7 +521,7 @@ public sealed class GsxDoorService : IDisposable
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(delay), _shutdown.Token).ConfigureAwait(false);
-                await SetDoorAsync(door, doorRef, false, label).ConfigureAwait(false);
+                await SetDoorAsync(door, doorRef, false, label, $"{label} {what} finished").ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -555,11 +563,11 @@ public sealed class GsxDoorService : IDisposable
         else
         {
             RecordDecision("doors", "stairs leaving — closing entry doors they served");
-            _ = SetDoorAsync(_door4L, ProsimDataRefNames.Door4L, false, "4L");
+            _ = SetDoorAsync(_door4L, ProsimDataRefNames.Door4L, false, "4L", "stairs leaving");
             if (_stairsOpenedL1)
             {
                 _stairsOpenedL1 = false;
-                _ = SetDoorAsync(_door1L, ProsimDataRefNames.Door1L, false, "1L");
+                _ = SetDoorAsync(_door1L, ProsimDataRefNames.Door1L, false, "1L", "stairs leaving");
             }
         }
     }
@@ -571,24 +579,46 @@ public sealed class GsxDoorService : IDisposable
             return Task.CompletedTask;
         }
         RecordDecision("doors", $"{reason} — opening {label}");
-        return SetDoorAsync(door, doorRef, true, label);
+        return SetDoorAsync(door, doorRef, true, label, reason);
     }
 
     private Task ToggleDoorAsync(IDataRefSubscription<bool> door, DataRef<bool> doorRef, string label, string reason)
     {
         var newState = !door.Value;
         RecordDecision("doors", $"{reason} — {(newState ? "opening" : "closing")} {label}");
-        return SetDoorAsync(door, doorRef, newState, label);
+        return SetDoorAsync(door, doorRef, newState, label, reason);
     }
 
-    private async Task SetDoorAsync(IDataRefSubscription<bool> door, DataRef<bool> doorRef, bool open, string label)
+    /// <summary>The single door write. Every write is one Information log line and one
+    /// <c>door.write</c> session event with the door, the value and the reason (rc.19,
+    /// 2026-12-15), and is noted on the ledger so the <c>door.changed</c> that follows is named
+    /// the app's own.</summary>
+    private async Task SetDoorAsync(IDataRefSubscription<bool> door, DataRef<bool> doorRef, bool open, string label, string reason)
     {
         if (door.Value == open)
         {
             return;
         }
+
+        var name = DoorLabel(doorRef.Name) ?? label;
+        _doorWrites?.Note(name, open, nameof(GsxDoorService), DateTimeOffset.UtcNow);
         var ok = await _writer.WriteAsync(doorRef.Name, open).ConfigureAwait(false);
-        _logger.LogDebug("Door {Door} -> {State} (written {Ok})", label, open ? "open" : "closed", ok);
+        _logger.LogInformation(
+            "Door write {Door} -> {DoorState} ({DoorWriteReason}; written {Ok})", name, open ? "open" : "closed", reason, ok);
+        _eventLog?.Record("door.write", new { door = name, open, reason, ok, service = nameof(GsxDoorService) });
+    }
+
+    /// <summary>The door's name as <see cref="DoorStateReader"/> and the telemetry spell it.</summary>
+    internal static string? DoorLabel(string dataRefName)
+    {
+        if (dataRefName == ProsimDataRefNames.Door1L.Name) { return "1L"; }
+        if (dataRefName == ProsimDataRefNames.Door4L.Name) { return "4L"; }
+        if (dataRefName == ProsimDataRefNames.Door1R.Name) { return "1R"; }
+        if (dataRefName == ProsimDataRefNames.Door4R.Name) { return "4R"; }
+        if (dataRefName == ProsimDataRefNames.DoorCargoForward.Name) { return "FWD CGO"; }
+        if (dataRefName == ProsimDataRefNames.DoorCargoAft.Name) { return "AFT CGO"; }
+        if (dataRefName == ProsimDataRefNames.DoorCargoBulk.Name) { return "BULK"; }
+        return null;
     }
 
     private void RecordDecision(string action, string reason)

@@ -258,7 +258,10 @@ public sealed class RecognitionController : IRecognitionWindow, IVoiceListeningC
     /// <inheritdoc/>
     /// <remarks>Logged at Info on every edge (same reasoning as the PTT edges, issue #61): a
     /// paused mic looks exactly like a dead engine in the flight log otherwise.</remarks>
-    public bool SetPaused(bool paused)
+    public bool SetPaused(bool paused) => SetPaused(paused, null);
+
+    /// <inheritdoc/>
+    public bool SetPaused(bool paused, string? source)
     {
         lock (_gate)
         {
@@ -270,7 +273,10 @@ public sealed class RecognitionController : IRecognitionWindow, IVoiceListeningC
             _paused = paused;
         }
 
-        _logger.LogInformation("Voice recognition {PauseEdge} by the pilot", paused ? "paused" : "resumed");
+        var from = string.IsNullOrWhiteSpace(source) ? "unknown" : source.Trim();
+        _logger.LogInformation(
+            "Voice recognition {PauseEdge} by the pilot (source {ListeningSource})", paused ? "paused" : "resumed", from);
+        _eventLog?.Record("voice.listening", new { paused, source = from });
         Evaluate();
         if (!paused)
         {

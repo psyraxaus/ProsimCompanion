@@ -106,6 +106,12 @@ public interface IVoiceListeningControl
     /// <summary>Sets the pause latch. Returns true when the state actually changed, so the
     /// command surface can answer <c>alreadySatisfied</c> instead of flapping the engine.</summary>
     bool SetPaused(bool paused);
+
+    /// <summary>The same latch, with the surface that asked (<c>streamdeck</c>, <c>web</c>,
+    /// <c>api</c>, <c>voice-reset</c>, …) for the <c>voice.listening</c> telemetry
+    /// (2026-12-15). The default drops the source, so an implementation without telemetry
+    /// needs no change.</summary>
+    bool SetPaused(bool paused, string? source) => SetPaused(paused);
 }
 
 /// <summary>
