@@ -1636,6 +1636,9 @@
           "label": "Répéter les changements d'ATIS de l'ATC",
           "hint": "Quand l'ATC diffuse 'information Kilo is now current', le FO annonce une fois la nouvelle lettre et le QNH. Si votre altimètre est réglé sur un autre QNH, le FO dit ce qu'il affiche. Fonctionne aussi au sol et n'a pas besoin de la veille météo de destination."
         },
+        "icingSatMin": { "label": "Avis de givrage : SAT minimale", "hint": "En vol, pas d'avis de givrage quand la SAT est sous cette valeur (Airbus : -40 °C). Non utilisé au sol." },
+        "icingRaise": { "label": "Avis de givrage : délai avant l'avis", "hint": "Les conditions givrantes doivent durer ce temps avant que le copilote donne l'avis." },
+        "icingResolve": { "label": "Avis de givrage : délai avant la fin", "hint": "Les conditions givrantes doivent avoir disparu pendant ce temps avant la clôture de l'avis. Cela évite une répétition au bord d'un nuage." },
         "icingBeforeTakeoff": {
           "label": "Rappel givrage avant le décollage",
           "hint": "En conditions givrantes avec l’antigivrage moteur coupé, le FO dit une fois « Icing conditions, engine anti-ice is off » à l’alignement. Une ligne « Anti Ice » de check-list répondue dans ces conditions reçoit « Engine anti-ice is off ».",

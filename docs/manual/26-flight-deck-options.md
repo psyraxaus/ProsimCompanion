@@ -72,6 +72,9 @@ your altimeter is on another QNH, the FO adds *"Our altimeter shows one zero one
 |---|---|---|
 | **Repeat ATIS changes from ATC** | off | The FO says each new ATIS letter that ATC broadcasts, once, with the QNH. |
 | **Icing reminder before takeoff** | off | In icing conditions with engine anti-ice off: one reminder at the line-up, and a note on the "Anti Ice" checklist line. |
+| **Icing advisory: lowest SAT** | `-40` °C | In flight, no icing advisory when the SAT is below this value. Not used on the ground. |
+| **Icing advisory: time before it comes** | `10` s | Icing conditions must stay this long before the FO gives the advisory. |
+| **Icing advisory: time before it ends** | `30` s | Icing conditions must be gone this long before the advisory is closed. |
 
 **Icing reminder before takeoff** (off) is on the same card. The FO already tells you once,
 when the taxi starts, that there are icing conditions and engine anti-ice is off. Tick the
@@ -84,6 +87,16 @@ With the option on, the **Anti Ice** line of the After Start checklist also chec
 switches. If you answer *"as required"* in icing conditions with both engine anti-ice switches
 off, the FO says *"Engine anti-ice is off."* in place of *"Anti ice, as required"*. The
 checklist continues: the answer is your decision.
+
+**When the icing advisory comes.** The FO says *"Icing conditions. Consider engine anti-ice."*
+when the TAT is 10 °C or less, there is visible moisture, and both engine anti-ice switches
+are off. Visible moisture is: the aircraft is in cloud, or the visibility is 1,500 m or less.
+On the ground, falling snow, freezing rain or drizzle, and ice pellets in the departure METAR
+count too. In flight there is no advisory when the SAT is below **Icing advisory: lowest
+SAT** (the very cold air at cruise level holds no liquid water). The conditions must stay for
+**time before it comes** and must be gone for **time before it ends**, so the edge of a cloud
+does not make the FO repeat the advisory. When you switch engine anti-ice on, the advisory
+ends at once. The three values are under **Show advanced** on the card.
 
 **Check.** Load a flight plan and open the Flight Status page. Each weather card shows the
 METAR time, the ATIS letter and how many minutes ago it was updated.

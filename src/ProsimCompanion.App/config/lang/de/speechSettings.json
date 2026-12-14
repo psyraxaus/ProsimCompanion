@@ -1636,6 +1636,9 @@
           "label": "ATIS-Wechsel von ATC wiederholen",
           "hint": "Wenn ATC 'information Kilo is now current' durchsagt, nennt der FO einmal den neuen Buchstaben und das QNH. Steht Ihr Höhenmesser auf einem anderen QNH, sagt der FO, was er anzeigt. Funktioniert auch am Boden und braucht die Zielwetter-Überwachung nicht."
         },
+        "icingSatMin": { "label": "Vereisungshinweis: niedrigste SAT", "hint": "Im Flug kein Vereisungshinweis, wenn die SAT unter diesem Wert liegt (Airbus: -40 °C). Am Boden nicht verwendet." },
+        "icingRaise": { "label": "Vereisungshinweis: Zeit bis zum Hinweis", "hint": "So lange müssen die Vereisungsbedingungen anhalten, bevor der FO den Hinweis gibt." },
+        "icingResolve": { "label": "Vereisungshinweis: Zeit bis zum Ende", "hint": "So lange müssen die Vereisungsbedingungen vorbei sein, bevor der Hinweis geschlossen wird. Das verhindert eine Wiederholung am Wolkenrand." },
         "icingBeforeTakeoff": {
           "label": "Vereisungs-Erinnerung vor dem Start",
           "hint": "Bei Vereisungsbedingungen und ausgeschaltetem Engine Anti-Ice sagt der FO beim Line-up einmal „Icing conditions, engine anti-ice is off“. Eine Checklistenzeile „Anti Ice“, die unter diesen Bedingungen beantwortet wird, bekommt „Engine anti-ice is off“.",

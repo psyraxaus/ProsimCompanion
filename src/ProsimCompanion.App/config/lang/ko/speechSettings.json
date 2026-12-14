@@ -1636,6 +1636,9 @@
           "label": "ATC의 ATIS 변경 복창",
           "hint": "ATC가 'information Kilo is now current'라고 방송하면 FO가 새 문자와 QNH를 한 번 말합니다. 고도계가 다른 QNH에 맞춰져 있으면 FO가 표시 값을 말합니다. 지상에서도 작동하며 목적지 기상 감시가 필요하지 않습니다."
         },
+        "icingSatMin": { "label": "착빙 조언: 최저 SAT", "hint": "비행 중 SAT가 이 값보다 낮으면 착빙 조언을 하지 않습니다 (Airbus: -40 °C). 지상에서는 사용하지 않습니다." },
+        "icingRaise": { "label": "착빙 조언: 나오기까지의 시간", "hint": "착빙 기상이 이 시간 동안 유지된 뒤에 부기장이 조언합니다." },
+        "icingResolve": { "label": "착빙 조언: 끝나기까지의 시간", "hint": "착빙 기상이 이 시간 동안 사라진 뒤에 조언을 닫습니다. 구름 가장자리에서의 반복을 막습니다." },
         "icingBeforeTakeoff": {
           "label": "이륙 전 착빙 알림",
           "hint": "착빙 조건에서 엔진 방빙이 꺼져 있으면 라인업 때 FO가 한 번 “Icing conditions, engine anti-ice is off”라고 말합니다. 이 조건에서 대답한 체크리스트 “Anti Ice” 항목에는 “Engine anti-ice is off”라고 답합니다.",

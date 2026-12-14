@@ -1636,6 +1636,9 @@
           "label": "ATC の ATIS 変更を復唱",
           "hint": "ATC が 'information Kilo is now current' と放送すると、FO が新しい文字と QNH を一度だけ伝えます。高度計が別の QNH の場合は、その表示値も伝えます。地上でも動作し、目的地気象の監視は不要です。"
         },
+        "icingSatMin": { "label": "着氷アドバイザリー: 最低 SAT", "hint": "飛行中、SAT がこの値を下回るときは着氷アドバイザリーを出しません（Airbus: -40 °C）。地上では使いません。" },
+        "icingRaise": { "label": "着氷アドバイザリー: 出すまでの時間", "hint": "着氷気象状態がこの時間続いてから、副操縦士がアドバイザリーを出します。" },
+        "icingResolve": { "label": "着氷アドバイザリー: 終了までの時間", "hint": "着氷気象状態がこの時間なくなってから、アドバイザリーを終了します。雲の縁での繰り返しを防ぎます。" },
         "icingBeforeTakeoff": {
           "label": "離陸前の着氷リマインダー",
           "hint": "着氷条件でエンジン防氷がオフのとき、ラインアップ時に FO が一度「Icing conditions, engine anti-ice is off」と言います。この条件で答えたチェックリストの「Anti Ice」行には「Engine anti-ice is off」と返します。",

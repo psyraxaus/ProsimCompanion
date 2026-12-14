@@ -1636,6 +1636,9 @@
           "label": "Repeat ATIS changes from ATC",
           "hint": "When ATC broadcasts 'information Kilo is now current', the FO says the new letter and the QNH once. If your altimeter is on another QNH, the FO says what it shows. Works on the ground too, and does not need the destination weather watch."
         },
+        "icingSatMin": { "label": "Icing advisory: lowest SAT", "hint": "In flight, no icing advisory when the SAT is below this value (Airbus: -40 °C). Not used on the ground." },
+        "icingRaise": { "label": "Icing advisory: time before it comes", "hint": "Icing conditions must stay this long before the FO gives the advisory." },
+        "icingResolve": { "label": "Icing advisory: time before it ends", "hint": "Icing conditions must be gone this long before the advisory is closed. This stops a repeat at a cloud edge." },
         "icingBeforeTakeoff": {
           "label": "Icing reminder before takeoff",
           "hint": "In icing conditions with engine anti-ice off, the FO says “Icing conditions, engine anti-ice is off” once at the line-up. An “Anti Ice” checklist line answered in these conditions gets “Engine anti-ice is off”.",

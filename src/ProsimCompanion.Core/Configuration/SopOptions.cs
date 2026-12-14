@@ -196,6 +196,23 @@ public sealed class SopWeatherOptions
     /// <summary>TAT (°C) at or below which icing is possible (with visible moisture).</summary>
     public double IcingTatMaxC { get; set; } = 10;
 
+    /// <summary>SAT (°C) below which there is no icing advisory in flight (rc.19,
+    /// 2026-12-15). Airbus: engine anti-ice in icing conditions, except in climb and cruise
+    /// when the SAT is below -40 °C. On 2026-12-14 the advisory came at FL369 with a SAT of
+    /// about -66 °C. On the ground this value is not used. SAT is ProSim's
+    /// <c>aircraft.temperature.oat</c>.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.callouts.monitoring.icingSatMin", Suffix = "°C", Min = "-80", Max = "0", Step = "1", Advanced = true)]
+    public double IcingSatMinC { get; set; } = -40;
+
+    /// <summary>Seconds the icing conditions must hold before the advisory is raised (rc.19:
+    /// on 2026-12-14 at FL300 it resolved and came back five times in 30 s at a cloud edge).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.callouts.monitoring.icingRaise", Suffix = "s", Min = "0", Max = "120", Step = "1", Advanced = true)]
+    public double IcingRaiseSeconds { get; set; } = 10;
+
+    /// <summary>Seconds the icing conditions must be gone before the advisory is resolved.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.callouts.monitoring.icingResolve", Suffix = "s", Min = "0", Max = "300", Step = "5", Advanced = true)]
+    public double IcingResolveSeconds { get; set; } = 30;
+
     /// <summary>Require visible moisture (in cloud, or visibility below the threshold).</summary>
     public bool RequireVisibleMoisture { get; set; } = true;
 

@@ -32,6 +32,10 @@ public sealed class FlowAdvisoryDeclineTests : IDisposable
 
     public FlowAdvisoryDeclineTests()
     {
+        // These tests are about the other rules of the advisory: no raise or resolve time
+        // (rc.19 added both; FlowIcingRulesTests covers them with the defaults).
+        _sop.Weather.IcingRaiseSeconds = 0;
+        _sop.Weather.IcingResolveSeconds = 0;
         _sop.FlowMonitor.RateLimitSeconds = 0; // the rate limit must not be what keeps it quiet
         _monitor = new FlowMonitor(
             SpeechTestSupport.SopMonitor(_sop),

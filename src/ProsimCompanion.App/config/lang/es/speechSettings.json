@@ -1636,6 +1636,9 @@
           "label": "Repetir los cambios de ATIS de ATC",
           "hint": "Cuando ATC emite 'information Kilo is now current', el FO dice una vez la nueva letra y el QNH. Si su altímetro está en otro QNH, el FO dice lo que indica. Funciona también en tierra y no necesita la vigilancia del tiempo en destino."
         },
+        "icingSatMin": { "label": "Aviso de engelamiento: SAT mínima", "hint": "En vuelo no hay aviso de engelamiento cuando la SAT está por debajo de este valor (Airbus: -40 °C). No se usa en tierra." },
+        "icingRaise": { "label": "Aviso de engelamiento: tiempo antes de darlo", "hint": "Las condiciones de engelamiento deben mantenerse este tiempo antes de que el FO dé el aviso." },
+        "icingResolve": { "label": "Aviso de engelamiento: tiempo antes de cerrarlo", "hint": "Las condiciones de engelamiento deben haber desaparecido este tiempo antes de cerrar el aviso. Evita una repetición en el borde de una nube." },
         "icingBeforeTakeoff": {
           "label": "Recordatorio de hielo antes del despegue",
           "hint": "En condiciones de hielo con el antihielo de motor apagado, el FO dice una vez «Icing conditions, engine anti-ice is off» al alinear. Una línea «Anti Ice» de la lista respondida en estas condiciones recibe «Engine anti-ice is off».",

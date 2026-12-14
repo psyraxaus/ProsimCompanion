@@ -59,6 +59,13 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
     private bool _icingRemindedThisDeparture;
     private readonly Dictionary<string, long> _clearSince = [];
 
+    // The icing conditions with hysteresis (rc.19): the settled state, and since when the
+    // raw reading has disagreed with it.
+    private readonly Core.Weather.HeroWeatherStore? _weather;
+    private bool _icingSettled;
+    private long? _icingEdgeSince;
+    private bool _icingSatSuppressed;
+
     private Timer? _timer;
     private int _ticking;
 
@@ -71,9 +78,11 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
         JsonlEventLog eventLog,
         ILogger<FlowMonitor> logger,
         Persona.StyledSpeechService? styledSpeech = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        Core.Weather.HeroWeatherStore? weather = null)
     {
         _time = time ?? TimeProvider.System;
+        _weather = weather;
         ArgumentNullException.ThrowIfNull(sop);
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(arbiter);
@@ -185,8 +194,13 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
 
         // Icing checks the ENGINE switches only; "anti-ice left on" includes wing — the
         // asymmetry is deliberate (the icing advisory is about engine anti-ice).
+        // The conditions (cold, moisture, not the cold upper air) are settled with a raise and
+        // a resolve time; the switches are read live, so anti-ice ON ends the advisory at once.
+        var icingRaw = operating && IcingEnvironment(w, s, airborne, GroundPrecipitation());
+        NoteSatSuppression(w, s, airborne);
+        var icing = SettleIcing(icingRaw, w, nowMs);
         Check("icingConditions", w.IcingConditions, rateLimitMs, nowMs, s,
-            c => operating && IcingWithEngineAntiIceOff(w, c));
+            c => operating && icing && !(c.EngineAntiIce1On || c.EngineAntiIce2On));
 
         // The reminder before takeoff is once per departure: armed again when the advisory
         // is no longer open (anti-ice on, out of the conditions, or after the flight).
@@ -422,12 +436,102 @@ public sealed class FlowMonitor : Core.Hosting.IStartupModule, IDisposable, IFlo
         return nowMs - since >= (long)(dwellSec * 1000);
     }
 
-    /// <summary>The icing advisory's own condition without its phase gate: cold enough,
-    /// visible moisture (when required), both engine anti-ice switches off.</summary>
-    private static bool IcingWithEngineAntiIceOff(SopWeatherOptions w, FlightDataSnapshot c)
-        => c.TatC <= w.IcingTatMaxC
-            && (!w.RequireVisibleMoisture || c.InCloud || c.VisibilityM <= w.MoistureVisibilityM)
+    /// <summary>The icing advisory's own condition without its phase gate: icing conditions
+    /// (<see cref="IcingEnvironment"/>) with both engine anti-ice switches off.</summary>
+    private bool IcingWithEngineAntiIceOff(SopWeatherOptions w, FlightDataSnapshot c)
+        => IcingEnvironment(w, c, _flight.CurrentPhase.IsAirborne(), GroundPrecipitation())
             && !(c.EngineAntiIce1On || c.EngineAntiIce2On);
+
+    /// <summary>
+    /// Icing conditions, without the switches. Cold: TAT at or below
+    /// <see cref="SopWeatherOptions.IcingTatMaxC"/>. Not the cold upper air: in flight a SAT
+    /// below <see cref="SopWeatherOptions.IcingSatMinC"/> is no icing (2026-12-14: an advisory
+    /// at FL369, SAT about -66 °C). Visible moisture (when required): in cloud, low
+    /// visibility, or - on the ground only - falling snow, freezing precipitation or ice
+    /// pellets in the departure METAR (2026-12-14: OAT -11 °C in snow, nothing said before
+    /// takeoff; the sim's in-cloud flag and visibility do not show snowfall). Pure.
+    /// </summary>
+    internal static bool IcingEnvironment(SopWeatherOptions w, FlightDataSnapshot c, bool airborne, bool groundPrecipitation)
+    {
+        ArgumentNullException.ThrowIfNull(w);
+        ArgumentNullException.ThrowIfNull(c);
+        if (c.TatC > w.IcingTatMaxC || (airborne && c.OatC < w.IcingSatMinC))
+        {
+            return false;
+        }
+
+        return !w.RequireVisibleMoisture || c.InCloud || c.VisibilityM <= w.MoistureVisibilityM
+            || (!airborne && groundPrecipitation);
+    }
+
+    /// <summary>True for the METAR precipitation that counts as visible moisture on the
+    /// ground: snow, freezing precipitation, ice pellets / hail. Rain is not (the sim's
+    /// visibility and the TAT rule cover it as before). Pure.</summary>
+    internal static bool CountsAsGroundMoisture(Core.Weather.PrecipKind precip)
+        => precip is Core.Weather.PrecipKind.Snow or Core.Weather.PrecipKind.Freezing or Core.Weather.PrecipKind.Other;
+
+    /// <summary>Falling frozen precipitation at the departure airport, from the Flight Status
+    /// local weather card while it is the departure's (it moves to the destination at the
+    /// descent). False without the store or without a METAR.</summary>
+    private bool GroundPrecipitation()
+    {
+        if (_weather is null)
+        {
+            return false;
+        }
+
+        var card = _weather.Snapshot().Local;
+        return card.Role == Core.Weather.WeatherCardRole.Local
+            && card.Status == Core.Weather.WxProbeStatus.Found
+            && CountsAsGroundMoisture(card.Facts.Precip);
+    }
+
+    /// <summary>Hysteresis for the icing conditions: true only after the raw reading held for
+    /// <see cref="SopWeatherOptions.IcingRaiseSeconds"/>, false only after it was gone for
+    /// <see cref="SopWeatherOptions.IcingResolveSeconds"/>. A zero raises or resolves on the
+    /// first reading (the behaviour before rc.19).</summary>
+    private bool SettleIcing(bool raw, SopWeatherOptions w, long nowMs)
+    {
+        if (raw == _icingSettled)
+        {
+            _icingEdgeSince = null;
+            return _icingSettled;
+        }
+
+        _icingEdgeSince ??= nowMs;
+        var needMs = (long)(Math.Max(0, _icingSettled ? w.IcingResolveSeconds : w.IcingRaiseSeconds) * 1000);
+        if (nowMs - _icingEdgeSince.Value >= needMs)
+        {
+            _icingSettled = raw;
+            _icingEdgeSince = null;
+        }
+
+        return _icingSettled;
+    }
+
+    /// <summary>One <c>flow.icing-suppressed</c> event per episode in which only the SAT
+    /// floor keeps the advisory back (cold TAT, moisture, switches off) - the evidence that
+    /// the rule worked, since a suppressed advisory leaves no other trace.</summary>
+    private void NoteSatSuppression(SopWeatherOptions w, FlightDataSnapshot s, bool airborne)
+    {
+        var suppressed = airborne && s.OatC < w.IcingSatMinC
+            && IcingEnvironment(w, s with { OatC = w.IcingSatMinC }, airborne, false)
+            && !(s.EngineAntiIce1On || s.EngineAntiIce2On);
+        if (suppressed && !_icingSatSuppressed)
+        {
+            _eventLog.Record("flow.icing-suppressed", new
+            {
+                reason = "sat-below-min",
+                satC = Math.Round(s.OatC, 1),
+                tatC = Math.Round(s.TatC, 1),
+                satMinC = w.IcingSatMinC,
+                altitudeFt = Math.Round(s.AltitudeFt),
+                inCloud = s.InCloud,
+            });
+        }
+
+        _icingSatSuppressed = suppressed;
+    }
 
     /// <summary>The reminder at the line-up.</summary>
     public const string IcingBeforeTakeoffText = "Icing conditions, engine anti-ice is off.";

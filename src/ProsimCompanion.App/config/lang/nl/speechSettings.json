@@ -1636,6 +1636,9 @@
           "label": "ATIS-wijzigingen van ATC herhalen",
           "hint": "Als ATC 'information Kilo is now current' uitzendt, zegt de FO één keer de nieuwe letter en de QNH. Staat uw hoogtemeter op een andere QNH, dan zegt de FO wat hij aangeeft. Werkt ook op de grond en heeft de bestemmingsweerbewaking niet nodig."
         },
+        "icingSatMin": { "label": "IJsvormingsadvies: laagste SAT", "hint": "In de vlucht geen ijsvormingsadvies als de SAT onder deze waarde ligt (Airbus: -40 °C). Niet gebruikt op de grond." },
+        "icingRaise": { "label": "IJsvormingsadvies: tijd voor het komt", "hint": "De ijsvormingscondities moeten zo lang aanhouden voordat de FO het advies geeft." },
+        "icingResolve": { "label": "IJsvormingsadvies: tijd voor het eindigt", "hint": "De ijsvormingscondities moeten zo lang weg zijn voordat het advies wordt gesloten. Dit voorkomt een herhaling aan een wolkenrand." },
         "icingBeforeTakeoff": {
           "label": "IJsherinnering vóór de start",
           "hint": "Bij ijsvorming met engine anti-ice uit zegt de FO bij de line-up één keer “Icing conditions, engine anti-ice is off”. Een checklistregel “Anti Ice” die onder deze omstandigheden wordt beantwoord, krijgt “Engine anti-ice is off”.",

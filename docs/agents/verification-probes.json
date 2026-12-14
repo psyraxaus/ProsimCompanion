@@ -6969,6 +6969,33 @@
         "requires-human: Settings → Ground Services → GSX Questions → De-Icing shows 'When to ask' with three choices and 'Where to de-ice' with two; both hide with 'Request de-icing from the weather' off."
       ],
       "notes": "Feature 2026-12-15 (commit AW, rc.19 batch; unverified live). Owner rule: de-icing only when the doors are closed and the aircraft is ready for pushback. DeicePushReadinessSource (Gsx) reads the eleven ProSim doors (DoorStateReader), the GSX mirror states of OperateJetways / OperateStairs (docked = Active or Completed, moving = Requested) and LoadsheetStore.Final. GsxDeiceRequestService samples it once per second while the verdict is Pending in this mode (ReadyTick) and evaluates also after DepartureCycleState.Complete; the other two askWhen values keep their return at cycle complete. DeiceRequestPolicy.HoldForPush feeds PushbackSequencer.Inputs.DeiceHold through PushbackTickGatherer; the sequencer holds in ReadyForPush before the ATC request and the pushback call. Remote pad: DeiceRequestSnapshot.AtPad; EffectiveSteps places the DeIce step on RequestAtStand; the request is made on GroundOpsSignals.PushbackProgress(Clear) through IGsxServiceControl.TryCallAsync(RequestDeice). The code has no data on de-icing pads: whether GSX de-ices away from the stand is GSX's answer to that call; a refusal raises GroundOpsSignals.DeicePadUnavailable and puts the airport on an in-memory list (stand for the rest of the app run)."
+    },
+    {
+      "id": "icing-advisory-rules",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "duplicate-within",
+        "type": "flow.advisory",
+        "key": "id",
+        "windowSeconds": 30,
+        "where": {
+          "id": "icingConditions"
+        }
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "No option switch (working defaults sop.weather.icingSatMinC -40, icingRaiseSeconds 10, icingResolveSeconds 30). Read the air from the 'flight-sample' events around each hit.",
+        "assert-absent (flicker, the 2026-12-14 02:15:34Z signature at FL300): two 'flow.advisory' {id 'icingConditions'} within 30 s, spoken or rate-limited, and a 'flow.resolved' {id 'icingConditions'} followed by a new 'flow.advisory' {id 'icingConditions'} within 30 s. Exception: a resolve because engine anti-ice went ON is immediate and correct - check the switch in the flight-sample.",
+        "assert-absent (cold upper air, the 02:03:41Z signature at FL369): a 'flow.advisory' {id 'icingConditions'} in flight while the SAT is below -40 °C. assert-present in its place: one 'flow.icing-suppressed' {reason 'sat-below-min', satC, tatC, satMinC, altitudeFt, inCloud} per episode in which the cold TAT, the moisture and the switches would have raised it.",
+        "assert-present (no regression, 2026-12-14 01:20:29Z): in cloud after takeoff with the TAT at or below 10 °C and the SAT above -40 °C, one 'flow.advisory' {id 'icingConditions', spoken true} about 10 s after the cloud entry.",
+        "assert-present (ground): in TaxiOut or TakeoffRoll with the OAT at or below 10 °C, both engine anti-ice switches off and the departure METAR (the Flight Status local card, 'hero-weather-refreshed' events) reporting snow, freezing precipitation or ice pellets: one 'flow.advisory' {id 'icingConditions'} within about 10 s of the taxi start. With sop.weather.icingBeforeTakeoff on, the 'icingBeforeTakeoff' advisory at the line-up follows (probe icing-reminder-before-takeoff). Rain alone does not count as ground moisture.",
+        "watch: how long the advisory stays open after the aircraft leaves the cloud (flow.resolved about 30 s after the in-cloud flag ends)."
+      ],
+      "notes": "Fix 2026-12-15 (commit AX, rc.19 batch; unverified live). FlowMonitor.IcingEnvironment: TAT <= IcingTatMaxC, not (airborne and SAT < IcingSatMinC), and visible moisture = in cloud | visibility <= MoistureVisibilityM | (on the ground and the departure METAR's precipitation is Snow, Freezing or Other = ice pellets / hail). SAT is FlightDataSnapshot.OatC = ProSim aircraft.temperature.oat. FlowMonitor.SettleIcing gives the conditions a raise time and a resolve time; the engine anti-ice switches stay outside it and are read live. The departure METAR is HeroWeatherStore's local card while its role is Local. The reminder at the line-up and the Anti Ice checklist note use the same conditions without the two times. Not changed: rain on a cold wing on the ground counts only through the sim's visibility, as before."
     }
   ]
 }
