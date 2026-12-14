@@ -30,6 +30,26 @@ public sealed partial class LoadsheetService
         => EvaluateLmcAsync(onDemand: true, cancellationToken);
 
     /// <inheritdoc />
+    /// <summary>The taxi fuel a final takes off the ramp weight. A first final: the OFP
+    /// figure. A revised final: what is left of the figure of the final before it
+    /// (<see cref="A320WeightAndBalance.RemainingTaxiFuel"/>), so the fuel burnt at the stand
+    /// is not counted twice. <paramref name="standBurnKg"/> is the part taken as burnt.
+    /// Pure; internal for tests.</summary>
+    internal static double FinalTaxiFuel(double ofpTaxiKg, LoadsheetData? revisedFrom, WeightAndBalanceLiveState live, out double standBurnKg)
+    {
+        ArgumentNullException.ThrowIfNull(live);
+        standBurnKg = 0;
+        if (revisedFrom is null)
+        {
+            return ofpTaxiKg;
+        }
+
+        var fuelNow = live.FuelCenterKg + live.FuelLeftKg + live.FuelRightKg;
+        var remaining = A320WeightAndBalance.RemainingTaxiFuel(revisedFrom.TaxiFuelDeductedKg, revisedFrom.FuelWeight, fuelNow);
+        standBurnKg = revisedFrom.TaxiFuelDeductedKg > 0 ? revisedFrom.TaxiFuelDeductedKg - remaining : 0;
+        return remaining;
+    }
+
     public async Task<bool> GenerateRevisedFinalAsync(CancellationToken cancellationToken = default)
     {
         LoadsheetLmc? lmc;

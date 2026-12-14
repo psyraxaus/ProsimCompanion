@@ -7159,6 +7159,32 @@
         "Unchanged: 'sayintentions.taxi-route-ignored' {reason hold-point-far | route-far | arrival-route-before-taxi} for a reading WITH points of another flight; no cleared event for it."
       ],
       "notes": "Fix 2026-12-15 (commit BD, rc.19 batch; AS follow-up; working default, no option; unverified live). TaxiRouteStaleGuard.Judge returned arrival-route-before-taxi for a cleared reading whose text was left (no points, at the stand, gate set, text not ending on a runway) and hold-point-far for one that still carried another airport's hold point; an ignored reading never reaches TaxiRouteStore.Set, so the old route stayed. A reading with truly no text and no hold point was already used. Now IsEmpty (Path.Count == 0, the store's own rule) is always Use; TaxiRouteIntake reports Cleared when the reading before it had points; SayIntentionsService.RecordTaxiRoute records the event after the store is set. The far hold point is still kept out of 'sayintentions.hold-point' by HoldPointIsHere."
+    },
+    {
+      "id": "loadsheet-tow-follow-ups",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "company.loadsheet",
+        "fields": [
+          "text",
+          "towKg",
+          "towBasis"
+        ]
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "1 (voice): every 'company.loadsheet' has towBasis. After a sent FINAL ('FINAL EDNO n sent: ... TOW x' in the CMTrace log) towBasis is 'final-loadsheet' and towKg equals that TOW (to the kg); the spoken 'Take-off weight n.n tonnes' is towKg in tonnes to 1 dp. assert-absent: towBasis 'ramp' while the OFP has a taxi fuel above 0 (the OFP itself; the session has no event with it) and no FINAL was sent; a spoken take-off weight that equals the gross weight when taxi fuel is known.",
+        "2 (revised final): when a 'loadsheet.lmc' {outcome 'revised'} is in the session, assert-present one 'loadsheet.revised-final' for that edno. Check: taxiFuelKg = previousTaxiFuelKg - standBurnKg; standBurnKg = previousFuelKg - fuelKg when that is above 0 and below previousTaxiFuelKg, else 0; towKg = (ZFW + fuelKg) - taxiFuelKg. assert-absent: a revised FINAL whose TOW is below the FINAL before it by the fuel burnt at the stand while the load is unchanged (the fault this fixes).",
+        "3 (prelim): only for a plan with no take-off weight in the OFP (read the OFP; the session has no event with it): the 'PRELIM EDNO n sent' log line's TOW = ZFW + ramp fuel - taxi fuel. With an OFP take-off weight the PRELIM TOW is that figure, as before.",
+        "Unchanged: 'loadsheet.lmc' fields and values (taxiFuelKg, towBasis, groundBurnOnly) for the automatic check against the FINAL."
+      ],
+      "notes": "Fix 2026-12-15 (commit BE, rc.19 batch; older items; working default, no option; unverified live). One rule, A320WeightAndBalance.TaxiFuelToDeduct (above 0 and below the fuel on board), now in three places besides the FINAL. (1) CompanyChannelService.SpokenTakeoffWeight: LoadsheetStore.Final when Sent, else aircraft gross weight less the OFP taxi fuel; before it read the live gross weight. (2) LoadsheetService.FinalTaxiFuel + A320WeightAndBalance.RemainingTaxiFuel: a final with ctx.Revision set starts from the cached final's TaxiFuelDeductedKg and FuelWeight; a second revision goes on from the first. (3) A320WeightAndBalance.CalculatePreliminary fallback (EstimatedTakeoffWeightKg 0): ZFW + planned fuel - taxi, TaxiFuelDeductedKg set, landing weight follows. The LMC evaluation still takes the final's own TaxiFuelDeductedKg off the live weight, so a stand burn reads as deltaTowKg and stays 'groundBurnOnly' - not changed."
     }
   ]
 }

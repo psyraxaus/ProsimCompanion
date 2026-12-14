@@ -6,7 +6,9 @@ using ProsimCompanion.Core.Aircraft;
 using ProsimCompanion.Core.Aircraft.Ofp;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.EventLog;
+using ProsimCompanion.Core.Aircraft.WeightAndBalance;
 using ProsimCompanion.Core.Flight;
+using ProsimCompanion.Core.State;
 using ProsimCompanion.Core.VoiceReference;
 using ProsimCompanion.Speech.Arbiter;
 using ProsimCompanion.Speech.Recognition;
@@ -47,6 +49,7 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
         ["last minute change", "check last minute change", "last minute changes", "any last minute change"];
 
     private readonly Core.Commands.CommandRegistry? _registry;
+    private readonly LoadsheetStore? _loadsheets;
 
     private readonly IProsimDataRefs _dataRefs;
     private readonly IFlightPhaseSource _flight;
@@ -85,8 +88,10 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
         JsonlEventLog eventLog,
         ILogger<CompanyChannelService> logger,
         Core.Speech.ISpokenText spokenText,
-        Core.Commands.CommandRegistry? registry = null)
+        Core.Commands.CommandRegistry? registry = null,
+        LoadsheetStore? loadsheets = null)
     {
+        _loadsheets = loadsheets;
         ArgumentNullException.ThrowIfNull(spokenText);
         _spokenText = spokenText;
         _registry = registry;
@@ -235,6 +240,32 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
         _eventLog.Record("company.message", new { text, pushed = true });
     }
 
+    /// <summary><c>towBasis</c> of <c>company.loadsheet</c>: the final loadsheet's figure.</summary>
+    public const string TowBasisFinalLoadsheet = "final-loadsheet";
+
+    /// <summary>
+    /// The take-off weight the company reads out (rc.19). The spoken loadsheet said the live
+    /// gross weight - the RAMP weight, with the taxi fuel still on board - as "take-off
+    /// weight", some 200-300 kg above the FINAL on the same flight. Now: the sent final
+    /// loadsheet's take-off weight; without one, the gross weight less the OFP taxi fuel by
+    /// the final's own rule (<see cref="A320WeightAndBalance.TaxiFuelToDeduct"/>). Pure.
+    /// </summary>
+    public static (double TowKg, string Basis) SpokenTakeoffWeight(double grossKg, double fobKg, double ofpTaxiKg, LoadsheetSlotView? final)
+    {
+        if (final is { Status: LoadsheetSlotStatus.Sent, TowKg: > 0 })
+        {
+            return (final.TowKg, TowBasisFinalLoadsheet);
+        }
+
+        if (grossKg <= 0)
+        {
+            return (grossKg, A320WeightAndBalance.TowBasisRamp);
+        }
+
+        var taxi = A320WeightAndBalance.TaxiFuelToDeduct(ofpTaxiKg, fobKg);
+        return (grossKg - taxi, taxi > 0 ? A320WeightAndBalance.TowBasisRampMinusTaxi : A320WeightAndBalance.TowBasisRamp);
+    }
+
     /// <summary>Composes the spoken loadsheet. Tonnes to 1 dp, invariant culture — a European
     /// locale must never emit "62,3". Pure and static for tests.</summary>
     public static string BuildLoadsheet(double zfwKg, double towKg, double fobKg, double cgPercent, int pax)
@@ -367,8 +398,12 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
 
             var pax = (_zone1?.Value ?? 0) + (_zone2?.Value ?? 0)
                 + (_zone3?.Value ?? 0) + (_zone4?.Value ?? 0);
+            // The take-off weight is the FINAL's, else the ramp weight less the taxi fuel -
+            // never the ramp weight read as the take-off weight (rc.19).
+            var (towKg, towBasis) = SpokenTakeoffWeight(
+                _gross?.Value ?? 0.0, _fobKg?.Value ?? 0.0, _ofp.Current?.FuelTaxiKg ?? 0.0, _loadsheets?.Snapshot().Final);
             var spoken = BuildLoadsheet(
-                _zfw?.Value ?? 0.0, _gross?.Value ?? 0.0,
+                _zfw?.Value ?? 0.0, towKg,
                 _fobKg?.Value ?? 0.0, _cg?.Value ?? 0.0, pax);
 
             Persist(spoken);
@@ -377,7 +412,7 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
                 spoken, SpeechPriority.Normal, Tag: "company.loadsheet",
                 Chime: options.Chime ? "company" : null,
                 Role: SpeechRole.Company)).ConfigureAwait(false);
-            _eventLog.Record("company.loadsheet", new { text = spoken, manual });
+            _eventLog.Record("company.loadsheet", new { text = spoken, manual, towKg = Math.Round(towKg), towBasis });
         }
         catch (Exception ex)
         {

@@ -80,8 +80,11 @@ public static class A320WeightAndBalance
             live.CargoAftCapacityKg + live.CargoBulkCapacityKg);
 
         // Weights: prefer OFP estimates; fall back to live state.
+        // Without the OFP's take-off weight the fallback was ZFW + ramp fuel - the RAMP
+        // weight. The same rule as the final (rc.19): less the taxi fuel.
         var zfw = plan.EstimatedZeroFuelWeightKg > 0 ? plan.EstimatedZeroFuelWeightKg : live.ZfwKg;
-        var tow = plan.EstimatedTakeoffWeightKg > 0 ? plan.EstimatedTakeoffWeightKg : zfw + plan.PlannedFuelKg;
+        var fallbackTaxi = plan.EstimatedTakeoffWeightKg > 0 ? 0 : TaxiFuelToDeduct(plan.TaxiFuelKg, plan.PlannedFuelKg);
+        var tow = plan.EstimatedTakeoffWeightKg > 0 ? plan.EstimatedTakeoffWeightKg : zfw + plan.PlannedFuelKg - fallbackTaxi;
 
         var macTow = EnsurePlausibleCg(live.GrossCgMac, "PRELIM gross");
         var macZfw = EnsurePlausibleCg(live.ZfwCgMac, "PRELIM ZFW");
@@ -97,6 +100,7 @@ public static class A320WeightAndBalance
             TakeoffWeightMac = macTow,
             FuelWeight = plan.PlannedFuelKg,
             LandingWeight = law,
+            TaxiFuelDeductedKg = fallbackTaxi,
             LizfwIndex = Math.Round(CalculateLoadedIndex(macZfw), 2),
             LitowIndex = Math.Round(CalculateLoadedIndex(macTow), 2),
             TotalPassengers = totalPax,
@@ -151,7 +155,7 @@ public static class A320WeightAndBalance
         // bucket lookup on floor(fuel/100), no interpolation.
         var macZfw = CalculateZfwCg((int)Math.Floor(totalFuel / 100.0), grossCg);
 
-        var taxi = double.IsFinite(taxiFuelKg) && taxiFuelKg > 0 && taxiFuelKg < totalFuel ? taxiFuelKg : 0;
+        var taxi = TaxiFuelToDeduct(taxiFuelKg, totalFuel);
         var takeoffWeight = live.GrossWeightKg - taxi;
 
         return new LoadsheetData
@@ -170,6 +174,33 @@ public static class A320WeightAndBalance
             ForwardCargoWeight = forwardCargo,
             AftCargoWeight = aftCargo,
         };
+    }
+
+    /// <summary>The one "may this taxi fuel come off the ramp weight?" rule: only a figure
+    /// above 0 and below the fuel on board; anything else is 0 (the ramp weight stands).
+    /// The final, the prelim without an OFP take-off weight and the company's spoken
+    /// loadsheet all use it (rc.19).</summary>
+    public static double TaxiFuelToDeduct(double taxiFuelKg, double fuelOnBoardKg)
+        => double.IsFinite(taxiFuelKg) && taxiFuelKg > 0 && taxiFuelKg < fuelOnBoardKg ? taxiFuelKg : 0;
+
+    /// <summary>
+    /// The taxi fuel a REVISED final takes off the ramp weight (rc.19). Fuel burnt at the
+    /// stand since the final before it is taxi fuel already used: the gross weight has lost
+    /// it, so taking the whole taxi figure off again counts it twice and the take-off weight
+    /// reads low by the burn (tens of kg). What is left to burn is the figure of the final
+    /// before less that burn. A fuel figure that went UP (an uplift) or fell by the whole
+    /// taxi figure or more (a defuel, a different load) is a change of the fuel on board,
+    /// not a burn: the figure stays as it was.
+    /// </summary>
+    public static double RemainingTaxiFuel(double deductedAtFinalKg, double fuelAtFinalKg, double fuelNowKg)
+    {
+        if (!double.IsFinite(deductedAtFinalKg) || deductedAtFinalKg <= 0)
+        {
+            return 0;
+        }
+
+        var burnt = fuelAtFinalKg - fuelNowKg;
+        return double.IsFinite(burnt) && burnt > 0 && burnt < deductedAtFinalKg ? deductedAtFinalKg - burnt : deductedAtFinalKg;
     }
 
     /// <summary>LI = 710.4 + (mac% − 29.6) × 3.9 / 2.6 — multiply before divide, verified

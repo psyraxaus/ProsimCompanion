@@ -23,6 +23,8 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `cabin.seatbelt-answer` | the captain's seat-belt words were taken | `kind` (declined / stated-on), `heard`, `said`, `sinceAdviceSec` (declined only) |
 | `departure-airport-by-position` | on the ground the aircraft is not at the plan's origin but at another airport of the plan (once per change) | `planned` (the plan's origin), `used`, `plannedDistanceKm`, `distanceKm`, `phase` |
 | `sayintentions.taxi-route-cleared` | SayIntentions sent a reading with no route points after a route was held (beside the `sayintentions.taxi-route` event with 0 points) | `previousRoute`, `previousPoints`, `gate`, `phase` |
+| `loadsheet.revised-final` | a revised FINAL was sent | `edno`, `towKg`, `taxiFuelKg` (taken off now), `previousTaxiFuelKg`, `standBurnKg` (the part of the taxi fuel taken as burnt at the stand), `fuelKg`, `previousFuelKg`, `towBasis` |
+| `company.loadsheet` (new fields) | the company's spoken loadsheet | `towKg`, `towBasis` (final-loadsheet / ramp-minus-taxi / ramp) beside `text`, `manual` |
 | `subsystem-change` | one entry of the status store changed state | `name`, `from`, `to`, `reason`, `reconnects` (times this subsystem came back to Connected this run), `prosimReconnects`. The existing `subsystem-status` event (the whole map) is unchanged. |
 
 ## What they answer

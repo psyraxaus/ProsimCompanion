@@ -716,19 +716,26 @@ public sealed partial class LoadsheetService : ILoadsheetControl, IDisposable
             ctx.WaterWasteKg = prelimContext.WaterWasteKg;
         }
 
+        LoadsheetData? revisedFrom;
         lock (_stateLock)
         {
             // A revised final after a last-minute change (issue #181) says why, once.
             ctx.Revision = _pendingRevision;
             _pendingRevision = null;
+            revisedFrom = ctx.Revision is null ? null : _cachedFinal;
         }
 
         LoadsheetData data;
+        double standBurnKg;
         try
         {
             // Ramp weight less the OFP taxi fuel (2026-12-13) — the prelim's TOW is SimBrief's
-            // estimate, which has it; without an OFP the ramp weight stands.
-            data = A320WeightAndBalance.CalculateFinal(ReadLiveState(), ofp?.FuelTaxiKg ?? 0);
+            // estimate, which has it; without an OFP the ramp weight stands. A revised final
+            // takes off only the taxi fuel that is left: what burnt at the stand since the
+            // final before it is gone from the gross weight already (rc.19).
+            var live = ReadLiveState();
+            var taxi = FinalTaxiFuel(ofp?.FuelTaxiKg ?? 0, revisedFrom, live, out standBurnKg);
+            data = A320WeightAndBalance.CalculateFinal(live, taxi);
         }
         catch (InvalidOperationException ex)
         {
@@ -793,7 +800,22 @@ public sealed partial class LoadsheetService : ILoadsheetControl, IDisposable
         RecordDecision(
             $"FINAL EDNO {ctx.EditionNumber} sent: ZFW {data.ZeroFuelWeight:F0} ({data.ZeroFuelWeightMac:F1}%MAC), " +
             $"TOW {data.TakeoffWeight:F0} ({data.TakeoffWeightMac:F1}%MAC), pax {data.TotalPassengers}, fuel {data.FuelWeight:F0} kg, " +
-            $"taxiFuelKg {data.TaxiFuelDeductedKg:F0}, towBasis {A320WeightAndBalance.TowBasis(data)}");
+            $"taxiFuelKg {data.TaxiFuelDeductedKg:F0}, towBasis {A320WeightAndBalance.TowBasis(data)}"
+            + (revisedFrom is null ? "" : $", revised: {standBurnKg:F0} kg of the taxi fuel burnt at the stand since the final before"));
+        if (revisedFrom is not null)
+        {
+            _eventLog.Record("loadsheet.revised-final", new
+            {
+                edno = ctx.EditionNumber,
+                towKg = Math.Round(data.TakeoffWeight),
+                taxiFuelKg = Math.Round(data.TaxiFuelDeductedKg),
+                previousTaxiFuelKg = Math.Round(revisedFrom.TaxiFuelDeductedKg),
+                standBurnKg = Math.Round(standBurnKg),
+                fuelKg = Math.Round(data.FuelWeight),
+                previousFuelKg = Math.Round(revisedFrom.FuelWeight),
+                towBasis = A320WeightAndBalance.TowBasis(data),
+            });
+        }
 
         if (sent && _options.CurrentValue.AutoSyncFmsOnFinal)
         {
