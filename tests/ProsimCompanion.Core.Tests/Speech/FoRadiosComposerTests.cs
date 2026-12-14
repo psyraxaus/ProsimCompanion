@@ -41,8 +41,6 @@ public sealed class FoRadiosComposerTests
         "Taxi to Terminal 5A Gate 506 via Alpha, Finnair-niner-six-two.")]
     [InlineData("Finnair-niner-six-two, taxi via B2 and C, hold short of A3", "Heathrow Ground",
         "Taxi via Bravo-two and Charlie, hold short of Alpha-three, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Expect the ILS runway 09L approach into Heathrow via LAM transition.", "London Control",
-        "Expect the ILS runway 09L approach into Heathrow via LAM transition, Finnair-niner-six-two.")]
     public void Readback_MatchesTheCopilotsOwnLine_AndEndsWithTheCallsign(string atc, string station, string expected)
     {
         var readback = ReadbackComposer.Compose(atc, Callsign, station);
@@ -199,7 +197,7 @@ public sealed class FoRadiosComposerTests
             CheckInComposer.Compose(Context(FlightPhase.TaxiOut, true, 20, null))!.Transmit);
         Assert.Equal("Good evening, Finnair-niner-six-two, runway 15 vacated, request taxi to stand Bravo-one-six.",
             CheckInComposer.Compose(Context(FlightPhase.TaxiIn, true, 180, null))!.Transmit);
-        Assert.Equal("Good evening, Finnair niner six two, runway 15 vacated, request taxi to stand Bravo one six.",
+        Assert.Equal("Good evening, Finnair niner six two, runway one five vacated, request taxi to stand Bravo one six.", // rc.19: two digits, spoken
             CheckInComposer.Compose(Context(FlightPhase.TaxiIn, true, 180, null))!.Spoken);
     }
 
@@ -288,7 +286,7 @@ public sealed class FoRadiosComposerTests
     // EGLL→EHAM 2026-11-01 00:51Z (owner report): ATC's own intentions are not read back.
     [Theory]
     [InlineData("Speedbird-four-three-two, Expect the REDF1A arrival. I'll have you descending in about 5 minutes. Say the word if you want to descend sooner.",
-        "Expect the REDF1A arrival, Speedbird-four-three-two.", ReadbackKind.Readback)]
+        "Speedbird-four-three-two.", ReadbackKind.Acknowledge)] // rc.19: an "Expect ..." message gets the callsign only
     [InlineData("Speedbird-four-three-two, I'll have you descending in about 5 minutes.", "Roger, Speedbird-four-three-two.", ReadbackKind.Acknowledge)]
     [InlineData("Speedbird-four-three-two, I'll call your descent shortly, let me know if you need lower.", "Roger, Speedbird-four-three-two.", ReadbackKind.Acknowledge)]
     [InlineData("Speedbird-four-three-two, I'll have you descending shortly, maintain FL290 for now.", "Maintain FL290 for now, Speedbird-four-three-two.", ReadbackKind.Readback)]
@@ -303,9 +301,9 @@ public sealed class FoRadiosComposerTests
     // EHAM 2026-11-01 01:05Z (owner report): "have you got information Victor?" is answered.
     [Theory]
     [InlineData("Speedbird-four-three-two, Schiphol Approach, Identified. Good morning. Expect the ILS runway 18R approach into Schiphol. And have you got information Victor?", "V",
-        "Expect the ILS runway 18R approach into Schiphol, information Victor, Speedbird-four-three-two.")]
+        "Information Victor, Speedbird-four-three-two.")] // rc.19: the "Expect ..." part is not read back
     [InlineData("Speedbird-four-three-two, Expect the ILS runway 18R approach into Schiphol. And have you got information Victor?", "U",
-        "Expect the ILS runway 18R approach into Schiphol, negative, we have information Uniform, will pick up Victor, Speedbird-four-three-two.")]
+        "Negative, we have information Uniform, will pick up Victor, Speedbird-four-three-two.")]
     [InlineData("Speedbird-four-three-two, do you have information Victor?", null, "Negative, request information Victor, Speedbird-four-three-two.")]
     [InlineData("Speedbird-four-three-two, confirm you have the latest ATIS information V.", "V", "Information Victor, Speedbird-four-three-two.")]
     public void AtisQuestion_IsAnswered_NeverReadBack(string atc, string? ours, string expected)
@@ -366,9 +364,11 @@ public sealed class FoRadiosComposerTests
 
     [Theory]
     // 03:37:31Z
-    [InlineData("Finnair-one-eight-niner-eight, Expect the INTO9B arrival. I'll call your descent in roughly twenty minutes.",
-        "Expect the INTO9B arrival, Finnair-one-eight-niner-eight.",
-        "Expect the Intor niner Bravo arrival, Finnair one eight niner eight.")]
+    // rc.19: the "Expect the INTO9B arrival" of 03:37:31Z is not read back any more (the
+    // callsign only); the STAR in words is shown on the clearance that names it.
+    [InlineData("Finnair-one-eight-niner-eight, Cleared for the INTO9B arrival.",
+        "Cleared for the INTO9B arrival, Finnair-one-eight-niner-eight.",
+        "Cleared for the Intor niner Bravo arrival, Finnair one eight niner eight.")]
     // 03:57:06Z
     [InlineData("Finnair-one-eight-niner-eight, When ready descend Flight-level-3-hundred. Cleared for the INTO9B arrival.",
         "When ready descend FL300. Cleared for the INTO9B arrival, Finnair-one-eight-niner-eight.",
@@ -386,19 +386,19 @@ public sealed class FoRadiosComposerTests
     public void TheFlightsStar_WithTheSameSpellingAsAtc_IsSpokenInItsOwnWords()
     {
         var readback = ReadbackComposer.Compose(
-            "Finnair-one-eight-niner-eight, Expect the INTO9B arrival.", Finnair, null, procedures: FlightProcedures("INTO9B"));
+            "Finnair-one-eight-niner-eight, Cleared for the INTO9B arrival.", Finnair, null, procedures: FlightProcedures("INTO9B"));
 
-        Assert.Equal("Expect the Into niner Bravo arrival, Finnair one eight niner eight.", readback!.Spoken);
+        Assert.Equal("Cleared for the Into niner Bravo arrival, Finnair one eight niner eight.", readback!.Spoken);
     }
 
     [Theory]
     // Another procedure than the flight's, named before "arrival" / "departure": the shared procedure speech.
-    [InlineData("Finnair-one-eight-niner-eight, Expect the LAKUT2M arrival.", "Expect the Lakut two Mike arrival, Finnair one eight niner eight.")]
+    [InlineData("Finnair-one-eight-niner-eight, Cleared for the LAKUT2M arrival.", "Cleared for the Lakut two Mike arrival, Finnair one eight niner eight.")]
     [InlineData("Finnair-one-eight-niner-eight, Cleared the ARGES1G departure, climb FL140.", "Cleared the Arges one Golf departure, climb flight level one four zero, Finnair one eight niner eight.")]
     // The flight's own SID, wherever it stands.
     [InlineData("Finnair-one-eight-niner-eight, Cleared to Helsinki via NEPO1F, squawk 2471.", "Cleared to Helsinki via Nepo one Foxtrot, squawk two four seven one, Finnair one eight niner eight.")]
     // The same shape and no procedure: untouched.
-    [InlineData("Finnair-one-eight-niner-eight, Expect the ILS CAT3 approach runway 04L.", "Expect the ILS CAT3 approach runway zero four left, Finnair one eight niner eight.")]
+    [InlineData("Finnair-one-eight-niner-eight, Cleared the ILS CAT3 approach runway 04L.", "Cleared the ILS CAT3 approach runway zero four left, Finnair one eight niner eight.")]
     public void OtherProcedureShapedTokens_AreWordsOnlyBeforeAProcedureWord(string atc, string spoken)
     {
         var readback = ReadbackComposer.Compose(atc, Finnair, null, procedures: FlightProcedures());
@@ -410,9 +410,9 @@ public sealed class FoRadiosComposerTests
     [Fact]
     public void WithoutProcedureWords_TheReadbackIsSpokenAsBefore()
     {
-        var readback = ReadbackComposer.Compose("Finnair-one-eight-niner-eight, Expect the INTO9B arrival.", Finnair, null);
+        var readback = ReadbackComposer.Compose("Finnair-one-eight-niner-eight, Cleared for the INTO9B arrival.", Finnair, null);
 
-        Assert.Equal("Expect the INTO9B arrival, Finnair one eight niner eight.", readback!.Spoken);
+        Assert.Equal("Cleared for the INTO9B arrival, Finnair one eight niner eight.", readback!.Spoken);
     }
 
     [Theory]
@@ -460,7 +460,7 @@ public sealed class FoRadiosComposerTests
             Finnair, "Helsinki Radar", "N");
 
         Assert.Equal(
-            "Expect the ILS runway 04L approach, negative, we have information November, will pick up Oscar, Finnair-one-eight-niner-eight.",
+            "Negative, we have information November, will pick up Oscar, Finnair-one-eight-niner-eight.",
             readback!.Transmit);
     }
 }

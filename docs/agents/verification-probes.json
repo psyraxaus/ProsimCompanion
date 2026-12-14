@@ -7185,6 +7185,31 @@
         "Unchanged: 'loadsheet.lmc' fields and values (taxiFuelKg, towBasis, groundBurnOnly) for the automatic check against the FINAL."
       ],
       "notes": "Fix 2026-12-15 (commit BE, rc.19 batch; older items; working default, no option; unverified live). One rule, A320WeightAndBalance.TaxiFuelToDeduct (above 0 and below the fuel on board), now in three places besides the FINAL. (1) CompanyChannelService.SpokenTakeoffWeight: LoadsheetStore.Final when Sent, else aircraft gross weight less the OFP taxi fuel; before it read the live gross weight. (2) LoadsheetService.FinalTaxiFuel + A320WeightAndBalance.RemainingTaxiFuel: a final with ctx.Revision set starts from the cached final's TaxiFuelDeductedKg and FuelWeight; a second revision goes on from the first. (3) A320WeightAndBalance.CalculatePreliminary fallback (EstimatedTakeoffWeightKg 0): ZFW + planned fuel - taxi, TaxiFuelDeductedKg set, landing weight follows. The LMC evaluation still takes the final's own TaxiFuelDeductedKg off the live weight, so a stand burn reads as deltaTowKg and stays 'groundBurnOnly' - not changed."
+    },
+    {
+      "id": "atc-phraseology-rc19",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "sayintentions.readback",
+        "fields": [
+          "payload",
+          "spoken",
+          "sent"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "1 (runway): in every 'sayintentions.readback', 'sayintentions.checkin' and 'speech.spoken' radio line with phraseology ICAO or UK, the spoken text after the word 'runway' is two digit words and then the side ('runway zero three', 'runway zero four right', 'runway two two left'). assert-absent: 'runway 3', 'runway 03', 'runway 4R' or 'runway three,' (one digit word) in 'spoken'. The 'payload.transmit' text keeps the written form (03, 4R) - that is correct.",
+        "2 (expect): a 'sayintentions.readback' whose payload.atc has only 'Expect ...' (after the callsign, the station name and a greeting; plus sentences the app already drops, e.g. \"I'll have you descending ...\") has payload.kind 'acknowledge' and payload.transmit = the callsign and a full stop. assert-absent: payload.transmit that starts with 'Expect' for such a message. A message with an instruction and an 'expect' part keeps the 'expect' part in the read-back (not a fault).",
+        "3 (ATIS letter): for a 'sayintentions.readback' whose payload.atc has 'information <letter>' outside a question: payload.transmit has 'information <letter>' only when the weather card of that airport held the same letter at that time ('wx.card' / the ATIS letter in the session before the read-back). assert-absent: a letter in the read-back that the app did not hold.",
+        "Unchanged: the answer to 'have you got information X' (information X / negative, we have ... / negative, request ...)."
+      ],
+      "notes": "Fix 2026-12-15 (commit BF, rc.19 batch; older items; working default, no option; unverified live). ReadbackComposer.Compose: AtisMention drops a passing 'information X' unless LetterOf(ourAtisLetter) is X (then 'is current' is cut); a message with only that left is 'Roger, <callsign>'. A read-back whose parts all start with 'expect' is replaced by the callsign alone (ReadbackKind.Acknowledge); an ATIS answer in the same message is still given. AtisQuestion also takes 'advise (when) you have information X'. RadioSpeech.Spoken: NamedRunway / SidedRunway + RunwayWords pad a designator to two digits for ICAO and UK; FAA keeps the old rule (two written digits + side only). Event names and fields confirmed in FoRadiosService (Record 'sayintentions.readback' { payload { atc, kind, transmit }, spoken, radioWaitMs, radioBusyAtTx, sent }). The atc-requests.json lines (e.g. 'holding point runway {runway}, ready for departure') go through the same RadioSpeech.Spoken in SayIntentionsService."
     }
   ]
 }

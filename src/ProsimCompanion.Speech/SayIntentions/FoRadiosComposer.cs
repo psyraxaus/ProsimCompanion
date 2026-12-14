@@ -194,8 +194,22 @@ public static partial class ReadbackComposer
     // about the ATIS is answered, not ignored — "information Victor" when it is the letter we
     // hold, "negative, we have information Uniform" when ours is older, "negative, request
     // information Victor" when we hold none. The clause itself is never read back.
-    [GeneratedRegex(@"\b(?:(?:have|do) you (?:got|have|received|copied)|confirm you have|you have|got)\s+(?:the\s+)?(?:(?:latest|current)\s+)?(?:ATIS\s+)?information\s+(?<letter>[A-Za-z][a-z\-]*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:advise\s+(?:when\s+|if\s+|that\s+|once\s+)?)?(?:(?:have|do) you (?:got|have|received|copied)|confirm you have|you have|got)\s+(?:the\s+)?(?:(?:latest|current)\s+)?(?:ATIS\s+)?information\s+(?<letter>[A-Za-z][a-z\-]*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AtisQuestion();
+
+    // ATC naming the ATIS in passing ("..., information Kilo", "information Kilo is current")
+    // was read back word for word - the FO confirmed a letter the app had never received
+    // (rc.19). It is read back only when it is the letter the app holds; else it goes.
+    [GeneratedRegex(@"(?:,\s*)?\b(?:with\s+)?(?:ATIS\s+)?information\s+(?<letter>[A-Za-z][a-z\-]*)\b(?<tail>\s+is\s+(?:now\s+)?(?:current|the\s+latest))?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AtisMention();
+
+    // "Expect the ILS approach runway 03", "Expect the INTO9B arrival": information about
+    // what comes later, not an instruction. A message that is ONLY this is not read back
+    // (rc.19): the callsign alone says it was heard. An "expect ..." inside a clearance
+    // ("hold ... expect approach clearance at 25", "hold short, expect departure in 2
+    // minutes") stays in the read-back of that clearance, as before.
+    [GeneratedRegex(@"^expect\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Expectation();
 
     // Broadcasts are not addressed to us and get no read-back (EGLL 2026-10-29: the FO read
     // "All aircraft be advised, information Sierra is now current. QNH 1028" back as "QNH 1028").
@@ -291,10 +305,29 @@ public static partial class ReadbackComposer
         var clauses = new List<string>();
         var advisory = false;
         var traffic = false;
+        var instruction = false; // a read-back part that is not "expect ..."
+        var ourLetter = ourAtisLetter is null ? null : LetterOf(ourAtisLetter);
         foreach (var raw in SplitClauses(text))
         {
             var clause = StripCallsign(raw, callsign);
             clause = StripStation(clause, station);
+
+            // An ATIS letter in passing: only the one the app holds is read back.
+            clause = AtisMention().Replace(clause, m =>
+            {
+                if (LetterOf(m.Groups["letter"].Value) is not { } named)
+                {
+                    return m.Value; // "information service", "information on ...": not a letter
+                }
+
+                if (named == ourLetter)
+                {
+                    return m.Value[..^m.Groups["tail"].Length]; // "is current" is ATC's to say
+                }
+
+                advisory = true;
+                return "";
+            });
             if (TrafficInformation().IsMatch(clause.Trim()))
             {
                 traffic = true;
@@ -324,6 +357,7 @@ public static partial class ReadbackComposer
             var kept = segments.Where(s => !Advisory().IsMatch(s) && !Advice().IsMatch(s)).ToList();
             advisory |= kept.Count < segments.Count;
             segments = kept;
+
             if (segments.Count > 1 && !LooksLikeInstruction(segments[0]) && segments[0].Split(' ').Length <= 3)
             {
                 segments.RemoveAt(0);
@@ -340,7 +374,16 @@ public static partial class ReadbackComposer
                 continue; // "Kastrup Departure" alone — a check-in reply, nothing to read back
             }
 
+            instruction |= !Expectation().IsMatch(rejoined);
             clauses.Add(Normalize(rejoined));
+        }
+
+        // Only "expect ..." was left to read back: nothing is read back. An ATIS answer or
+        // "looking out" is still said; else the callsign alone.
+        var expectation = clauses.Count > 0 && !instruction;
+        if (expectation)
+        {
+            clauses.Clear();
         }
 
         if (clauses.Count == 0)
@@ -357,7 +400,13 @@ public static partial class ReadbackComposer
                 return new Readback(looking, Say(looking), ReadbackKind.Acknowledge);
             }
 
-            if (!advisory)
+            if (expectation && !string.IsNullOrWhiteSpace(callsign))
+            {
+                var heard = callsign.Trim() + ".";
+                return new Readback(heard, Say(heard), ReadbackKind.Acknowledge);
+            }
+
+            if (!advisory && !expectation)
             {
                 return null;
             }
@@ -830,6 +879,29 @@ public static partial class RadioSpeech
     [GeneratedRegex(@"\b(\d{2})([LRC])\b", RegexOptions.CultureInvariant)]
     private static partial Regex RunwayDesignator();
 
+    // "runway 3", "runway 03", "runway 4R", "runway 22": a designator after the word.
+    [GeneratedRegex(@"\b(runway|rwy)\s+(\d{1,2})([LRC])?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NamedRunway();
+
+    // A designator with its side and no "runway" before it ("via A, hold short 4R").
+    [GeneratedRegex(@"\b(\d{1,2})([LRC])\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SidedRunway();
+
+    /// <summary>A runway designator as ICAO says it: always two digits, each one spoken, then
+    /// the side - "3" → "zero three", "4R" → "zero four right", "22" → "two two" (rc.19:
+    /// "Holding point runway 3, ready for departure" and "4R" lost the leading zero).</summary>
+    internal static string RunwayWords(string digits, string? side)
+    {
+        var spoken = Callouts.Aviation.ToDigits(digits.PadLeft(2, '0'));
+        return side switch
+        {
+            "L" or "l" => spoken + " left",
+            "R" or "r" => spoken + " right",
+            "C" or "c" => spoken + " center",
+            _ => spoken,
+        };
+    }
+
     [GeneratedRegex(@"\b(squawk|QNH|heading)\s+(\d{3,4})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DigitGroups();
 
@@ -923,12 +995,23 @@ public static partial class RadioSpeech
             var digits = m.Groups[3].Success ? m.Groups[3].Value : m.Groups[1].Value + m.Groups[2].Value;
             return Core.Speech.NumberWords.RadioAltitude(int.Parse(digits, CultureInfo.InvariantCulture));
         });
-        text = RunwayDesignator().Replace(text, m => Callouts.Aviation.ToDigits(m.Groups[1].Value) + " " + m.Groups[2].Value switch
+        if (style == Core.Speech.RadioPhraseology.Faa)
         {
-            "L" => "left",
-            "R" => "right",
-            _ => "center",
-        });
+            // FAA says a runway without the leading zero ("runway four right", AIM 4-2-8):
+            // as written, as before.
+            text = RunwayDesignator().Replace(text, m => Callouts.Aviation.ToDigits(m.Groups[1].Value) + " " + m.Groups[2].Value switch
+            {
+                "L" => "left",
+                "R" => "right",
+                _ => "center",
+            });
+        }
+        else
+        {
+            // ICAO / UK: two digits, always (rc.19).
+            text = NamedRunway().Replace(text, m => m.Groups[1].Value + " " + RunwayWords(m.Groups[2].Value, m.Groups[3].Success ? m.Groups[3].Value : null));
+            text = SidedRunway().Replace(text, m => RunwayWords(m.Groups[1].Value, m.Groups[2].Value));
+        }
         text = DigitGroups().Replace(text, m => m.Groups[1].Value + " " + Callouts.Aviation.ToDigits(m.Groups[2].Value));
 
         // A bare stand number on the radio is digits too ("Taxi to Gate 17" → "Gate one

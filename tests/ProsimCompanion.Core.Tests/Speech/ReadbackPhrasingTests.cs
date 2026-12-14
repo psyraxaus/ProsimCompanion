@@ -66,7 +66,8 @@ public sealed class ReadbackPhrasingTests
             $"{Callsign}, Expect the LAKU8M arrival. I'll have you descending in about twenty minutes. Notify if you're ready to descend before that.",
             Callsign, "Helsinki Control");
 
-        Assert.Equal("Expect the LAKU8M arrival, Finnair-niner-six-two.", readback!.Transmit);
+        // rc.19: the "Expect ..." message itself is not read back either - the callsign only.
+        Assert.Equal("Finnair-niner-six-two.", readback!.Transmit);
         Assert.DoesNotContain("notify if", readback.Transmit, StringComparison.OrdinalIgnoreCase);
     }
 
