@@ -307,6 +307,8 @@ public static class CoreServiceCollectionExtensions
         // packs/ditching procedure and the holdover card read them.
         services.AddSingleton<DeiceActivityStore>();
         services.AddSingleton<Flight.FlightProgressStore>();
+        services.AddSingleton<Flight.DepartureAirportSource>();
+        services.AddSingleton<Flight.IDepartureAirportSource>(p => p.GetRequiredService<Flight.DepartureAirportSource>());
         services.AddStartupModule<Flight.FlightProgressService>();
         // Landing analysis (issue #146): one `touchdown` session event per landing, read
         // back by the debrief and the logbook fold. Passive — it never writes to the aircraft.

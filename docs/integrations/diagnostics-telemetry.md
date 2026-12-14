@@ -21,6 +21,7 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `controlcheck.fctl-page` | the ECAM F/CTL page for the flight control check (`speech.fctlPageForControlCheck`) | `moment` (start / end), `action` (pressed / already-lit / not-lit / light-unknown / failed), `litBefore`, `litAfter` |
 | `voice.question-unheard` | the FO asked a question and cannot hear the answer (`speech.questionHearingNote`) | `topic` (the question topic, or `techlog.confirm` / `techlog.rectify`), `reason` (paused / no-input), `said` (the line, or null when the microphone line was already said in this episode) |
 | `cabin.seatbelt-answer` | the captain's seat-belt words were taken | `kind` (declined / stated-on), `heard`, `said`, `sinceAdviceSec` (declined only) |
+| `departure-airport-by-position` | on the ground the aircraft is not at the plan's origin but at another airport of the plan (once per change) | `planned` (the plan's origin), `used`, `plannedDistanceKm`, `distanceKm`, `phase` |
 | `subsystem-change` | one entry of the status store changed state | `name`, `from`, `to`, `reason`, `reconnects` (times this subsystem came back to Connected this run), `prosimReconnects`. The existing `subsystem-status` event (the whole map) is unchanged. |
 
 ## What they answer

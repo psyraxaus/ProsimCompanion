@@ -65,6 +65,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
     // Airports where GSX refused the request after the pushback: "stand" is used there for
     // the rest of the session (gsx.deice.location = remotePad falls back).
     private readonly HashSet<string> _padRefused = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IDepartureAirportSource? _departure;
     private IDisposable? _weatherObserver;
     private DeicePolicyVerdict _lastLoggedVerdict = DeicePolicyVerdict.Pending;
     private string? _lastLoggedReason;
@@ -83,8 +84,10 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         GroundOpsSignals signals,
         JsonlEventLog eventLog,
         ILogger<GsxDeiceRequestService> logger,
-        IDeicePushReadinessSource? readiness = null)
+        IDeicePushReadinessSource? readiness = null,
+        IDepartureAirportSource? departure = null)
     {
+        _departure = departure;
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(cycle);
         ArgumentNullException.ThrowIfNull(ofpStore);
@@ -374,7 +377,10 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
             {
                 var options = _options.CurrentValue;
                 var ofp = _ofpStore.Current;
-                var origin = string.IsNullOrWhiteSpace(ofp?.OriginIcao) ? null : ofp!.OriginIcao;
+                // The airport the aircraft stands at: between an arrival and the next plan
+                // that is not the plan's origin (rc.19; Rovaniemi 2026-12-14 read Helsinki).
+                var planned = _departure is null ? ofp?.OriginIcao : _departure.CurrentIcao;
+                var origin = string.IsNullOrWhiteSpace(planned) ? null : planned;
                 var weather = DepartureWeather(origin);
                 var modeOff = !string.Equals(options.Deice.AutoRequest, GsxDeiceOptions.AutoRequestAsk, StringComparison.OrdinalIgnoreCase)
                     && !string.Equals(options.Deice.AutoRequest, GsxDeiceOptions.AutoRequestAuto, StringComparison.OrdinalIgnoreCase);

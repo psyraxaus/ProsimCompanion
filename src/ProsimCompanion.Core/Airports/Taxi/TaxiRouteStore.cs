@@ -68,12 +68,16 @@ public sealed class TaxiRouteChecker : IStartupModule, IDisposable
 {
     private readonly TaxiRouteStore _routes;
     private readonly ITaxiNetworkCatalog _catalog;
+    private readonly IDepartureAirportSource? _departure;
     private readonly OfpStore _ofp;
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<TaxiRouteChecker> _logger;
 
-    public TaxiRouteChecker(TaxiRouteStore routes, ITaxiNetworkCatalog catalog, OfpStore ofp, JsonlEventLog eventLog, ILogger<TaxiRouteChecker> logger)
+    public TaxiRouteChecker(
+        TaxiRouteStore routes, ITaxiNetworkCatalog catalog, OfpStore ofp, JsonlEventLog eventLog, ILogger<TaxiRouteChecker> logger,
+        IDepartureAirportSource? departure = null)
     {
+        _departure = departure;
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(ofp);
@@ -149,7 +153,10 @@ public sealed class TaxiRouteChecker : IStartupModule, IDisposable
     private AirportTaxiNetwork? Network(TaxiRouteSnapshot snapshot)
     {
         var ofp = _ofp.Current;
-        return _catalog.Cached(snapshot.IsArrival ? ofp?.DestinationIcao : ofp?.OriginIcao);
+        return _catalog.Cached(
+            snapshot.IsArrival ? ofp?.DestinationIcao
+            : _departure is null ? ofp?.OriginIcao
+            : _departure.CurrentIcao);
     }
 
     private void OnRouteChanged(TaxiRouteSnapshot snapshot)

@@ -22,6 +22,7 @@ public sealed class TaxiNetworkLoader : IStartupModule, IDisposable
     private readonly ITaxiNetworkCatalog _catalog;
     private readonly IReadOnlyList<ITaxiNetworkNeed> _needs;
     private readonly ILogger<TaxiNetworkLoader> _logger;
+    private readonly IDepartureAirportSource? _departure;
 
     public TaxiNetworkLoader(
         OfpStore ofp,
@@ -29,8 +30,10 @@ public sealed class TaxiNetworkLoader : IStartupModule, IDisposable
         GroundOpsSignals signals,
         ITaxiNetworkCatalog catalog,
         IEnumerable<ITaxiNetworkNeed> needs,
-        ILogger<TaxiNetworkLoader> logger)
+        ILogger<TaxiNetworkLoader> logger,
+        IDepartureAirportSource? departure = null)
     {
+        _departure = departure;
         ArgumentNullException.ThrowIfNull(ofp);
         ArgumentNullException.ThrowIfNull(flight);
         ArgumentNullException.ThrowIfNull(signals);
@@ -77,7 +80,10 @@ public sealed class TaxiNetworkLoader : IStartupModule, IDisposable
             }
 
             var ofp = _ofp.Current;
-            if (AirportToLoad(_flight.CurrentPhase, topOfDescent, ofp?.OriginIcao, ofp?.DestinationIcao) is { } icao)
+            // The departure side is the airport the aircraft stands at: between an arrival
+            // and the next plan that is not the plan's origin (rc.19, DepartureAirportRule).
+            var origin = _departure is null ? ofp?.OriginIcao : _departure.CurrentIcao;
+            if (AirportToLoad(_flight.CurrentPhase, topOfDescent, origin, ofp?.DestinationIcao) is { } icao)
             {
                 await _catalog.GetAsync(icao).ConfigureAwait(false);
             }

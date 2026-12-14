@@ -7106,6 +7106,35 @@
         "requires-human: the FO answers 'Copied.' / 'Seat belts on.' and no switch moves."
       ],
       "notes": "Fix 2026-12-15 (commit BB, rc.19 batch; working default, no option; unverified live). 2026-12-14: 'Not yet.' 02:09:33Z -> 'Repeat please'; 'Seat belts on.' 02:11:23Z -> 'Say again?'. SeatbeltWords.Classify (Speech/Cabin/SeatbeltAnswer.cs): whole utterance after CourtesyWords.Strip, exact phrase lists. SeatbeltAnswerService: TurbulenceCabinService.NoteAdvice at the advice; 'not yet' inside AnswerWindow (90 s), once; 'seat belts on' only while FlightDataSnapshot.SeatbeltSignsMode == 1. UtteranceRouter asks it idle only (no awaiting line, no pending response), after the flow-advisory decline, and never for an exact known phrase or a command (IsCommand). Speak-only."
+    },
+    {
+      "id": "departure-airport-after-arrival",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "departure-airport-by-position",
+        "fields": [
+          "planned",
+          "used",
+          "plannedDistanceKm",
+          "phase"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Trigger: after a landing, the phase goes Shutdown → Preflight (turnaround, also after 'day.ended') and NO new plan is loaded ('ofp.loaded' absent since the arrival). A feature that reads the departure airport must run: gsx.deice.autoRequest = ask or auto, or a taxi-network need (the taxi route readout).",
+        "assert-present: one 'departure-airport-by-position' {planned = the origin of the plan just flown, used = its destination (or its alternate after a diversion), plannedDistanceKm > 10, distanceKm <= 10}.",
+        "assert-present: every later 'gsx-deice-policy' and 'gsx-deice-pad' until the next 'ofp.loaded' has icao = 'used'; a taxi network load in that time ('taxi.network-loaded') names 'used'.",
+        "assert-absent: 'gsx-deice-policy' with icao = 'planned' between that event and the next 'ofp.loaded'; 'departure-airport-by-position' while the phase is airborne; the event after a new plan whose origin is the airport the aircraft stands at.",
+        "Expected and correct: no event when the position or the airports' coordinates are not known (flight-progress has no origin/destination location) - the plan decides, as before.",
+        "requires-human: at the destination after the day end, the de-icing question (when the weather calls for it) names this airport's weather, not the departure airport's."
+      ],
+      "notes": "Fix 2026-12-15 (commit BC, rc.19 batch; working default, no option; unverified live). The lead named FlightPhaseRules (~line 128): the turnaround rules there are correct and unchanged - the phase SHOULD return to Preflight. The fault was in the readers: GsxDeiceRequestService.Evaluate, TaxiNetworkLoader.EvaluateAsync and TaxiRouteChecker.Network took OfpStore.Current.OriginIcao. DepartureAirportRule (Core/Flight/DepartureAirport.cs) is pure over the plan's origin, the phase and FlightProgressSnapshot (Position + Origin/Destination/Alternate locations from AirportLocator); radius 10 km as PushbackSuggestionService.OriginRadiusKm (commit AR). 'Nearest airport' = nearest of the plan's destination and alternate: the app has no airport database to search by position. The weather card was already at the destination for a flown leg (WeatherLegState.LegComplete), so DepartureWeather(origin) matches it. Not changed (out of scope, listed in the report): the other readers of OriginIcao."
     }
   ]
 }
