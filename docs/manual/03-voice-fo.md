@@ -792,6 +792,8 @@ Two cabin reactions, each its own switch and off by default:
 
 - **Seat-belt advice** — at light turbulence or worse with the sign not ON, the FO asks
   *"Seat belt signs, captain?"* once per episode. The switch stays yours.
+  Answer *"Not yet"* (or *"Negative, not yet"*) and the FO says *"Copied."* When the sign is ON,
+  you can say *"Seat belts on"* (or *"Seat belt signs on"*) and the FO answers *"Seat belts on."*
 - **Purser call in turbulence** — at moderate the purser calls (chime, CAB as for every
   report): *"It's getting bumpy back here — should we secure the cabin?"*. The FO relays it as
   a question; answer *"yes"* / *"secure the cabin"* and the crew is seated — the cabin reports

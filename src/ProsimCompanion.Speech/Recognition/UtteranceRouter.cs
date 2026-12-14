@@ -141,6 +141,7 @@ public sealed class UtteranceRouter : IDisposable
     private readonly Monitoring.IFlowAdvisoryDecline? _advisoryDecline;
     // Optional: the purser's cruise query, for an answer after its window closed (2026-12-12).
     private readonly Cabin.ICabinLateAnswer? _cabinLateAnswer;
+    private readonly Cabin.ISeatbeltAnswer? _seatbeltAnswer;
     private readonly Core.EventLog.JsonlEventLog? _eventLog;
 
     /// <summary>Test seam: the checklist definitions instead of the ones the checklist
@@ -179,8 +180,10 @@ public sealed class UtteranceRouter : IDisposable
         ICommandIntentResolver? intent = null,
         Monitoring.IFlowAdvisoryDecline? advisoryDecline = null,
         Core.EventLog.JsonlEventLog? eventLog = null,
-        Cabin.ICabinLateAnswer? cabinLateAnswer = null)
+        Cabin.ICabinLateAnswer? cabinLateAnswer = null,
+        Cabin.ISeatbeltAnswer? seatbeltAnswer = null)
     {
+        _seatbeltAnswer = seatbeltAnswer;
         _cabinLateAnswer = cabinLateAnswer;
         _advisoryDecline = advisoryDecline;
         _eventLog = eventLog;
@@ -501,6 +504,21 @@ public sealed class UtteranceRouter : IDisposable
         {
             _logger.LogInformation("\"{Heard}\" taken as the answer to a flow advisory", e.Text);
             _signals?.Decided("AdvisoryDecline", e.Text);
+            _lastFoActivityUtc = _time.GetUtcNow();
+            return;
+        }
+
+        // The captain's seat-belt words (2026-12-14: "Not yet." to "Seat belt signs,
+        // captain?" got "Repeat please"; the statement "Seat belts on." got "Say again?").
+        // Idle only - while a line waits, "on" may be that line's answer - never a phrase
+        // somebody owns, never a command; whole utterances only (SeatbeltWords).
+        if (awaiting is null && !responsePending && _seatbeltAnswer is { } seatbelts
+            && Cabin.SeatbeltWords.Classify(normalizedHeard) != Cabin.SeatbeltWordsKind.None
+            && !IsExactKnownPhrase(e.Text)
+            && !IsCommand(normalizedHeard)
+            && seatbelts.TryTake(e.Text))
+        {
+            _signals?.Decided("SeatbeltAnswer", e.Text);
             _lastFoActivityUtc = _time.GetUtcNow();
             return;
         }

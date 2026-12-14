@@ -7079,6 +7079,33 @@
         "requires-human: the Tech Log page shows the item one time, with source walkaround, right after the yes."
       ],
       "notes": "Feature 2026-12-15 (commit BA, rc.19 batch; unverified live). 2026-12-14 00:45:31-00:45:55Z (session A): nav light, 'shall I?' - 'Yes, please.' - 'Logging ... Confirm?' - 8 s - 'Disregarded - nothing entered.' (techlog.prefilledRaise confirmed false); listening was paused one second after the yes (see probe question-while-fo-cannot-hear). WalkaroundService passes agreedByCaptain to TechLogDialogueService.RaisePrefilledAsync; TechLogDialogueService.RaisesOnFirstYes = option AND that flag; TechLogDialogueCore.RunPrefilledRaiseAsync(alreadyAgreed) raises, records, then says LoggedStatement. Existing event fields kept; firstYes is new beside them. RunRaiseAsync (voice raise) and RunAbnormalOffersAsync are unchanged."
+    },
+    {
+      "id": "seatbelt-words-answered",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "cabin.seatbelt-answer",
+        "fields": [
+          "kind",
+          "heard",
+          "said"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Trigger A: 'cabin.turbulence' {action 'SeatbeltAdvice'} and, within 90 s, the captain says 'Not yet.' / 'Negative, not yet.' (courtesy words at the edges allowed; the words are in the CMTrace log and in the 'heard' field of the event - the session has no general heard-text event). assert-present: one 'cabin.seatbelt-answer' {kind 'declined', said 'Copied.', sinceAdviceSec <= 90} and a 'speech.spoken' 'Copied.'.",
+        "Trigger B: the captain says 'Seat belts on.' / 'Seat belt signs on.' while idle (no checklist line waiting) with the SIGNS switch ON. assert-present: one 'cabin.seatbelt-answer' {kind 'stated-on', said 'Seat belts on.'}.",
+        "assert-absent: a 'voice.unmatched' with one of these texts while its trigger holds, and a did-not-catch 'speech.spoken' ('Repeat please.', 'Say again?') right after it; 'cabin.seatbelt-answer' for an utterance that holds other words (\"not yet, gear down\"); kind 'declined' with no SeatbeltAdvice in the 90 s before it; kind 'stated-on' while system.switches.S_OH_SIGNS is not ON.",
+        "Expected and correct: 'Not yet.' with no advice in the last 90 s, and 'Seat belts on.' with the sign OFF, go the ordinary way (they may get a did-not-catch line).",
+        "requires-human: the FO answers 'Copied.' / 'Seat belts on.' and no switch moves."
+      ],
+      "notes": "Fix 2026-12-15 (commit BB, rc.19 batch; working default, no option; unverified live). 2026-12-14: 'Not yet.' 02:09:33Z -> 'Repeat please'; 'Seat belts on.' 02:11:23Z -> 'Say again?'. SeatbeltWords.Classify (Speech/Cabin/SeatbeltAnswer.cs): whole utterance after CourtesyWords.Strip, exact phrase lists. SeatbeltAnswerService: TurbulenceCabinService.NoteAdvice at the advice; 'not yet' inside AnswerWindow (90 s), once; 'seat belts on' only while FlightDataSnapshot.SeatbeltSignsMode == 1. UtteranceRouter asks it idle only (no awaiting line, no pending response), after the flow-advisory decline, and never for an exact known phrase or a command (IsCommand). Speak-only."
     }
   ]
 }

@@ -120,6 +120,7 @@ public sealed class UtteranceRouterTests
     /// <summary>The flow advisories' answer seam (2026-12-10) — none by default.</summary>
     private ProsimCompanion.Speech.Monitoring.IFlowAdvisoryDecline? _advisories;
     private ProsimCompanion.Speech.Cabin.ICabinLateAnswer? _cabinLate;
+    private ProsimCompanion.Speech.Cabin.ISeatbeltAnswer? _seatbelts;
 
     /// <summary>The router's own event log (the checklist switch question, 2026-12-11); null
     /// in the tests that do not read it.</summary>
@@ -196,7 +197,8 @@ public sealed class UtteranceRouterTests
             intent: _intent,
             advisoryDecline: _advisories,
             eventLog: _routerEvents,
-            cabinLateAnswer: _cabinLate);
+            cabinLateAnswer: _cabinLate,
+            seatbeltAnswer: _seatbelts);
         if (_definitions is { } definitions)
         {
             router.DefinitionSource = () => definitions;
@@ -1514,6 +1516,95 @@ public sealed class UtteranceRouterTests
 
         Assert.Empty(advisories.Asked);
         Assert.Equal(["request refueling"], feature.Handled);
+    }
+
+    // ---- 2026-12-14 (rc.19, W11): "Not yet." 02:09:33Z -> "Repeat please"; "Seat belts on."
+    // 02:11:23Z -> "Say again?" ----
+
+    private sealed class Seatbelts(bool takes) : ProsimCompanion.Speech.Cabin.ISeatbeltAnswer
+    {
+        public List<string> Asked { get; } = [];
+
+        public bool TryTake(string heard)
+        {
+            Asked.Add(heard);
+            return takes;
+        }
+    }
+
+    [Theory]
+    [InlineData("Not yet.")]
+    [InlineData("Negative, not yet.")]
+    [InlineData("Seat belts on.")]
+    [InlineData("Seat belt signs on.")]
+    public void SeatbeltWords_AreHandedToTheSeatbeltAnswer_AndGetNoRepeatPlease(string heard)
+    {
+        var seatbelts = new Seatbelts(takes: true);
+        _seatbelts = seatbelts;
+        using var router = CreateRouter();
+
+        _window.Hear(heard);
+
+        Assert.Equal([heard], seatbelts.Asked);
+        Assert.Empty(_arbiter.Requests); // no "Repeat please" / "Say again?"
+    }
+
+    [Fact]
+    public void SeatbeltWords_NotTaken_GoTheOrdinaryWay()
+    {
+        // "Not yet" with no advice to answer: the service says no, the router goes on.
+        var seatbelts = new Seatbelts(takes: false);
+        _seatbelts = seatbelts;
+        using var router = CreateRouter();
+
+        _window.Hear("Not yet.");
+
+        Assert.Single(seatbelts.Asked);
+        Assert.NotEmpty(_arbiter.Requests); // the usual "did not catch that"
+    }
+
+    [Theory]
+    [InlineData("request refueling")]
+    [InlineData("Not yet, request refueling.")]
+    [InlineData("Seat belts on, request refueling.")]
+    public void ACommand_IsNeverOfferedToTheSeatbeltAnswer(string heard)
+    {
+        var seatbelts = new Seatbelts(takes: true);
+        _seatbelts = seatbelts;
+        var feature = new ScriptedFeature("request refueling");
+        using var router = CreateRouter(feature);
+
+        _window.Hear(heard);
+
+        Assert.Empty(seatbelts.Asked);
+    }
+
+    [Fact]
+    public void ACommand_StillRoutes_WithTheSeatbeltAnswerPresent()
+    {
+        var seatbelts = new Seatbelts(takes: true);
+        _seatbelts = seatbelts;
+        var feature = new ScriptedFeature("request refueling");
+        using var router = CreateRouter(feature);
+
+        _window.Hear("request refueling");
+
+        Assert.Equal(["request refueling"], feature.Handled);
+        Assert.Empty(seatbelts.Asked);
+    }
+
+    [Fact]
+    public void SeatbeltWords_ThatAreAPhraseAFeatureOwns_GoToTheFeature()
+    {
+        var seatbelts = new Seatbelts(takes: true);
+        _seatbelts = seatbelts;
+        var feature = new ScriptedFeature("seat belts on");
+        using var router = CreateRouter(feature);
+
+        _window.Hear("Seat belts on.");
+
+        Assert.Empty(seatbelts.Asked);
+        Assert.Equal(["seat belts on"], feature.Handled);
     }
 
     // ---- LGTS-EFHK 2026-12-12 on rc.16: 01:55:02Z "Arrival." (voice.intent timeout) and

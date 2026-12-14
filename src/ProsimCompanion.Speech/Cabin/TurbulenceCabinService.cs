@@ -30,6 +30,7 @@ public sealed class TurbulenceCabinService : Core.Hosting.IStartupModule, IDispo
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<TurbulenceCabinService> _logger;
     private readonly GroundOpsSignals _signals;
+    private readonly SeatbeltAnswerService? _seatbeltAnswer;
     private readonly TurbulenceCabinCore _core = new();
     private readonly object _gate = new();
     private Timer? _timer;
@@ -48,8 +49,10 @@ public sealed class TurbulenceCabinService : Core.Hosting.IStartupModule, IDispo
         ISpeechArbiter arbiter,
         JsonlEventLog eventLog,
         ILogger<TurbulenceCabinService> logger,
-        GroundOpsSignals signals)
+        GroundOpsSignals signals,
+        SeatbeltAnswerService? seatbeltAnswer = null)
     {
+        _seatbeltAnswer = seatbeltAnswer;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(turbulence);
         ArgumentNullException.ThrowIfNull(flightData);
@@ -210,6 +213,7 @@ public sealed class TurbulenceCabinService : Core.Hosting.IStartupModule, IDispo
             {
                 case TurbulenceCabinAction.SeatbeltAdvice:
                     Record(action, level);
+                    _seatbeltAnswer?.NoteAdvice(); // "not yet" is its answer for a while (rc.19)
                     await _arbiter.EnqueueAsync(new SpeechRequest(SeatbeltAdviceText, SpeechPriority.Normal, Tag: "cabin.turbulence.seatbelts", Ttl: TimeSpan.FromSeconds(30))).ConfigureAwait(false);
                     break;
 

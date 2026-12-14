@@ -20,6 +20,7 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `controlcheck.sweep-step` | each step of the First Officer's own sweep | `dataref` (as authored), `written` (after the seat map), `target` (-1..+1), `raw` (0..1024), `rampMs`, `holdMs`, `inputDataref`, `inputBefore`, `inputAfter` — ProSim's normalised input of the written side, read back after the step. This is the evidence for which analog end is which direction. |
 | `controlcheck.fctl-page` | the ECAM F/CTL page for the flight control check (`speech.fctlPageForControlCheck`) | `moment` (start / end), `action` (pressed / already-lit / not-lit / light-unknown / failed), `litBefore`, `litAfter` |
 | `voice.question-unheard` | the FO asked a question and cannot hear the answer (`speech.questionHearingNote`) | `topic` (the question topic, or `techlog.confirm` / `techlog.rectify`), `reason` (paused / no-input), `said` (the line, or null when the microphone line was already said in this episode) |
+| `cabin.seatbelt-answer` | the captain's seat-belt words were taken | `kind` (declined / stated-on), `heard`, `said`, `sinceAdviceSec` (declined only) |
 | `subsystem-change` | one entry of the status store changed state | `name`, `from`, `to`, `reason`, `reconnects` (times this subsystem came back to Connected this run), `prosimReconnects`. The existing `subsystem-status` event (the whole map) is unchanged. |
 
 ## What they answer

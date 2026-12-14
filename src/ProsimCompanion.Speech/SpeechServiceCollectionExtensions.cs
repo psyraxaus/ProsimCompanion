@@ -268,6 +268,8 @@ public static class SpeechServiceCollectionExtensions
         // reactions ride the Core turbulence store; the purser's "secure the cabin?" is a
         // captain's question over the shared dialogue; the PA prompts fill the Flight Status card.
         services.AddSingleton(Cabin.CabinSecureQuestionPhrases.Table);
+        services.AddSingleton<Cabin.SeatbeltAnswerService>();
+        services.AddSingleton<Cabin.ISeatbeltAnswer>(p => p.GetRequiredService<Cabin.SeatbeltAnswerService>());
         services.AddStartupModule<Cabin.TurbulenceCabinService>();
         services.AddStartupModule<Cabin.PaPromptService>();
         services.AddStartupModule<Cabin.PurserPaService>();
