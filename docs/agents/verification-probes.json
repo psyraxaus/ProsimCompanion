@@ -7050,6 +7050,35 @@
         "requires-human: the question card on the Status board shows the amber note (paused / no microphone input) above the question while the condition lasts, and the buttons still answer."
       ],
       "notes": "Feature 2026-12-15 (commit AZ, rc.19 batch; unverified live). 2026-12-14: 'deice-question' at 20:51:39Z with listening paused since 20:40:39Z; the walkaround 'Confirm?' one second after a pause at 00:45:37Z. QuestionHearingNote (Speech/Recognition) is asked by CaptainsQuestionDialogue after the spoken prompt (every captain's question: de-icing, turnaround, gate, pushback direction, COM1 tune offer) and by TechLogDialogueCore after 'Confirm?' (guided and prefilled raise - the walkaround raise is the prefilled one) and after 'Rectify ...?'. The no-input state is SpeechStatusSnapshot.MicNoInput, set by LanAsrRecognizer on the asr.no-input edges - LAN recognizer only; other engines never set it, so they give the paused line only. Not covered: the ECAM dialogue confirm (EcamDialogueCore) and the minima capture confirm (MinimaCapture) - the pilot starts those by voice."
+    },
+    {
+      "id": "walkaround-raise-on-first-yes",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "techlog.prefilledRaise",
+        "fields": [
+          "title",
+          "category",
+          "source",
+          "confirmed"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Trigger: a walkaround finding with a question (walkaround.finding {outcome 'ask'}) answered yes, by voice or on the Status board.",
+        "With techLog.raiseWalkaroundOnFirstYes ON - assert-present: one 'techlog.prefilledRaise' {source 'walkaround:<finding>', confirmed true, firstYes true} and one 'walkaround.techLogRaised' {confirmed true} within a few seconds after the yes; one 'speech.spoken' that starts 'Logged: ' and has no question mark.",
+        "With it ON - assert-absent: a 'speech.spoken' that ends 'Confirm?' between the yes and the 'techlog.prefilledRaise'; 'Disregarded — nothing entered.' after a walkaround yes; 'techlog.prefilledRaise' {firstYes true} with a source that does not start 'walkaround:'.",
+        "With it OFF (default) - unchanged: 'Logging ... Confirm?' is asked, 'techlog.prefilledRaise' has firstYes false, and confirmed false after 8 s with no answer.",
+        "Either way: a no to the walkaround question gives 'walkaround.noted' and no 'techlog.prefilledRaise'; an item already open gives \"That's already in the tech log.\" and no second defect.",
+        "requires-human: the Tech Log page shows the item one time, with source walkaround, right after the yes."
+      ],
+      "notes": "Feature 2026-12-15 (commit BA, rc.19 batch; unverified live). 2026-12-14 00:45:31-00:45:55Z (session A): nav light, 'shall I?' - 'Yes, please.' - 'Logging ... Confirm?' - 8 s - 'Disregarded - nothing entered.' (techlog.prefilledRaise confirmed false); listening was paused one second after the yes (see probe question-while-fo-cannot-hear). WalkaroundService passes agreedByCaptain to TechLogDialogueService.RaisePrefilledAsync; TechLogDialogueService.RaisesOnFirstYes = option AND that flag; TechLogDialogueCore.RunPrefilledRaiseAsync(alreadyAgreed) raises, records, then says LoggedStatement. Existing event fields kept; firstYes is new beside them. RunRaiseAsync (voice raise) and RunAbnormalOffersAsync are unchanged."
     }
   ]
 }

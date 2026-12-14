@@ -163,6 +163,7 @@ Open **Settings → Crew & Company → Tech Log & Logbook**
 |---|---|---|
 | **Enabled** | on | The whole tech log. |
 | **Offer tech-log entries after an abnormal** | on | After shutdown the FO offers to enter each abnormal you handled on that flight. Silent on a normal flight. |
+| **Raise walkaround defects on the first yes** | off | Your yes to the walkaround question "shall I raise it?" enters the item at once. The FO says "Logged: …" and does not ask "Confirm?" again. Other tech-log entries keep their confirm. |
 | **Random wear** | off | A small chance per flight of a harmless cabin defect appearing at shutdown. Tick it if you want the tech log to fill by itself. |
 | **Rectify on the due date** | off | Closes open defects by itself when the due date passes. Off: repairing is your action. |
 | **Open items in the briefings** | on | The departure briefing names the open items; the arrival briefing only those that affect the landing. |

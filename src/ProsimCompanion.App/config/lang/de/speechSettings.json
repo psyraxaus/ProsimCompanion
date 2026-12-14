@@ -829,6 +829,10 @@
     "techLog": {
       "title": "Tech Log & MEL",
       "hint": "Die Papierebene: Aufschubkategorien, Fälligkeiten, Preflight-Briefings. Nie ein Ausfall, nie ein Dataref-Schreibzugriff",
+      "firstYes": {
+        "label": "Walkaround-Befunde beim ersten Ja eintragen",
+        "hint": "Dein Ja auf die Walkaround-Frage „shall I raise it?“ trägt den Befund sofort ein. Der FO sagt „Logged: …“ und fragt nicht noch einmal „Confirm?“. Andere Tech-Log-Einträge behalten ihre Bestätigung."
+      },
       "offer": {
         "label": "Tech-Log-Einträge nach einem Abnormal anbieten",
         "hint": "Nach dem Abstellen bietet der FO an, jedes auf diesem Flug behandelte Abnormal einzutragen. Auf einem normalen Flug still."

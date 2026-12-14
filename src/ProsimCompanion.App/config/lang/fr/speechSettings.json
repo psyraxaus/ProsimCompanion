@@ -829,6 +829,10 @@
     "techLog": {
       "title": "Tech Log et MEL",
       "hint": "La couche paperasse : catégories de report, dates d'échéance, briefings prévol. Jamais une panne, jamais une écriture de dataref",
+      "firstYes": {
+        "label": "Inscrire les défauts de la visite extérieure au premier oui",
+        "hint": "Ton oui à la question « shall I raise it? » de la visite extérieure inscrit le défaut tout de suite. Le copilote dit « Logged: … » et ne redemande pas « Confirm? ». Les autres entrées du tech log gardent leur confirmation."
+      },
       "offer": {
         "label": "Proposer des entrées tech log après une anomalie",
         "hint": "Après l'arrêt, le copilote propose de consigner chaque anomalie traitée sur ce vol. Silencieux sur un vol normal."

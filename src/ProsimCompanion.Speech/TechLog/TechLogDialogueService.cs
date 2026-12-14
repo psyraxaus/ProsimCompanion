@@ -148,18 +148,29 @@ public sealed class TechLogDialogueService : IVoiceFeature, ISessionFinalization
     /// captain agreed to log) — the same one-dialogue lock and mic borrow as the voice-started
     /// raise, the read-back confirmation kept. True when the item was raised; false when the
     /// tech log is off, the captain did not confirm, or the dialogue failed.</summary>
-    public async Task<bool> RaisePrefilledAsync(string title, MelCategory category, string source, CancellationToken cancellationToken = default)
+    /// <param name="agreedByCaptain">The captain already said yes to this item (the
+    /// walkaround's "shall I raise it?"). With <c>techLog.raiseWalkaroundOnFirstYes</c> on,
+    /// that yes raises it - no second confirm (rc.19).</param>
+    public async Task<bool> RaisePrefilledAsync(
+        string title, MelCategory category, string source, CancellationToken cancellationToken = default, bool agreedByCaptain = false)
     {
-        if (!_options.CurrentValue.Enabled)
+        var options = _options.CurrentValue;
+        if (!options.Enabled)
         {
             return false;
         }
 
+        var firstYes = RaisesOnFirstYes(options, agreedByCaptain);
         var raised = false;
-        await RunDialogueAsync("prefilled", async ct => raised = await _core.RunPrefilledRaiseAsync(title, category, source, ct).ConfigureAwait(false), cancellationToken)
+        await RunDialogueAsync("prefilled", async ct => raised = await _core.RunPrefilledRaiseAsync(title, category, source, ct, firstYes).ConfigureAwait(false), cancellationToken)
             .ConfigureAwait(false);
         return raised;
     }
+
+    /// <summary>The first-yes rule: the option is on AND the caller holds the captain's
+    /// explicit yes for this item. Pure.</summary>
+    internal static bool RaisesOnFirstYes(TechLogOptions options, bool agreedByCaptain)
+        => agreedByCaptain && options.RaiseWalkaroundOnFirstYes;
 
     public void Dispose() => _oneDialogue.Dispose();
 

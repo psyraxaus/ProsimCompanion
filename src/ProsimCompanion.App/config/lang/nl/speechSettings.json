@@ -829,6 +829,10 @@
     "techLog": {
       "title": "Tech Log & MEL",
       "hint": "De papierlaag: uitstelcategorieën, vervaldata, preflight-briefings. Nooit een storing, nooit een dataref-schrijfactie",
+      "firstYes": {
+        "label": "Walkaround-defecten bij de eerste ja noteren",
+        "hint": "Je ja op de walkaround-vraag “shall I raise it?” noteert het defect meteen. De FO zegt “Logged: …” en vraagt niet nog eens “Confirm?”. Andere tech-log-items houden hun bevestiging."
+      },
       "offer": {
         "label": "Tech-log-items aanbieden na een abnormal",
         "hint": "Na shutdown biedt de FO aan elke op deze vlucht afgehandelde abnormal te loggen. Stil op een normale vlucht."

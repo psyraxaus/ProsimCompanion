@@ -829,6 +829,10 @@
     "techLog": {
       "title": "Tech Log & MEL",
       "hint": "The paperwork layer: deferral categories, due dates, preflight briefs. Never a failure, never a dataref write",
+      "firstYes": {
+        "label": "Raise walkaround defects on the first yes",
+        "hint": "Your yes to the walkaround's “shall I raise it?” enters the item at once. The FO says “Logged: …” and does not ask “Confirm?” again. Other tech-log entries keep their confirm."
+      },
       "offer": {
         "label": "Offer tech-log entries after an abnormal",
         "hint": "After shutdown the FO offers to log each abnormal handled this flight. Silent on a normal flight."

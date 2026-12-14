@@ -31,6 +31,14 @@ public sealed class TechLogOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.techLog.offer", DependsOn = "Enabled")]
     public bool OfferFromAbnormalAtShutdown { get; set; } = true;
 
+    /// <summary>Off by default (rc.19, 2026-12-15). On: a "yes" to the walkaround's "shall I
+    /// raise it?" raises the item at once and the FO says it as a statement ("Logged: …");
+    /// the second "Logging … Confirm?" is not asked. 2026-12-14: the confirm went unanswered
+    /// and the nav light was "Disregarded — nothing entered" after an explicit "Yes, please."
+    /// Every other raise path keeps its read-back confirm.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.techLog.firstYes", DependsOn = "Enabled")]
+    public bool RaiseWalkaroundOnFirstYes { get; set; }
+
     /// <summary>Let the departure and arrival briefings consult the tech log (2026-10-09):
     /// the departure briefing names the open items (three at most, then "and N more"); the
     /// arrival briefing only those that bear on the landing — MEL category A or B, or an item

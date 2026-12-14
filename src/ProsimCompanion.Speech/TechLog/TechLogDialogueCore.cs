@@ -71,6 +71,10 @@ public sealed class TechLogDialogueCore
         _eventLog = eventLog;
     }
 
+    /// <summary>The one line of a raise on the first yes: a statement, not a question.</summary>
+    internal static string LoggedStatement(string title, MelCategory category, int days)
+        => $"Logged: {title}. M E L category {SpokenCategory(category)}, {days} day interval.";
+
     /// <summary>What the FO says to a raise of a defect that is already open (2026-12-12).</summary>
     public const string AlreadyInTheTechLog = "That's already in the tech log.";
 
@@ -123,8 +127,14 @@ public sealed class TechLogDialogueCore
     /// <summary>The raise path with the item already known (issue #196: a walkaround finding
     /// the captain agreed to log): no title listen, no category question — only the read-back
     /// confirm is kept, so nothing enters the log without the captain's word. True when
-    /// raised.</summary>
-    public async Task<bool> RunPrefilledRaiseAsync(string title, MelCategory category, string source, CancellationToken cancellationToken)
+    /// raised.
+    /// <para><paramref name="alreadyAgreed"/> (rc.19, <c>techLog.raiseWalkaroundOnFirstYes</c>):
+    /// the captain's word was given already - the explicit yes to the walkaround's "shall I
+    /// raise it?" - so the item is raised at once and said as a statement, with no second
+    /// question. 2026-12-14 00:45:31Z: "Yes, please." then an unanswered "Confirm?" ended in
+    /// "Disregarded — nothing entered."</para></summary>
+    public async Task<bool> RunPrefilledRaiseAsync(
+        string title, MelCategory category, string source, CancellationToken cancellationToken, bool alreadyAgreed = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -138,13 +148,21 @@ public sealed class TechLogDialogueCore
         }
 
         var days = _techLog.RepairDaysForCategory(category);
+        if (alreadyAgreed)
+        {
+            _techLog.RaiseDefect(_techLog.NewDraft(source, title, category));
+            _eventLog.Record("techlog.prefilledRaise", new { title, category = category.ToString(), source, confirmed = true, firstYes = true });
+            await _io.SpeakAsync(LoggedStatement(title, category, days), cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+
         await _io.SpeakAsync(
             $"Logging {title}. M E L category {SpokenCategory(category)}, {days} day interval. Confirm?",
             cancellationToken).ConfigureAwait(false);
         await SayHearingNoteAsync("techlog.confirm", cancellationToken).ConfigureAwait(false);
         var confirm = await _io.ListenAsync(ConfirmVocabulary.All, PromptTimeout, cancellationToken)
             .ConfigureAwait(false);
-        _eventLog.Record("techlog.prefilledRaise", new { title, category = category.ToString(), source, confirmed = IsAffirm(confirm) });
+        _eventLog.Record("techlog.prefilledRaise", new { title, category = category.ToString(), source, confirmed = IsAffirm(confirm), firstYes = false });
         if (!IsAffirm(confirm))
         {
             await _io.SpeakAsync("Disregarded — nothing entered.", cancellationToken).ConfigureAwait(false);

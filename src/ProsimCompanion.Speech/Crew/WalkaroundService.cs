@@ -588,7 +588,7 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
         {
             try
             {
-                var raised = await _techLogDialogue.RaisePrefilledAsync(finding.TechLogTitle, finding.TechLogCategory, "walkaround:" + finding.Id, _shutdown.Token).ConfigureAwait(false);
+                var raised = await _techLogDialogue.RaisePrefilledAsync(finding.TechLogTitle, finding.TechLogCategory, "walkaround:" + finding.Id, _shutdown.Token, agreedByCaptain: true).ConfigureAwait(false);
                 _eventLog.Record("walkaround.techLogRaised", new { finding = finding.Id, title = finding.TechLogTitle, category = finding.TechLogCategory.ToString(), confirmed = raised });
             }
             catch (Exception ex)

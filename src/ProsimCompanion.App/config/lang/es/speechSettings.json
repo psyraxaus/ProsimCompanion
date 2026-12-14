@@ -829,6 +829,10 @@
     "techLog": {
       "title": "Tech Log y MEL",
       "hint": "La capa de papeleo: categorías de diferido, fechas de vencimiento, briefings de prevuelo. Nunca un fallo, nunca una escritura de dataref",
+      "firstYes": {
+        "label": "Anotar los defectos de la inspección exterior con el primer sí",
+        "hint": "Tu sí a la pregunta «shall I raise it?» de la inspección exterior anota el defecto de inmediato. El FO dice «Logged: …» y no vuelve a preguntar «Confirm?». Las demás entradas del tech log conservan su confirmación."
+      },
       "offer": {
         "label": "Ofrecer anotaciones en el tech log tras un anormal",
         "hint": "Tras el apagado el FO ofrece anotar cada anormal gestionado en este vuelo. Silencioso en un vuelo normal."
