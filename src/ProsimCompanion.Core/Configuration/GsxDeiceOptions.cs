@@ -37,9 +37,24 @@ public sealed class GsxDeiceOptions
     /// sequence — every earlier service done, the OFP loaded, the weather known.
     /// <c>"afterBoardingComplete"</c>: on the boarding-completed edge, so the captain decides
     /// while the last services finish; the question is re-asked once when the step's turn
-    /// comes if it is still unanswered.</summary>
+    /// comes if it is still unanswered.
+    /// <c>"readyForPushback"</c> (rc.19, owner rule 2026-12-15: de-icing is requested only
+    /// when the doors are closed and the aircraft is ready for pushback): when every
+    /// passenger, service and cargo door reads closed in ProSim, the jetway and stairs are
+    /// disconnected and the final loadsheet is sent — also after the departure sequence
+    /// completed. The beacon pushback sequence then waits at ready-for-push until the
+    /// de-icing is complete or declined.</summary>
     [OptionField(FieldKind.Select, "gsxSettings.deice.askWhen", Choices = "deiceAskWhen", DependsOn = "AutoRequest=ask | AutoRequest=auto")]
     public string AskWhen { get; set; } = AskWhenStepIsNext;
+
+    /// <summary>Where the treatment is done (rc.19). <c>"stand"</c> (default, the behaviour
+    /// until now): GSX is called at the stand. <c>"remotePad"</c>: nothing is called at the
+    /// stand; the request goes to GSX after the pushback, when the tug has disconnected, and
+    /// GSX's own ice-warning offer at the pushback is answered No. When GSX refuses the
+    /// request there, the app says so and uses <c>stand</c> at that airport for the rest of
+    /// the session.</summary>
+    [OptionField(FieldKind.Select, "gsxSettings.deice.location", Choices = "deiceLocation", DependsOn = "AutoRequest=ask | AutoRequest=auto")]
+    public string Location { get; set; } = LocationStand;
 
     /// <summary>How long an unanswered question stands before it counts as declined (source
     /// <c>timeout</c>). Silence from the FO's listen never declines — only this expiry does;
@@ -72,6 +87,19 @@ public sealed class GsxDeiceOptions
 
     public const string AskWhenStepIsNext = "whenStepIsNext";
     public const string AskWhenAfterBoardingComplete = "afterBoardingComplete";
+    public const string AskWhenReadyForPushback = "readyForPushback";
+
+    public const string LocationStand = "stand";
+    public const string LocationRemotePad = "remotePad";
+
+    /// <summary>True for <see cref="AskWhenReadyForPushback"/>.</summary>
+    public static bool AsksAtReadyForPushback(string? askWhen)
+        => string.Equals(askWhen, AskWhenReadyForPushback, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True for <see cref="LocationRemotePad"/>; every other value (the default, a
+    /// typo) reads as <see cref="LocationStand"/>.</summary>
+    public static bool AtRemotePad(string? location)
+        => string.Equals(location, LocationRemotePad, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True for <see cref="AskWhenAfterBoardingComplete"/>; every other value (the
     /// default, a typo) reads as <see cref="AskWhenStepIsNext"/>.</summary>

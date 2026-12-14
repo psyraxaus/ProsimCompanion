@@ -597,7 +597,7 @@ public sealed class GsxQuestionCatalog
             : deice.Declined is not null
             ? $"the captain declined de-icing ({deice.Declined})"
             : deice.RequestThisCycle
-                ? "de-icing is requested this departure"
+                ? deice.AtPad ? "de-icing is planned at the pad after the pushback" : "de-icing is requested this departure"
                 : $"policy verdict {deice.Verdict} — GSX's own icing judgement stands";
         RecordDecision(
             "de-icing offer",
@@ -626,7 +626,9 @@ public sealed class GsxQuestionCatalog
 
         if (deice.RequestThisCycle)
         {
-            return true;
+            // Planned for the pad after the pushback (gsx.deice.location = remotePad, rc.19):
+            // the offer at the pushback is for a treatment here and now — No.
+            return !deice.AtPad;
         }
 
         if (deice.Declined is not null)

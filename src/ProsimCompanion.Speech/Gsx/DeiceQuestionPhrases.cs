@@ -23,6 +23,21 @@ public static class DeiceQuestionPhrases
     /// pushback request. Probed by <c>deice-reminder</c>; keep the wording stable.</summary>
     public const string StillOpenPrompt = "Captain, de-icing is still open — request it or no de-icing?";
 
+    /// <summary>The yes line with <c>gsx.deice.location = remotePad</c> (rc.19). Probed by
+    /// <c>deice-ready-for-pushback</c>; keep the wording stable.</summary>
+    public const string PadReadback = "Copied — we'll de-ice at the pad after pushback.";
+
+    /// <summary>What the FO says when GSX did not take the request after the pushback.</summary>
+    public const string PadUnavailableLine = "GSX can't de-ice us here. De-icing was not done.";
+
+    /// <summary>The table for the running app: as <see cref="Table"/>, with the yes line
+    /// taken from the store's plan (the stand or the pad).</summary>
+    public static CaptainsQuestionPhrases Create(DeiceRequestStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        return Table with { YesReadbackFor = _ => store.Snapshot().AtPad ? PadReadback : null };
+    }
+
     private static readonly IReadOnlyList<string> Grammar =
     [
         .. ConfirmVocabulary.Affirm, .. ConfirmVocabulary.Negative, .. ConfirmVocabulary.SayAgain,

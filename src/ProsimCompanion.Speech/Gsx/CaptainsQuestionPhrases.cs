@@ -72,6 +72,8 @@ public sealed record QuestionReply(QuestionReplyKind Kind, QuestionChoice? Choic
 /// <param name="NoReadback">The FO's no line (yes/no questions).</param>
 /// <param name="PickReadback">The FO's read-back of a pick ("36 Bravo it is.").</param>
 /// <param name="RepeatPrompt">What "say again" repeats; null = the spoken prompt.</param>
+/// <param name="YesReadbackFor">A yes line that depends on the moment; null (or a null
+/// result) = <paramref name="YesReadback"/>.</param>
 public sealed record CaptainsQuestionPhrases(
     string Topic,
     string LogName,
@@ -88,4 +90,10 @@ public sealed record CaptainsQuestionPhrases(
     string? YesReadback = null,
     string? NoReadback = null,
     Func<QuestionChoice, string>? PickReadback = null,
-    Func<CaptainsQuestion, string>? RepeatPrompt = null);
+    Func<CaptainsQuestion, string>? RepeatPrompt = null,
+    Func<CaptainsQuestion, string?>? YesReadbackFor = null)
+{
+    /// <summary>The yes line for one question: <see cref="YesReadbackFor"/> when it gives
+    /// one (the de-icing "at the pad" line), else <see cref="YesReadback"/>.</summary>
+    public string? YesLine(CaptainsQuestion question) => YesReadbackFor?.Invoke(question) ?? YesReadback;
+}

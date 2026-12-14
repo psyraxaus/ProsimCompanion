@@ -72,6 +72,10 @@ public sealed class PushbackTickGatherer : IDisposable
     // calls the pushback as before.
     private readonly Core.Radios.IPushClearanceRadio? _clearanceRadio;
 
+    // The de-icing hold at ready-for-push (gsx.deice.askWhen = readyForPushback, rc.19):
+    // optional — without the store the sequence is as before.
+    private readonly DeiceRequestStore? _deice;
+
     public PushbackTickGatherer(
         IGsxRemoteApi api,
         IGsxServiceLifecycleView lifecycle,
@@ -82,9 +86,11 @@ public sealed class PushbackTickGatherer : IDisposable
         LoadsheetStore loadsheets,
         IFlightPhaseSource flight,
         IGroundFactsSource groundFacts,
-        Core.Radios.IPushClearanceRadio? clearanceRadio = null)
+        Core.Radios.IPushClearanceRadio? clearanceRadio = null,
+        DeiceRequestStore? deice = null)
     {
         _clearanceRadio = clearanceRadio;
+        _deice = deice;
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(lifecycle);
         ArgumentNullException.ThrowIfNull(automation);
@@ -130,6 +136,9 @@ public sealed class PushbackTickGatherer : IDisposable
         var pushbackCallable = pushback is { State: GsxServiceState.Callable, CanTrigger: true };
         var pushbackStatus = _pushbackStatus.Value;
         var data = _flight.Snapshot().Data;
+        var deiceHold = _deice is null
+            ? null
+            : DeiceRequestPolicy.HoldForPush(_deice.Snapshot(), options.Deice, DateTimeOffset.UtcNow);
 
         return new PushbackTickReading(
             Phase: phase,
@@ -168,7 +177,9 @@ public sealed class PushbackTickGatherer : IDisposable
                 ClearanceWaitSec: options.PushClearanceWaitSec,
                 CloseDoors: options.SeqCloseDoors,
                 RetractJetway: options.SeqRetractJetway,
-                RemoveEquipment: options.SeqRemoveEquipment),
+                RemoveEquipment: options.SeqRemoveEquipment,
+                DeiceHold: deiceHold?.Reason,
+                DeiceHoldBounded: deiceHold?.Bounded == true),
             Delays: new PushbackSequencer.Delays(
                 options.SeqDoorsCloseDelayMinSec, options.SeqDoorsCloseDelayMaxSec,
                 options.SeqJetwayRetractDelayMinSec, options.SeqJetwayRetractDelayMaxSec,

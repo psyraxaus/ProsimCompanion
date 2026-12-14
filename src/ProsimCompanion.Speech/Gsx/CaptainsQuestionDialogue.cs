@@ -265,7 +265,7 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
                         case QuestionReplyKind.Yes:
                             Record(table, table.AnsweredPayload(question, reply, heard));
                             store.Accept("voice");
-                            await ReadBackAsync(table.YesReadback, cancellationToken).ConfigureAwait(false);
+                            await ReadBackAsync(table.YesLine(question), cancellationToken).ConfigureAwait(false);
                             return;
 
                         case QuestionReplyKind.No:

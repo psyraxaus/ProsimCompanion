@@ -307,7 +307,17 @@
       },
       "askWhenOptions": {
         "stepIsNext": "Als de de-icingstap de volgende is (elke eerdere service klaar)",
-        "afterBoarding": "Na boarding voltooid (één keer opnieuw gevraagd als de stap de volgende is)"
+        "afterBoarding": "Na boarding voltooid (één keer opnieuw gevraagd als de stap de volgende is)",
+        "readyForPushback": "Wanneer klaar voor pushback (deuren dicht, slurf en trappen weg, definitieve loadsheet verzonden)"
+      },
+      "location": {
+        "label": "Waar de-icen",
+        "hint": "Op de standplaats, of op een pad na de pushback.",
+        "more": "Op de standplaats (standaard): GSX wordt op de standplaats opgeroepen, zoals voorheen. Op een pad na de pushback: op de standplaats wordt niets opgeroepen; de FO zegt 'We'll de-ice at the pad after pushback', het verzoek gaat naar GSX als de trekker is losgekoppeld, en GSX's eigen ijswaarschuwing bij de pushback krijgt Nee als antwoord. Neemt GSX het verzoek daar niet aan, dan zegt de FO dat en gebruikt de app op die luchthaven de standplaats tot je haar herstart."
+      },
+      "locationOptions": {
+        "stand": "Op de standplaats",
+        "remotePad": "Op een pad na de pushback"
       },
       "timeout": { "label": "Antwoordtime-out", "hint": "Hoe lang de vraag open staat voordat ze als nee telt. Het zwijgen van de FO beslist het nooit — zeg 'request de-icing' of 'no de-icing', of gebruik de knoppen van het Status-bord, tot dit afloopt." },
       "remindWhenUnanswered": {

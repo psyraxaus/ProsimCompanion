@@ -120,6 +120,54 @@ public static class DeiceRequestPolicy
             || (result.Evidence?.StartsWith("frost", StringComparison.Ordinal) ?? false);
     }
 
+    /// <summary>
+    /// What holds the beacon pushback sequence at ready-for-push, with
+    /// <c>gsx.deice.askWhen = readyForPushback</c> (rc.19): null when nothing does.
+    /// <list type="bullet">
+    /// <item>The policy has not decided yet (the doors, the jetway or the final loadsheet
+    /// are not there): a BOUNDED hold — the sequencer gives up after
+    /// <see cref="PushbackSequencer.DeiceDecisionWaitSec"/>, a decision that never comes
+    /// must not block the push.</item>
+    /// <item>The captain's question stands (not one kept open after its timeout).</item>
+    /// <item>De-icing is requested at the stand and GSX has not completed it.</item>
+    /// </list>
+    /// A treatment planned for the pad holds nothing once it is answered. Every other
+    /// <c>askWhen</c> value, and auto-request off, return null: the sequence is as before.
+    /// </summary>
+    public static PushHold? HoldForPush(DeiceRequestSnapshot deice, GsxDeiceOptions options, DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(deice);
+        ArgumentNullException.ThrowIfNull(options);
+        if (!GsxDeiceOptions.AsksAtReadyForPushback(options.AskWhen) || Mode(options.AutoRequest) == GsxDeiceOptions.AutoRequestOff)
+        {
+            return null;
+        }
+
+        if (deice.Completed is not null || deice.Declined is not null)
+        {
+            return null;
+        }
+
+        if (deice.RequestThisCycle)
+        {
+            return deice.AtPad ? null : new("de-icing requested — waiting for GSX to complete it", Bounded: false);
+        }
+
+        if (deice.HoldsDeparture(nowUtc))
+        {
+            return new("the captain's de-icing question is open", Bounded: false);
+        }
+
+        return deice.Verdict == DeicePolicyVerdict.Pending
+            ? new("the de-icing policy has not decided yet (doors closed, jetway and stairs off, final loadsheet sent)", Bounded: true)
+            : null;
+    }
+
+    /// <summary>One hold of the pushback sequence for de-icing.</summary>
+    /// <param name="Reason">For the decision log.</param>
+    /// <param name="Bounded">True: the sequencer releases it by itself after its wait.</param>
+    public sealed record PushHold(string Reason, bool Bounded);
+
     /// <summary>The captain's question for an <c>ask</c> verdict.</summary>
     public static string Prompt(Result result)
     {
@@ -155,7 +203,9 @@ public static class DeiceRequestPolicy
         ArgumentNullException.ThrowIfNull(configured);
         ArgumentNullException.ThrowIfNull(deice);
 
-        var place = deice.RequestThisCycle || deice.HoldsDeparture(nowUtc) || deice.Undecided;
+        // RequestAtStand, not RequestThisCycle: a treatment planned for the pad after the
+        // pushback (gsx.deice.location = remotePad, rc.19) has no step at the stand.
+        var place = deice.RequestAtStand || deice.HoldsDeparture(nowUtc) || deice.Undecided;
         if (!place)
         {
             return configured;

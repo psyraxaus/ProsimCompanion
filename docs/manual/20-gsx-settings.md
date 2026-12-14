@@ -298,6 +298,8 @@ The pop-up questions GSX asks, and de-icing.
 | **Tug question during boarding** | **No** | **Don't answer** leaves the menu to you. |
 | **Auto-accept de-ice offer** | off | On: the app accepts GSX's ice warning and picks **De-ice fluid** (`Type IV`) and **Concentration** (`75 / 25`). |
 | **Request de-icing from the weather** | **Off — GSX's offer and my own request only** | **Ask me**: the First Officer asks when the weather calls for it (**OAT threshold** `3` °C). |
+| **When to ask** | **When the de-icing step is next** | **When ready for pushback**: the question comes when all doors are closed, the jetway and stairs are off and the final loadsheet is sent. The beacon pushback sequence waits for the answer and for the treatment. |
+| **Where to de-ice** | **At the stand** | **At a pad after pushback**: nothing is called at the stand. The request goes to GSX when the tug has disconnected. |
 | **Remind me of an unanswered de-icing question** | off | On: in icing weather an unanswered question is not a no. It stays open, and the First Officer asks again after the Before Start checklist and at the pushback request. The pushback is never held. |
 
 **Check it:** during a turnaround no crew or Follow-Me question stays open in the sim. A
@@ -316,6 +318,23 @@ pushback is never held. The First Officer asks once more after the Before Start 
 and once more when you request pushback: *"Captain, de-icing is still open — request it or
 no de-icing?"*. In other weather the timeout still counts as a no, and the First Officer
 says once *"De-icing was not requested."* when you request pushback.
+
+**When ready for pushback.** Set **When to ask** to **When ready for pushback** when you
+want de-icing as the last thing before the push. The question comes only when every
+passenger, service and cargo door reads closed in ProSim, the jetway and the stairs are
+disconnected, and the final loadsheet is sent. A door that opens again before that keeps the
+question back. Then the beacon pushback sequence stops at "ready for push": it does not ask
+ATC and does not call the tug until you answer *no*, or until GSX has completed the
+treatment. Your own *"request pushback"* always ends this wait. If the app cannot decide
+(for example, no final loadsheet), the sequence waits 90 seconds and then goes on.
+
+**At a pad after pushback.** With **Where to de-ice** on **At a pad after pushback** the
+First Officer answers your *yes* with *"Copied — we'll de-ice at the pad after pushback."*
+Nothing is called at the stand, and GSX's own ice warning at the pushback is answered *No*.
+When the tug has disconnected, the app sends the de-icing request to GSX. The app does not
+know where the pads of an airport are: GSX decides if it can de-ice the aircraft where it
+is. If GSX does not take the request, the First Officer says *"GSX can't de-ice us here.
+De-icing was not done."* and the app uses the stand at that airport until you restart it.
 
 **The GSX menu card and the automation.** The card does not take your click while the
 automation is answering the same menu. A line that moved before your click arrived is not

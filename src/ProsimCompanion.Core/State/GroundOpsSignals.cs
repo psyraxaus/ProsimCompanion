@@ -127,6 +127,13 @@ public sealed class GroundOpsSignals
     public event Action? PushbackRequested;
 
     public void RaisePushbackRequested() => PushbackRequested?.Invoke();
+
+    /// <summary>GSX did not take the de-icing request made after the pushback
+    /// (<c>gsx.deice.location = remotePad</c>, rc.19) — the FO says so. The argument is the
+    /// departure airport, empty when not known.</summary>
+    public event Action<string>? DeicePadUnavailable;
+
+    public void RaiseDeicePadUnavailable(string icao) => DeicePadUnavailable?.Invoke(icao);
 }
 
 /// <summary>Why a <see cref="GroundOpsSignals.FlightCycleReset"/> was raised.</summary>

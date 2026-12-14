@@ -51,8 +51,15 @@ public sealed record DeiceRequestSnapshot(
     DeiceCompletion? Completed = null,
     bool KeepOpenOnTimeout = false,
     bool KeptOpenAfterTimeout = false,
-    string Reminded = "") : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
+    string Reminded = "",
+    bool AtPad = false) : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
 {
+    /// <summary>True when de-icing is to be called at the stand this cycle: requested, and
+    /// not planned for the pad after the pushback (<see cref="AtPad"/>,
+    /// <c>gsx.deice.location = remotePad</c>). The departure sequence places its DeIce step
+    /// on this.</summary>
+    public bool RequestAtStand => RequestThisCycle && !AtPad;
+
     /// <summary>True while the open question holds the departure sequence: it stands, its
     /// TTL has not passed, and it is not one kept open after its timeout
     /// (<see cref="KeptOpenAfterTimeout"/> — that one waits for the captain on the Status
@@ -151,6 +158,8 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
     /// <param name="keepOpenOnTimeout">True: an unanswered question is not declined when its
     /// TTL passes (<see cref="ExpireOverdue"/>) — icing conditions with
     /// <c>gsx.deice.remindWhenUnanswered</c> on.</param>
+    /// <param name="atPad">True: the treatment is planned for the pad after the pushback
+    /// (<c>gsx.deice.location = remotePad</c>) — nothing is called at the stand.</param>
     public void Publish(
         DeicePolicyVerdict verdict,
         string reason,
@@ -159,7 +168,8 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
         string? icao,
         string prompt,
         TimeSpan? questionTtl = null,
-        bool keepOpenOnTimeout = false)
+        bool keepOpenOnTimeout = false,
+        bool atPad = false)
     {
         ArgumentNullException.ThrowIfNull(reason);
         ArgumentNullException.ThrowIfNull(precip);
@@ -180,6 +190,7 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
                     Precip = precip,
                     Icao = icao,
                     DecidedAtUtc = now,
+                    AtPad = atPad,
                     KeepOpenOnTimeout = keepOpenOnTimeout && verdict == DeicePolicyVerdict.Ask,
                     KeptOpenAfterTimeout = s.KeptOpenAfterTimeout && verdict == DeicePolicyVerdict.Ask,
                 };

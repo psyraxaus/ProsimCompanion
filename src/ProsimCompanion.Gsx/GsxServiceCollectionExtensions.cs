@@ -108,6 +108,7 @@ public static class GsxServiceCollectionExtensions
         // De-icing (2026-10-09): the weather/OAT auto-request policy that shapes the
         // departure sequence, and the first read of GSX's own DEICING_STATE LVAR (evidence
         // for the diagnostics page until a flight settles its values).
+        services.AddSingleton<Automation.IDeicePushReadinessSource, Automation.DeicePushReadinessSource>();
         services.AddStartupModule<Automation.GsxDeiceRequestService>();
         services.AddStartupModule<Sync.GsxDeiceStateMonitor>();
         // GSX's own flight plan against ours (2026-12-08): a row on the GSX status card, and

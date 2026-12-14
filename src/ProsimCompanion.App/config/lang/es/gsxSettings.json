@@ -307,7 +307,17 @@
       },
       "askWhenOptions": {
         "stepIsNext": "Cuando el paso de deshielo es el siguiente (todos los servicios anteriores hechos)",
-        "afterBoarding": "Tras completar el embarque (se vuelve a preguntar una vez cuando el paso es el siguiente)"
+        "afterBoarding": "Tras completar el embarque (se vuelve a preguntar una vez cuando el paso es el siguiente)",
+        "readyForPushback": "Cuando esté listo para el pushback (puertas cerradas, pasarela y escaleras retiradas, hoja de carga final enviada)"
+      },
+      "location": {
+        "label": "Dónde deshelar",
+        "hint": "En el puesto, o en una plataforma después del pushback.",
+        "more": "En el puesto (por defecto): se llama a GSX en el puesto, como antes. En una plataforma después del pushback: no se llama nada en el puesto; el FO dice 'We'll de-ice at the pad after pushback', la petición va a GSX cuando el tractor se ha desconectado, y el aviso de hielo de GSX en el pushback se responde No. Si GSX no acepta la petición allí, el FO lo dice y la app usa el puesto en ese aeropuerto hasta que la reinicies."
+      },
+      "locationOptions": {
+        "stand": "En el puesto",
+        "remotePad": "En una plataforma después del pushback"
       },
       "timeout": { "label": "Tiempo de respuesta", "hint": "Cuánto tiempo se mantiene la pregunta antes de contar como no. El silencio del FO nunca la decide — di 'request de-icing' o 'no de-icing', o usa los botones del tablero de Estado, hasta que se agote." },
       "remindWhenUnanswered": {

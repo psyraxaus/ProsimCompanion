@@ -50,7 +50,21 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<GsxDeiceRequestService> _logger;
     private readonly IDataRefSubscription<double> _oat;
+    private readonly IDeicePushReadinessSource? _readiness;
     private readonly object _gate = new();
+
+    // gsx.deice.askWhen = readyForPushback (rc.19): doors, jetway and the final loadsheet have
+    // no common change event, so the armed check is sampled once per second while a verdict
+    // is still owed (a cheap read of cached values; nothing is polled on the wire).
+    private static readonly TimeSpan ReadyTickInterval = TimeSpan.FromSeconds(1);
+    private Timer? _readyTimer;
+    private string? _lastReadyMissing;
+    private bool _directRequested;
+    private bool _padRequested;
+
+    // Airports where GSX refused the request after the pushback: "stand" is used there for
+    // the rest of the session (gsx.deice.location = remotePad falls back).
+    private readonly HashSet<string> _padRefused = new(StringComparer.OrdinalIgnoreCase);
     private IDisposable? _weatherObserver;
     private DeicePolicyVerdict _lastLoggedVerdict = DeicePolicyVerdict.Pending;
     private string? _lastLoggedReason;
@@ -68,7 +82,8 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         GsxDiagnosticsStore diagnostics,
         GroundOpsSignals signals,
         JsonlEventLog eventLog,
-        ILogger<GsxDeiceRequestService> logger)
+        ILogger<GsxDeiceRequestService> logger,
+        IDeicePushReadinessSource? readiness = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(cycle);
@@ -96,6 +111,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _signals = signals;
         _eventLog = eventLog;
         _logger = logger;
+        _readiness = readiness;
 
         // The same OAT dataref the flight-data source feeds the FO's icing advisory from —
         // registered once here, read from the cache (never polled).
@@ -113,6 +129,22 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _store.StepBecameNext += OnStepBecameNext;
         _store.KeptOpen += OnKeptOpen;
         _signals.FlightCycleReset += OnFlightCycleReset;
+        _signals.PushbackProgress += OnPushbackProgress;
+        _readyTimer = new Timer(_ => ReadyTick(), null, ReadyTickInterval, ReadyTickInterval);
+        Evaluate();
+    }
+
+    /// <summary>One sample of the ready-for-pushback arming. A no-op unless the mode is
+    /// <c>readyForPushback</c> and this cycle's verdict is still Pending. Internal for tests.</summary>
+    internal void ReadyTick()
+    {
+        var deice = _options.CurrentValue.Deice;
+        if (_readiness is null || !GsxDeiceOptions.AsksAtReadyForPushback(deice.AskWhen)
+            || _store.Snapshot().Verdict != DeicePolicyVerdict.Pending)
+        {
+            return;
+        }
+
         Evaluate();
     }
 
@@ -127,6 +159,8 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _store.StepBecameNext -= OnStepBecameNext;
         _store.KeptOpen -= OnKeptOpen;
         _signals.FlightCycleReset -= OnFlightCycleReset;
+        _signals.PushbackProgress -= OnPushbackProgress;
+        _readyTimer?.Dispose();
         _oat.Dispose();
     }
 
@@ -165,6 +199,9 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         {
             _lastLoggedVerdict = DeicePolicyVerdict.Pending;
             _lastLoggedReason = null;
+            _lastReadyMissing = null;
+            _directRequested = false;
+            _padRequested = false;
         }
 
         Evaluate();
@@ -216,9 +253,83 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
             askWhen = AskWhen(_options.CurrentValue),
         });
 
+        if (answer.Accepted && answer.Source != "called" && _store.Snapshot().AtPad)
+        {
+            // gsx.deice.location = remotePad: nothing is called at the stand.
+            RecordDecision("de-ice request", $"answered yes ({answer.Source}) — de-icing at the pad: requested after the pushback, when the tug has disconnected");
+            return;
+        }
+
         if (answer.Accepted && _cycle.Complete && answer.Source != "called")
         {
             _ = RequestDirectlyAsync(answer.Source);
+        }
+    }
+
+    /// <summary>The tug has disconnected (<see cref="PushbackStage.Clear"/>): the moment a
+    /// treatment planned for the pad is requested from GSX — once per departure.</summary>
+    private void OnPushbackProgress(PushbackStage stage)
+    {
+        if (stage != PushbackStage.Clear)
+        {
+            return;
+        }
+
+        var snapshot = _store.Snapshot();
+        lock (_gate)
+        {
+            if (!snapshot.AtPad || !snapshot.RequestThisCycle || snapshot.Completed is not null || _padRequested)
+            {
+                return;
+            }
+
+            _padRequested = true;
+        }
+
+        _ = RequestAtPadAsync(snapshot.Icao);
+    }
+
+    /// <summary>The request after the pushback. The code knows nothing about de-icing pads:
+    /// GSX decides whether it de-ices where the aircraft stands now. A refusal is reported
+    /// (decision, <c>gsx-deice-pad</c> event, the FO's line through
+    /// <see cref="GroundOpsSignals.DeicePadUnavailable"/>) and that airport uses
+    /// <c>stand</c> for the rest of the session. Internal for tests.</summary>
+    internal async Task RequestAtPadAsync(string? icao)
+    {
+        try
+        {
+            var outcome = await _serviceControl.TryCallAsync(GsxServiceAction.RequestDeice).ConfigureAwait(false);
+            var taken = outcome.Status is GsxServiceCallStatus.Called or GsxServiceCallStatus.AlreadySatisfied;
+            RecordDecision("de-ice request", $"pushback complete — de-icing at the pad requested: {outcome.Status}: {outcome.Detail}");
+            _eventLog.Record("gsx-deice-pad", new
+            {
+                icao,
+                status = outcome.Status.ToString(),
+                detail = outcome.Detail,
+                fallbackToStand = !taken,
+            });
+
+            if (taken)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(icao))
+            {
+                lock (_gate)
+                {
+                    _padRefused.Add(icao);
+                }
+            }
+
+            _logger.LogWarning(
+                "GSX did not take the de-icing request after the pushback at {Icao} ({Status}: {Detail}) — de-icing location falls back to the stand at this airport for this session",
+                icao ?? "the departure airport", outcome.Status, outcome.Detail);
+            _signals.RaiseDeicePadUnavailable(icao ?? "");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "De-ice request at the pad failed");
         }
     }
 
@@ -241,6 +352,16 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         return snapshot.StepNext || (GsxDeiceOptions.AsksAfterBoarding(askWhen) && boardingCompleted);
+    }
+
+    /// <summary>The <c>readyForPushback</c> arming (rc.19): the doors, the jetway and stairs
+    /// and the final loadsheet — never the step's turn or the boarding edge. Once a verdict
+    /// is published it stays armed for the cycle (a door opened again after the question
+    /// was asked does not take the question back). Pure, for tests.</summary>
+    public static bool ArmedAtReadyForPushback(DeiceRequestSnapshot snapshot, DeicePushReadiness? readiness)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return snapshot.Verdict != DeicePolicyVerdict.Pending || readiness is { Ready: true };
     }
 
     /// <summary>One evaluation. Serialized; cheap when nothing changed (the store notifies
@@ -279,17 +400,51 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
                     // completed" 4 ms later, and no verdict was ever published) still gets its
                     // one verdict — a late "yes" rides OnAnswered's direct call.
                     var snapshot = _store.Snapshot();
+                    var atReady = GsxDeiceOptions.AsksAtReadyForPushback(options.Deice.AskWhen);
                     var verdictOwed = snapshot.StepNext && snapshot.Verdict == DeicePolicyVerdict.Pending;
-                    if (!_cycle.Started || (_cycle.Complete && !verdictOwed) || !_flightState.CurrentPhase.IsAtGate())
+                    if (!_cycle.Started || !_flightState.CurrentPhase.IsAtGate())
                     {
                         return;
                     }
 
-                    if (!Armed(snapshot, options.Deice.AskWhen, BoardingCompletedThisCycle()))
+                    if (atReady)
                     {
-                        return;
+                        // This mode works after the cycle is complete too: the doors close and
+                        // the jetway leaves after the last departure service, as a rule.
+                        var readiness = _readiness?.Read();
+                        if (!ArmedAtReadyForPushback(snapshot, readiness))
+                        {
+                            var missing = readiness?.Missing() ?? "no door / jetway reading";
+                            if (!string.Equals(missing, _lastReadyMissing, StringComparison.Ordinal))
+                            {
+                                _lastReadyMissing = missing;
+                                _logger.LogDebug("De-ice policy waits for ready-for-pushback: {Missing}", missing);
+                            }
+
+                            return;
+                        }
+
+                        if (snapshot.Verdict == DeicePolicyVerdict.Pending)
+                        {
+                            RecordDecision("de-ice ready for pushback", "doors closed, jetway and stairs off, final loadsheet sent — the de-icing policy decides now");
+                        }
+                    }
+                    else
+                    {
+                        if (_cycle.Complete && !verdictOwed)
+                        {
+                            return;
+                        }
+
+                        if (!Armed(snapshot, options.Deice.AskWhen, BoardingCompletedThisCycle()))
+                        {
+                            return;
+                        }
                     }
                 }
+
+                var atPad = !modeOff && GsxDeiceOptions.AtRemotePad(options.Deice.Location)
+                    && (origin is null || !_padRefused.Contains(origin));
 
                 var result = DeiceRequestPolicy.Evaluate(new DeiceRequestPolicy.Inputs(
                     Mode: options.Deice.AutoRequest,
@@ -307,7 +462,18 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
                     origin,
                     DeiceRequestPolicy.Prompt(result),
                     options.Deice.QuestionTtl,
-                    keepOpenOnTimeout: options.Deice.RemindWhenUnanswered && DeiceRequestPolicy.IcingMoisture(result));
+                    keepOpenOnTimeout: options.Deice.RemindWhenUnanswered && DeiceRequestPolicy.IcingMoisture(result),
+                    atPad: atPad);
+
+                // readyForPushback + auto: the Request verdict comes after the departure
+                // sequence finished, so no sequencer step carries it — call it here, once.
+                if (!modeOff && GsxDeiceOptions.AsksAtReadyForPushback(options.Deice.AskWhen)
+                    && result.Verdict == DeicePolicyVerdict.Request && !atPad && _cycle.Complete && !_directRequested
+                    && _store.Snapshot() is { RequestThisCycle: true, Completed: null })
+                {
+                    _directRequested = true;
+                    _ = RequestDirectlyAsync("policy");
+                }
 
                 if (result.Verdict != _lastLoggedVerdict || !string.Equals(result.Reason, _lastLoggedReason, StringComparison.Ordinal))
                 {
@@ -325,6 +491,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
                         thresholdC = options.Deice.OatThresholdC,
                         requirePrecipitation = options.Deice.RequirePrecipitation,
                         askWhen = AskWhen(options),
+                        location = atPad ? GsxDeiceOptions.LocationRemotePad : GsxDeiceOptions.LocationStand,
                         questionTimeoutMinutes = (int)options.Deice.QuestionTtl.TotalMinutes,
                         stepNext = _store.Snapshot().StepNext,
                     });
@@ -341,8 +508,8 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         => _lifecycle.SnapshotCycles().TryGetValue(GsxServiceIds.Boarding, out var boarding) && boarding.Completed;
 
     private static string AskWhen(GsxOptions options)
-        => GsxDeiceOptions.AsksAfterBoarding(options.Deice.AskWhen)
-            ? GsxDeiceOptions.AskWhenAfterBoardingComplete
+        => GsxDeiceOptions.AsksAfterBoarding(options.Deice.AskWhen) ? GsxDeiceOptions.AskWhenAfterBoardingComplete
+            : GsxDeiceOptions.AsksAtReadyForPushback(options.Deice.AskWhen) ? GsxDeiceOptions.AskWhenReadyForPushback
             : GsxDeiceOptions.AskWhenStepIsNext;
 
     /// <summary>The departure airport's observation as the Flight Status local card holds it

@@ -80,12 +80,14 @@ public sealed class DeiceReminderService : Core.Hosting.IStartupModule, IDisposa
     {
         _watch = _speechStatus.Observe(OnSpeechStatus);
         _signals.PushbackRequested += OnPushbackRequested;
+        _signals.DeicePadUnavailable += OnPadUnavailable;
     }
 
     public void Dispose()
     {
         _watch?.Dispose();
         _signals.PushbackRequested -= OnPushbackRequested;
+        _signals.DeicePadUnavailable -= OnPadUnavailable;
         _stopping.Cancel();
     }
 
@@ -110,6 +112,31 @@ public sealed class DeiceReminderService : Core.Hosting.IStartupModule, IDisposa
     }
 
     private void OnPushbackRequested() => _ = RunAsync(MomentPushback, _stopping.Token);
+
+    private void OnPadUnavailable(string icao) => _ = SayPadUnavailableAsync(_stopping.Token);
+
+    /// <summary>GSX did not take the de-icing request after the pushback
+    /// (<c>gsx.deice.location = remotePad</c>): one line, not behind the reminder option —
+    /// the captain said yes and the aircraft is not de-iced. Internal for tests.</summary>
+    internal async Task SayPadUnavailableAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _arbiter
+                .EnqueueAsync(
+                    new SpeechRequest(DeiceQuestionPhrases.PadUnavailableLine, SpeechPriority.Normal, Ttl: TimeSpan.FromSeconds(60), Tag: "deice.pad"),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down.
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "De-icing pad line failed");
+        }
+    }
 
     /// <summary>One moment. Internal for tests: awaited there, fire-and-forget live.</summary>
     internal async Task RunAsync(string moment, CancellationToken cancellationToken)

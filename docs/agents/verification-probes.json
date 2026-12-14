@@ -6937,6 +6937,38 @@
         "requires-human: the De-Icing card on the Status board reads 'open · not answered in time · stands until you answer' for a kept-open question, and the Open questions card shows it with its two buttons."
       ],
       "notes": "Feature 2026-12-15 (commit AV, rc.19 batch; unverified live). From the EFRO flight of 2026-12-14: the de-icing question was declined by its timeout in freezing precipitation and nothing was said before the push. DeiceRequestPolicy.IcingMoisture (Gsx) decides 'icing weather'; GsxDeiceRequestService passes keepOpenOnTimeout to DeiceRequestStore.Publish; DeiceRequestStore.ExpireOverdue removes the TTL of the question in place of the decline (KeptOpenAfterTimeout) and raises KeptOpen; DeiceRequestSnapshot.HoldsDeparture is what the departure sequence now reads (EffectiveSteps, HoldReason), so a kept-open question does not hold it. DeiceReminderService (Speech) waits for FoLineGate (checklist, FO away, microphone, radio) and calls DeiceRequestStore.Remind(moment); the store raises the question again with Reminder true and CaptainsQuestionDialogue voices DeiceQuestionPhrases.StillOpenPrompt. The Before Start moment is the SpeechStatusStore.SpokenChecklist edge to 'Before Start'; the pushback moment is GroundOpsSignals.PushbackRequested (GsxServiceControl for the command, GsxDeiceRequestService for the GSX Departure Requested edge). GSX's own ice-warning offer is left to the pilot while the question is open, as before."
+    },
+    {
+      "id": "deice-ready-for-pushback",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "gsx-deice-policy",
+        "fieldsWhenPresent": {
+          "mode": [
+            "askWhen",
+            "location"
+          ]
+        }
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with gsx.deice.autoRequest = ask or auto. Every 'gsx-deice-policy' verdict event (the ones with mode) now carries location: 'stand' | 'remotePad' beside askWhen: 'whenStepIsNext' | 'afterBoardingComplete' | 'readyForPushback'. With the defaults (whenStepIsNext, stand) nothing else below applies and the gsx-deice-policy probe is unchanged.",
+        "askWhen readyForPushback, trigger: gsx-decision 'de-ice ready for pushback' ('doors closed, jetway and stairs off, final loadsheet sent — the de-icing policy decides now'). assert-present: the verdict event comes in the same second and NOT at 'de-ice step next' nor at the Boarding Completed edge; it may come after 'gsx-departure-complete' (the usual order: the beacon sequence closes the doors and removes the jetway after the departure services). Check the trigger against the telemetry of commit AU: no 'door.changed' {open true} without a later {open false} for the same door before it (flight-sample drs is empty at the trigger), the last 'jetway.state' before it reads 'disconnected', and the final loadsheet is sent.",
+        "assert-absent (owner rule 2026-12-15): a 'deice-question' or a DeIce service Requested edge while a door reads open or 'jetway.state' reads connected / moving, with askWhen readyForPushback. A door that opens again AFTER the question was asked does not take the question back (not a failure).",
+        "assert-present (the departure is not held): with readyForPushback the gsx-decision 'hold DeIce' 'de-icing policy — decided when this step's turn comes' ends at 'de-ice step next' and 'gsx-departure-complete' follows with no verdict yet.",
+        "assert-present (the hold of the beacon sequence): gsx-decision 'pushback sequence' 'ready for push held for de-icing — <reason>' once, with reason 'the de-icing policy has not decided yet…' | 'the captain's de-icing question is open' | 'de-icing requested — waiting for GSX to complete it'; then no 'requesting push and start from ATC' and no 'calling pushback' until one of: 'de-icing no longer holds the push — ready for push' (declined, not required, or the de-ice Completed edge), 'pushback requested by the pilot — not holding for de-icing', or 'no de-icing decision in 90s — not holding the push any longer'. A push called while a question was open or the treatment was running, without one of the three lines, is a failure.",
+        "assert-present (stand, yes after the departure is complete): gsx-decision 'de-ice request' 'departure sequence already complete — called directly (voice | web | policy)' and the DeIce lifecycle edges; the holdover card arms at the Completed edge as before; GSX's 'Ice warning' offer at the pushback is then answered No ('de-icing was completed at … this departure').",
+        "location remotePad: after an accepted question gsx-decision 'de-ice request' 'answered yes (…) — de-icing at the pad: requested after the pushback', the FO's 'Copied — we'll de-ice at the pad after pushback.' (speech.spoken), NO DeIce trigger at the stand, and the 'de-icing offer' at the pushback answered No ('de-icing is planned at the pad after the pushback'). At the tug's disconnect (pushback stage Clear, L:FSDT_GSX_VEHICLE_PUSHBACK_STATE 14) one 'gsx-deice-pad' {icao, status, detail, fallbackToStand} and gsx-decision 'de-ice request' 'pushback complete — de-icing at the pad requested: …'. At most one per departure.",
+        "watch: 'gsx-deice-pad' {fallbackToStand true} - GSX did not take the request away from the stand: quote status and detail, expect 'speech.spoken' tag 'deice.pad' 'GSX can't de-ice us here. De-icing was not done.' and the log warning 'GSX did not take the de-icing request after the pushback at <ICAO>'; the next verdict at that airport in the same app run reads location 'stand'. This is the first evidence of what GSX does with a de-icing request after the pushback - record the airport and whether a pad exists there.",
+        "requires-human: Settings → Ground Services → GSX Questions → De-Icing shows 'When to ask' with three choices and 'Where to de-ice' with two; both hide with 'Request de-icing from the weather' off."
+      ],
+      "notes": "Feature 2026-12-15 (commit AW, rc.19 batch; unverified live). Owner rule: de-icing only when the doors are closed and the aircraft is ready for pushback. DeicePushReadinessSource (Gsx) reads the eleven ProSim doors (DoorStateReader), the GSX mirror states of OperateJetways / OperateStairs (docked = Active or Completed, moving = Requested) and LoadsheetStore.Final. GsxDeiceRequestService samples it once per second while the verdict is Pending in this mode (ReadyTick) and evaluates also after DepartureCycleState.Complete; the other two askWhen values keep their return at cycle complete. DeiceRequestPolicy.HoldForPush feeds PushbackSequencer.Inputs.DeiceHold through PushbackTickGatherer; the sequencer holds in ReadyForPush before the ATC request and the pushback call. Remote pad: DeiceRequestSnapshot.AtPad; EffectiveSteps places the DeIce step on RequestAtStand; the request is made on GroundOpsSignals.PushbackProgress(Clear) through IGsxServiceControl.TryCallAsync(RequestDeice). The code has no data on de-icing pads: whether GSX de-ices away from the stand is GSX's answer to that call; a refusal raises GroundOpsSignals.DeicePadUnavailable and puts the airport on an in-memory list (stand for the rest of the app run)."
     }
   ]
 }

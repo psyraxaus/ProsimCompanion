@@ -58,6 +58,13 @@ public sealed class PushbackSequencer
     private bool _waitingAnnounced;
     private bool _holdAnnounced;
     private bool _clearanceSettled;
+    private bool _deiceHoldAnnounced;
+    private bool _deiceHoldGivenUp;
+    private int _deiceHoldTicks;
+
+    /// <summary>How long a bounded de-icing hold (the policy has not decided yet) keeps the
+    /// sequence at ready-for-push before it goes on, in seconds (one tick per second).</summary>
+    public const int DeiceDecisionWaitSec = 90;
 
     /// <param name="pickDelaySeconds">Returns a delay in seconds within [min, max] — inject a
     /// seeded picker in tests.</param>
@@ -86,6 +93,11 @@ public sealed class PushbackSequencer
     /// <param name="RemoveEquipment">Option: the sequence clears the ground equipment.</param>
     /// <param name="PushbackRequested">The pilot asked for the pushback this cycle (voice or
     /// command) — calls the tug at ready-for-push even with <paramref name="CallPushback"/> off.</param>
+    /// <param name="DeiceHold">Why de-icing holds the sequence at ready-for-push
+    /// (<c>gsx.deice.askWhen = readyForPushback</c>, rc.19); null = no hold. The pilot's own
+    /// pushback request overrides it.</param>
+    /// <param name="DeiceHoldBounded">The hold ends by itself after
+    /// <see cref="DeiceDecisionWaitSec"/>.</param>
     public readonly record struct Inputs(
         bool Armed,
         bool BeaconOn,
@@ -99,7 +111,9 @@ public sealed class PushbackSequencer
         bool CloseDoors = true,
         bool RetractJetway = true,
         bool RemoveEquipment = true,
-        bool PushbackRequested = false);
+        bool PushbackRequested = false,
+        string? DeiceHold = null,
+        bool DeiceHoldBounded = false);
 
     /// <summary>Delay bounds for the three timed steps, in seconds.</summary>
     public readonly record struct Delays(
@@ -183,6 +197,10 @@ public sealed class PushbackSequencer
                 {
                     return default; // pause until the beacon comes back
                 }
+                if (HeldForDeice(inputs) is { } held)
+                {
+                    return held;
+                }
                 if (inputs.RequestClearance && !_clearanceSettled)
                 {
                     // ATC first (owner request 2026-11-07) — its own switch since 2026-11-14, so
@@ -264,6 +282,48 @@ public sealed class PushbackSequencer
         _waitingAnnounced = false;
         _holdAnnounced = false;
         _clearanceSettled = false;
+        _deiceHoldAnnounced = false;
+        _deiceHoldGivenUp = false;
+        _deiceHoldTicks = 0;
+    }
+
+    /// <summary>The de-icing hold at ready-for-push: before the ATC request and before the
+    /// pushback call, so "ready for push" is not acted on while de-icing is open. Null = go
+    /// on. Announced once per hold; a bounded hold is given up after its wait; the pilot's
+    /// own pushback request ends any hold (the push is the pilot's to call).</summary>
+    private PushbackTickResult? HeldForDeice(Inputs inputs)
+    {
+        if (inputs.DeiceHold is not { } reason || _deiceHoldGivenUp)
+        {
+            if (_deiceHoldAnnounced && !_deiceHoldGivenUp)
+            {
+                _deiceHoldAnnounced = false;
+                _deiceHoldTicks = 0;
+                return new(PushbackAction.None, "de-icing no longer holds the push — ready for push");
+            }
+
+            return null;
+        }
+
+        if (inputs.PushbackRequested)
+        {
+            _deiceHoldGivenUp = true;
+            return new(PushbackAction.None, $"pushback requested by the pilot — not holding for de-icing ({reason})");
+        }
+
+        if (inputs.DeiceHoldBounded && ++_deiceHoldTicks > DeiceDecisionWaitSec)
+        {
+            _deiceHoldGivenUp = true;
+            return new(PushbackAction.None, $"no de-icing decision in {DeiceDecisionWaitSec}s — not holding the push any longer ({reason})");
+        }
+
+        if (_deiceHoldAnnounced)
+        {
+            return default(PushbackTickResult);
+        }
+
+        _deiceHoldAnnounced = true;
+        return new(PushbackAction.None, $"ready for push held for de-icing — {reason}");
     }
 
     private static bool CanAdvance(Inputs inputs) => inputs.BeaconOn && inputs.ApuRunning;

@@ -307,7 +307,17 @@
       },
       "askWhenOptions": {
         "stepIsNext": "Wenn der Enteisungsschritt als Nächstes dran ist (jeder frühere Dienst erledigt)",
-        "afterBoarding": "Nach Boarding abgeschlossen (einmal erneut gefragt, wenn der Schritt dran ist)"
+        "afterBoarding": "Nach Boarding abgeschlossen (einmal erneut gefragt, wenn der Schritt dran ist)",
+        "readyForPushback": "Wenn bereit für den Pushback (Türen zu, Fluggastbrücke und Treppen weg, Final-Loadsheet gesendet)"
+      },
+      "location": {
+        "label": "Wo enteist wird",
+        "hint": "Am Standplatz oder auf einem Pad nach dem Pushback.",
+        "more": "Am Standplatz (Standard): GSX wird am Standplatz gerufen, wie bisher. Auf einem Pad nach dem Pushback: am Standplatz wird nichts gerufen; der FO sagt 'We'll de-ice at the pad after pushback', die Anforderung geht an GSX, wenn der Schlepper abgekoppelt hat, und GSXs eigene Eiswarnung beim Pushback wird mit Nein beantwortet. Nimmt GSX die Anforderung dort nicht an, sagt der FO das, und die App nutzt an diesem Flughafen den Standplatz, bis du sie neu startest."
+      },
+      "locationOptions": {
+        "stand": "Am Standplatz",
+        "remotePad": "Auf einem Pad nach dem Pushback"
       },
       "timeout": { "label": "Antwort-Timeout", "hint": "Wie lange die Frage steht, bevor sie als Nein zählt. Das Schweigen des FO entscheidet sie nie — sage 'request de-icing' oder 'no de-icing' oder nutze die Schaltflächen der Statustafel, bis das abläuft." },
       "remindWhenUnanswered": {

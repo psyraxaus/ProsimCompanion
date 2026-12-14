@@ -307,7 +307,17 @@
       },
       "askWhenOptions": {
         "stepIsNext": "제빙 단계가 다음일 때 (이전 서비스 모두 완료)",
-        "afterBoarding": "탑승 완료 후 (단계가 다음이 되면 한 번 다시 묻기)"
+        "afterBoarding": "탑승 완료 후 (단계가 다음이 되면 한 번 다시 묻기)",
+        "readyForPushback": "푸시백 준비가 되었을 때 (도어 닫힘, 탑승교와 계단 분리, 최종 로드시트 전송)"
+      },
+      "location": {
+        "label": "제빙 장소",
+        "hint": "주기장에서, 또는 푸시백 후 패드에서.",
+        "more": "주기장 (기본값): 지금까지처럼 주기장에서 GSX를 호출합니다. 푸시백 후 패드: 주기장에서는 아무것도 호출하지 않습니다. 부기장이 'We'll de-ice at the pad after pushback'라고 말하고, 견인차가 분리되면 GSX에 요청하며, 푸시백 때 GSX의 결빙 경고에는 No로 답합니다. GSX가 그곳에서 요청을 받지 않으면 부기장이 알려 주고, 앱을 다시 시작할 때까지 그 공항에서는 주기장을 사용합니다."
+      },
+      "locationOptions": {
+        "stand": "주기장",
+        "remotePad": "푸시백 후 패드"
       },
       "timeout": { "label": "답 시간 제한", "hint": "no로 간주되기 전까지 질문이 유지되는 시간. 부기장의 침묵으로는 결정되지 않습니다 — 시간이 끝날 때까지 'request de-icing' 또는 'no de-icing'이라고 말하거나 상태 보드 버튼을 사용하세요." },
       "remindWhenUnanswered": {

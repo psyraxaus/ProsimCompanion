@@ -288,7 +288,7 @@ public static class SpeechServiceCollectionExtensions
         // ground services?" (issue #169). A new question is a table, not a dialogue.
         services.AddSingleton<Gsx.CaptainsQuestionPhrases>(p => Gsx.PushbackQuestionPhrases.Create(p.GetRequiredService<Gsx.PushbackDirectionVoiceFeature>()));
         services.AddSingleton(Gsx.GateChoicePhrases.Table);
-        services.AddSingleton(Gsx.DeiceQuestionPhrases.Table);
+        services.AddSingleton(p => Gsx.DeiceQuestionPhrases.Create(p.GetRequiredService<DeiceRequestStore>()));
         services.AddSingleton(Gsx.TurnaroundStartPhrases.Table);
         services.AddSingleton(Day.EndOfDutyPhrases.Table);
         // "Any other threats, captain?" after the emergency half of the takeoff briefing

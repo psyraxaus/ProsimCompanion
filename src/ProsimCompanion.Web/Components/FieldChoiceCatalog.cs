@@ -98,6 +98,12 @@ public static class FieldChoiceCatalog
             [
                 (GsxDeiceOptions.AskWhenStepIsNext, T["gsxSettings.deice.askWhenOptions.stepIsNext"].Value),
                 (GsxDeiceOptions.AskWhenAfterBoardingComplete, T["gsxSettings.deice.askWhenOptions.afterBoarding"].Value),
+                (GsxDeiceOptions.AskWhenReadyForPushback, T["gsxSettings.deice.askWhenOptions.readyForPushback"].Value),
+            ],
+            ["deiceLocation"] = T =>
+            [
+                (GsxDeiceOptions.LocationStand, T["gsxSettings.deice.locationOptions.stand"].Value),
+                (GsxDeiceOptions.LocationRemotePad, T["gsxSettings.deice.locationOptions.remotePad"].Value),
             ],
             ["crewAnswer"] = T =>
             [

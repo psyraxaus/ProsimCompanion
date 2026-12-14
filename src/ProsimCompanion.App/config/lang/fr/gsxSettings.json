@@ -307,7 +307,17 @@
       },
       "askWhenOptions": {
         "stepIsNext": "Quand l'étape de dégivrage est la suivante (tous les services précédents faits)",
-        "afterBoarding": "Après embarquement terminé (redemandé une fois quand l'étape est la suivante)"
+        "afterBoarding": "Après embarquement terminé (redemandé une fois quand l'étape est la suivante)",
+        "readyForPushback": "Quand l'avion est prêt pour le repoussage (portes fermées, passerelle et escaliers retirés, loadsheet finale envoyée)"
+      },
+      "location": {
+        "label": "Où dégivrer",
+        "hint": "Au poste, ou sur une aire après le repoussage.",
+        "more": "Au poste (par défaut) : GSX est appelé au poste, comme avant. Sur une aire après le repoussage : rien n'est appelé au poste ; le copilote dit 'We'll de-ice at the pad after pushback', la demande part vers GSX quand le tracteur est déconnecté, et l'avertissement givre de GSX au repoussage reçoit la réponse Non. Si GSX ne prend pas la demande à cet endroit, le copilote le dit et l'application utilise le poste sur cet aéroport jusqu'à son redémarrage."
+      },
+      "locationOptions": {
+        "stand": "Au poste",
+        "remotePad": "Sur une aire après le repoussage"
       },
       "timeout": { "label": "Délai de réponse", "hint": "Combien de temps la question reste posée avant de compter comme non. Le silence du copilote ne la tranche jamais — dis 'request de-icing' ou 'no de-icing', ou utilise les boutons du tableau d'État, jusqu'à expiration." },
       "remindWhenUnanswered": {
