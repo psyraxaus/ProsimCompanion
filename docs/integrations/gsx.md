@@ -243,6 +243,17 @@ closed/moved; a pick acknowledged with no signal in 10 s is reported "sent, unco
 walked or not; one the pilot had open stays where the walk left it. Events:
 `gsx-simbrief-reload` {trigger, outcome, detail, ofpRequestId, pagesSeen, rowMissing}.
 
+**The menu can be moved during the walk (2026-12-15, rc.19).** EFRO 2026-12-14 20:29:38Z, wire
+trace: the service sequencer sent `service.trigger Catering` 15 ms before the walk sent `menu.pick`
+for "Next Page ▶". GSX answered with one `/menu` patch: the gate menu ("Activate Services at ..."),
+not page 2. `GsxMenuPaging.TurnPageAsync` checks only "the rows changed", so the walk read the gate
+menu as page 2 and reported `rowMissing` - which is final for that OFP. A `service.trigger` moves
+GSX's own menu (the 20:29:37 trigger for Lavatory shows the same: gate menu, then Additional
+Services, then closed). The walk now treats a page after "Additional Services ▶" with another
+title as *displaced*: it starts again after `WalkRetryDelay` (3 s), `WalkAttempts` (3) times, and a
+displaced end is `NotPerformed` with `rowMissing` false - the OFP stays pending. Event fields added:
+`attempts`, `displaced`, `displacedPages` ("try 1: 'title' p2: [...]").
+
 **By command instead of by menu (2026-12-08, `gsx.simbriefReloadViaCommand`, off by default;
 GSX manual audit finding GSX-A04).** The manual documents a direct way: `command.run
 {"command":"RELOAD_SIMBRIEF"}` (GSX manual 4.1.2 p.280 §10, p.291 App. C) and a state key

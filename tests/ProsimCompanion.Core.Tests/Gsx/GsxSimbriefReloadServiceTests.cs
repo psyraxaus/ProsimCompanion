@@ -361,4 +361,158 @@ public sealed class GsxSimbriefReloadServiceTests : IAsyncDisposable
         await WaitForPicksAsync(1);
         Assert.Single(_api.Commands, c => c.Verb == "menu.pick");
     }
+
+    // ---- rc.19 (commit BG): another GSX action moves the menu during the walk ----
+
+    private const string GateTitle = "Activate Services at EFRO/Rovaniemi";
+
+    /// <summary>GSX as the wire trace of EFRO 2026-12-14 20:29:38Z shows it: a
+    /// <c>service.trigger</c> sent just before the "Next Page ▶" pick makes GSX show the gate
+    /// menu and not page 2. The first <paramref name="movedTurns"/> page turns end that way;
+    /// after them page 2 has the "SimBrief" row.</summary>
+    private void GsxThatMovesTheMenu(int movedTurns)
+    {
+        var turns = 0;
+        void Gate() => ShowMenu(GateTitle, "Request Deboarding", "Request Catering service", "Request Refueling", "Request Boarding",
+            "Prepare for Push-back and Departure", "Operate Jetway", "Stairs disabled", "Additional Services ▶", "Customize this Parking position", "Reposition Aircraft");
+        _api.OnCommand = (verb, args) =>
+        {
+            switch (verb)
+            {
+                case "menu.open":
+                    Gate();
+                    break;
+                case "menu.pick":
+                    var entry = _api.Mirror.Menu!.Entries[args!["index"]!.GetValue<int>()];
+                    if (entry.StartsWith("Additional Services", StringComparison.Ordinal))
+                    {
+                        ShowMenu("Additional Services", "Request GPU", "Request DeIce", "Lavatory service is arriving", "Request Water service", "Cleaning crew on the way...",
+                            "Cameras ▶", "Show EFRO airport diagram", "Show EFHK airport diagram [PLANNED]", NextPage, "↑ Back");
+                    }
+                    else if (entry == NextPage)
+                    {
+                        if (++turns <= movedTurns)
+                        {
+                            Gate();
+                        }
+                        else
+                        {
+                            ShowMenu("Additional Services", "◀Previous Page", "Spawn vehicle (debug) ▶", "Free this parking from AI", "SimBrief", "Administration ▶", "↑ Back");
+                        }
+                    }
+                    else if (entry == "SimBrief")
+                    {
+                        _api.Mirror.ApplyState("handlerData", new JsonObject { ["airport"] = new JsonObject { ["icao"] = "EFRO" } });
+                    }
+                    break;
+                case "menu.close":
+                    _api.Mirror.ApplyState("menuShown", JsonValue.Create(false));
+                    break;
+            }
+
+            return new GsxCommandResult(true, "ok", null, null);
+        };
+    }
+
+    private async Task<System.Text.Json.JsonElement> ReloadEventAsync()
+    {
+        await _eventLog.DisposeAsync();
+        var file = Assert.Single(Directory.GetFiles(_dir, "*.jsonl"));
+        return (await File.ReadAllLinesAsync(file))
+            .Select(line => System.Text.Json.JsonDocument.Parse(line).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == "gsx-simbrief-reload")
+            .Select(e => e.GetProperty("payload"))
+            .Single();
+    }
+
+    [Fact]
+    public async Task MenuMovedDuringTheWalk_TheWalkStartsAgain_AndFindsTheRow()
+    {
+        _service.WalkRetryDelay = TimeSpan.FromMilliseconds(10);
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        GsxThatMovesTheMenu(movedTurns: 1);
+
+        var outcome = await _service.ReloadAsync("web");
+
+        Assert.Equal(GsxSimbriefReloadStatus.Reloaded, outcome.Status);
+        Assert.Equal([7, 8, 7, 8, 3], Picks());                           // try 1 moved; try 2: Additional Services, Next Page, SimBrief
+        Assert.False(_diagnostics.Snapshot().SimbriefReload?.RowMissing);
+
+        var reload = await ReloadEventAsync();
+        Assert.Equal(2, reload.GetProperty("attempts").GetInt32());
+        Assert.False(reload.GetProperty("displaced").GetBoolean());
+        Assert.False(reload.GetProperty("rowMissing").GetBoolean());
+        Assert.Equal(3, reload.GetProperty("displacedPages").GetArrayLength());
+        Assert.StartsWith("try 1: '" + GateTitle + "' p0", reload.GetProperty("displacedPages")[0].GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("try 1: '" + GateTitle + "' p2", reload.GetProperty("displacedPages")[2].GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MenuMovedOnEveryTry_IsNotRowMissing_AndTheMenuIsClosed()
+    {
+        _service.WalkRetryDelay = TimeSpan.FromMilliseconds(10);
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        GsxThatMovesTheMenu(movedTurns: 99);
+
+        var outcome = await _service.ReloadAsync("web");
+
+        Assert.Equal(GsxSimbriefReloadStatus.NotPerformed, outcome.Status);
+        Assert.Contains("another GSX action moved the menu", outcome.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("no SimBrief row", outcome.Detail, StringComparison.Ordinal);
+        Assert.Equal([7, 8, 7, 8, 7, 8], Picks());                        // three tries, no row pick
+        Assert.False(_diagnostics.Snapshot().SimbriefReload?.RowMissing);
+        Assert.Contains(_api.Commands, c => c.Verb == "menu.close");      // we opened it, we close it
+
+        var reload = await ReloadEventAsync();
+        Assert.Equal(GsxSimbriefReloadService.WalkAttempts, reload.GetProperty("attempts").GetInt32());
+        Assert.True(reload.GetProperty("displaced").GetBoolean());
+        Assert.False(reload.GetProperty("rowMissing").GetBoolean());
+    }
+
+    [Fact]
+    public async Task MenuMovedOnEveryTry_TheOfpStaysPending_AndTheNextPhaseChangeTriesAgain()
+    {
+        _options.ReloadSimbriefOnNewOfp = true;
+        _service.WalkRetryDelay = TimeSpan.FromMilliseconds(10);
+        GsxThatMovesTheMenu(movedTurns: WalkTurnsOfOneRun);
+        _service.Start();
+
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline && _diagnostics.Snapshot().SimbriefReload is null)
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.False(_diagnostics.Snapshot().SimbriefReload?.RowMissing);
+        Assert.DoesNotContain(3, Picks());                                // no row pick in the first run
+
+        // Before rc.19 the "no SimBrief row" verdict switched the reload off for this OFP.
+        _flight.Raise(f => f.PhaseChanged += null, _flight.Object, new FlightPhaseChangedEventArgs(FlightPhase.ColdAndDark, FlightPhase.Preflight));
+        deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline && !Picks().Contains(3))
+        {
+            await Task.Delay(25);
+        }
+
+        Assert.Contains(3, Picks());                                      // the SimBrief row, on the second run
+    }
+
+    private const int WalkTurnsOfOneRun = GsxSimbriefReloadService.WalkAttempts;
+
+    [Fact]
+    public async Task NoMove_OneTry_AndTheEventSaysSo()
+    {
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        GsxThatMovesTheMenu(movedTurns: 0);
+
+        var outcome = await _service.ReloadAsync("web");
+
+        Assert.Equal(GsxSimbriefReloadStatus.Reloaded, outcome.Status);
+        Assert.Equal([7, 8, 3], Picks());
+        var reload = await ReloadEventAsync();
+        Assert.Equal(1, reload.GetProperty("attempts").GetInt32());
+        Assert.False(reload.GetProperty("displaced").GetBoolean());
+        Assert.Equal(0, reload.GetProperty("displacedPages").GetArrayLength());
+    }
 }

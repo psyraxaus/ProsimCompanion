@@ -7210,6 +7210,36 @@
         "Unchanged: the answer to 'have you got information X' (information X / negative, we have ... / negative, request ...)."
       ],
       "notes": "Fix 2026-12-15 (commit BF, rc.19 batch; older items; working default, no option; unverified live). ReadbackComposer.Compose: AtisMention drops a passing 'information X' unless LetterOf(ourAtisLetter) is X (then 'is current' is cut); a message with only that left is 'Roger, <callsign>'. A read-back whose parts all start with 'expect' is replaced by the callsign alone (ReadbackKind.Acknowledge); an ATIS answer in the same message is still given. AtisQuestion also takes 'advise (when) you have information X'. RadioSpeech.Spoken: NamedRunway / SidedRunway + RunwayWords pad a designator to two digits for ICAO and UK; FAA keeps the old rule (two written digits + side only). Event names and fields confirmed in FoRadiosService (Record 'sayintentions.readback' { payload { atc, kind, transmit }, spoken, radioWaitMs, radioBusyAtTx, sent }). The atc-requests.json lines (e.g. 'holding point runway {runway}, ready for departure') go through the same RadioSpeech.Spoken in SayIntentionsService."
+    },
+    {
+      "id": "gsx-simbrief-reload-menu-moved",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "gsx-simbrief-reload",
+        "fields": [
+          "outcome",
+          "pagesSeen",
+          "rowMissing",
+          "attempts",
+          "displaced",
+          "displacedPages"
+        ]
+      },
+      "sources": [
+        "session",
+        "wire"
+      ],
+      "checks": [
+        "Every 'gsx-simbrief-reload' with method 'menu' has attempts (1 to 3), displaced and displacedPages.",
+        "assert-absent (the fault): rowMissing true while one entry of pagesSeen after the first has a title that does not start with 'Additional Services' (e.g. \"'Activate Services at EFRO/Rovaniemi' p2: [...]\"). Session B 2026-12-14 20:29:38Z is the reference fault.",
+        "When attempts is above 1: displacedPages has the pages of the moved tries ('try 1: ...'); the last page of each try has a title other than 'Additional Services'. With the wire trace on, a 'service.trigger' (or a pick by the pilot) is in the second before that page. Outcome 'Reloaded' with attempts 2 or 3 is the fix at work.",
+        "When displaced is true: outcome 'NotPerformed', rowMissing false, detail starts 'another GSX action moved the menu'. assert-present after it: one more 'gsx-simbrief-reload' for the same ofpRequestId at the next phase change (the OFP stays pending). If a flight ends with displaced true and no later 'Reloaded', report it: 3 tries x 3 s was not enough.",
+        "rowMissing true is still correct for a GSX that has no SimBrief row: all pages after the first then have the 'Additional Services' title and the last one has no 'Next Page' row."
+      ],
+      "notes": "Fix 2026-12-15 (commit BG, rc.19 batch; working default, no option; unverified live). Cause proven from the wire trace of 2026-12-15 07:29:38 local (20:29:38Z): '>> service.trigger Catering' at .148, '>> menu.pick index 8' (Next Page) at .163, '<< /menu Activate Services at EFRO/Rovaniemi' at .405. GsxSimbriefReloadService.WalkToSimbriefRowAsync now wraps WalkOnceAsync: a page after the Additional Services hop whose title does not start with 'Additional Services' ends the try as Displaced; WalkAttempts 3, WalkRetryDelay 3 s; a displaced end does not set _doneRequestId and closes a menu the app opened. GsxMenuPaging.TurnPageAsync is unchanged (its other caller, the airport pick, has the same 'rows changed' check - out of scope, listed in the report). Field names confirmed in GsxSimbriefReloadService.Report (Record 'gsx-simbrief-reload')."
     }
   ]
 }

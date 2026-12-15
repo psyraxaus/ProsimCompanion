@@ -69,6 +69,15 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     /// budget as the menu pick's verification. Settable for tests only.</summary>
     internal TimeSpan CommandConfirmWindow { get; set; } = VerifyBudget;
 
+    /// <summary>How many times the menu walk is started when another GSX action moves the menu
+    /// away from "Additional Services" during it (EFRO 2026-12-14 20:29:38Z).</summary>
+    internal const int WalkAttempts = 3;
+
+    /// <summary>The wait before the walk starts again after the menu was moved. The service
+    /// sequencer sends about one <c>service.trigger</c> a second at the start of a turnaround.
+    /// Settable for tests only.</summary>
+    internal TimeSpan WalkRetryDelay { get; set; } = TimeSpan.FromSeconds(3);
+
     private readonly IGsxRemoteApi _api;
     private readonly GsxMenuIntentExecutor _executor;
     private readonly OfpStore _ofpStore;
@@ -337,6 +346,12 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
                 outcome = new(GsxSimbriefReloadStatus.SentUnconfirmed,
                     $"the SimBrief line was picked on {walk.PageName} and acknowledged but GSX gave no signal within 10 s — check the VDGS");
             }
+            else if (walk.Displaced)
+            {
+                // Not "no SimBrief row": the pages were not all read. The OFP stays pending.
+                outcome = new(GsxSimbriefReloadStatus.NotPerformed,
+                    $"another GSX action moved the menu away from '{AdditionalServicesTitle}' during the search ({walk.Attempts} of {WalkAttempts} tries; last menu: {walk.PageName}) — the pages were not all read; the reload is tried again at the next phase change, or use the SimBrief reload button");
+            }
             else if (walk.RowMissing)
             {
                 // The row is on no page this GSX shows: retrying on the next phase edge would
@@ -365,18 +380,18 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
                         _pendingRequestId = null;
                     }
                 }
-
-                // The menu we raised has done its job — or we walked it to a page the pilot
-                // never asked for. Either way a menu WE opened goes away again; one the pilot
-                // had open stays exactly where the walk left it.
-                if (openedByUs && mirror.MenuShown)
-                {
-                    var close = await _api.SendCommandAsync("menu.close", null, cancellationToken).ConfigureAwait(false);
-                    _logger.LogDebug("SimBrief reload: closed the menu we opened ({Code})", close.Code);
-                }
             }
 
-            return Report(source, requestId, outcome, lineMissing, walk.PagesSeen);
+            // The menu we raised has done its job — or we walked it to a page the pilot
+            // never asked for. Either way a menu WE opened goes away again; one the pilot
+            // had open stays exactly where the walk left it.
+            if ((outcome.Status != GsxSimbriefReloadStatus.NotPerformed || lineMissing || walk.Displaced) && openedByUs && mirror.MenuShown)
+            {
+                var close = await _api.SendCommandAsync("menu.close", null, cancellationToken).ConfigureAwait(false);
+                _logger.LogDebug("SimBrief reload: closed the menu we opened ({Code})", close.Code);
+            }
+
+            return Report(source, requestId, outcome, lineMissing, walk.PagesSeen, attempts: walk.Attempts, displaced: walk.Displaced, displacedPages: walk.DisplacedPages);
         }
         finally
         {
@@ -486,7 +501,43 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         bool HandlerDataPatched,
         bool RowMissing,
         string PageName,
-        IReadOnlyList<string> PagesSeen);
+        IReadOnlyList<string> PagesSeen,
+        bool Displaced = false,
+        int Attempts = 1,
+        IReadOnlyList<string>? DisplacedPages = null);
+
+    /// <summary>
+    /// The walk, started again when another GSX action moved the menu during it. EFRO
+    /// 2026-12-14 20:29:38Z (wire trace): the sequencer sent <c>service.trigger Catering</c>
+    /// 15 ms before the walk picked "Next Page ▶"; GSX answered with the gate menu, the page
+    /// turn took that for page 2 (its check is "the rows changed"), and the walk said "this
+    /// GSX version shows no SimBrief row" — which also switched the reload off for that OFP.
+    /// The same GSX had the row on page 2 twenty hours before. A page after "Additional
+    /// Services ▶" that does not have that title is not a page of the list.
+    /// </summary>
+    private async Task<WalkResult> WalkToSimbriefRowAsync(CancellationToken cancellationToken)
+    {
+        var displacedPages = new List<string>();
+        for (var attempt = 1; ; attempt++)
+        {
+            var walk = await WalkOnceAsync(cancellationToken).ConfigureAwait(false);
+            if (!walk.Displaced)
+            {
+                return walk with { Attempts = attempt, DisplacedPages = displacedPages };
+            }
+
+            displacedPages.AddRange(walk.PagesSeen.Select(p => $"try {attempt}: {p}"));
+            _logger.LogInformation(
+                "SimBrief reload: another GSX action moved the menu to {Menu} during the search (try {Attempt} of {Max})",
+                walk.PageName, attempt, WalkAttempts);
+            if (attempt >= WalkAttempts)
+            {
+                return walk with { Attempts = attempt, DisplacedPages = displacedPages };
+            }
+
+            await Task.Delay(WalkRetryDelay, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     /// <summary>
     /// Gate menu → "Additional Services ▶" → "Next Page ▶" × <c>gsx.simbriefReloadMenuPages</c>,
@@ -494,7 +545,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     /// through the executor (safe-fail, TOCTOU re-resolve); a hop that fails ends the walk
     /// with its result. RowMissing is true only when every reachable page was read.
     /// </summary>
-    private async Task<WalkResult> WalkToSimbriefRowAsync(CancellationToken cancellationToken)
+    private async Task<WalkResult> WalkOnceAsync(CancellationToken cancellationToken)
     {
         var mirror = _api.Mirror;
         var pagesSeen = new List<string>();
@@ -521,6 +572,14 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             }
 
             pagesSeen.Add(GsxMenuPaging.DescribePage(menu, pagesSeen.Count));
+            if (!onGateMenu && !menu.Title.StartsWith(AdditionalServicesTitle, StringComparison.OrdinalIgnoreCase))
+            {
+                // Not a page of the list: something else moved the menu. Nothing is picked here.
+                return new(
+                    new GsxIntentResult(GsxIntentOutcome.ItemNotAvailable, $"the menu was moved to '{menu.Title}' during the search"),
+                    false, false, false, $"'{menu.Title}'", pagesSeen, Displaced: true);
+            }
+
             if (menu.Entries.Any(SimbriefLine.IsMatch))
             {
                 var pick = await PickSimbriefRowAsync(menu.Title, cancellationToken).ConfigureAwait(false);
@@ -657,7 +716,10 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         IReadOnlyList<string> pagesSeen,
         string method = MethodMenu,
         int? genBefore = null,
-        int? genAfter = null)
+        int? genAfter = null,
+        int attempts = 1,
+        bool displaced = false,
+        IReadOnlyList<string>? displacedPages = null)
     {
         _logger.LogInformation("GSX SimBrief reload ({Source}): {Status} — {Detail}", source, outcome.Status, outcome.Detail);
         _diagnostics.RecordDecision(new GsxDecisionView(DateTimeOffset.UtcNow, "SimBrief reload", $"{source}: {outcome.Status} — {outcome.Detail}"));
@@ -676,6 +738,12 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             method,
             genBefore,
             genAfter,
+            // The menu walk only (rc.19): how many times it was started, whether another GSX
+            // action moved the menu away on the last try, and the pages of the tries that
+            // were moved ("try 1: 'title' p0: [...]").
+            attempts,
+            displaced,
+            displacedPages = displacedPages ?? [],
         });
 
         // The Status card note (issue #174): once per app session for a missing row — the
