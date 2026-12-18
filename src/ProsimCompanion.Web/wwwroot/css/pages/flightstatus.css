@@ -564,6 +564,8 @@
 .fs-radios-state.match { color: var(--success); }
 .fs-radios-state.mismatch { color: var(--danger); text-shadow: 0 0 8px color-mix(in srgb, var(--danger) 50%, transparent); }
 .fs-radios-state.unknown, .fs-radios-state.off { color: var(--text-muted); }
+/* A new frequency the pilot has not tuned yet (issue #241): neutral, not red. */
+.fs-radios-state.handoff { color: var(--text-secondary); }
 
 .fs-radios-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .fs-radios-com, .fs-radios-atc { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

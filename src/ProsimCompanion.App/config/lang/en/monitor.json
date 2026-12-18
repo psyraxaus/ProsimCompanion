@@ -17,6 +17,7 @@
       "com1": "COM1",
       "atc": "ATC",
       "onFreq": "ON FREQ",
+      "newFreq": "NEW FREQ",
       "wrongFreq": "WRONG FREQ"
     },
     "gateLabel": {

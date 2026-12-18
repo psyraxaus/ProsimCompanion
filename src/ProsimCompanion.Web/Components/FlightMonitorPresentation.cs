@@ -77,6 +77,21 @@ public static class FlightMonitorPresentation
         return rows;
     }
 
+    /// <summary>The pill at the end of the radios line: its class and text id, or null while
+    /// COM1 or the assignment is unknown. A new assignment COM1 is not on yet is the neutral
+    /// "new" pill for the grace time, then the red "warn" pill (issue #241).</summary>
+    public static (string CssClass, string TextId)? RadiosState(Core.Radios.RadioSnapshot radio, DateTimeOffset nowUtc, TimeSpan grace)
+    {
+        ArgumentNullException.ThrowIfNull(radio);
+        return radio.FrequencyState(nowUtc, grace) switch
+        {
+            Core.Radios.RadioFrequencyState.OnFrequency => ("ok", "monitor.radios.onFreq"),
+            Core.Radios.RadioFrequencyState.NewFrequency => ("new", "monitor.radios.newFreq"),
+            Core.Radios.RadioFrequencyState.WrongFrequency => ("warn", "monitor.radios.wrongFreq"),
+            _ => null,
+        };
+    }
+
     /// <summary>The row's name in the page's language: "1L", "4R · Catering", "Cargo bulk".</summary>
     public static string DoorRowLabel(IStringLocalizer text, DoorRow row)
     {

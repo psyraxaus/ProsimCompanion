@@ -252,7 +252,8 @@
         // expects, so the pilot never has to bring the SayIntentions window forward in
         // preflight. The stations are the local airport's getWX comms list; every chip and the
         // Tune button go through the Core tuner — ProSim datarefs, standby then swap.
-        var radios = FlightStatusPresentation.Radios(_radio, _weather.Local.Icao.Length > 0 ? _weather.Local.Icao : _ofp?.OriginIcao, Links.ProsimConnected);
+        var radios = FlightStatusPresentation.Radios(_radio, _weather.Local.Icao.Length > 0 ? _weather.Local.Icao : _ofp?.OriginIcao, Links.ProsimConnected,
+            DateTimeOffset.UtcNow, RadioGrace);
         <section class="section fs-radios @radios.StateClass">
             <div class="fs-radios-head">
                 <span class="label-caps fs-radios-title"><AppIcon Name="radio-tower" Size="14" /> @T["flightStatus.radios.label"]</span>
@@ -521,6 +522,11 @@
 
     // ── Radios tile (owner request 2026-10-25) ───────────────────────────────────────
     private RadioSnapshot _radio = RadioSnapshot.Empty;
+
+    /// <summary>The grace time before WRONG FREQUENCY: the wait of the First Officer's spoken
+    /// report, so the tile and the First Officer agree (issue #241).</summary>
+    private TimeSpan RadioGrace => RadioSnapshot.NewFrequencyGrace(
+        Services.GetService<IOptionsMonitor<SayIntentionsOptions>>()?.CurrentValue.FrequencyMonitorWaitSeconds ?? 60);
     private bool _tuning;
     private string? _tuneNoteTextId;
     private int _tuneNoteKhz;
@@ -620,7 +626,9 @@
 
     private void RefreshMetrics()
     {
-        var fingerprint = string.Concat(Metrics.Select(metric => metric.Figure));
+        // The radio state is in the fingerprint: the grace time after a hand-off ends with
+        // no store event (issue #241).
+        var fingerprint = string.Concat(Metrics.Select(metric => metric.Figure)) + _radio.FrequencyState(DateTimeOffset.UtcNow, RadioGrace);
         if (fingerprint == _metricsFingerprint)
         {
             return;

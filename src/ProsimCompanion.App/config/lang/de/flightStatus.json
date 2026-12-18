@@ -96,6 +96,7 @@
       "atcExpects": "ATC erwartet",
       "match": "AUF FREQUENZ",
       "mismatch": "FALSCHE FREQUENZ",
+      "newFrequency": "NEUE FREQUENZ",
       "unknown": "KEINE ZUWEISUNG",
       "noProsim": "PROSIM OFFLINE",
       "com1NotRead": "COM1 NICHT GELESEN",

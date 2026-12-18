@@ -96,6 +96,7 @@
       "atcExpects": "ATC の指定",
       "match": "周波数一致",
       "mismatch": "周波数不一致",
+      "newFrequency": "新しい周波数",
       "unknown": "指定なし",
       "noProsim": "PROSIM 未接続",
       "com1NotRead": "COM1 読取不可",

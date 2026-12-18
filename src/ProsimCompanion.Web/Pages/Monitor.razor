@@ -1,5 +1,6 @@
 @page "/monitor"
 @layout MonitorLayout
+@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Logging
 @using Microsoft.JSInterop
 @using ProsimCompanion.Core.Aircraft
@@ -33,6 +34,7 @@
 @inject IJSRuntime JS
 @inject ILogger<Monitor> Logger
 @inject IStringLocalizer T
+@inject IServiceProvider Services
 
 <PageTitle>@T["monitor.pageTitle", FlightMonitorPresentation.ModeLabel(T, Mode)]</PageTitle>
 <h1 class="sr-only">@T["monitor.heading"]</h1>
@@ -80,9 +82,9 @@
                 @if (_radio.Assigned is { } assigned)
                 {
                     <span class="mon-radios-sep">·</span> @T["monitor.radios.atc"] <span class="mon-radios-station">@assigned.Station</span> <span class="figure">@RadioFrequency.Format(assigned.Khz)</span>
-                    @if (_radio.OnAssignedFrequency is { } onFrequency)
+                    @if (FlightMonitorPresentation.RadiosState(_radio, DateTimeOffset.UtcNow, RadioGrace) is { } radioState)
                     {
-                        <span class="mon-radios-state @(onFrequency ? "ok" : "warn")">@T[onFrequency ? "monitor.radios.onFreq" : "monitor.radios.wrongFreq"]</span>
+                        <span class="mon-radios-state @radioState.CssClass">@T[radioState.TextId]</span>
                     }
                 }
             </span>
@@ -259,6 +261,11 @@
     private GateStatusSnapshot _gate = GateStatusSnapshot.Empty;
     private LegBoundarySnapshot _leg = LegBoundarySnapshot.Empty;
     private RadioSnapshot _radio = RadioSnapshot.Empty;
+
+    /// <summary>The grace time before WRONG FREQ: the wait of the First Officer's spoken
+    /// report, so the board and the First Officer agree (issue #241).</summary>
+    private TimeSpan RadioGrace => RadioSnapshot.NewFrequencyGrace(
+        Services.GetService<IOptionsMonitor<SayIntentionsOptions>>()?.CurrentValue.FrequencyMonitorWaitSeconds ?? 60);
     private HeroWeatherSnapshot _weather = HeroWeatherSnapshot.Empty;
     private GsxDiagnosticsSnapshot _gsx = GsxDiagnosticsSnapshot.Empty;
     private FlightTimesSnapshot _times = FlightTimesSnapshot.Empty;
@@ -525,7 +532,8 @@
         {
             var key = string.Concat(FlightMonitorPresentation.Clock(Now), BarPercent, BarPrimary, FactB, FactC, FactD,
                 Heading, VerticalSpeed, Metric(Data?.GroundSpeedKt, "F0", ""), Metric(Data?.AltitudeFt, "N0", ""),
-                string.Join(',', DoorRows.Select(r => $"{r.Door}{(r.Known ? r.Open ? 1 : 0 : 2)}")), _gpu?.RawValue, Phase);
+                string.Join(',', DoorRows.Select(r => $"{r.Door}{(r.Known ? r.Open ? 1 : 0 : 2)}")), _gpu?.RawValue, Phase,
+                _radio.FrequencyState(DateTimeOffset.UtcNow, RadioGrace)); // the grace time ends with no store event (#241)
             if (key == _tickKey)
             {
                 return;

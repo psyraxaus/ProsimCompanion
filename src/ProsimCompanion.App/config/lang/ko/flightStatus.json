@@ -96,6 +96,7 @@
       "atcExpects": "ATC 지정",
       "match": "주파수 일치",
       "mismatch": "주파수 불일치",
+      "newFrequency": "새 주파수",
       "unknown": "지정 없음",
       "noProsim": "PROSIM 오프라인",
       "com1NotRead": "COM1 읽기 불가",

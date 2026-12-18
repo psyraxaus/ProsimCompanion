@@ -17,6 +17,7 @@
       "com1": "COM1",
       "atc": "ATC",
       "onFreq": "周波数一致",
+      "newFreq": "新周波数",
       "wrongFreq": "周波数不一致"
     },
     "gateLabel": {

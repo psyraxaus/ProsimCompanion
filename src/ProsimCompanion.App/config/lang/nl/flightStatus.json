@@ -96,6 +96,7 @@
       "atcExpects": "ATC verwacht",
       "match": "OP FREQUENTIE",
       "mismatch": "VERKEERDE FREQUENTIE",
+      "newFrequency": "NIEUWE FREQUENTIE",
       "unknown": "GEEN TOEWIJZING",
       "noProsim": "PROSIM OFFLINE",
       "com1NotRead": "COM1 NIET GELEZEN",

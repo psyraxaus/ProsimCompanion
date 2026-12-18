@@ -91,7 +91,9 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
         services.AddSingleton(new GateStatusStore());
         services.AddSingleton(new LegBoundaryStore());
         services.AddSingleton(new HeroWeatherStore());
-        services.AddSingleton(new ProsimCompanion.Core.Radios.RadioStore());
+        var radios = new ProsimCompanion.Core.Radios.RadioStore();
+        radios.Update(_ => _radio);
+        services.AddSingleton(radios);
         services.AddSingleton(times);
         services.AddSingleton(_progress);
         services.AddSingleton(ofp);
@@ -116,6 +118,41 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
             // Decoded: the renderer writes "·" and "—" as character references.
             return System.Net.WebUtility.HtmlDecode(output.ToHtmlString());
         });
+    }
+
+    // ---- issue #241: the radios line after a hand-off ----
+
+    private ProsimCompanion.Core.Radios.RadioSnapshot _radio = ProsimCompanion.Core.Radios.RadioSnapshot.Empty;
+
+    private static ProsimCompanion.Core.Radios.RadioSnapshot HandedOff(int com1Khz, TimeSpan ago)
+        => ProsimCompanion.Core.Radios.RadioSnapshot.Empty with
+        {
+            Com1ActiveKhz = com1Khz,
+            Com1Live = true,
+            SayIntentionsOn = true,
+            Assigned = new ProsimCompanion.Core.Radios.RadioAssignment(
+                "Vienna Radar", 118_560, ProsimCompanion.Core.Radios.RadioAssignmentSource.Handoff, DateTimeOffset.UtcNow - ago),
+        };
+
+    [Fact]
+    public async Task RadiosLine_RightAfterAHandOff_ShowsTheNeutralNewFrequencyPill_NotTheRedOne()
+    {
+        _radio = HandedOff(119_800, TimeSpan.FromSeconds(5));
+
+        var html = await RenderAsync(FlightPhase.Climb);
+
+        Assert.Contains("class=\"mon-radios-state new\">NEW FREQ<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("mon-radios-state warn", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RadiosLine_AfterTheGraceTime_IsRed_AndOnTheFrequencyIsGreen()
+    {
+        _radio = HandedOff(119_800, TimeSpan.FromMinutes(4));
+        Assert.Contains("class=\"mon-radios-state warn\">WRONG FREQ<", await RenderAsync(FlightPhase.Climb), StringComparison.Ordinal);
+
+        _radio = HandedOff(118_560, TimeSpan.FromSeconds(5));
+        Assert.Contains("class=\"mon-radios-state ok\">ON FREQ<", await RenderAsync(FlightPhase.Climb), StringComparison.Ordinal);
     }
 
     // ---- the doors card (2026-12-19) ----

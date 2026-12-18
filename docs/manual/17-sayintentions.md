@@ -207,7 +207,10 @@ still **Off**. This is what keeps the FO from hearing your ATC calls.
 1. Open the **Flight Status** page and look at the **Radios** tile. With SayIntentions on and
    a flight active it shows COM1 and, beside **ATC expects**, the frequency ATC gave you.
    Before ATC has named one it reads "SayIntentions has not named a station yet". The word
-   at the top right of the tile is **ON FREQUENCY** or **WRONG FREQUENCY**.
+   at the top right of the tile is **ON FREQUENCY** or **WRONG FREQUENCY**. Right after
+   ATC gives you a new frequency the word is a grey **NEW FREQUENCY**: you have the time of
+   **Wait before the report** (60 s as shipped, 10 s at least) to read back and tune. Only
+   then does the tile turn red, at the moment the First Officer would speak.
 2. With a flight active in SayIntentions, hold your FO key and say *"request clearance"*.
    You hear *"Roger — calling Clearance Delivery."* and then the call. SayIntentions ATC
    answers.

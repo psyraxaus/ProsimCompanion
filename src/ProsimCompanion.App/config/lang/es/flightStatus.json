@@ -96,6 +96,7 @@
       "atcExpects": "ATC espera",
       "match": "EN FRECUENCIA",
       "mismatch": "FRECUENCIA INCORRECTA",
+      "newFrequency": "NUEVA FRECUENCIA",
       "unknown": "SIN ASIGNACIÓN",
       "noProsim": "PROSIM SIN CONEXIÓN",
       "com1NotRead": "COM1 SIN LECTURA",

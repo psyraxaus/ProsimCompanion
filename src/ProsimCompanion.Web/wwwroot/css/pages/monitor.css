@@ -255,3 +255,5 @@
 .mon-radios-state { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 11px; letter-spacing: 0.08em; }
 .mon-radios-state.ok { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
 .mon-radios-state.warn { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+/* A new frequency the pilot has not tuned yet (issue #241): neutral, not red. */
+.mon-radios-state.new { color: var(--text-secondary); }

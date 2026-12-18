@@ -31,6 +31,79 @@ public sealed class FlightStatusRadiosPresentationTests
 
     private static readonly RadioAssignment Ground = new("GROUND", 118_125, RadioAssignmentSource.CorrectFrequency, Now);
 
+    // ---- issue #241, LOWW→EGLL 2026-11-15: red WRONG FREQUENCY during a normal hand-off ----
+
+    /// <summary>The issue's picture: COM1 119.800, ATC expects Vienna Radar 118.560 since 19:57Z.</summary>
+    private static readonly DateTimeOffset HandOffAt = new(2026, 11, 15, 19, 57, 0, TimeSpan.Zero);
+
+    private static readonly RadioAssignment ViennaRadar = new("Vienna Radar", 118_560, RadioAssignmentSource.Handoff, HandOffAt);
+
+    private static readonly TimeSpan Grace = RadioSnapshot.NewFrequencyGrace(60);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(20)]
+    [InlineData(59)]
+    public void InTheGraceTimeAfterAHandOff_TheTileShowsNewFrequency_NotWrongFrequency(int secondsAfter)
+    {
+        var view = FlightStatusPresentation.Radios(Live(119_800, ViennaRadar), "LOWW", true, HandOffAt.AddSeconds(secondsAfter), Grace);
+
+        Assert.Equal("handoff", view.StateClass);
+        Assert.Equal("flightStatus.radios.newFrequency", view.StateTextId);
+        Assert.True(view.CanTuneAssigned);                 // the Tune button is there from the first second
+        Assert.Equal("118.560", view.AssignedFrequency);
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(240)]                                      // the second picture, four minutes later
+    public void AfterTheGraceTime_ACom1OnAnotherFrequency_IsWrongFrequency(int secondsAfter)
+    {
+        var view = FlightStatusPresentation.Radios(Live(119_800, ViennaRadar), "LOWW", true, HandOffAt.AddSeconds(secondsAfter), Grace);
+
+        Assert.Equal("mismatch", view.StateClass);
+        Assert.Equal("flightStatus.radios.mismatch", view.StateTextId);
+    }
+
+    [Fact]
+    public void TunedInsideTheGraceTime_IsOnFrequencyAtOnce_AndLeavingItLaterIsWrongAtOnce()
+    {
+        var tuned = FlightStatusPresentation.Radios(Live(118_560, ViennaRadar), "LOWW", true, HandOffAt.AddSeconds(15), Grace);
+        Assert.Equal("match", tuned.StateClass);
+
+        // Ten minutes on: the pilot dials away. No grace time: nothing new was assigned.
+        var left = FlightStatusPresentation.Radios(Live(121_500, ViennaRadar), "LOWW", true, HandOffAt.AddMinutes(10), Grace);
+        Assert.Equal("mismatch", left.StateClass);
+    }
+
+    [Fact]
+    public void TheFrequencyState_AndTheGraceFromTheFirstOfficersWait()
+    {
+        var radio = Live(119_800, ViennaRadar);
+        Assert.Equal(RadioFrequencyState.NewFrequency, radio.FrequencyState(HandOffAt.AddSeconds(59), Grace));
+        Assert.Equal(RadioFrequencyState.WrongFrequency, radio.FrequencyState(HandOffAt.AddSeconds(60), Grace));
+        Assert.Equal(RadioFrequencyState.OnFrequency, Live(118_560, ViennaRadar).FrequencyState(HandOffAt, Grace));
+        Assert.Equal(RadioFrequencyState.Unknown, Live(119_800, null).FrequencyState(HandOffAt, Grace));
+        Assert.Equal(RadioFrequencyState.Unknown, (radio with { Com1Live = false }).FrequencyState(HandOffAt, Grace));
+
+        Assert.Equal(TimeSpan.FromSeconds(60), RadioSnapshot.NewFrequencyGrace(60));
+        Assert.Equal(TimeSpan.FromSeconds(120), RadioSnapshot.NewFrequencyGrace(120));
+        Assert.Equal(TimeSpan.FromSeconds(10), RadioSnapshot.NewFrequencyGrace(0));   // the report's own floor
+    }
+
+    [Fact]
+    public void WithNoTimeGiven_TheTileHasNoGraceTime_AsBefore()
+        => Assert.Equal("mismatch", FlightStatusPresentation.Radios(Live(119_800, ViennaRadar), "LOWW", true).StateClass);
+
+    [Fact]
+    public void TheBoardPill_HasTheThreeStates()
+    {
+        Assert.Equal(("new", "monitor.radios.newFreq"), FlightMonitorPresentation.RadiosState(Live(119_800, ViennaRadar), HandOffAt.AddSeconds(5), Grace));
+        Assert.Equal(("warn", "monitor.radios.wrongFreq"), FlightMonitorPresentation.RadiosState(Live(119_800, ViennaRadar), HandOffAt.AddSeconds(90), Grace));
+        Assert.Equal(("ok", "monitor.radios.onFreq"), FlightMonitorPresentation.RadiosState(Live(118_560, ViennaRadar), HandOffAt.AddSeconds(5), Grace));
+        Assert.Null(FlightMonitorPresentation.RadiosState(Live(119_800, null), HandOffAt, Grace));
+    }
+
     [Fact]
     public void AStationInSmallLetters_IsWrittenAsAName()
     {

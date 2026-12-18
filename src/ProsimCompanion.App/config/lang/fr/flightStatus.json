@@ -96,6 +96,7 @@
       "atcExpects": "ATC attend",
       "match": "SUR FRÉQUENCE",
       "mismatch": "MAUVAISE FRÉQUENCE",
+      "newFrequency": "NOUVELLE FRÉQUENCE",
       "unknown": "AUCUNE ASSIGNATION",
       "noProsim": "PROSIM HORS LIGNE",
       "com1NotRead": "COM1 NON LU",

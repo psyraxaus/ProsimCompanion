@@ -7336,7 +7336,7 @@
       "machine": {
         "kind": "required-fields",
         "type": "voice.idle-absorbed",
-        "fieldsWhenPresent": [
+        "fields": [
           "text",
           "kind"
         ]
@@ -7393,7 +7393,7 @@
       "machine": {
         "kind": "required-fields",
         "type": "arrival-gate-atc-match",
-        "fieldsWhenPresent": [
+        "fields": [
           "pilotGate",
           "atcGate",
           "outcome"
@@ -7420,7 +7420,7 @@
       "machine": {
         "kind": "required-fields",
         "type": "setup.warning",
-        "fieldsWhenPresent": [
+        "fields": [
           "kind",
           "active"
         ]
@@ -7473,7 +7473,7 @@
       "machine": {
         "kind": "required-fields",
         "type": "fo.readback-left-to-checklist",
-        "fieldsWhenPresent": [
+        "fields": [
           "kind",
           "said"
         ]
@@ -7487,6 +7487,23 @@
         "An 'fo.readback-left-to-checklist' is not a failure: the read-back was said on a line that does not take it (kind, said); the line's own flow answered. Report the line (the challenge before it) so that a missing accepted phrase can be seen."
       ],
       "notes": "Commit BT (2026-12-19, rc.19 fixes 2; working default, no option; unverified live). First report 2026-11-01: fo.readback {kind minimums, said 187} at 01:02:12Z while the Descent 'Minimum' line was open; the line completed only at 01:03:10Z. ChecklistValueAnswer.IsSubjectReadBack (a read-back of the line's own subject on a line that declares set / checked: minimums, altimeter, runway, V speeds) + StandaloneReadbacks.TryHandleWhileLinePending (declines unless the words open with 'read back'). Not covered: the 1 to 2 s between 'Didn't catch that' and the line's next window, where no line awaits."
+    },
+    {
+      "id": "radios-new-frequency-grace-rc19",
+      "issue": 241,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "The page state has no event of its own; it is derived. For each 'sayintentions.frequency-assigned' with khz > 0 (station, khz, source): the Radios tile and the Flight Monitor radio line show NEW FREQUENCY / NEW FREQ (grey) from that moment while COM1 is on another frequency, and turn red WRONG FREQUENCY only at assignment time + sayIntentions.frequencyMonitorWaitSeconds (60 s shipped, floor 10 s).",
+        "Cross-check from the session: the First Officer's spoken wrong-frequency report after the same assignment comes no earlier than that wait; the page is red from the same moment. A red tile reported inside the wait is a failure.",
+        "assert-present when exercised: COM1 tuned to the assigned frequency inside the wait gives ON FREQUENCY at once (owner observation or a picture).",
+        "Not a failure: red at once when COM1 leaves a frequency that was assigned more than the wait ago."
+      ],
+      "notes": "Commit BU (2026-12-19, rc.19 fixes 2; working default, no new option; unverified live). LOWW-EGLL 2026-11-15: red WRONG FREQUENCY (COM1 119.800, Vienna Radar 118.560 since 19:57Z) between the hand-off and the tuning. RadioSnapshot.FrequencyState(nowUtc, grace) + RadioSnapshot.NewFrequencyGrace (Core/Radios/RadioStore.cs), FlightStatusPresentation.Radios (state class 'handoff', text flightStatus.radios.newFrequency), FlightMonitorPresentation.RadiosState (pill 'new', text monitor.radios.newFreq). The grace time counts from RadioAssignment.SinceUtc, which changes only when the station or the frequency changes."
     }
   ]
 }

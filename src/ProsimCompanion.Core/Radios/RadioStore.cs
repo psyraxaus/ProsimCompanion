@@ -78,6 +78,40 @@ public sealed record RadioSnapshot(
     /// <summary>True when COM1 active is the assigned frequency; null when either is unknown.</summary>
     public bool? OnAssignedFrequency
         => Assigned is null || !Com1Live || Com1ActiveKhz <= 0 ? null : Com1ActiveKhz == Assigned.Khz;
+
+    /// <summary>What the pages show for COM1 against the assignment (issue #241, LOWW→EGLL
+    /// 2026-11-15: the Radios tile showed WRONG FREQUENCY in red from the moment ATC said the
+    /// hand-off, before the pilot could read back and tune). For <paramref name="grace"/>
+    /// after a new assignment a COM1 on another frequency is
+    /// <see cref="RadioFrequencyState.NewFrequency"/>, a neutral state; only after it is it
+    /// <see cref="RadioFrequencyState.WrongFrequency"/>. A COM1 that leaves a frequency it
+    /// was assigned long ago is wrong at once.</summary>
+    public RadioFrequencyState FrequencyState(DateTimeOffset nowUtc, TimeSpan grace)
+        => OnAssignedFrequency switch
+        {
+            null => RadioFrequencyState.Unknown,
+            true => RadioFrequencyState.OnFrequency,
+            false => nowUtc - Assigned!.SinceUtc < grace ? RadioFrequencyState.NewFrequency : RadioFrequencyState.WrongFrequency,
+        };
+
+    /// <summary>The grace time of <see cref="FrequencyState"/> from the wait of the First
+    /// Officer's spoken wrong-frequency report (<c>sayIntentions.frequencyMonitorWaitSeconds</c>,
+    /// 60 s as shipped, floor 10 s — the same floor the report uses), so the page turns red
+    /// when the First Officer would speak.</summary>
+    public static TimeSpan NewFrequencyGrace(int frequencyMonitorWaitSeconds)
+        => TimeSpan.FromSeconds(Math.Max(10, frequencyMonitorWaitSeconds));
+}
+
+/// <summary>COM1 against the frequency ATC assigned, as the pages show it.</summary>
+public enum RadioFrequencyState
+{
+    /// <summary>No assignment, or COM1 is not read.</summary>
+    Unknown,
+    OnFrequency,
+
+    /// <summary>A new assignment that COM1 is not on yet, inside the grace time.</summary>
+    NewFrequency,
+    WrongFrequency,
 }
 
 /// <summary>Live radio state for the web surfaces; written by Core's COM1 panel service and

@@ -17,6 +17,7 @@
       "com1": "COM1",
       "atc": "ATC",
       "onFreq": "주파수 일치",
+      "newFreq": "새 주파수",
       "wrongFreq": "주파수 불일치"
     },
     "gateLabel": {

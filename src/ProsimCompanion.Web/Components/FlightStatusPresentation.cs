@@ -749,18 +749,27 @@ public static class FlightStatusPresentation
     /// both sides known: no SayIntentions, no assignment, no ProSim and "ProSim is there but
     /// COM1 is not read" each have their own word (2026-11-16: the tile said PROSIM OFFLINE
     /// with ProSim connected, because COM1 read 0).</summary>
-    public static RadiosTileView Radios(RadioSnapshot radio, string? localIcao, bool prosimConnected = false)
+    /// <param name="nowUtc">The time now, for the grace time after a new assignment (issue
+    /// #241). Null = no grace time: a COM1 on another frequency is "mismatch" at once.</param>
+    /// <param name="grace">The grace time (<see cref="RadioSnapshot.NewFrequencyGrace"/>).</param>
+    public static RadiosTileView Radios(
+        RadioSnapshot radio, string? localIcao, bool prosimConnected = false, DateTimeOffset? nowUtc = null, TimeSpan grace = default)
     {
         ArgumentNullException.ThrowIfNull(radio);
 
         var assigned = radio.Assigned;
-        var (stateClass, stateTextId, hintTextId) = (radio.SayIntentionsOn, assigned, radio.OnAssignedFrequency) switch
+        var frequency = nowUtc is { } now
+            ? radio.FrequencyState(now, grace)
+            : radio.FrequencyState(DateTimeOffset.MaxValue, TimeSpan.Zero);
+        var (stateClass, stateTextId, hintTextId) = (radio.SayIntentionsOn, assigned, frequency) switch
         {
             (false, _, _) => ("off", "flightStatus.radios.off", "flightStatus.radios.offHint"),
             (true, null, _) => ("unknown", "flightStatus.radios.unknown", "flightStatus.radios.noAssignment"),
-            (true, not null, null) => ("unknown", prosimConnected ? "flightStatus.radios.com1NotRead" : "flightStatus.radios.noProsim", null),
-            (true, not null, true) => ("match", "flightStatus.radios.match", null),
-            (true, not null, false) => ("mismatch", "flightStatus.radios.mismatch", null),
+            (true, not null, RadioFrequencyState.OnFrequency) => ("match", "flightStatus.radios.match", null),
+            // A new assignment the pilot has not tuned yet: neutral, not red (issue #241).
+            (true, not null, RadioFrequencyState.NewFrequency) => ("handoff", "flightStatus.radios.newFrequency", (string?)null),
+            (true, not null, RadioFrequencyState.WrongFrequency) => ("mismatch", "flightStatus.radios.mismatch", null),
+            (true, not null, _) => ("unknown", prosimConnected ? "flightStatus.radios.com1NotRead" : "flightStatus.radios.noProsim", null),
         };
 
         var stations = radio.StationsFor(localIcao);
