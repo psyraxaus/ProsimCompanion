@@ -185,7 +185,8 @@
                     </div>
                     <div class="mon-col">
                         <span class="label-caps muted">@T["monitor.aircraft"]</span>
-                        @Lamp(T["monitor.lamps.gear"], Data?.GearDown == true ? "DOWN" : "UP", Data?.GearDown == true ? "warn" : "ok")
+                        @{ var gear = FlightMonitorPresentation.GearLampView(GearState); }
+                        @Lamp(T["monitor.lamps.gear"], gear.Value, gear.Tone)
                         @Lamp(T["monitor.lamps.flaps"], Data is { } d ? d.FlapHandle.ToString() : "—", Data?.FlapHandle > 0 ? "warn" : "neutral")
                         @Lamp(T["monitor.lamps.seatBelts"], Data?.SeatbeltSignsMode switch { 1 => "ON", 2 => "AUTO", 0 => "OFF", _ => "—" }, Data?.SeatbeltSignsMode == 1 ? "ok" : "neutral")
                         @Lamp(T["monitor.lamps.beacon"], Data?.BeaconOn == true ? "ON" : "OFF", Data?.BeaconOn == true ? "ok" : "neutral")
@@ -281,6 +282,18 @@
             Doors.Read(),
             GsxOptions.EffectiveCateringDoor(GsxOptionsMonitor.CurrentValue) == GsxOptions.CateringDoorAft);
     private IDataRefSubscription<bool>? _gpu;
+    private IDataRefSubscription<double>? _gearLeft;
+    private IDataRefSubscription<double>? _gearNose;
+    private IDataRefSubscription<double>? _gearRight;
+
+    /// <summary>The GEAR lamp as the A320 indication (issue #243): dark = up and locked, red =
+    /// in transit or not locked, green = down and locked. From the three leg positions; with
+    /// none read, from ProSim's gear-down flag, and only while ProSim is connected.</summary>
+    private FlightMonitorPresentation.GearLampState GearState => FlightMonitorPresentation.GearLamp(
+        Leg(_gearLeft), Leg(_gearNose), Leg(_gearRight), ProsimConnected ? Data?.GearDown : null);
+
+    private double? Leg(IDataRefSubscription<double>? leg)
+        => ProsimConnected && leg is { RawValue: not null, IsStale: false } ? leg.Value : null;
     private IDataRefSubscription<double>? _fuel;
     private IDataRefSubscription<double>? _heading;
     private System.Threading.Timer? _tick;
@@ -461,7 +474,7 @@
     </div>;
 
     private static RenderFragment Lamp(string label, string value, string tone) => @<div class="mon-row">
-        <span class="label-caps @(tone == "ok" ? "ok" : tone == "warn" ? "gold" : null)">@label</span>
+        <span class="label-caps @(tone == "ok" ? "ok" : tone == "warn" ? "gold" : tone == "danger" ? "danger" : null)">@label</span>
         <span class="mon-lamp @tone" title="@value"></span>
     </div>;
 
@@ -533,7 +546,8 @@
             var key = string.Concat(FlightMonitorPresentation.Clock(Now), BarPercent, BarPrimary, FactB, FactC, FactD,
                 Heading, VerticalSpeed, Metric(Data?.GroundSpeedKt, "F0", ""), Metric(Data?.AltitudeFt, "N0", ""),
                 string.Join(',', DoorRows.Select(r => $"{r.Door}{(r.Known ? r.Open ? 1 : 0 : 2)}")), _gpu?.RawValue, Phase,
-                _radio.FrequencyState(DateTimeOffset.UtcNow, RadioGrace)); // the grace time ends with no store event (#241)
+                _radio.FrequencyState(DateTimeOffset.UtcNow, RadioGrace), // the grace time ends with no store event (#241)
+                GearState);
             if (key == _tickKey)
             {
                 return;
@@ -564,6 +578,9 @@
 
 
         _gpu = DataRefs.Subscribe(ProsimDataRefNames.GroundPower);
+        _gearLeft = DataRefs.Subscribe(ProsimDataRefNames.GearLeftPosition);
+        _gearNose = DataRefs.Subscribe(ProsimDataRefNames.GearNosePosition);
+        _gearRight = DataRefs.Subscribe(ProsimDataRefNames.GearRightPosition);
         _fuel = DataRefs.Subscribe(ProsimDataRefNames.FuelTotal);
         _heading = DataRefs.Subscribe(HeadingMagneticRef);
         _tick = new System.Threading.Timer(_ => Tick(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
@@ -598,6 +615,9 @@
         _tick?.Dispose();
 
         _gpu?.Dispose();
+        _gearLeft?.Dispose();
+        _gearNose?.Dispose();
+        _gearRight?.Dispose();
         _fuel?.Dispose();
         _heading?.Dispose();
     }

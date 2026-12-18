@@ -75,6 +75,13 @@ public static class ProsimDataRefNames
     /// <summary>Fallback true: no data reads as "gear is down", so gear-up warnings stay silent
     /// rather than crying wolf on a dead link.</summary>
     public static readonly DataRef<bool> GearDown = new("aircraft.gearDown", DataRefTier.Normal, true); // also referenced by lg-gear-not-downlocked.json
+    /// <summary>Position of each landing gear leg, 0 = up to 1 = down. At or above 0.99 the
+    /// leg is down and locked (the rule of lg-gear-not-downlocked.json, from the predecessor);
+    /// that 0 is up and locked is read from the name and unverified live. Fallback -1 = no
+    /// reading. For the Flight Monitor GEAR lamp (issue #243).</summary>
+    public static readonly DataRef<double> GearLeftPosition = new("aircraft.gear.Left.Gear", DataRefTier.Normal, -1.0);
+    public static readonly DataRef<double> GearNosePosition = new("aircraft.gear.Nose.Gear", DataRefTier.Normal, -1.0);
+    public static readonly DataRef<double> GearRightPosition = new("aircraft.gear.Right.Gear", DataRefTier.Normal, -1.0);
     public static readonly DataRef<bool> ElecBusPowerDcBat = new("system.gates.B_ELEC_BUS_POWER_DC_BAT", DataRefTier.Normal, false);
     /// <summary>Fallback 15 °C: a plausible temperate default so anti-icing advisories never
     /// false-positive off a generic 0 °C when the ref is dead.</summary>

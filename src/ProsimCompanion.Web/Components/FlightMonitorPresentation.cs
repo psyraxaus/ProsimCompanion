@@ -77,6 +77,69 @@ public static class FlightMonitorPresentation
         return rows;
     }
 
+    /// <summary>The GEAR lamp of the board, as the A320 gear indication (issue #243: the lamp
+    /// was green with the gear up, in the climb and in the cruise).</summary>
+    public enum GearLampState
+    {
+        /// <summary>No gear reading: the lamp is dark.</summary>
+        Unknown,
+
+        /// <summary>All legs up and locked: dark, as the indicator panel with no light on.</summary>
+        UpLocked,
+
+        /// <summary>A leg in transit or not locked: red, as the UNLK lights.</summary>
+        InTransit,
+
+        /// <summary>All legs down and locked: green, as the three triangles.</summary>
+        DownLocked,
+    }
+
+    /// <summary>A leg at or above this is down and locked (lg-gear-not-downlocked.json).</summary>
+    public const double GearDownLocked = 0.99;
+
+    /// <summary>A leg at or below this is up and locked.</summary>
+    public const double GearUpLocked = 0.01;
+
+    /// <summary>The lamp state from the three leg positions (0 = up to 1 = down; null = no
+    /// reading for that leg). With no position at all, ProSim's one gear-down flag decides
+    /// between down (green) and up (dark); with no reading of either the lamp is dark.</summary>
+    public static GearLampState GearLamp(double? left, double? nose, double? right, bool? gearDownFlag)
+    {
+        var legs = new[] { left, nose, right }.Where(p => p is >= 0.0 and <= 1.0).Select(p => p!.Value).ToList();
+        if (legs.Count == 0)
+        {
+            return gearDownFlag switch
+            {
+                true => GearLampState.DownLocked,
+                false => GearLampState.UpLocked,
+                null => GearLampState.Unknown,
+            };
+        }
+
+        if (legs.Count == 3 && legs.All(p => p >= GearDownLocked))
+        {
+            return GearLampState.DownLocked;
+        }
+
+        if (legs.Count == 3 && legs.All(p => p <= GearUpLocked))
+        {
+            return GearLampState.UpLocked;
+        }
+
+        // A leg between the two ends, the legs at different ends, or a leg with no reading
+        // beside one that has: not locked as one.
+        return GearLampState.InTransit;
+    }
+
+    /// <summary>The lamp's tone class and its tooltip word.</summary>
+    public static (string Tone, string Value) GearLampView(GearLampState state) => state switch
+    {
+        GearLampState.DownLocked => ("ok", "DOWN"),
+        GearLampState.InTransit => ("danger", "IN TRANSIT"),
+        GearLampState.UpLocked => ("neutral", "UP"),
+        _ => ("neutral", "—"),
+    };
+
     /// <summary>The pill at the end of the radios line: its class and text id, or null while
     /// COM1 or the assignment is unknown. A new assignment COM1 is not on yet is the neutral
     /// "new" pill for the grace time, then the red "warn" pill (issue #241).</summary>

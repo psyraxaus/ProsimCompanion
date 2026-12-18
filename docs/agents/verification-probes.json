@@ -7504,6 +7504,22 @@
         "Not a failure: red at once when COM1 leaves a frequency that was assigned more than the wait ago."
       ],
       "notes": "Commit BU (2026-12-19, rc.19 fixes 2; working default, no new option; unverified live). LOWW-EGLL 2026-11-15: red WRONG FREQUENCY (COM1 119.800, Vienna Radar 118.560 since 19:57Z) between the hand-off and the tuning. RadioSnapshot.FrequencyState(nowUtc, grace) + RadioSnapshot.NewFrequencyGrace (Core/Radios/RadioStore.cs), FlightStatusPresentation.Radios (state class 'handoff', text flightStatus.radios.newFrequency), FlightMonitorPresentation.RadiosState (pill 'new', text monitor.radios.newFreq). The grace time counts from RadioAssignment.SinceUtc, which changes only when the station or the frequency changes."
+    },
+    {
+      "id": "monitor-gear-lamp-rc19",
+      "issue": 243,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "sources": [
+        "human"
+      ],
+      "checks": [
+        "On /monitor in the climb and in the cruise the GEAR lamp is dark (tooltip UP). A green or amber lamp with the gear up is a failure.",
+        "During retraction after takeoff and during extension on the approach the lamp is red (tooltip IN TRANSIT) for the seconds the gear moves.",
+        "On the ground and on final with the gear down the lamp is green (tooltip DOWN).",
+        "If the lamp stays red in the cruise: read aircraft.gear.Left.Gear / Nose.Gear / Right.Gear from the ProSim gateway and report the three values - '0 is up and locked' is read from the dataref name and was not verified live."
+      ],
+      "notes": "Commit BV (2026-12-19, rc.19 fixes 2; working default, no option; unverified live - ProSim was not running at build time). LOWW-EGLL 2026-11-15: GEAR green at 24,966 ft and at FL380. FlightMonitorPresentation.GearLamp(left, nose, right, gearDownFlag): all three >= 0.99 DownLocked (the rule of lg-gear-not-downlocked.json), all three <= 0.01 UpLocked, else InTransit; no leg reading = the aircraft.gearDown flag; no ProSim = dark. ProsimDataRefNames.GearLeftPosition / GearNosePosition / GearRightPosition. The board has no event for the lamp."
     }
   ]
 }

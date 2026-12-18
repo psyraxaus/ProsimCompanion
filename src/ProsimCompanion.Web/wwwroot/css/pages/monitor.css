@@ -34,6 +34,7 @@
 .mon-stage .label-caps.cyan { color: var(--accent); }
 .mon-stage .label-caps.gold { color: var(--accent-gold); }
 .mon-stage .label-caps.ok { color: var(--success); }
+.mon-stage .label-caps.danger { color: var(--danger); }
 .mon-stage .label-caps.warn { color: var(--warning); }
 .mon-stage .icon.gold { color: var(--accent-gold); }
 .mon-stage .icon.muted { color: var(--text-muted); }
@@ -211,6 +212,8 @@
 .mon-lamp.ok { background: var(--success); box-shadow: 0 0 8px var(--success); border-color: transparent; }
 .mon-lamp.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); border-color: transparent; animation: mon-pulse 1.6s ease-in-out infinite; }
 .mon-lamp.warn { background: var(--warning); box-shadow: 0 0 8px var(--warning); border-color: transparent; }
+/* The GEAR lamp in transit or not locked (issue #243): red, as the UNLK lights. */
+.mon-lamp.danger { background: var(--danger); box-shadow: 0 0 8px var(--danger); border-color: transparent; }
 
 /* ---- sequence strip + footer ---- */
 

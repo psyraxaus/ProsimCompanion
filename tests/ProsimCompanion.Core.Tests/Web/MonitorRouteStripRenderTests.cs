@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using ProsimCompanion.Web.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -118,6 +119,88 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
             // Decoded: the renderer writes "·" and "—" as character references.
             return System.Net.WebUtility.HtmlDecode(output.ToHtmlString());
         });
+    }
+
+    // ---- issue #243: the GEAR lamp follows the A320 indication ----
+
+    private void Gear(double left, double nose, double right)
+    {
+        _prosimConnected = true;
+        _doorValues[ProsimCompanion.Core.Aircraft.ProsimDataRefNames.GearLeftPosition.Name] = left;
+        _doorValues[ProsimCompanion.Core.Aircraft.ProsimDataRefNames.GearNosePosition.Name] = nose;
+        _doorValues[ProsimCompanion.Core.Aircraft.ProsimDataRefNames.GearRightPosition.Name] = right;
+    }
+
+    private static string GearLampOf(string html)
+        => System.Text.RegularExpressions.Regex.Match(html, @">Gear</span>\s*<span class=""(mon-lamp[^""]*)"" title=""([^""]*)""").Value;
+
+    [Fact]
+    public async Task GearLamp_UpAndLocked_InTheCruise_IsDark()
+    {
+        // 2026-11-15, FL380: the lamp was green.
+        Gear(0, 0, 0);
+
+        var lamp = GearLampOf(await RenderAsync(FlightPhase.Cruise));
+
+        Assert.Contains("class=\"mon-lamp neutral\" title=\"UP\"", lamp, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GearLamp_InTransit_IsRed()
+    {
+        Gear(0.4, 0.55, 0.4);
+
+        var html = await RenderAsync(FlightPhase.Approach);
+
+        Assert.Contains("class=\"mon-lamp danger\" title=\"IN TRANSIT\"", GearLampOf(html), StringComparison.Ordinal);
+        Assert.Contains("class=\"label-caps danger\">Gear<", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GearLamp_DownAndLocked_IsGreen()
+    {
+        Gear(1, 1, 1);
+
+        var html = await RenderAsync(FlightPhase.Approach);
+
+        Assert.Contains("class=\"mon-lamp ok\" title=\"DOWN\"", GearLampOf(html), StringComparison.Ordinal);
+        Assert.Contains("class=\"label-caps ok\">Gear<", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GearLamp_WithNoProSim_IsDark()
+    {
+        var lamp = GearLampOf(await RenderAsync(FlightPhase.Cruise));
+
+        Assert.Contains("class=\"mon-lamp neutral\"", lamp, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.0, 0.0, "UpLocked")]
+    [InlineData(0.005, 0.0, 0.01, "UpLocked")]
+    [InlineData(1.0, 1.0, 1.0, "DownLocked")]
+    [InlineData(0.99, 1.0, 0.995, "DownLocked")]
+    [InlineData(0.5, 0.5, 0.5, "InTransit")]
+    [InlineData(0.02, 0.0, 0.0, "InTransit")]      // one leg just off the uplock
+    [InlineData(1.0, 0.98, 1.0, "InTransit")]      // the nose leg not locked down
+    [InlineData(1.0, 0.0, 1.0, "InTransit")]       // the legs at different ends
+    public void GearLamp_FromTheThreeLegs(double left, double nose, double right, string expected)
+        => Assert.Equal(expected, FlightMonitorPresentation.GearLamp(left, nose, right, gearDownFlag: null).ToString());
+
+    [Fact]
+    public void GearLamp_WithoutLegPositions_UsesTheGearDownFlag_AndWithNothingIsUnknown()
+    {
+        Assert.Equal(FlightMonitorPresentation.GearLampState.DownLocked, FlightMonitorPresentation.GearLamp(null, null, null, true));
+        Assert.Equal(FlightMonitorPresentation.GearLampState.UpLocked, FlightMonitorPresentation.GearLamp(null, null, null, false));
+        Assert.Equal(FlightMonitorPresentation.GearLampState.Unknown, FlightMonitorPresentation.GearLamp(null, null, null, null));
+        Assert.Equal(FlightMonitorPresentation.GearLampState.Unknown, FlightMonitorPresentation.GearLamp(-1, -1, -1, null)); // the fallback value is no reading
+        // One leg with no reading beside two that are down: not locked as one.
+        Assert.Equal(FlightMonitorPresentation.GearLampState.InTransit, FlightMonitorPresentation.GearLamp(1, null, 1, true));
+
+        Assert.Equal(("ok", "DOWN"), FlightMonitorPresentation.GearLampView(FlightMonitorPresentation.GearLampState.DownLocked));
+        Assert.Equal(("danger", "IN TRANSIT"), FlightMonitorPresentation.GearLampView(FlightMonitorPresentation.GearLampState.InTransit));
+        Assert.Equal(("neutral", "UP"), FlightMonitorPresentation.GearLampView(FlightMonitorPresentation.GearLampState.UpLocked));
+        Assert.Equal("neutral", FlightMonitorPresentation.GearLampView(FlightMonitorPresentation.GearLampState.Unknown).Tone);
     }
 
     // ---- issue #241: the radios line after a hand-off ----
