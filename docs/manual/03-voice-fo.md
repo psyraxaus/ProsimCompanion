@@ -483,7 +483,12 @@ card the FO says which, and that it gets the new one: *"negative, we have inform
 will pick up Oscar"*. A SID or STAR in a read-back is spoken in words, as in the check-in
 (*"Cleared for the Intor niner Bravo arrival"*); the text sent to SayIntentions keeps the identifier.
 A message that is only *"Expect ..."* (*"Expect the ILS approach runway 03"*) is not read back: the FO
-answers with the callsign only; an "expect" inside a clearance is read back with that clearance.
+answers with the callsign only. Beside a clearance, a separate *"Expect ..."* sentence is read back only when
+it has a time or a limit you must use (*"Expect further clearance at 25"*, *"expect departure in 2 minutes"*);
+*"Expect lower closer to destination"* is not read back. The FO also does not read back what ATC only
+confirms (*"XILA6P arrival acknowledged"*) or explains (*"That's not the route ... New instructions: taxi to ..."*
+gives only the taxi instruction). *"You need to be below 250 knots"* is read back as *"Speed below two five
+zero knots"*.
 An ATIS letter that ATC names in passing (*"..., information Kilo"*) is read back only when the
 weather card holds that letter. A runway is always said with two digits (*"holding point runway
 zero three"*, *"zero four right"*) in the ICAO and UK styles, also when it is written "3" or "4R".

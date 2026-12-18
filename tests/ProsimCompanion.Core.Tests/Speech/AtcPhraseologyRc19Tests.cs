@@ -85,7 +85,10 @@ public sealed class AtcPhraseologyRc19Tests
 
     [Theory]
     // An instruction in the same message: the whole read-back is as before.
-    [InlineData("Descend FL100. Expect the ILS approach runway 03.", "Descend FL100. Expect the ILS approach runway 03, Finnair-five-three-four.")]
+    // Changed by commit BM (2026-12-19): a separate "Expect ..." sentence with no time or
+    // limit is not read back beside a clearance.
+    [InlineData("Descend FL100. Expect the ILS approach runway 03.", "Descend FL100, Finnair-five-three-four.")]
+    [InlineData("Hold at LAKUT. Expect further clearance at 25.", "Hold at LAKUT. Expect further clearance at 25, Finnair-five-three-four.")]
     [InlineData("Climb FL100, expect higher in 5 minutes.", "Climb FL100, expect higher in 5 minutes, Finnair-five-three-four.")]
     [InlineData("Hold short of runway 34, expect departure in 2 minutes.", "Hold short of runway 34, expect departure in 2 minutes, Finnair-five-three-four.")]
     public void ExpectInsideAClearance_IsReadBackWithIt_AsBefore(string atc, string transmit)

@@ -211,6 +211,39 @@ public static partial class ReadbackComposer
     [GeneratedRegex(@"^expect\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Expectation();
 
+    // A separate "Expect ..." sentence beside a clearance (2026-12-18 03:53:40Z: "Continue
+    // descent to FL220. Expect lower closer to destination. XILA6P arrival acknowledged" was
+    // read back in full). It is read back only when it carries a time or a limit the crew
+    // must use: "Expect further clearance at 25", "Expect departure in 2 minutes", a slot.
+    [GeneratedRegex(@"\b(?:at|by|in|until|after|before)\s+(?:time\s+)?\d|\bminutes?\b|\b\d{2,4}\s*(?:z|zulu|utc)\b|\bfurther\s+clearance\b|\bEFC\b|\bslot\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ExpectationLimit();
+
+    // ATC confirming what the crew said is information, not an instruction: "XILA6P arrival
+    // acknowledged", "Gate F38 confirmed". Only at the end of a sentence with no ATC verb
+    // before it ("cleared ..., confirmed" stays).
+    [GeneratedRegex(@"\b(?:acknowledged|confirmed|noted|copied)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex InformationTail();
+
+    // "New instructions: taxi to ..." (2026-12-18 04:20:37Z): what comes before the marker
+    // is ATC explaining a mistake, and the marker is not part of the instruction.
+    [GeneratedRegex(@"\b(?:new|revised|updated|amended|corrected)\s+(?:taxi\s+)?(?:instructions?|clearance|routing|route)\s*:\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NewInstructionsMarker();
+
+    // ATC telling what went wrong is not an instruction: "Zulu-Juliet was a left turn, toward
+    // Yankee, but you turned onto Zulu-Foxtrot", "That's not the route", "You missed the turn".
+    [GeneratedRegex(@"\b(?:was|were)\s+(?:a|an|the|your|supposed|meant|to\s+be)\b|\byou\s+(?:turned|took|missed|went|passed|crossed|entered|should\s+have|were\s+supposed)\b|\bthat(?:\s?['’]s|\s+is|\s+was)\s+not\b|\bwrong\s+(?:turn|taxiway|way)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Explanation();
+
+    // A speed limit said as a statement (2026-12-15 02:08:44Z: "You need to be below 250
+    // knots" was read back word for word): read back as the instruction it is.
+    [GeneratedRegex(@"^(?:you\s+(?:need|have)\s+to\s+be|you\s+(?:should|must)\s+be|I\s+need\s+you(?:\s+to\s+be)?|we\s+need\s+you(?:\s+to\s+be)?)\s+(?:at\s+(?=\d))?(?<limit>(?:(?:at\s+or\s+)?(?:below|above)|under|less\s+than|no\s+more\s+than|not\s+above)?\s*\d{2,3}\s+knots(?:\s+or\s+(?:less|below|greater|more|above))?)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SpeedStatement();
+
+    // "Descend to FL220" is read back "descend flight level two two zero": no "to" before a
+    // flight level (the "to two two zero" trap).
+    [GeneratedRegex(@"\b(?<verb>descend|descent|climb|climbing|descending)\s+to\s+(?=FL\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ToFlightLevel();
+
     // Broadcasts are not addressed to us and get no read-back (EGLL 2026-10-29: the FO read
     // "All aircraft be advised, information Sierra is now current. QNH 1028" back as "QNH 1028").
     [GeneratedRegex(@"^\s*(?:attention[,\s]+)?all\s+(?:aircraft|stations)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -246,7 +279,7 @@ public static partial class ReadbackComposer
     [
         "identified", "radar contact", "good morning", "good afternoon", "good evening", "good day",
         "hello", "hej", "god kvall", "god kväll", "god morgon", "guten tag", "bonjour", "hallo",
-        "have a good", "have a nice", "welcome", "roger", "thank you", "thanks", "copy",
+        "have a good", "have a nice", "welcome", "roger", "thank you", "thanks", "copy", "okay", "alright",
     ];
 
     /// <summary>"All aircraft …" — an ATIS-style broadcast, addressed to nobody in particular.</summary>
@@ -302,8 +335,19 @@ public static partial class ReadbackComposer
             return new Readback(transmit, Say(transmit), ReadbackKind.Handoff, name, khz);
         }
 
+        // "That's not the route. ... New instructions: taxi to ...": only what follows the
+        // marker is the instruction.
+        var explained = false;
+        if (NewInstructionsMarker().Matches(text) is { Count: > 0 } markers)
+        {
+            var last = markers[^1];
+            explained = text[..last.Index].Any(char.IsLetter);
+            text = text[(last.Index + last.Length)..];
+        }
+
         var clauses = new List<string>();
-        var advisory = false;
+        var softExpect = new List<string>(); // "expect ..." sentences with no time or limit
+        var advisory = explained;
         var traffic = false;
         var instruction = false; // a read-back part that is not "expect ..."
         var ourLetter = ourAtisLetter is null ? null : LetterOf(ourAtisLetter);
@@ -352,7 +396,17 @@ public static partial class ReadbackComposer
                 .Select(s => s.Replace(ThousandsMark, ','))
                 .Where(s => s.Length > 0 && !IsNoise(s))
                 .Select(s => InstructionVerb().IsMatch(s) ? ReasonTail().Replace(s, "") : s)
+                .Select(s => SpeedStatement().Replace(s, m => "Speed " + m.Groups["limit"].Value.Trim()))
                 .ToList();
+
+            // ATC telling what went wrong, and ATC confirming what we said: not read back.
+            if (Explanation().IsMatch(clause)
+                || (InformationTail().IsMatch(clause.Trim()) && !InstructionVerb().IsMatch(clause)))
+            {
+                advisory = true;
+                continue;
+            }
+
             segments = WithoutTrafficAfterHoldShort(segments);
             var kept = segments.Where(s => !Advisory().IsMatch(s) && !Advice().IsMatch(s)).ToList();
             advisory |= kept.Count < segments.Count;
@@ -374,8 +428,21 @@ public static partial class ReadbackComposer
                 continue; // "Kastrup Departure" alone — a check-in reply, nothing to read back
             }
 
-            instruction |= !Expectation().IsMatch(rejoined);
-            clauses.Add(Normalize(rejoined));
+            var isExpect = Expectation().IsMatch(rejoined);
+            instruction |= !isExpect;
+            var normalized = Normalize(rejoined);
+            if (isExpect && !ExpectationLimit().IsMatch(rejoined))
+            {
+                softExpect.Add(normalized);
+            }
+
+            clauses.Add(normalized);
+        }
+
+        // Beside a clearance, an "expect ..." sentence with no time or limit is information.
+        if (instruction && softExpect.Count > 0)
+        {
+            clauses.RemoveAll(softExpect.Contains);
         }
 
         // Only "expect ..." was left to read back: nothing is read back. An ATIS answer or
@@ -641,6 +708,7 @@ public static partial class ReadbackComposer
             .Replace("Cross-runway", "Cross runway", StringComparison.OrdinalIgnoreCase)
             .Replace("cross-runway", "cross runway", StringComparison.OrdinalIgnoreCase)
             .Replace("line-up", "line up", StringComparison.OrdinalIgnoreCase);
+        text = ToFlightLevel().Replace(text, "${verb} ");
         text = LeadingYouAre().Replace(text, "${lead}");
         text = Your().Replace(text, "the");
         // Two-letter taxiways in the "via" list, from the same table, joined as the single

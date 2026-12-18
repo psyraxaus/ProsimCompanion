@@ -7357,6 +7357,33 @@
         "Owner check: did the First Officer say 'Say again?' to a thank-you, stay silent for many seconds before an answer, or keep a question's listening open for more than a minute? Report each time with the UTC time."
       ],
       "notes": "Commit BL (2026-12-19, rc.19 fixes 2; working defaults, no new option; unverified live). 1: IdleCourtesyCore (Window 30 s, FillerMaxPeakSpeechProb 0.75, MaxWords 6) asked by UtteranceRouter.TryAbsorbIdleCourtesy for an idle Reject/Hallucination after the value parsers, the interpreter and the bare-courtesy reply; RecognizedEventArgs.PeakSpeechProb comes from the LAN recognizer's utterance stats. 2: CorrectFrequencyVoiceFeature (precedence 205, gate sayIntentions.enabled) reads RadioStore.Assigned and tunes through IRadioTuner with reason 'fo-voice'; RadioExecutor leaves such words alone (CorrectFrequencyVoiceFeature.IsRequest). 3: QuestionHearingNote.Take no longer returns the paused line; it starts a 20 s wait (PausedDelay) ended by an un-pause (status observer) or Settle(topic); callers CaptainsQuestionDialogue, TechLogDialogueCore, EcamDialogueCore ('ecam.confirm'), MinimaCaptureDialogue ('minima.confirm'). This changes probe 'question-while-fo-cannot-hear' trigger A. 4: DeiceRequestStore.Defer + DeferredByCaptain (question kept with no TTL, KeptOpenAfterTimeout so the departure does not wait and DeiceReminderService asks again also with gsx.deice.remindWhenUnanswered off); ThreatsQuestionPhrases.SaysDeiceLater; not kept across an app restart. 5: CabinCruiseQueryDialogue returns CruiseQueryOutcome.NotSpoken; decision: dropped, not re-queued. 6: cause confirmed in code - the filler was Low with the 6 s budget as TTL; a ground-crew line held the slot, the Normal answer went first, the filler expired (2026-12-17 04:57:40Z, firstAudioMs 9944); now High with a 30 s TTL and the same validity check. 7: cause - no speech status was left set (every exit of RenderOneAsync clears NowPlaying); the narration that the High question interrupted went on and kept NowPlaying set, which freezes MicOwnership.ListenAsync; SpeechArbiterService.RenderStreamAsync now holds a stream between two sentences while IMicOwnership.IsListening, and clears NowPlaying while a stream waits for its next sentence. The session of 2026-12-15 was not read again for the lines between 00:52:43Z and 00:53:55Z (expect 'speech.segment' events of a briefing there)."
+    },
+    {
+      "id": "atc-readback-rc19-followup",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "sayintentions.readback",
+        "fields": [
+          "payload",
+          "spoken",
+          "sent"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "For each 'sayintentions.readback' (payload.atc = ATC's line, payload.transmit = the read-back): assert-absent in payload.transmit the words 'acknowledged', 'New instructions', 'was a left turn' / 'was a right turn', 'you turned', 'That's not', 'You need to be'.",
+        "assert-absent: payload.transmit that holds 'Expect' when payload.atc has that 'Expect ...' as a sentence of its own, another sentence of payload.atc is a clearance, and the expect sentence has no time or limit (no 'at/in/by/until <digit>', 'minutes', 'further clearance', 'slot'). An expect with a time or limit, or inside the comma sentence of a clearance, may stay.",
+        "payload.atc with 'need to be' / 'should be' / 'need you' + '<n> knots': payload.transmit starts with 'Speed' and has the same number.",
+        "assert-absent: 'to FL' after 'descend', 'descent' or 'climb' in payload.transmit.",
+        "Report each read-back where the instruction itself was lost (payload.atc had a clearance and payload.kind is 'acknowledge' or the clearance words are not in payload.transmit) - that is a failure of this commit.",
+        "Owner check: did the First Officer read back an explanation or an 'expect', or leave out an instruction? Report each time with the UTC time."
+      ],
+      "notes": "Commit BM (2026-12-19, rc.19 fixes 2; working defaults, no option; unverified live). ReadbackComposer.Compose (Speech/SayIntentions/FoRadiosComposer.cs): ExpectationLimit, InformationTail, NewInstructionsMarker (text before the last marker is dropped), Explanation, SpeedStatement, ToFlightLevel; 'okay' and 'alright' joined the noise prefixes. Real lines: 2026-12-18 03:53:40Z Helsinki Control, 04:20:37Z taxi correction, 2026-12-15 02:08:44Z Helsinki Radar. Changes one BF case: 'Descend FL100. Expect the ILS approach runway 03.' is now read back without the expect sentence (probe atc-phraseology-rc19 stays valid for its other checks)."
     }
   ]
 }
