@@ -184,6 +184,11 @@ public sealed class ControlSweepService
                     inputBefore,
                     inputAfter = ReadInput(input),
                 });
+
+                if (step.To == 0)
+                {
+                    await VerifyNeutralAsync(step.Dataref, written, cancellationToken).ConfigureAwait(false);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -191,6 +196,95 @@ public sealed class ControlSweepService
             _logger.LogInformation("Control sweep aborted — forcing neutral");
             await ForceNeutralAsync().ConfigureAwait(false);
             throw;
+        }
+    }
+
+    /// <summary>The input counts as neutral inside this band (normalised).</summary>
+    public const double NeutralTolerance = 0.05;
+
+    /// <summary>How long one wait for the neutral reading may take.</summary>
+    public const int NeutralSettleMs = 1000;
+
+    private const int NeutralPollMs = 100;
+
+    /// <summary>The wait between two readings. A seam: tests pass time by hand.</summary>
+    internal Func<int, CancellationToken, Task> Delay { get; set; } = Task.Delay;
+
+    /// <summary>
+    /// The last step of an axis: the input must read neutral (2026-12-19). On 2026-12-15 and
+    /// 2026-12-18 the input read 0.172 / 0.086 (pitch) and 0.057 (roll, rudder) right after
+    /// the return to raw 512. Either ProSim's reading comes a moment after the write, or the
+    /// centre did not land: wait up to one second for |input| ≤ 0.05, write the centre one
+    /// more time when it does not come, wait once more, and record which it was
+    /// (<c>controlcheck.neutral-check</c>). Never throws but for a cancel.
+    /// </summary>
+    internal async Task<bool?> VerifyNeutralAsync(string authored, DataRef<int> written, CancellationToken cancellationToken)
+    {
+        var known = InputFor(written.Name);
+        var atWrite = ReadInput(known);
+        if (known is not { } input || atWrite is null)
+        {
+            _eventLog?.Record("controlcheck.neutral-check", new { dataref = authored, written = written.Name, result = "no-reading" });
+            return null;
+        }
+
+        var (settled, waitedMs, reading) = await WaitNeutralAsync(input, cancellationToken).ConfigureAwait(false);
+        var rewritten = false;
+        if (!settled)
+        {
+            rewritten = true;
+            await _dataRefs.WriteAsync(written.Name, CopilotControls.NormalizedToRaw(0), cancellationToken).ConfigureAwait(false);
+            var second = await WaitNeutralAsync(input, cancellationToken).ConfigureAwait(false);
+            settled = second.Settled;
+            waitedMs += second.WaitedMs;
+            reading = second.Reading;
+        }
+
+        var result = settled ? rewritten ? "neutral-after-rewrite" : waitedMs == 0 ? "neutral" : "neutral-after-wait" : "not-neutral";
+        _eventLog?.Record("controlcheck.neutral-check", new
+        {
+            dataref = authored,
+            written = written.Name,
+            inputDataref = input.Name,
+            inputAtWrite = atWrite,
+            inputFinal = reading,
+            waitedMs,
+            rewritten,
+            tolerance = NeutralTolerance,
+            result,
+        });
+        if (settled)
+        {
+            _logger.LogDebug("Control sweep {Dataref}: {Result} after {WaitedMs} ms (input {AtWrite} -> {Final})", authored, result, waitedMs, atWrite, reading);
+        }
+        else
+        {
+            _logger.LogWarning(
+                "Control sweep {Dataref}: the input did not come back to neutral (input {Final}, tolerance {Tolerance}) {WaitedMs} ms after the centre was written twice",
+                authored, reading, NeutralTolerance, waitedMs);
+        }
+
+        return settled;
+    }
+
+    private async Task<(bool Settled, int WaitedMs, double? Reading)> WaitNeutralAsync(DataRef<double> input, CancellationToken cancellationToken)
+    {
+        var waited = 0;
+        while (true)
+        {
+            var reading = ReadInput(input);
+            if (reading is { } value && Math.Abs(value) <= NeutralTolerance)
+            {
+                return (true, waited, reading);
+            }
+
+            if (waited >= NeutralSettleMs)
+            {
+                return (false, waited, reading);
+            }
+
+            await Delay(NeutralPollMs, cancellationToken).ConfigureAwait(false);
+            waited += NeutralPollMs;
         }
     }
 

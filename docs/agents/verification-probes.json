@@ -7438,6 +7438,32 @@
         "Owner check: did the banner show on Flight Status, and did the First Officer ask the duty day question one time only?"
       ],
       "notes": "Commit BO (2026-12-19, rc.19 fixes 2; unverified live). Option prosim.warnMissingSetup (off). SetupWarningCore (Core/State/SetupWarningStore.cs; 20 s settle), SetupWarningService (Speech/Day; 5 s timer; event 'setup.warning': kind, active, and by case spoken, offered, dayStarted, source, ofpLoaded, boarding, fmsPlan), StartDutyOfferStore + StartDutyPhrases (event 'day.start-offer'), SetupWarningsBanner.razor on Home and GsxStatusPanel. Evidence: 2026-12-15 00:29:30Z (no pilot ID, services from the MCDU plan), 2026-12-18 (day.enabled false in settings.json, no day.* event in the session). Top of descent: no behaviour change; FlightProgressCore.ValidFmsDistanceNm (debug.vnav.distance.remaining; valid = 0.95 x direct to 2 x direct + 60 nm) is carried on TodApproaching.FmsDistanceToGoNm and recorded."
+    },
+    {
+      "id": "control-sweep-neutral-check-rc19",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "controlcheck.neutral-check",
+        "fields": [
+          "dataref",
+          "written",
+          "result"
+        ]
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "For each 'controlcheck.sweep-step' with target 0, expect one 'controlcheck.neutral-check' with the same 'written' within 3 s.",
+        "result 'neutral' or 'neutral-after-wait' = ProSim read the centre (waitedMs says how late: this is the cause of the 0.172 / 0.086 / 0.057 readings of 2026-12-15 and 2026-12-18 if every result is 'neutral-after-wait'). result 'neutral-after-rewrite' = the first centre write did not land. result 'not-neutral' = failure: report inputFinal and the WARN line 'the input did not come back to neutral'. result 'no-reading' = the input dataref gave no value (report, no verdict).",
+        "assert: abs(inputFinal) <= 0.05 for every result but 'not-neutral' and 'no-reading'.",
+        "assert-absent: more than one rewrite for one step (rewritten is a flag; the centre is written at most two times)."
+      ],
+      "notes": "Commit BP (2026-12-19, rc.19 fixes 2; working default, no option; unverified live - ProSim was not running at build time, so which of the two causes it is was not proven). ControlSweepService.VerifyNeutralAsync after each step with To == 0: NeutralTolerance 0.05, NeutralSettleMs 1000, poll 100 ms, one rewrite of raw 512, event 'controlcheck.neutral-check' (dataref, written, inputDataref, inputAtWrite, inputFinal, waitedMs, rewritten, tolerance, result). 'controlcheck.sweep-step' is unchanged."
     }
   ]
 }

@@ -153,7 +153,9 @@ end); *repeat*, *standby* and *continue* must be said on their own. After 60 sec
 silence on an open line the FO reminds you once: *"Still waiting on Minimum, Captain — say
 the answer, or skip."* Items with a dataref condition verify against the aircraft; the visual runner on the
 Checklists page stays in sync. The flight-control check is fully monitored (your sweep is
-watched at 30 Hz, then the FO answers with the FO-side controls).
+watched at 30 Hz, then the FO answers with the FO-side controls). After each FO-side control
+goes back to the centre, the app checks that ProSim reads neutral and writes the centre one
+more time if it does not.
 
 While a checklist is on hold, its own name goes on with it: *"lineup checklist"* on a held
 Lineup checklist gets *"Resuming Lineup checklist, Strobe."* — it does not start again. A short
