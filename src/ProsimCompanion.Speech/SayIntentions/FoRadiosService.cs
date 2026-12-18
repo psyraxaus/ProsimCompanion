@@ -92,7 +92,8 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         Core.Aircraft.Ofp.OfpStore? ofp = null,
         Core.Weather.HeroWeatherStore? weather = null,
         FoHandoffTuneWindow? handoffWindow = null,
-        HoldSignal? hold = null)
+        HoldSignal? hold = null,
+        AtcRadioWatch? atcRadio = null)
     {
         _handoffWindow = handoffWindow;
         _hold = hold;
@@ -116,7 +117,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         _spokenText = spokenText;
         _runways = runways;
         _departureRunway = departureRunway;
-        _radioGate = new RadioClearGate(simVars, logger, () => monitor.LastAtcTextUtc);
+        _radioGate = new RadioClearGate(simVars, logger, () => monitor.LastAtcTextUtc, atcRadio);
         _simVars = simVars;
     }
 
@@ -638,7 +639,10 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
     /// <summary>Quiet COM1 → the FO voice (awaited, so ATC reacts after the words) → sayAs.</summary>
     private async Task TransmitAsync(string apiKey, Readback line, SayIntentionsOptions options, string eventType, object payload)
     {
-        var gate = await _radioGate.WaitForClearAsync(_shutdown.Token).ConfigureAwait(false);
+        // A read-back answers a text that can be ahead of ATC's audio: with the option on the
+        // gate first waits for that audio to start (2026-12-19).
+        var answersAtcText = options.WaitForAtcBeforeSpeaking && eventType == "sayintentions.readback";
+        var gate = await _radioGate.WaitForClearAsync(answersAtcText, _shutdown.Token).ConfigureAwait(false);
         var (waited, busy) = (gate.Waited, gate.TimedOut);
         if (options.FoSpeaksTransmission)
         {
@@ -661,6 +665,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
             receivingStale = gate.Unreadable,
             msSinceAtcText = gate.MsSinceAtcText,
             gateWaitedForEdge = gate.WaitedForEdge,
+            gatePreWait = gate.PreWait,
         });
     }
 

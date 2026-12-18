@@ -114,7 +114,7 @@ public sealed class RoleManager : IVoiceFeature
             }
 
             SetFoFlying(false);
-            _ = _arbiter.SpeakAsync("You have control.", SpeechPriority.High);
+            _ = _arbiter.EnqueueAsync(new SpeechRequest("You have control.", SpeechPriority.High, Tag: "roles.control"));
             return true;
         }
 
@@ -130,12 +130,12 @@ public sealed class RoleManager : IVoiceFeature
 
                 _logger.LogInformation("Airborne handover to FO — awaiting confirmation");
                 _eventLog.Record("roles.confirm-requested", new { });
-                _ = _arbiter.SpeakAsync("Confirm — I have control?", SpeechPriority.High);
+                _ = _arbiter.EnqueueAsync(new SpeechRequest("Confirm — I have control?", SpeechPriority.High, Tag: "roles.control"));
                 return true;
             }
 
             SetFoFlying(true);
-            _ = _arbiter.SpeakAsync("I have control.", SpeechPriority.High);
+            _ = _arbiter.EnqueueAsync(new SpeechRequest("I have control.", SpeechPriority.High, Tag: "roles.control"));
             return true;
         }
 
@@ -155,7 +155,7 @@ public sealed class RoleManager : IVoiceFeature
             }
 
             SetFoFlying(true);
-            _ = _arbiter.SpeakAsync("I have control.", SpeechPriority.High);
+            _ = _arbiter.EnqueueAsync(new SpeechRequest("I have control.", SpeechPriority.High, Tag: "roles.control"));
             return true;
         }
 
@@ -164,7 +164,7 @@ public sealed class RoleManager : IVoiceFeature
         if (IsFoPilotFlying && PmCallReplies.TryGetValue(text, out var reply))
         {
             _eventLog.Record("roles.pf-reply", new { call = text, reply });
-            _ = _arbiter.SpeakAsync(reply, SpeechPriority.High);
+            _ = _arbiter.EnqueueAsync(new SpeechRequest(reply, SpeechPriority.High, Tag: "roles.pf-reply"));
             return true;
         }
 

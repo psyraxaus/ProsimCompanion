@@ -32,17 +32,21 @@ public sealed class RadioClearGate : IDisposable
     private readonly ILogger _logger;
     private readonly object _lock = new();
     private readonly Func<DateTimeOffset?>? _lastAtcText;
+    private readonly AtcRadioWatch? _watch;
     private IDataRefSubscription<double>? _receiving;
     private IDataRefSubscription<double>? _ptt;
 
     /// <param name="lastAtcText">When SayIntentions' last ATC text was seen (the comms-history
     /// poll), for the telemetry of a transmission (2026-12-19); null = not known here.</param>
-    public RadioClearGate(ISimVars? simVars, ILogger logger, Func<DateTimeOffset?>? lastAtcText = null)
+    /// <param name="watch">The shared radio reader, for a read-back that waits for ATC's audio
+    /// to start (<c>sayIntentions.waitForAtcBeforeSpeaking</c>); null = that wait never runs.</param>
+    public RadioClearGate(ISimVars? simVars, ILogger logger, Func<DateTimeOffset?>? lastAtcText = null, AtcRadioWatch? watch = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
         _simVars = simVars;
         _logger = logger;
         _lastAtcText = lastAtcText;
+        _watch = watch;
     }
 
     /// <summary>True when the gate has no reading it can trust: no sim link, a subscription
@@ -86,34 +90,60 @@ public sealed class RadioClearGate : IDisposable
     /// <summary>Returns how long the gate held, whether it timed out (transmitted into a
     /// still-busy frequency) and what it read on the way — for the
     /// <c>sayintentions.request</c>, <c>readback</c> and <c>checkin</c> events.</summary>
-    public async Task<RadioGateResult> WaitForClearAsync(CancellationToken cancellationToken = default)
+    public Task<RadioGateResult> WaitForClearAsync(CancellationToken cancellationToken = default)
+        => WaitForClearAsync(answersAtcText: false, cancellationToken);
+
+    /// <summary>As <see cref="WaitForClearAsync(CancellationToken)"/>, for a line that answers an ATC text.</summary>
+    /// <param name="answersAtcText">True for a read-back with the option
+    /// <c>sayIntentions.waitForAtcBeforeSpeaking</c> on: SayIntentions puts ATC's text in the
+    /// comms history before the audio starts, so the gate first waits (3 s at most after the
+    /// text) for the L:var to rise, or — with no readable L:var — for the time the text takes
+    /// to say. The 20 s cap covers both waits.</param>
+    public async Task<RadioGateResult> WaitForClearAsync(bool answersAtcText, CancellationToken cancellationToken)
     {
         var msSinceAtcText = MsSince(_lastAtcText);
+        var started = DateTimeOffset.UtcNow;
+        string? preWait = null;
+        if (answersAtcText && _watch is not null)
+        {
+            while (DateTimeOffset.UtcNow - started < MaxWait)
+            {
+                var (hold, basis) = _watch.Judge();
+                if (!hold || basis is "lvar" or "settle")
+                {
+                    break; // clear, or ATC is talking: the loop below takes it from here
+                }
+
+                preWait = basis;
+                await Task.Delay(Poll, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
         if (_simVars is null)
         {
             await Task.Delay(FallbackSettle, cancellationToken).ConfigureAwait(false);
-            return new RadioGateResult(FallbackSettle, false, ReceivingAtStart: false, Unreadable: true, WaitedForEdge: false, msSinceAtcText);
+            var waited = preWait is null ? FallbackSettle : DateTimeOffset.UtcNow - started;
+            return new RadioGateResult(waited, false, ReceivingAtStart: false, Unreadable: true, WaitedForEdge: false, msSinceAtcText) { PreWait = preWait };
         }
 
-        var started = DateTimeOffset.UtcNow;
         var (receiving, _) = Subscriptions();
         var unreadable = IsUnreadable;
         var receivingAtStart = !unreadable && receiving is not null && receiving.Value >= 0.5;
         var sawBusy = IsBusy;
-        var quietSince = sawBusy ? (DateTimeOffset?)null : started;
+        var quietSince = sawBusy ? (DateTimeOffset?)null : DateTimeOffset.UtcNow;
         while (true)
         {
             var now = DateTimeOffset.UtcNow;
             if (quietSince is not null && now - quietSince.Value >= Settle)
             {
                 // "Waited for the edge": the frequency was busy and the gate held until it cleared.
-                return new RadioGateResult(now - started, false, receivingAtStart, unreadable, sawBusy, msSinceAtcText);
+                return new RadioGateResult(now - started, false, receivingAtStart, unreadable, sawBusy, msSinceAtcText) { PreWait = preWait };
             }
 
             if (now - started >= MaxWait)
             {
                 _logger.LogWarning("Radio-clear gate: COM1 still busy after {Seconds:0.0} s — transmitting anyway (stepping on ATC; a longer sentence than the cap allows for)", MaxWait.TotalSeconds);
-                return new RadioGateResult(now - started, true, receivingAtStart, unreadable, WaitedForEdge: false, msSinceAtcText);
+                return new RadioGateResult(now - started, true, receivingAtStart, unreadable, WaitedForEdge: false, msSinceAtcText) { PreWait = preWait };
             }
 
             await Task.Delay(Poll, cancellationToken).ConfigureAwait(false);
@@ -201,6 +231,11 @@ public sealed record RadioGateResult(
     bool WaitedForEdge,
     int? MsSinceAtcText)
 {
+    /// <summary>What the gate waited for before its normal wait, for a read-back with
+    /// <c>sayIntentions.waitForAtcBeforeSpeaking</c> on: <c>rise-window</c> (ATC's audio had
+    /// not started yet) or <c>text-estimate</c> (no readable L:var); null = no such wait.</summary>
+    public string? PreWait { get; init; }
+
     /// <summary>The two values the gate returned before 2026-12-19.</summary>
     public void Deconstruct(out TimeSpan waited, out bool timedOut)
     {

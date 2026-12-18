@@ -65,7 +65,9 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         Crew.AccentVoiceResolver? accents = null,
         Core.Diagnostics.Metrics.VoiceTurnTracker? turns = null,
         Core.Persona.IFoRosterService? roster = null,
-        Recognition.IMicOwnership? mic = null)
+        Recognition.IMicOwnership? mic = null,
+        SayIntentions.AtcRadioWatch? atcRadio = null,
+        IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(voices);
@@ -99,12 +101,40 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             // Only while the dialogue listens: while it still speaks its own question the hold
             // would defer that very question (EGLL 2026-11-01 16:01, voice commands dead).
             new DialogueHoldRule(() => mic is { IsBorrowed: true, IsListening: true }),
+            // Cockpit speech waits while ATC transmits (2026-12-19, off by default); without
+            // the radio watch or the options (tests) nothing is ever held.
+            new AtcTransmittingRule(
+                () => atcRadio is not null && sayIntentions?.CurrentValue is { Enabled: true, WaitForAtcBeforeSpeaking: true },
+                () => atcRadio?.Judge() ?? (false, "unknown"),
+                OnAtcWaitReleased),
         ]);
         _store.Update(s => s with { Enabled = options.CurrentValue.Enabled });
         _pump = Task.Run(PumpAsync);
     }
 
     public event Action<SpeechArbiterEvent>? Observed;
+
+    /// <summary>A line that waited for ATC is let go: one <c>speech.atc-wait</c> event.</summary>
+    private void OnAtcWaitReleased(AtcWaitRelease release)
+    {
+        var request = release.Request;
+        if (release.Outcome == "max-wait")
+        {
+            _logger.LogWarning(
+                "Speech {Tag} waited {Seconds:0.0} s for ATC and the frequency is still busy — spoken anyway",
+                request.Tag ?? "(untagged)", release.Waited.TotalSeconds);
+        }
+
+        _eventLog.Record("speech.atc-wait", new
+        {
+            priority = request.Priority.ToString(),
+            tag = request.Tag,
+            text = request.Text,
+            waitedMs = (int)release.Waited.TotalMilliseconds,
+            outcome = release.Outcome,
+            basis = release.Basis,
+        });
+    }
 
     public Task<SpeechOutcome> EnqueueAsync(SpeechRequest request, CancellationToken cancellationToken = default)
     {

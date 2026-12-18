@@ -7298,6 +7298,35 @@
         "'ofp.loaded' and 'gsx-service' have dutyDayOpen true while a duty day is open; the field is omitted when no day exists. Report a 'gsx-service' with service Boarding, event Active and no dutyDayOpen true: a leg was started with no duty day."
       ],
       "notes": "Commit BJ (2026-12-19, rc.19 fixes 2; logging only, no option, no behaviour change; unverified live). Names confirmed in code: 'si.com1-receiving' (SayIntentionsFrequencyMonitor.RecordRadioLvar; lvar, value, stale, msSinceAtcText) and 'si.radio-lvars-unreadable' (WarnWhenRadioLvarsUnreadable; receiving, ptt); gate fields receivingAtGateStart, receivingStale, msSinceAtcText, gateWaitedForEdge in SayIntentionsService ('sayintentions.request') and FoRadiosService.TransmitAsync ('sayintentions.readback', 'sayintentions.checkin') from RadioGateResult; 'view.pressed' in ViewPressProbe.ObserveAsync (existing before / after / changed kept; changed now also counts sub-state, view type, view index); 'speech.expired' queuedMs / heldBy / started in SpeechArbiterService.Raise ('speech.deferred' already carried the rule name in reason); 'controlcheck.sweep-step' targetInput in ControlSweepService (ControlSweepService.TargetInput); 'llm.model-check' in LlmHealthProbeService.CheckModelAsync (trigger, api, configured, served, isServed, error); dutyDayOpen in OfpEventRecorder ('ofp.loaded') and GsxBootstrapService.OnServiceEvent ('gsx-service'). The event log omits null fields. msSinceAtcText counts from the time the comms-history poll saw the text."
+    },
+    {
+      "id": "fo-waits-for-atc",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "speech.atc-wait",
+        "fields": [
+          "priority",
+          "waitedMs",
+          "outcome",
+          "basis"
+        ]
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with sayIntentions.waitForAtcBeforeSpeaking on (default off). With it off: assert-absent 'speech.atc-wait' and 'speech.deferred' with reason 'atc-transmitting'.",
+        "With it on, on a flight with ATC lines: assert-present 'speech.atc-wait' events. Report the count for each outcome and basis, and the largest waitedMs. outcome 'max-wait' (log WARN 'waited ... for ATC and the frequency is still busy') should be rare: report each one.",
+        "assert-absent: a 'speech.spoken' with a tag that is not exempt whose time lies between an 'si.com1-receiving' value 1 and the next value 0 for lvar 'L:SIAI_COM1_RECEIVING' (the line was spoken over ATC), unless a 'speech.atc-wait' with outcome 'max-wait' for that text comes just before it. Exempt tags: AtcTransmittingRule.ExemptTags and ExemptPrefixes, and every Critical line.",
+        "assert-absent: a 'speech.atc-wait' for a safety callout (tags v1, rotate, positiveClimb, minimums, oneThousand, fiveHundred, altitude:*, abnormal:*, efato.*, rto.*, stabilized:*).",
+        "Each 'sayintentions.readback' with sent true: report gatePreWait and gateWaitedForEdge. gatePreWait 'rise-window' with gateWaitedForEdge true = the text came before the audio and the read-back waited for it (the fix at work). basis or gatePreWait 'text-estimate' = the L:vars were not readable; see 'si.radio-lvars-unreadable'.",
+        "Owner check: did the First Officer or the crew talk over the controller? Report each time with the UTC time."
+      ],
+      "notes": "Commit BK (2026-12-19, rc.19 fixes 2; option sayIntentions.waitForAtcBeforeSpeaking, default off; unverified live). AtcTransmittingRule (name 'atc-transmitting', MaxDefer 20 s) in SpeechArbiterService; AtcRadioWatch + AtcTalkJudge (Settle 0.4 s, RiseWindow 3 s, RecentBusy 5 s, 2.5 words/s + 0.5 s); RadioClearGate.WaitForClearAsync(answersAtcText) for 'sayintentions.readback' in FoRadiosService.TransmitAsync. Event 'speech.atc-wait' confirmed in SpeechArbiterService.OnAtcWaitReleased (priority, tag, text, waitedMs, outcome, basis); field gatePreWait in FoRadiosService.TransmitAsync. The control hand-over lines now have the tags roles.control / roles.pf-reply (they were untagged). LEADS: (c) confirmed in code; (b) text before audio is supported by the timing of 2026-12-18 and is what gatePreWait/gateWaitedForEdge will show; (a) unreadable L:vars not confirmed, see commit BJ's events."
     }
   ]
 }

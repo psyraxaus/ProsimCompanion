@@ -907,6 +907,11 @@
         "hint": "De FO zegt de radiocall hardop voordat hij wordt verzonden.",
         "more": "Zet uit als SayIntentions hem ook afspeelt (dubbel geluid)."
       },
+      "waitForAtc": {
+        "label": "Wachten tot ATC klaar is voordat de First Officer spreekt",
+        "hint": "Terwijl ATC op COM1 spreekt, wachten de First Officer en de bemanning met wat ze te zeggen hebben.",
+        "more": "Veiligheidscallouts wachten nooit. Geen zin wacht langer dan 20 seconden. Ook een readback wacht even tot ATC begonnen en klaar is. Vereist SayIntentions; standaard uit."
+      },
       "autoTune": {
         "label": "Frequentie automatisch afstemmen",
         "hint": "Stem het bijpassende station af voor het zenden."

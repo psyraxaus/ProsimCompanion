@@ -907,6 +907,11 @@
         "hint": "전송 전에 FO가 무선 콜을 소리 내어 말합니다.",
         "more": "SayIntentions도 재생한다면(이중 오디오) 끄세요."
       },
+      "waitForAtc": {
+        "label": "ATC 송신이 끝날 때까지 First Officer 발화 대기",
+        "hint": "ATC가 COM1에서 말하는 동안 First Officer와 승무원은 말을 기다립니다.",
+        "more": "안전 콜아웃은 기다리지 않습니다. 어떤 문장도 20초 넘게 기다리지 않습니다. 복창도 ATC 음성이 시작되고 끝날 때까지 잠시 기다립니다. SayIntentions가 필요하며 기본값은 꺼짐입니다."
+      },
       "autoTune": {
         "label": "주파수 자동 조정",
         "hint": "송신 전 해당 스테이션을 맞춥니다."

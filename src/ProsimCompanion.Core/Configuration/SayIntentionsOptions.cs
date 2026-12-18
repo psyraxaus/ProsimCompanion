@@ -57,6 +57,15 @@ public sealed class SayIntentionsOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.foSpeaks", DependsOn = "Enabled")]
     public bool FoSpeaksTransmission { get; set; } = true;
 
+    /// <summary>Cockpit speech waits while ATC transmits on COM1 (2026-12-19; flight of
+    /// 2026-12-18: the First Officer spoke checklist and crew lines, and read back a push
+    /// clearance, over the controller). On: lines that are not safety callouts are deferred
+    /// while <c>L:SIAI_COM1_RECEIVING</c> or <c>L:SIAI_RADIO_PTT</c> reads 1 (20 s at most),
+    /// and a read-back waits up to 3 s for ATC's audio to start after its text arrives. With
+    /// no readable L:var the length of ATC's text is the wait. Off by default.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.waitForAtc", DependsOn = "Enabled")]
+    public bool WaitForAtcBeforeSpeaking { get; set; }
+
     // ---- Wrong-frequency report ----
 
     /// <summary>The FO says once when COM1 has stayed off the frequency SayIntentions ATC

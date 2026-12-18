@@ -907,6 +907,11 @@
         "hint": "The FO says the radio call out loud before it is sent.",
         "more": "Turn off if SayIntentions plays it as well (double audio)."
       },
+      "waitForAtc": {
+        "label": "Wait for ATC to finish before the First Officer speaks",
+        "hint": "While ATC talks on COM1, the First Officer and the crew wait with what they have to say.",
+        "more": "Safety callouts never wait. No line waits more than 20 seconds. A read-back also waits a moment for ATC to start and finish. Needs SayIntentions; off by default."
+      },
       "autoTune": {
         "label": "Auto-tune frequency",
         "hint": "Tune the matched station before transmitting."

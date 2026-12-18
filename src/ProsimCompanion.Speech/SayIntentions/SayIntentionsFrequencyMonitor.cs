@@ -84,6 +84,7 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
     private IDataRefSubscription<double>? _com1Receiving;
     private IDataRefSubscription<double>? _radioPtt;
     private readonly SiRadioLvarWatch _lvarWatch = new();
+    private readonly AtcRadioWatch? _atcRadio;
     private long _lastAtcTextTicks;
     private int _pollNow;
     private DateTimeOffset _lastEdgeUtc = DateTimeOffset.MinValue;
@@ -130,8 +131,10 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         ISimVars? simVars = null,
         IEnumerable<Recognition.IAtcPttSignal>? pttSignals = null,
         FoHandoffTuneWindow? handoffWindow = null,
-        IDepartureAirportSource? departureAirport = null)
+        IDepartureAirportSource? departureAirport = null,
+        AtcRadioWatch? atcRadio = null)
     {
+        _atcRadio = atcRadio;
         _handoffWindow = handoffWindow;
         _departureAirport = departureAirport;
         ArgumentNullException.ThrowIfNull(options);
@@ -732,6 +735,11 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         var text = (string.IsNullOrWhiteSpace(last.OutgoingEnglish) ? last.Outgoing : last.OutgoingEnglish)!.Trim();
         var seen = DateTimeOffset.UtcNow;
         Interlocked.Exchange(ref _lastAtcTextTicks, seen.UtcTicks);
+        if (_historySeeded)
+        {
+            // Not for the backlog of the first poll: those lines were said long ago.
+            _atcRadio?.NoteAtcText(text, seen);
+        }
         _radioStore?.Update(s => s with { LastAtcLine = text, LastAtcAtUtc = seen });
     }
 

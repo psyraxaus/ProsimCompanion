@@ -907,6 +907,11 @@
         "hint": "送信前に FO が無線コールを声に出します。",
         "more": "SayIntentions も再生する場合（二重音声）はオフにしてください。"
       },
+      "waitForAtc": {
+        "label": "ATC の送信が終わるまで First Officer の発話を待つ",
+        "hint": "ATC が COM1 で話している間、First Officer と乗務員は発話を待ちます。",
+        "more": "安全に関するコールアウトは待ちません。どの発話も 20 秒を超えて待つことはありません。復唱も ATC の音声が始まって終わるまで少し待ちます。SayIntentions が必要です。既定ではオフです。"
+      },
       "autoTune": {
         "label": "周波数を自動セット",
         "hint": "送信前に該当する局を合わせます。"

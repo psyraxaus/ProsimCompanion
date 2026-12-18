@@ -907,6 +907,11 @@
         "hint": "El FO dice la llamada de radio en voz alta antes de enviarla.",
         "more": "Apágalo si SayIntentions también la reproduce (audio doble)."
       },
+      "waitForAtc": {
+        "label": "Esperar a que ATC termine antes de que hable el First Officer",
+        "hint": "Mientras ATC habla en COM1, el First Officer y la tripulación esperan con lo que tienen que decir.",
+        "more": "Los avisos de seguridad nunca esperan. Ninguna frase espera más de 20 segundos. Una colación también espera un momento a que ATC empiece y termine. Requiere SayIntentions; desactivado por defecto."
+      },
       "autoTune": {
         "label": "Sintonizar la frecuencia automáticamente",
         "hint": "Sintonizar la estación correspondiente antes de transmitir."

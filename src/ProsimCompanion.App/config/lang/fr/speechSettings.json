@@ -907,6 +907,11 @@
         "hint": "Le copilote dit l'appel radio à voix haute avant son envoi.",
         "more": "Désactive si SayIntentions le joue aussi (double audio)."
       },
+      "waitForAtc": {
+        "label": "Attendre la fin du message ATC avant que le First Officer parle",
+        "hint": "Pendant que l'ATC parle sur COM1, le First Officer et l'équipage attendent avant de parler.",
+        "more": "Les annonces de sécurité n'attendent jamais. Aucune phrase n'attend plus de 20 secondes. Un collationnement attend aussi un instant que l'ATC commence et termine. Nécessite SayIntentions ; désactivé par défaut."
+      },
       "autoTune": {
         "label": "Afficher la fréquence automatiquement",
         "hint": "Afficher la station correspondante avant d'émettre."

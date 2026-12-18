@@ -907,6 +907,11 @@
         "hint": "Der FO sagt den Funkspruch laut, bevor er gesendet wird.",
         "more": "Ausschalten, wenn SayIntentions ihn ebenfalls abspielt (doppeltes Audio)."
       },
+      "waitForAtc": {
+        "label": "Warten, bis ATC fertig ist, bevor der First Officer spricht",
+        "hint": "Solange ATC auf COM1 spricht, warten der First Officer und die Crew mit ihren Ansagen.",
+        "more": "Sicherheitsausrufe warten nie. Keine Ansage wartet länger als 20 Sekunden. Auch eine Rückbestätigung wartet kurz, bis ATC begonnen und geendet hat. Benötigt SayIntentions; standardmäßig aus."
+      },
       "autoTune": {
         "label": "Frequenz automatisch rasten",
         "hint": "Die passende Station vor dem Senden rasten."

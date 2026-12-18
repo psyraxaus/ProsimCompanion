@@ -225,6 +225,9 @@ public static class SpeechServiceCollectionExtensions
         // by default): a briefing sentence, a line after the taxi clearance, and on request.
         // The gate is the wait rule of the FO's own advisory lines.
         services.AddSingleton<Arbiter.FoLineGate>();
+        // "Is ATC talking?" for the speech queue's atc-transmitting rule and the read-back
+        // gate (2026-12-19; sayIntentions.waitForAtcBeforeSpeaking, off by default).
+        services.AddSingleton<SayIntentions.AtcRadioWatch>();
         services.AddStartupModule<Taxi.TaxiRouteReadoutService>();
         services.AddVoiceFeature<Taxi.TaxiRouteReadoutService>();
         services.AddSingleton<Briefings.IBriefingEpilogue>(p => p.GetRequiredService<Taxi.TaxiRouteReadoutService>());

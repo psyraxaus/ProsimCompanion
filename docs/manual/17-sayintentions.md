@@ -151,6 +151,27 @@ Choose one of three ways. Start with the first.
 
 More about what the FO says on the radio: [Voice First Officer](03-voice-fo.md).
 
+## When ATC is talking
+
+The FO and the crew can wait while ATC talks on COM1, so that they do not talk over the
+controller.
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Wait for ATC to finish before the First Officer speaks** | Off | While ATC talks on COM1, or while you hold the ATC push-to-talk, the lines of the FO, the purser and the ground crew wait. They are spoken, in their order, when ATC has finished. |
+
+- **What never waits:** safety and flight-path callouts (for example V1, rotate, positive
+  climb, the altitude callouts, minimums, go-around, an engine failure, the ECAM actions).
+- **The longest wait is 20 seconds.** After that the line is spoken.
+- **Read-backs:** SayIntentions shows the text of an ATC message a moment before you hear
+  it. With this setting on, the FO waits up to 3 seconds for the controller's voice to start,
+  and then until it stops, before the FO reads back.
+- **How the app knows that ATC talks:** from two values that SayIntentions gives to the
+  simulator. When the app cannot read them, it waits for the time that the ATC text takes to
+  say.
+- The setting needs **Use SayIntentions**. It changes nothing with ATC programs other than
+  SayIntentions.
+
 ## Push-to-talk from the cockpit
 
 Use this when the button you talk to ATC with is a sidestick or hand-mic button that ProSim
