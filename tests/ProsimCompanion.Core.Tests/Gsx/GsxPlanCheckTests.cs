@@ -245,17 +245,15 @@ public sealed class GsxPlanCheckTests
     [Fact]
     public async Task Monitor_APlanThatStaysAway_IsUnknownAfterTheSettleWindow()
     {
-        await using var rig = new Rig(settle: TimeSpan.FromMilliseconds(50));
+        // No real timer (commit BI): the window is long and the test ends it. With a 50 ms
+        // timer the "still Match" line below raced the timer and failed once under load.
+        await using var rig = new Rig();
         rig.OfpStore.Set(Ofp);
         rig.GsxPlan(OurPlan);                  // Match
         rig.GsxPlan(null);
         Assert.Equal(GsxPlanCheckResult.Match, rig.Diagnostics.Snapshot().PlanCheck!.Result);
 
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (rig.Diagnostics.Snapshot().PlanCheck!.Result != GsxPlanCheckResult.Unknown && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(20);
-        }
+        rig.Monitor.SettleElapsed();
 
         Assert.Equal(GsxPlanCheckResult.Unknown, rig.Diagnostics.Snapshot().PlanCheck!.Result);
         Assert.Null(rig.Diagnostics.Snapshot().PlanCheck!.Gsx);

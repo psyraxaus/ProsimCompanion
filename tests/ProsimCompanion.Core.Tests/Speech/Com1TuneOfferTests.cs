@@ -651,6 +651,27 @@ public sealed class Com1TuneOfferTests : IDisposable
     }
 
     [Fact]
+    public void TheDepartureSide_IsTheAirportTheAircraftStandsAt_NotAlwaysThePlansOrigin()
+    {
+        // Commit BI: after the leg EFHK-EFRO the aircraft stands at EFRO with the flown plan.
+        // In Preflight the "local airport" (stations, wrong-frequency check) was EFHK.
+        var ofp = new Core.Aircraft.Ofp.OfpStore();
+        ofp.Set(new Core.Aircraft.Ofp.OfpData { RequestId = "A", OriginIcao = "EFHK", DestinationIcao = "EFRO" });
+        var here = new Mock<IDepartureAirportSource>();
+        here.SetupGet(d => d.CurrentIcao).Returns("EFRO");
+        using var byPosition = new SayIntentionsFrequencyMonitor(
+            Monitor(_options), new FakePhaseSource(), _service, SpeechTestSupport.TempEventLog(),
+            NullLogger<SayIntentionsFrequencyMonitor>.Instance, new RadioStore(), ofp, departureAirport: here.Object);
+        using var byPlan = new SayIntentionsFrequencyMonitor(
+            Monitor(_options), new FakePhaseSource(), _service, SpeechTestSupport.TempEventLog(),
+            NullLogger<SayIntentionsFrequencyMonitor>.Instance, new RadioStore(), ofp);
+
+        Assert.Equal("EFRO", byPosition.DepartureIcao(ofp.Current));
+        Assert.Equal("EFRO", SayIntentionsFrequencyMonitor.LocalIcao(FlightPhase.Preflight, byPosition.DepartureIcao(ofp.Current), ofp.Current!.DestinationIcao));
+        Assert.Equal("EFHK", byPlan.DepartureIcao(ofp.Current));           // no rule registered: the plan's origin, as before
+    }
+
+    [Fact]
     public void AtcPtt_ThePressEdgeOfARegisteredSignal_ReachesTheMonitor()
     {
         var phases = new FakePhaseSource();

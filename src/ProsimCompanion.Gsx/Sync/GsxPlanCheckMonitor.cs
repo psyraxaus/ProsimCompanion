@@ -111,6 +111,11 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
 
     private void Evaluate() => Evaluate(settled: false);
 
+    /// <summary>The settle window's end, as its timer calls it. The seam for the tests (rc.19,
+    /// commit BI): a test with a real 50 ms timer raced its own assertions under load and
+    /// failed once without a code cause. A test now gives a long window and ends it here.</summary>
+    internal void SettleElapsed() => Evaluate(settled: true);
+
     /// <summary>True when this evaluation must not publish: GSX's plan has just gone away and
     /// the settle window is running (it is started here). The window's own call
     /// (<paramref name="settled"/>) ends the hold; a plan that came back ends it too.</summary>
@@ -146,7 +151,7 @@ public sealed class GsxPlanCheckMonitor : Core.Hosting.IStartupModule, IDisposab
             if (!_holding)
             {
                 _holding = true;
-                _settleTimer ??= new Timer(_ => Evaluate(settled: true), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                _settleTimer ??= new Timer(_ => SettleElapsed(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
                 _settleTimer.Change(_settle, Timeout.InfiniteTimeSpan);
             }
 

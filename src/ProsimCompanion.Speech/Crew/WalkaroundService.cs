@@ -59,6 +59,9 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
     private readonly DeiceRequestStore? _deice;
     private readonly HeroWeatherStore? _weather;
     private readonly OfpStore? _ofp;
+
+    // The airport the aircraft stands at (rc.19, DepartureAirportRule). Null = the plan's origin.
+    private readonly IDepartureAirportSource? _departureAirport;
     private readonly ISimLocalTime? _clock;
     private readonly WalkaroundCore _core = new();
     private readonly object _gate = new();
@@ -92,7 +95,8 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
         DeiceRequestStore? deice = null,
         HeroWeatherStore? weather = null,
         OfpStore? ofp = null,
-        ISimLocalTime? clock = null)
+        ISimLocalTime? clock = null,
+        IDepartureAirportSource? departureAirport = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(flight);
@@ -132,6 +136,7 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
         _weather = weather;
         _ofp = ofp;
         _clock = clock;
+        _departureAirport = departureAirport;
     }
 
     private WalkaroundOptions Options => _options.CurrentValue.Walkaround;
@@ -493,7 +498,7 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
             _ => WalkaroundOutcome.Cosmetic,
         };
 
-    private async Task HandleFindingAsync(WalkaroundFinding? finding, WalkaroundSample sample)
+    internal async Task HandleFindingAsync(WalkaroundFinding? finding, WalkaroundSample sample)
     {
         var outcome = Outcome(finding, Options.AllowNoGo);
         switch (outcome)
@@ -549,7 +554,9 @@ public sealed class WalkaroundService : Core.Hosting.IStartupModule, IDisposable
         try
         {
             var facts = _weather?.Snapshot().Local.Facts;
-            var icao = _ofp?.Current?.OriginIcao;
+            // The airport the walk is at (commit BI): on a turnaround before the next plan
+            // that is not the plan's origin.
+            var icao = _departureAirport is null ? _ofp?.Current?.OriginIcao : _departureAirport.CurrentIcao;
             _deice.Publish(DeicePolicyVerdict.Ask, "walkaround: ice on the wing upper surface", facts?.TemperatureC, facts?.Precip.ToString().ToLowerInvariant() ?? "unknown", icao, DeicePrompt);
         }
         catch (Exception ex)

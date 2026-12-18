@@ -85,6 +85,10 @@ public sealed class RunwayChangeOfferService : Core.Hosting.IStartupModule, IDis
 
     private readonly IOptionsMonitor<SpeechOptions> _options;
     private readonly OfpStore _ofp;
+
+    // The airport the aircraft departs from (rc.19, DepartureAirportRule): after an arrival
+    // and before the next plan it is not the plan's origin. Null = the plan's origin.
+    private readonly IDepartureAirportSource? _departureAirport;
     private readonly WeatherStore _weather;
     private readonly TaxiRouteStore _routes;
     private readonly IFmsRunways _fms;
@@ -126,7 +130,8 @@ public sealed class RunwayChangeOfferService : Core.Hosting.IStartupModule, IDis
         JsonlEventLog eventLog,
         ILogger<RunwayChangeOfferService> logger,
         SayIntentionsFrequencyMonitor? monitor = null,
-        IDepartureRunwayChanger? changer = null)
+        IDepartureRunwayChanger? changer = null,
+        IDepartureAirportSource? departureAirport = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(ofp);
@@ -156,6 +161,7 @@ public sealed class RunwayChangeOfferService : Core.Hosting.IStartupModule, IDis
         _logger = logger;
         _monitor = monitor;
         _changer = changer;
+        _departureAirport = departureAirport;
     }
 
     /// <summary>The last thing started here (a line, an MCDU change), for the tests to await.</summary>
@@ -316,7 +322,10 @@ public sealed class RunwayChangeOfferService : Core.Hosting.IStartupModule, IDis
             return ([si], "sayintentions");
         }
 
-        return (RunwayChangeRule.RunwaysIn(_weather.Snapshot().ForIcao(_ofp.Current?.OriginIcao)?.ActiveRunway), "atis");
+        // The ATIS of the airport the aircraft stands at (commit BI): after an arrival the
+        // plan's origin is the airport it left.
+        var airport = _departureAirport is null ? _ofp.Current?.OriginIcao : _departureAirport.CurrentIcao;
+        return (RunwayChangeRule.RunwaysIn(_weather.Snapshot().ForIcao(airport)?.ActiveRunway), "atis");
     }
 
     private void EvaluateDeparture()

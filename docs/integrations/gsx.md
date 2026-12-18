@@ -254,6 +254,20 @@ title as *displaced*: it starts again after `WalkRetryDelay` (3 s), `WalkAttempt
 displaced end is `NotPerformed` with `rowMissing` false - the OFP stays pending. Event fields added:
 `attempts`, `displaced`, `displacedPages` ("try 1: 'title' p2: [...]").
 
+**Follow-up (2026-12-19, rc.19, commit BI).** The check is now in `GsxMenuPaging.TurnPageAsync`
+itself: new rows under another title end the turn at once with `MenuTitleMismatch`
+("another GSX action replaced the menu with '...' during the page turn";
+`GsxMenuPaging.MenuWasReplaced`). Both callers use it. The SimBrief walk goes back to the top of
+its loop, which reads the shown menu and ends the try as *displaced* (same event values as
+before). The in-flight airport pick stops with that outcome in `gsx-gate-airport-pick` and closes
+a menu it opened; before, it read the other menu as the next page and could report "no row for
+the airport" or pick a row of the wrong menu. Its next attempt comes from the gate dispatch
+planner. A displaced end of an automatic SimBrief reload now arms **one** more try
+(`IdleRetryQuiet`, 20 s without a `menu` / `menuShown` change and with the menu closed, checked up
+to `IdleRetryChecks` = 30 times; trigger `new OFP (menu idle)`; new event field `idleRetryArmed`).
+One try per plan: a displaced idle try arms nothing, and the readiness / phase / OFP edges work
+as before. **Unverified live.**
+
 **By command instead of by menu (2026-12-08, `gsx.simbriefReloadViaCommand`, off by default;
 GSX manual audit finding GSX-A04).** The manual documents a direct way: `command.run
 {"command":"RELOAD_SIMBRIEF"}` (GSX manual 4.1.2 p.280 §10, p.291 App. C) and a state key

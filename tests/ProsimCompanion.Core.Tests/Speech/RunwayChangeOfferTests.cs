@@ -52,13 +52,13 @@ public sealed class RunwayChangeOfferTests : IDisposable
         _eventLog.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
-    private RunwayChangeOfferService Service(IDepartureRunwayChanger? changer = null)
+    private RunwayChangeOfferService Service(IDepartureRunwayChanger? changer = null, IDepartureAirportSource? departureAirport = null)
     {
         var spoken = new Mock<ISpokenText>();
         spoken.Setup(s => s.Airport("EFHK")).Returns("Helsinki");
         _service = new RunwayChangeOfferService(
             SpeechTestSupport.SpeechMonitor(_options), _ofp, _weather, _routes, _fms, _store, _arbiter, _gate, _phase, _signals,
-            spoken.Object, _eventLog, NullLogger<RunwayChangeOfferService>.Instance, monitor: null, changer);
+            spoken.Object, _eventLog, NullLogger<RunwayChangeOfferService>.Instance, monitor: null, changer, departureAirport);
         _service.Start();
         return _service;
     }
@@ -212,6 +212,23 @@ public sealed class RunwayChangeOfferTests : IDisposable
         service.OnDepartureBriefed();
         await service.LastWork;
         Assert.Equal(3, Spoken.Length);
+    }
+
+    [Fact]
+    public void TheAtisRunway_IsFromTheAirportTheAircraftStandsAt_AfterAnArrival()
+    {
+        // Commit BI: the plan LGTS-EFHK is flown and the aircraft stands at EFHK. The plan's
+        // origin is the airport it left; the departure side is EFHK until the next plan.
+        var here = new Mock<IDepartureAirportSource>();
+        here.SetupGet(d => d.CurrentIcao).Returns("EFHK");
+        var service = Service(departureAirport: here.Object);
+        Atis("LGTS", "34");
+        Atis("EFHK", "22L", arrival: true);
+
+        Assert.Equal("22L atis", InUse(service));
+
+        here.SetupGet(d => d.CurrentIcao).Returns("LGTS");                // at the plan's origin: as before
+        Assert.Equal("34 atis", InUse(service));
     }
 
     [Fact]

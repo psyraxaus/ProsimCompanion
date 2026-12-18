@@ -198,27 +198,27 @@ SayIntentions): the FO says the taxi route that SayIntentions has. There are thr
 - When you ask: *"what's our taxi route"*, *"say the taxi route"* or *"taxi route?"*. The answer
   is the whole route, or *"No taxi route from SayIntentions yet."*
 
-The FO waits while a checklist runs, while he is on the walkaround, while somebody talks on
-COM1 and while a question waits for your answer. He says nothing about the route in the takeoff
+The FO waits while a checklist runs, while it is on the walkaround, while somebody talks on
+COM1 and while a question waits for your answer. It says nothing about the route in the takeoff
 roll, in the landing rollout or below 1,000 ft. A taxiway that MSFS does not have is still
 said: the route is SayIntentions' route. A runway is named as Ground named it (SayIntentions
 can write 22L where Ground says 04R - it is the same runway).
 
 **Tell me when the runway changed** (Settings → Voice First Officer → General, off by default):
-the FO tells you when the runway in use is not the runway in the FMS. He does this only while
-the FMS still has the planned runway of the flight plan. If you changed the FMS already, he
+the FO tells you when the runway in use is not the runway in the FMS. It does this only while
+the FMS still has the planned runway of the flight plan. If you changed the FMS already, it
 stays quiet.
 
 - Departure: after the departure briefing, on the ground, until the line-up clearance. The
   runway in use comes from Ground's taxi clearance, then from SayIntentions, then from the ATIS.
   *"ATIS has runway three four in use, we planned two eight, you'll want to change it in the
   MCDU."* Once for each runway.
-- When the FMS has a third runway (not the planned one, not the one in use), he says once:
+- When the FMS has a third runway (not the planned one, not the one in use), the FO says once:
   *"Runway in use is three four, the FMS has two eight."*
 - Arrival: one notice in the descent when the destination ATIS has another landing runway:
   *"Helsinki ATIS has runway zero four left for landing, the FMS has one five."*
 
-In this version the FO does not change the runway in the MCDU. He tells you, and you change it.
+In this version the FO does not change the runway in the MCDU. It tells you, and you change it.
 
 **Airport extras** (Settings → Flight Deck → Briefings & LLM, card **Airport extras**, off by
 default): for pilots who keep their own notes about airports in a small service on their own
@@ -240,7 +240,7 @@ courtesy outside the window is absorbed in silence, never a "say again".
 **Answer lookout calls and greetings** (Settings → Voice First Officer → General, off by
 default): on the ground, say *"Clear left side"* (or *"clear left"*, *"clear on the left"*,
 *"left side clear"*) and the FO answers *"Clear right side."* — the other side. Ask *"Are we
-clear on the right side?"* (or *"is the right side clear?"*, *"clear on your side?"* — his
+clear on the right side?"* (or *"is the right side clear?"*, *"clear on your side?"* — the FO's
 side is the right one) and the FO answers for the side you asked: *"Clear right side."*. Say *"Welcome
 aboard"*, *"How are you doing?"* or *"Nice to meet you"* and the FO gives a short reply
 (*"Thank you, Captain."*, *"Good, thanks, Captain."*). The FO does not look outside: the
@@ -479,7 +479,7 @@ the ILS runway 15"*). Broadcasts to all aircraft (an ATIS change) get no read-ba
 explanations ("I'll have you descending in about five minutes", "this will give you room to
 descend", "notify if you're ready to descend") are answered *"Roger"* or left out of the read-back, and *"have you got information
 Victor?"* is answered from the ATIS letter the weather cards hold - with another letter on the
-card the FO says which, and that he gets the new one: *"negative, we have information November,
+card the FO says which, and that it gets the new one: *"negative, we have information November,
 will pick up Oscar"*. A SID or STAR in a read-back is spoken in words, as in the check-in
 (*"Cleared for the Intor niner Bravo arrival"*); the text sent to SayIntentions keeps the identifier.
 A message that is only *"Expect ..."* (*"Expect the ILS approach runway 03"*) is not read back: the FO
@@ -656,8 +656,8 @@ the walkaround, captain"* and is away for six to ten minutes:
   An app restart is invisible: a walk that was in progress ends with the FO
   simply back in the seat (no report), a walk already done is never repeated, and a
   departure whose walk had not happened yet still gets it once the aircraft is ready.
-- While away, the FO asks you nothing: a question of his (the wrong frequency, de-icing, the
-  gate, the turnaround) waits and is asked after his report, if it still stands.
+- While away, the FO asks you nothing: a question from the FO (the wrong frequency, de-icing, the
+  gate, the turnaround) waits and is asked after the walkaround report, if it still stands.
 - While away, your questions get *"The First Officer is on the walkaround, captain."*
   **"Stop"**, **"I have controls"**, **"quiet please"** and the GSX requests still work.
 - The refuel call waits for the report (the Flight Status refuel row says so). Call the

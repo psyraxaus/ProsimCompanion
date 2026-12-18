@@ -500,6 +500,91 @@ public sealed class GsxSimbriefReloadServiceTests : IAsyncDisposable
 
     private const int WalkTurnsOfOneRun = GsxSimbriefReloadService.WalkAttempts;
 
+    // ---- rc.19 (commit BI): one more try when the GSX menu is idle after a moved end ----
+
+    private List<System.Text.Json.JsonElement> ReloadEvents()
+    {
+        _eventLog.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        var file = Assert.Single(Directory.GetFiles(_dir, "*.jsonl"));
+        return [.. File.ReadAllLines(file)
+            .Select(line => System.Text.Json.JsonDocument.Parse(line).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == "gsx-simbrief-reload")
+            .Select(e => e.GetProperty("payload"))];
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline && !condition())
+        {
+            await Task.Delay(25);
+        }
+    }
+
+    [Fact]
+    public async Task MovedEnd_ThePlanGetsOneMoreTry_WhenTheMenuIsIdle_WithoutAPhaseChange()
+    {
+        _options.ReloadSimbriefOnNewOfp = true;
+        _service.WalkRetryDelay = TimeSpan.FromMilliseconds(10);
+        _service.IdleRetryQuiet = TimeSpan.FromMilliseconds(60);
+        GsxThatMovesTheMenu(movedTurns: WalkTurnsOfOneRun);                // the whole first run is moved
+        _service.Start();
+
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        await WaitForAsync(() => Picks().Contains(3));
+
+        Assert.Contains(3, Picks());                                      // the SimBrief row, with no readiness / phase / OFP edge
+        await WaitForAsync(() => _diagnostics.Snapshot().SimbriefReload?.Status == GsxSimbriefReloadStatus.Reloaded.ToString());
+        var events = ReloadEvents();
+        Assert.Equal(2, events.Count);
+        Assert.Equal("new OFP", events[0].GetProperty("trigger").GetString());
+        Assert.True(events[0].GetProperty("displaced").GetBoolean());
+        Assert.True(events[0].GetProperty("idleRetryArmed").GetBoolean());
+        Assert.Equal(GsxSimbriefReloadService.IdleRetryTrigger, events[1].GetProperty("trigger").GetString());
+        Assert.Equal("Reloaded", events[1].GetProperty("outcome").GetString());
+        Assert.False(events[1].GetProperty("idleRetryArmed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task MovedEnd_TheIdleTryIsOnlyOne_AMovedIdleTryArmsNoOther()
+    {
+        _options.ReloadSimbriefOnNewOfp = true;
+        _service.WalkRetryDelay = TimeSpan.FromMilliseconds(10);
+        _service.IdleRetryQuiet = TimeSpan.FromMilliseconds(60);
+        GsxThatMovesTheMenu(movedTurns: 99);
+        _service.Start();
+
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        var picksOfTwoRuns = 2 * 2 * GsxSimbriefReloadService.WalkAttempts; // per try: Additional Services + Next Page
+        await WaitForAsync(() => Picks().Count >= picksOfTwoRuns);
+        await Task.Delay(400);                                            // several quiet periods: no third run
+
+        Assert.Equal(picksOfTwoRuns, Picks().Count);
+        Assert.DoesNotContain(3, Picks());
+        var events = ReloadEvents();
+        Assert.Equal(2, events.Count);
+        Assert.True(events[0].GetProperty("idleRetryArmed").GetBoolean());
+        Assert.Equal(GsxSimbriefReloadService.IdleRetryTrigger, events[1].GetProperty("trigger").GetString());
+        Assert.True(events[1].GetProperty("displaced").GetBoolean());
+        Assert.False(events[1].GetProperty("idleRetryArmed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task MovedEnd_AManualReload_ArmsNoIdleTry()
+    {
+        // The automatic reload is off: the button's moved end is reported and nothing follows.
+        _service.WalkRetryDelay = TimeSpan.FromMilliseconds(10);
+        _service.IdleRetryQuiet = TimeSpan.FromMilliseconds(60);
+        _ofp.Set(new OfpData { RequestId = "A", OriginIcao = "EFRO" });
+        GsxThatMovesTheMenu(movedTurns: 99);
+
+        await _service.ReloadAsync("web");
+        await Task.Delay(300);
+
+        Assert.Equal(2 * GsxSimbriefReloadService.WalkAttempts, Picks().Count);
+        Assert.False(Assert.Single(ReloadEvents()).GetProperty("idleRetryArmed").GetBoolean());
+    }
+
     [Fact]
     public async Task NoMove_OneTry_AndTheEventSaysSo()
     {

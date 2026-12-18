@@ -78,6 +78,21 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     /// Settable for tests only.</summary>
     internal TimeSpan WalkRetryDelay { get; set; } = TimeSpan.FromSeconds(3);
 
+    /// <summary>The trigger name of the one more try after a moved end (commit BI).</summary>
+    internal const string IdleRetryTrigger = "new OFP (menu idle)";
+
+    /// <summary>After a walk that ended "moved" on every try, the plan gets one more try when
+    /// the GSX menu has been closed and unchanged for this long (rc.19, commit BI): before, a
+    /// plan left pending was tried again only at the next readiness / phase / OFP edge, and
+    /// when none came before pushback the reload did not run. The other GSX actions (the
+    /// service sequencer, about one trigger a second at the start of a turnaround) are over
+    /// by then. Settable for tests only.</summary>
+    internal TimeSpan IdleRetryQuiet { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>How many quiet periods the idle try waits through with a menu on screen or
+    /// the aircraft not parked before it is dropped (10 minutes at the default).</summary>
+    internal const int IdleRetryChecks = 30;
+
     private readonly IGsxRemoteApi _api;
     private readonly GsxMenuIntentExecutor _executor;
     private readonly OfpStore _ofpStore;
@@ -98,6 +113,13 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
     private string? _lastReloadedPlanId;
     private readonly Core.Day.AfterDutyQuiet? _afterDuty;
     private bool _rowMissingReported;
+
+    // The one more try after a moved end: the plan it is armed for, the plan that had it, the
+    // quiet timer (restarted by every menu change) and the checks left.
+    private Timer? _idleRetryTimer;
+    private string? _idleRetryFor;
+    private string? _idleRetryUsedFor;
+    private int _idleRetryChecksLeft;
 
     // GSX answered command.run RELOAD_SIMBRIEF with unknown_verb / bad_args: the menu walk is
     // used until the GSX session ends (a new connection or a Couatl restart may be a newer GSX).
@@ -143,6 +165,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         _api.ReadinessChanged += OnReadinessChanged;
         _flightState.PhaseChanged += OnPhaseChanged;
         _api.Mirror.SidChanged += OnSidChanged;
+        _api.Mirror.Updated += OnMirrorUpdated;
         // An OFP already in the store at startup (restored from disk) counts as new for a
         // fresh GSX session: GSX has not seen it either.
         OnOfpChanged(this, EventArgs.Empty);
@@ -154,6 +177,14 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         _api.ReadinessChanged -= OnReadinessChanged;
         _flightState.PhaseChanged -= OnPhaseChanged;
         _api.Mirror.SidChanged -= OnSidChanged;
+        _api.Mirror.Updated -= OnMirrorUpdated;
+        lock (_gate)
+        {
+            _idleRetryFor = null;
+            _idleRetryTimer?.Dispose();
+            _idleRetryTimer = null;
+        }
+
         _runLock.Dispose();
     }
 
@@ -272,6 +303,122 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         _ = RunAsync("new OFP", requestId);
     }
 
+    /// <summary>Arms the one more try for <paramref name="requestId"/> after a moved end; false
+    /// when the plan is not pending or already had its try. Never a loop: one try per plan.</summary>
+    private bool ArmIdleRetry(string? requestId)
+    {
+        if (requestId is null || !_options.CurrentValue.ReloadSimbriefOnNewOfp)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            if (!string.Equals(_pendingRequestId, requestId, StringComparison.Ordinal)
+                || string.Equals(_idleRetryUsedFor, requestId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            _idleRetryFor = requestId;
+            _idleRetryChecksLeft = IdleRetryChecks;
+            _idleRetryTimer ??= new Timer(_ => OnIdleRetryTimer(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _idleRetryTimer.Change(IdleRetryQuiet, Timeout.InfiniteTimeSpan);
+        }
+
+        _logger.LogInformation(
+            "SimBrief reload: one more try for plan {RequestId} when the GSX menu has been idle for {Quiet} s",
+            requestId, IdleRetryQuiet.TotalSeconds);
+        return true;
+    }
+
+    /// <summary>A menu change while the idle try is armed starts the quiet time again.</summary>
+    private void OnMirrorUpdated(string stateEntry)
+    {
+        if (!stateEntry.Equals("menu", StringComparison.OrdinalIgnoreCase)
+            && !stateEntry.Equals("menuShown", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (_idleRetryFor is not null)
+            {
+                _idleRetryTimer?.Change(IdleRetryQuiet, Timeout.InfiniteTimeSpan);
+            }
+        }
+    }
+
+    private void OnIdleRetryTimer()
+    {
+        try
+        {
+            string? requestId;
+            lock (_gate)
+            {
+                requestId = _idleRetryFor;
+                if (requestId is null)
+                {
+                    return;
+                }
+
+                // Another edge did the reload, or a new plan came: nothing left to try.
+                if (!string.Equals(_pendingRequestId, requestId, StringComparison.Ordinal))
+                {
+                    _idleRetryFor = null;
+                    return;
+                }
+            }
+
+            if (_api.Mirror.MenuShown || !AtGateAndReady(out _))
+            {
+                lock (_gate)
+                {
+                    if (--_idleRetryChecksLeft <= 0)
+                    {
+                        _idleRetryFor = null;
+                    }
+                    else
+                    {
+                        _idleRetryTimer?.Change(IdleRetryQuiet, Timeout.InfiniteTimeSpan);
+                    }
+                }
+
+                return;
+            }
+
+            lock (_gate)
+            {
+                _idleRetryFor = null;
+                _idleRetryUsedFor = requestId;
+            }
+
+            if (!_options.CurrentValue.ReloadSimbriefOnNewOfp || _afterDuty?.IsQuiet == true)
+            {
+                return;
+            }
+
+            _ = RunIdleRetryAsync(requestId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "SimBrief reload: the try after an idle menu could not start");
+        }
+    }
+
+    private async Task RunIdleRetryAsync(string requestId)
+    {
+        try
+        {
+            await RunAsync(IdleRetryTrigger, requestId).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "SimBrief reload ({Source}) failed", IdleRetryTrigger);
+        }
+    }
+
     /// <summary>True when <paramref name="requestId"/> is the plan of the last reload and the
     /// aircraft has been airborne since: the plan just flown.</summary>
     private bool IsThePlanFlown(string requestId)
@@ -334,6 +481,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
 
             GsxSimbriefReloadOutcome outcome;
             var lineMissing = false;
+            var idleRetryArmed = false;
             if (walk.Result.Succeeded)
             {
                 outcome = new(GsxSimbriefReloadStatus.Reloaded,
@@ -351,6 +499,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
                 // Not "no SimBrief row": the pages were not all read. The OFP stays pending.
                 outcome = new(GsxSimbriefReloadStatus.NotPerformed,
                     $"another GSX action moved the menu away from '{AdditionalServicesTitle}' during the search ({walk.Attempts} of {WalkAttempts} tries; last menu: {walk.PageName}) — the pages were not all read; the reload is tried again at the next phase change, or use the SimBrief reload button");
+                idleRetryArmed = ArmIdleRetry(requestId);
             }
             else if (walk.RowMissing)
             {
@@ -391,7 +540,7 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
                 _logger.LogDebug("SimBrief reload: closed the menu we opened ({Code})", close.Code);
             }
 
-            return Report(source, requestId, outcome, lineMissing, walk.PagesSeen, attempts: walk.Attempts, displaced: walk.Displaced, displacedPages: walk.DisplacedPages);
+            return Report(source, requestId, outcome, lineMissing, walk.PagesSeen, attempts: walk.Attempts, displaced: walk.Displaced, displacedPages: walk.DisplacedPages, idleRetryArmed: idleRetryArmed);
         }
         finally
         {
@@ -615,6 +764,15 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
                 {
                     break; // the last page
                 }
+
+                if (GsxMenuPaging.MenuWasReplaced(hopResult))
+                {
+                    // Another action's menu is up (commit BI: the turn itself says so now).
+                    // The top of the loop reads it: another title ends this try as "moved";
+                    // the list's own title again means GSX put the page back, and the walk
+                    // goes on.
+                    continue;
+                }
             }
 
             if (!hopResult.Succeeded)
@@ -719,7 +877,8 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
         int? genAfter = null,
         int attempts = 1,
         bool displaced = false,
-        IReadOnlyList<string>? displacedPages = null)
+        IReadOnlyList<string>? displacedPages = null,
+        bool idleRetryArmed = false)
     {
         _logger.LogInformation("GSX SimBrief reload ({Source}): {Status} — {Detail}", source, outcome.Status, outcome.Detail);
         _diagnostics.RecordDecision(new GsxDecisionView(DateTimeOffset.UtcNow, "SimBrief reload", $"{source}: {outcome.Status} — {outcome.Detail}"));
@@ -744,6 +903,9 @@ public sealed class GsxSimbriefReloadService : Core.Hosting.IStartupModule, IGsx
             attempts,
             displaced,
             displacedPages = displacedPages ?? [],
+            // Commit BI: true when this moved end armed the one more try (trigger
+            // "new OFP (menu idle)") for when the GSX menu has been idle.
+            idleRetryArmed,
         });
 
         // The Status card note (issue #174): once per app session for a missing row — the

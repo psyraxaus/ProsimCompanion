@@ -158,6 +158,57 @@ public sealed class GsxGateAirportPickPagingTests : IDisposable
         Assert.Single(_api.Commands, c => c.Verb == "gate.select");
     }
 
+    // ---- rc.19 (commit BI): another GSX action replaces the menu during the page turn ----
+
+    [Fact]
+    public async Task MenuReplacedDuringThePageTurn_IsNotReadAsTheNextPage_AndTheEventSaysSo()
+    {
+        // The other action's menu even has a row with the destination's ICAO: before commit
+        // BI "the rows changed" was the whole check, and the walk read that menu as page 2.
+        _api.OnCommand = (verb, args) =>
+        {
+            switch (verb)
+            {
+                case "menu.open":
+                    ShowMenu("Select airport", "Moving Map", "EGCC Manchester at 69.47 nm [PLANNED]", NextPage);
+                    break;
+                case "menu.pick":
+                    ShowMenu("Activate Services at EFHK/Vantaa", "Request Deboarding", "Show EFHK airport diagram [PLANNED]");
+                    break;
+                case "menu.close":
+                    _api.Mirror.ApplyState("menuShown", JsonValue.Create(false));
+                    break;
+            }
+
+            return new GsxCommandResult(true, "ok", null, null);
+        };
+        using var service = Service();
+
+        await ArmInCruiseAsync(service, "W40");
+
+        Assert.Equal([2], Picks());                                       // the page turn only: no row of the other menu is picked
+        Assert.DoesNotContain(_api.Commands, c => c.Verb == "gate.select");
+        Assert.Equal(GsxGateRequestStatus.Armed, service.Status);
+
+        await _eventLog.DisposeAsync();
+        var pick = File.ReadAllLines(_eventLog.Path)
+            .Select(line => System.Text.Json.JsonDocument.Parse(line).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == "gsx-gate-airport-pick")
+            .Select(e => e.GetProperty("payload"))
+            .Last();
+        Assert.Equal("MenuTitleMismatch", pick.GetProperty("outcome").GetString());
+        Assert.Contains("another GSX action replaced the menu with 'Activate Services at EFHK/Vantaa'", pick.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MenuWasReplaced_IsTheTitleMismatchOnly()
+    {
+        Assert.True(GsxMenuPaging.MenuWasReplaced(new GsxIntentResult(GsxIntentOutcome.MenuTitleMismatch, "x")));
+        Assert.False(GsxMenuPaging.MenuWasReplaced(new GsxIntentResult(GsxIntentOutcome.Success, "x")));
+        Assert.False(GsxMenuPaging.MenuWasReplaced(new GsxIntentResult(GsxIntentOutcome.GsxNoResponse, "x")));
+        Assert.False(GsxMenuPaging.MenuWasReplaced(null));
+    }
+
     public void Dispose() => _eventLog.DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     private sealed class FakeOptionsMonitor(GsxOptions value) : IOptionsMonitor<GsxOptions>

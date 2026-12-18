@@ -68,6 +68,10 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
 
     private readonly Com1TuneOfferService _reports;
     private readonly FoHandoffTuneWindow? _handoffWindow;
+
+    // The airport the aircraft departs from (rc.19, DepartureAirportRule): after an arrival
+    // and before the next plan it is not the plan's origin. Null = the plan's origin.
+    private readonly IDepartureAirportSource? _departureAirport;
     private readonly Com1StationNames _stationNames = new();
     private readonly IReadOnlyList<Recognition.IAtcPttSignal> _pttSignals;
     private volatile AssignedFrequency? _currentAssignment;
@@ -116,9 +120,11 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         Core.Aircraft.Ofp.OfpStore? ofp = null,
         ISimVars? simVars = null,
         IEnumerable<Recognition.IAtcPttSignal>? pttSignals = null,
-        FoHandoffTuneWindow? handoffWindow = null)
+        FoHandoffTuneWindow? handoffWindow = null,
+        IDepartureAirportSource? departureAirport = null)
     {
         _handoffWindow = handoffWindow;
+        _departureAirport = departureAirport;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(flight);
         ArgumentNullException.ThrowIfNull(reports);
@@ -282,7 +288,7 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         var ofp = _ofp?.Current;
         return JudgeWrong(
             options, _flight.IsLive, _flight.CurrentPhase, assigned, _radioStore?.Snapshot(),
-            ofp?.OriginIcao, ofp?.DestinationIcao, trigger, _stationNames);
+            DepartureIcao(ofp), ofp?.DestinationIcao, trigger, _stationNames);
     }
 
     /// <summary>The pilot keyed ATC (the ProSim PTT switch behind <c>sayIntentions.pttSource</c>,
@@ -447,12 +453,18 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         return arriving ? (dest.Length > 0 ? dest : orig) : (orig.Length > 0 ? orig : dest);
     }
 
+    /// <summary>The departure side of the "local airport" question: the airport the aircraft
+    /// stands at (commit BI) - after an arrival and before the next plan the plan's origin is
+    /// the airport it left, and its stations and ATIS are not the local ones.</summary>
+    internal string? DepartureIcao(Core.Aircraft.Ofp.OfpData? ofp)
+        => _departureAirport is null ? ofp?.OriginIcao : _departureAirport.CurrentIcao;
+
     /// <summary>getWX with_comms=1 for the local airport — on an airport change and every
     /// 15 min; the stamp is set before the call so a failing airport is not asked every tick.</summary>
     private async Task PollStationsIfDueAsync(string apiKey, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var ofp = _ofp?.Current;
-        var icao = LocalIcao(_flight.CurrentPhase, ofp?.OriginIcao, ofp?.DestinationIcao);
+        var icao = LocalIcao(_flight.CurrentPhase, DepartureIcao(ofp), ofp?.DestinationIcao);
         if (icao.Length == 0 || (icao == _stationsIcao && now - _stationsFetchedUtc < StationsRefresh))
         {
             return;

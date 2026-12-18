@@ -7240,6 +7240,35 @@
         "rowMissing true is still correct for a GSX that has no SimBrief row: all pages after the first then have the 'Additional Services' title and the last one has no 'Next Page' row."
       ],
       "notes": "Fix 2026-12-15 (commit BG, rc.19 batch; working default, no option; unverified live). Cause proven from the wire trace of 2026-12-15 07:29:38 local (20:29:38Z): '>> service.trigger Catering' at .148, '>> menu.pick index 8' (Next Page) at .163, '<< /menu Activate Services at EFRO/Rovaniemi' at .405. GsxSimbriefReloadService.WalkToSimbriefRowAsync now wraps WalkOnceAsync: a page after the Additional Services hop whose title does not start with 'Additional Services' ends the try as Displaced; WalkAttempts 3, WalkRetryDelay 3 s; a displaced end does not set _doneRequestId and closes a menu the app opened. GsxMenuPaging.TurnPageAsync is unchanged (its other caller, the airport pick, has the same 'rows changed' check - out of scope, listed in the report). Field names confirmed in GsxSimbriefReloadService.Report (Record 'gsx-simbrief-reload')."
+    },
+    {
+      "id": "rc19-followups-paging-idle-retry-airport",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "gsx-simbrief-reload",
+        "fields": [
+          "trigger",
+          "outcome",
+          "attempts",
+          "displaced",
+          "idleRetryArmed"
+        ]
+      },
+      "sources": [
+        "session",
+        "wire"
+      ],
+      "checks": [
+        "Every 'gsx-simbrief-reload' has idleRetryArmed. It is true only when displaced is true, the trigger is 'new OFP' (the automatic reload) and the plan had no idle try before.",
+        "After a 'gsx-simbrief-reload' with idleRetryArmed true: assert-present one 'gsx-simbrief-reload' with trigger 'new OFP (menu idle)' for the same ofpRequestId, 20 s or more after the last menu change (at most about 10 minutes later; none when a phase change did the reload first, or when the aircraft left the gate). Outcome 'Reloaded' there is the fix at work.",
+        "assert-absent: a second 'gsx-simbrief-reload' with trigger 'new OFP (menu idle)' for one ofpRequestId; idleRetryArmed true on an event whose trigger is 'new OFP (menu idle)'.",
+        "In flight, 'gsx-gate-airport-pick': a menu that another action put up during the page turn now gives outcome 'MenuTitleMismatch' with detail 'page N: another GSX action replaced the menu with '...' during the page turn'. Report each one: it shows what moved the menu in flight.",
+        "After an arrival with the flown plan still loaded ('departure-airport-by-position' present, fields planned / used): a 'runway.change-offered' with source 'atis' on the ground has inUse = a runway of the airport in 'used' (compare with that airport's ATIS), not of 'planned'. Report one that names a runway of 'planned'."
+      ],
+      "notes": "Commit BI (2026-12-19, rc.19 fixes 2; working defaults, no option; unverified live). (1) GsxMenuPaging.TurnPageAsync: new rows under a title that matches none of titlePrefixes end the turn with GsxIntentOutcome.MenuTitleMismatch; GsxSimbriefReloadService.WalkOnceAsync continues to its loop top on GsxMenuPaging.MenuWasReplaced (event values of commit BG unchanged); GsxGateSelectionService.PickAirportInFlightAsync records the outcome in 'gsx-gate-airport-pick' (RecordAirportPick) and gives up for this attempt. (2) GsxSimbriefReloadService.ArmIdleRetry / OnIdleRetryTimer: IdleRetryQuiet 20 s, IdleRetryChecks 30, trigger constant IdleRetryTrigger 'new OFP (menu idle)', field idleRetryArmed in Report (Record 'gsx-simbrief-reload'). (3) IDepartureAirportSource (commit BC, unchanged) is now also read by RunwayChangeOfferService.DepartureInUse, WalkaroundService.RaiseDeiceQuestion and SayIntentionsFrequencyMonitor.DepartureIcao. Event and field names confirmed in code: 'runway.change-offered' (RunwayChangeOfferService.OfferedEvent; fields form, rule, text, inUse, fms, planned, source), 'gsx-gate-airport-pick' (outcome, detail), 'departure-airport-by-position' (planned, used). The walkaround's de-icing airport and the SayIntentions local airport write no event of their own; unit tests cover them (WalkaroundRaiseAnswerTests, Com1TuneOfferTests)."
     }
   ]
 }
