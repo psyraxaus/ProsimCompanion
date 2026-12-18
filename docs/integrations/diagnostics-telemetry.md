@@ -39,6 +39,13 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `loadsheet.revised-final` | a revised FINAL was sent | `edno`, `towKg`, `taxiFuelKg` (taken off now), `previousTaxiFuelKg`, `standBurnKg` (the part of the taxi fuel taken as burnt at the stand), `fuelKg`, `previousFuelKg`, `towBasis` |
 | `company.loadsheet` (new fields) | the company's spoken loadsheet | `towKg`, `towBasis` (final-loadsheet / ramp-minus-taxi / ramp) beside `text`, `manual` |
 | `subsystem-change` | one entry of the status store changed state | `name`, `from`, `to`, `reason`, `reconnects` (times this subsystem came back to Connected this run), `prosimReconnects`. The existing `subsystem-status` event (the whole map) is unchanged. |
+| `arrival-gate-atc-match` | SayIntentions ATC named a gate while the pilot's own gate is queued, that gate has more than one stand at the destination, and ATC's gate is one of them | `pilotGate`, `atcGate`, `pilotStand`, `atcStand`, `phase`, `outcome` (`same-stand` = nothing to do, `asked` = the pilot is asked with both gates, `atc-preferred` = ATC's gate taken at once, `question-busy` = another gate question was open); after the question: `outcome` `answered-atc` / `answered-pilot` with `source` (`web`, `voice`, `default at taxi-in`). No event = the pilot's gate has one stand, or ATC's gate is none of its stands |
+| `company.message` (new field) | the cruise company message | `gate` (the confirmed arrival gate the message named; absent when it said "Gate will be advised on arrival") beside `text` |
+| `gsx-question` (new reason) | GSX's "Ice warning" offer with the app's de-icing question ended by timeout | `action` `de-icing offer`, `reason` starts with `left for the user` and has `timeout`. The captain's own no still gives `answered: No … the captain declined de-icing` |
+| `setup.warning` | a set-up warning changed, was spoken or offered (option `prosim.warnMissingSetup`, off by default) | `kind` (`noSimbriefPilotId` / `noDutyDay`), `active`; by case `spoken` (the First Officer said the pilot-ID line), `offered` (the duty day question was raised), `dayStarted` + `source` (an accepted offer), `ofpLoaded`, `boarding`, `fmsPlan` |
+| `day.start-offer` | the First Officer's "Shall I start the duty day?" was raised, answered or left | the captain's-question payloads: `prompt` when raised; `outcome` (`accepted` / `declined` / `unanswered`), `heard` |
+| `tod-approaching` (new fields) | the top-of-descent moment | `fmsDistanceToGoNm` (ProSim's route distance when it is valid: not below 0.95 × the direct distance, not above 2 × + 60 nm), `minutesToTodOnFmsDistance` (the estimate on that distance, for comparison only). `method` and every other field are unchanged: the estimate stays on the direct distance |
+| `controlcheck.neutral-check` | a First Officer sweep step returned a control to the centre | `dataref`, `written`, `inputDataref`, `inputAtWrite`, `inputFinal`, `waitedMs`, `rewritten`, `tolerance` (0.05), `result` (`neutral`, `neutral-after-wait`, `neutral-after-rewrite`, `not-neutral`, `no-reading`) |
 
 ## What they answer
 
@@ -56,3 +63,16 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
   pilot's latch) or neither (recognition server — see `asr.utterance`).
 - **Panels or ProSim dropped out**: `subsystem-change` with `reconnects`. A Skalarki link the
   app is not part of (cockpit PC to sim PC) still does not show here.
+- **GSX went to another stand than ATC said**: `gsx-gate-resolved` shows the stand and its
+  `sources`; `arrival-gate-atc-match` shows whether ATC's gate was one of the stands of the
+  pilot's gate and what was done.
+- **A leg is not in the logbook**: no `day.started` before the `ofp.loaded` (its
+  `dutyDayOpen` is false). With the warning option on, `setup.warning` kind `noDutyDay` and
+  `day.start-offer` show that the pilot was told. `day.enabled` false in settings.json means
+  no day opens by itself.
+- **The control did not come back to the centre**: `controlcheck.neutral-check`. Every result
+  `neutral-after-wait` means ProSim only reads the input a moment after the write.
+- **Was the top-of-descent moment early or late**: compare `minutesToTod` and
+  `minutesToTodOnFmsDistance` on `tod-approaching` with the time to the `phase-changed`
+  Cruise → Descent. With SayIntentions ATC the descent began about 50 nm before the 3:1 point
+  on 2026-10-31 and 2026-12-18, so the moment on the direct distance was the better one.

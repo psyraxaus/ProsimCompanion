@@ -94,9 +94,11 @@ public static class ProsimDataRefNames
     /// <summary>True track over the ground, degrees — the route strip's marker direction.
     /// Fallback NaN = unknown (the marker then points along the route).</summary>
     public static readonly DataRef<double> TrackTrue = new("aircraft.track.true", DataRefTier.Normal, double.NaN);
-    /// <summary>"VNAV distance remaining" — unit and reference point (destination? T/D?) are
-    /// undocumented, so it is only RECORDED on the flight-progress session events (issue
-    /// #145) until one flight settles what it measures. Nothing acts on it.</summary>
+    /// <summary>"VNAV distance remaining": the distance to the destination along the FMS
+    /// route, nm (undocumented; settled on three flights, 2026-10-31, 2026-12-12 and
+    /// 2026-12-18 — see docs/integrations/prosim.md). RECORDED on the flight-progress session
+    /// events (issue #145) and beside the top-of-descent estimate. Nothing acts on it: the
+    /// estimate stays on the direct distance (owner decision 2026-12-19).</summary>
     public static readonly DataRef<double> VnavDistanceRemaining = new("debug.vnav.distance.remaining", DataRefTier.Infrequent, double.NaN);
     // Touchdown recorder inputs (issue #146), Critical tier: the landing is over in a second
     // and the recorder samples at 100 ms. Fallback NaN = "not read" — a dead ref must show as

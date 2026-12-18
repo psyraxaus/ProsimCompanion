@@ -202,16 +202,19 @@ position"** (`GeoPoint.FromRaw`) — (0, 0) is what an unpopulated ref and a Pro
 attached read as. Position is never phase evidence and never holds the flight-live gate.
 **Unverified live**: that the two refs push with MSFS attached and read sim-true values.
 
-**Distance / top-of-descent references — none usable yet.** The A322 catalog has no FMS
-distance-to-destination and no T/D dataref. The two near misses are recorded raw on the
-`flight-progress` and `tod-approaching` session events and acted on by nothing:
-`debug.vnav.distance.remaining` ("VNAV distance remaining" — unit and reference point
-undocumented: destination? T/D? the next constraint?) and `aircraft.fms.TimeToDest` (seconds).
-Compare them with `toGoNm` / `minutesToTod` on the same events after a flight; if the VNAV ref
-proves to be an along-route distance to the destination it should replace the 3:1 estimate's
-direct distance. Until then the top of descent is `(cruise altitude − destination elevation)
-/ 1000 × 3` nm before the destination on the great-circle direct distance — an estimate that
-errs early, because the route is never shorter than the direct line.
+**Distance / top-of-descent references.** The A322 catalog has no T/D dataref. Two refs are
+recorded raw on the `flight-progress` and `tod-approaching` session events and acted on by
+nothing: `debug.vnav.distance.remaining` and `aircraft.fms.TimeToDest` (seconds).
+`debug.vnav.distance.remaining` is the distance to the destination along the FMS route, in nm
+(settled on three flights, 2026-10-31, 2026-12-12 and 2026-12-18: it falls at the ground
+speed, reads 30 to 56 nm above the direct distance in the cruise and 36 nm at 9.6 nm direct
+on a downwind; 0 with no plan; it freezes in a hold flown off the plan). The top of descent
+is still `(cruise altitude − destination elevation) / 1000 × 3` nm before the destination on
+the great-circle direct distance (owner decision 2026-12-19): SayIntentions ATC starts the
+descent about 50 nm before the 3:1 point, so on the route distance the 10-minute moment would
+come 1 to 3 minutes before the descent (2026-12-18: the descent began 10.6 min after the
+moment; 2026-10-31: 5.3 min). `tod-approaching` carries `fmsDistanceToGoNm` and
+`minutesToTodOnFmsDistance` beside the estimate for more flights.
 **Touchdown recorder (issue #146)**: `aircraft.verticalspeed`, `aircraft.pitch`,
 `aircraft.bank` and `aircraft.acceleration.Y` at the 100 ms tier, with the raw
 `system.gates.B_GROUND` flag used only to find the instant of first wheel contact (the
