@@ -108,6 +108,17 @@ public sealed class ControlSweepService
         return writtenAnalog.EndsWith("_RUDDER", StringComparison.Ordinal) ? ProsimDataRefNames.FcInputYaw : null;
     }
 
+    /// <summary>The normalised input a sweep step aims at. The authored target has the sign of
+    /// the RAW analog (1 = raw 1024). ProSim turns the pitch analog the other way round —
+    /// raw 1024 reads input −1 (session logs 2026-12-15 and 2026-12-18) — while roll and rudder
+    /// keep their sign. Telemetry only: the sweep still writes the authored target.</summary>
+    internal static double TargetInput(string writtenAnalog, double target)
+    {
+        ArgumentNullException.ThrowIfNull(writtenAnalog);
+        var aimed = Math.Clamp(target, -1, 1);
+        return writtenAnalog.EndsWith("_PITCH", StringComparison.Ordinal) && aimed != 0 ? -aimed : aimed;
+    }
+
     /// <summary>The cached read of an input, registered on first use; null when it has no
     /// value yet (or for an axis without an input).</summary>
     private double? ReadInput(DataRef<double>? input)
@@ -165,6 +176,7 @@ public sealed class ControlSweepService
                     dataref = step.Dataref,
                     written = written.Name,
                     target = step.To,
+                    targetInput = TargetInput(written.Name, step.To),
                     raw = CopilotControls.NormalizedToRaw(step.To),
                     rampMs = step.RampMs,
                     holdMs = step.HoldMs,

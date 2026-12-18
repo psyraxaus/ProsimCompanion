@@ -82,6 +82,9 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
     private readonly ISimVars? _simVars;
     private readonly Com1ReceivingEdge _edge = new();
     private IDataRefSubscription<double>? _com1Receiving;
+    private IDataRefSubscription<double>? _radioPtt;
+    private readonly SiRadioLvarWatch _lvarWatch = new();
+    private long _lastAtcTextTicks;
     private int _pollNow;
     private DateTimeOffset _lastEdgeUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _lastHistoryPollUtc = DateTimeOffset.MinValue;
@@ -109,6 +112,12 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
 
     /// <summary>The frequency ATC last assigned, as the tracker knows it (null = unknown).</summary>
     internal AssignedFrequency? CurrentAssignment => _tracker.Current;
+
+    /// <summary>When the comms-history poll last saw a new ATC text on COM1 (the time the
+    /// poll noticed it, not ATC's own stamp; the backlog of the first poll counts). Null
+    /// before the first one. Telemetry only (2026-12-19).</summary>
+    internal DateTimeOffset? LastAtcTextUtc
+        => Interlocked.Read(ref _lastAtcTextTicks) is var ticks and > 0 ? new DateTimeOffset(ticks, TimeSpan.Zero) : null;
 
     public SayIntentionsFrequencyMonitor(
         IOptionsMonitor<SayIntentionsOptions> options,
@@ -161,6 +170,9 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
             // so without SayIntentions it never moves and the clock poll carries on alone.
             _com1Receiving = _simVars.Subscribe(SayIntentionsLvarNames.Com1Receiving);
             _com1Receiving.ValueChanged += OnCom1ReceivingChanged;
+            // Telemetry only (2026-12-19): the push-to-talk L:var is recorded beside it.
+            _radioPtt = _simVars.Subscribe(SayIntentionsLvarNames.RadioPtt);
+            _radioPtt.ValueChanged += OnRadioPttChanged;
         }
         catch (Exception ex)
         {
@@ -182,7 +194,76 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
             _com1Receiving.ValueChanged -= OnCom1ReceivingChanged;
             _com1Receiving.Dispose();
         }
+
+        if (_radioPtt is not null)
+        {
+            _radioPtt.ValueChanged -= OnRadioPttChanged;
+            _radioPtt.Dispose();
+        }
     }
+
+    private void OnRadioPttChanged(object? sender, EventArgs e) => RecordRadioLvar(_radioPtt);
+
+    /// <summary>Records <c>si.com1-receiving</c> on every edge of a SayIntentions radio L:var
+    /// (clear ↔ busy, fresh ↔ stale). Telemetry only; never throws into the sim thread.</summary>
+    private void RecordRadioLvar(IDataRefSubscription<double>? subscription)
+    {
+        if (subscription is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var value = subscription.Value;
+            var stale = subscription.IsStale;
+            if (!_lvarWatch.Step(subscription.Name, value, stale))
+            {
+                return;
+            }
+
+            _eventLog.Record("si.com1-receiving", new
+            {
+                lvar = subscription.Name,
+                value,
+                stale,
+                msSinceAtcText = RadioClearGate.MsSince(() => LastAtcTextUtc),
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "SayIntentions radio L:var telemetry failed");
+        }
+    }
+
+    /// <summary>One warning for each episode in which a radio L:var has no trusted reading
+    /// while SayIntentions is on and a flight is live: the radio-clear gate then holds
+    /// nothing and says nothing (2026-12-19).</summary>
+    private void WarnWhenRadioLvarsUnreadable(bool live)
+    {
+        var receiving = _com1Receiving;
+        var ptt = _radioPtt;
+        var unreadable = live && (RadioClearGate.Unreadable(receiving) || RadioClearGate.Unreadable(ptt));
+        if (!_lvarWatch.UnreadableStep(unreadable))
+        {
+            return;
+        }
+
+        _logger.LogWarning(
+            "SayIntentions radio L:vars are not readable (COM1_RECEIVING {Receiving}, RADIO_PTT {Ptt}) — the First Officer cannot tell when ATC is talking and will not wait for a clear frequency",
+            Describe(receiving), Describe(ptt));
+        _eventLog.Record("si.radio-lvars-unreadable", new
+        {
+            receiving = Describe(receiving),
+            ptt = Describe(ptt),
+        });
+    }
+
+    private static string Describe(IDataRefSubscription<double>? subscription)
+        => subscription is null ? "no subscription"
+            : subscription.IsStale ? "stale"
+            : subscription.LastUpdatedUtc is null ? "no value yet"
+            : "ok";
 
     /// <summary>ATC stopped talking on COM1: its line is in the comms history by now — poll
     /// at once instead of waiting for the clock (the FO answers as ATC finishes, and the poll
@@ -195,6 +276,7 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
             return;
         }
 
+        RecordRadioLvar(sub);
         if (sub.IsStale)
         {
             _edge.Reset();
@@ -355,6 +437,7 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
             var apiKey = options.Enabled ? ResolveSapiCredential(options) : null;
             if (apiKey is null)
             {
+                _lvarWatch.UnreadableStep(false);
                 _currentAssignment = null;
                 _watch.Reset();
                 _radioStore?.Update(s => s.SayIntentionsOn || s.Assigned is not null
@@ -364,6 +447,7 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
             }
 
             _radioStore?.Update(s => s.SayIntentionsOn ? s : s with { SayIntentionsOn = true });
+            WarnWhenRadioLvarsUnreadable(_flight.IsLive);
 
             // Flight-live gate (issue #114): ProSim pushes plausible data with no MSFS session,
             // so the SPOKEN features run only pushback→taxi-in on a live flight. The Radios
@@ -628,11 +712,6 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
     /// <summary>The newest ATC → pilot COM1 line for the Radios tile (the seed backlog included).</summary>
     private void PublishLastAtcLine(IReadOnlyList<CommEntry> entries)
     {
-        if (_radioStore is null)
-        {
-            return;
-        }
-
         CommEntry? last = null;
         foreach (var entry in entries)
         {
@@ -652,7 +731,8 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         _lastAtcLineId = last.Id;
         var text = (string.IsNullOrWhiteSpace(last.OutgoingEnglish) ? last.Outgoing : last.OutgoingEnglish)!.Trim();
         var seen = DateTimeOffset.UtcNow;
-        _radioStore.Update(s => s with { LastAtcLine = text, LastAtcAtUtc = seen });
+        Interlocked.Exchange(ref _lastAtcTextTicks, seen.UtcTicks);
+        _radioStore?.Update(s => s with { LastAtcLine = text, LastAtcAtUtc = seen });
     }
 
     /// <summary>Hands every new COM1 ATC transmission (the tracker's fresh list, in id order)

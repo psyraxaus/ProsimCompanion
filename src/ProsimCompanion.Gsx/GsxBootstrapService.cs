@@ -25,6 +25,7 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
     private readonly Automation.GsxAutomationService _automation;
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<GsxBootstrapService> _logger;
+    private readonly Core.Day.DayStatusStore? _day;
     private readonly HashSet<string> _reportedUnknownKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reportedUnknownStates = new(StringComparer.OrdinalIgnoreCase);
     private Timer? _reconcileTimer;
@@ -38,8 +39,10 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
         Gate.GsxGateSelectionService gateSelection,
         Automation.GsxAutomationService automation,
         JsonlEventLog eventLog,
-        ILogger<GsxBootstrapService> logger)
+        ILogger<GsxBootstrapService> logger,
+        Core.Day.DayStatusStore? day = null)
     {
+        _day = day;
         // The sync modules used to be injected here purely to force their construction —
         // they are startup modules now (campaign #87), activated by the StartupModuleHost.
         ArgumentNullException.ThrowIfNull(questionCatalog);
@@ -257,7 +260,14 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
 
     private void OnServiceEvent(string serviceId, GsxServiceLifecycleEvent lifecycleEvent)
     {
-        _eventLog.Record("gsx-service", new { service = serviceId, @event = lifecycleEvent.ToString() });
+        // dutyDayOpen (2026-12-19, telemetry): was a duty day open at this service event —
+        // the boarding start is where a leg without a day shows first.
+        _eventLog.Record("gsx-service", new
+        {
+            service = serviceId,
+            @event = lifecycleEvent.ToString(),
+            dutyDayOpen = _day?.Snapshot().View?.Active,
+        });
         _diagnostics.RecordHandlerEvent(
             new GsxHandlerEventView(DateTimeOffset.UtcNow, serviceId, lifecycleEvent.ToString()));
     }

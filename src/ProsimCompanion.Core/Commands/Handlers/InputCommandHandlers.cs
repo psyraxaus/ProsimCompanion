@@ -103,7 +103,7 @@ public static class InputCommandHandlers
         ViewPressProbe probe,
         CancellationToken cancellationToken)
     {
-        var before = probe.Before();
+        var before = probe.Capture();
         var result = await relay.PressAsync(view.Button, null, view.Name.Trim(), cancellationToken).ConfigureAwait(false);
         if (result.Outcome == CommandOutcome.Success)
         {

@@ -191,6 +191,93 @@ public sealed class OpenAiChatClient
         }
     }
 
+    // ---- served models (2026-12-19) ----
+
+    /// <summary>The model name in the settings.</summary>
+    public string ConfiguredModel => _options.CurrentValue.LlmModel;
+
+    /// <summary>The address that lists the models the server has: <c>/models</c> under the
+    /// OpenAI-style base address (which ends in <c>/v1</c>), <c>/api/tags</c> for Ollama.</summary>
+    public static string ModelListUrl(BriefingOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var root = options.LlmBaseUrl.TrimEnd('/');
+        return options.LlmApi == LlmApiKind.Ollama ? root + "/api/tags" : root + "/models";
+    }
+
+    /// <summary>The model names in a model-list reply (OpenAI: <c>data[].id</c>; Ollama:
+    /// <c>models[].name</c>). Empty for a body that has none; never throws.</summary>
+    public static IReadOnlyList<string> ParseModelList(LlmApiKind api, string body)
+    {
+        var names = new List<string>();
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var (list, field) = api == LlmApiKind.Ollama ? ("models", "name") : ("data", "id");
+            if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty(list, out var items)
+                && items.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (item.ValueKind == JsonValueKind.Object
+                        && item.TryGetProperty(field, out var name)
+                        && name.ValueKind == JsonValueKind.String
+                        && name.GetString() is { Length: > 0 } text)
+                    {
+                        names.Add(text);
+                    }
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Not a model list — the caller reads "no names".
+        }
+
+        return names;
+    }
+
+    /// <summary>True when the server lists <paramref name="configured"/>. Case is ignored, and
+    /// a name without a tag matches the server's <c>:latest</c> (Ollama's own rule).</summary>
+    public static bool IsModelServed(string configured, IReadOnlyList<string> served)
+    {
+        ArgumentNullException.ThrowIfNull(configured);
+        ArgumentNullException.ThrowIfNull(served);
+        var wanted = configured.Trim();
+        foreach (var name in served)
+        {
+            if (string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, wanted + ":latest", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Asks the server which models it has. Telemetry: it does not report to the
+    /// health store, and a failure is the caller's to record.</summary>
+    public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
+    {
+        var options = _options.CurrentValue;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(10));
+        using var request = new HttpRequestMessage(HttpMethod.Get, ModelListUrl(options));
+        if (!string.IsNullOrWhiteSpace(options.LlmApiKey))
+        {
+            request.Headers.Authorization = new("Bearer", options.LlmApiKey);
+        }
+
+        using var response = await _http.SendAsync(request, cts.Token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        return ParseModelList(options.LlmApi, await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false));
+    }
+
+    /// <summary>The API shape in the settings.</summary>
+    public LlmApiKind Api => _options.CurrentValue.LlmApi;
+
     // ---- streaming (issue #147) ----
 
     /// <summary>Floor for the streaming timeout budget, seconds — the same 5 s floor

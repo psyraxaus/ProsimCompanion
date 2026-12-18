@@ -39,6 +39,7 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
     private readonly Core.Persona.IFoRosterService? _roster;
 
     private readonly SpeechArbiterCore _core;
+    private volatile string? _lastRendered;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _signal = new(0);
     private readonly CancellationTokenSource _shutdown = new();
@@ -270,6 +271,7 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         }
 
         Raise(SpeechEventKind.Dequeued, request.Priority, request.Tag, request.Text, null);
+        _lastRendered = request.Tag ?? "(untagged)";
         _store.Update(s => s with { NowPlaying = request.Text });
 
         SpeechOutcome? outcome;
@@ -585,7 +587,8 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         foreach (var disposal in disposals)
         {
             var request = disposal.Item.Request;
-            Raise(disposal.Kind, request.Priority, request.Tag, request.Text, disposal.Reason);
+            Raise(disposal.Kind, request.Priority, request.Tag, request.Text, disposal.Reason,
+                disposal.Kind == SpeechEventKind.Expired ? disposal.Item : null);
             if (disposal.Outcome is { } outcome)
             {
                 // A streamed item that never got to speak: tell its producer to stop.
@@ -604,7 +607,14 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             snapshot?.IsValid ?? false);
     }
 
-    private void Raise(SpeechEventKind kind, SpeechPriority priority, string? tag, string text, string? reason)
+    /// <summary>What kept an expired item waiting: the rule that deferred it, else the line
+    /// that was being spoken before the queue reached it (2026-12-19, telemetry only).</summary>
+    internal static string? HeldBy(ArbiterItem item, string? lastRendered)
+        => item.DeferredBy is { } rule ? "rule:" + rule
+            : lastRendered is not null ? "speech:" + lastRendered
+            : null;
+
+    private void Raise(SpeechEventKind kind, SpeechPriority priority, string? tag, string text, string? reason, ArbiterItem? expired = null)
     {
         var evt = new SpeechArbiterEvent(kind, priority, tag, text, reason);
         // The phraseology pass runs again here (cheap, idempotent) so a probe can read what
@@ -620,6 +630,11 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             text,
             reason,
             spoken = spoken is not null && !string.Equals(spoken, text, StringComparison.Ordinal) ? spoken : null,
+            // speech.expired only (2026-12-19): how long it waited, behind what, and whether
+            // it ever started. Null on every other speech event.
+            queuedMs = expired is null ? (int?)null : (int)Math.Max(0, (DateTimeOffset.UtcNow - expired.EnqueuedAtUtc).TotalMilliseconds),
+            heldBy = expired is null ? null : HeldBy(expired, _lastRendered),
+            started = expired is null ? (bool?)null : expired.Starts > 0,
         });
 
         if (kind is SpeechEventKind.Spoken or SpeechEventKind.Segment or SpeechEventKind.Dropped or SpeechEventKind.Expired

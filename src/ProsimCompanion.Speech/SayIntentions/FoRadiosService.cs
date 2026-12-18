@@ -116,7 +116,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         _spokenText = spokenText;
         _runways = runways;
         _departureRunway = departureRunway;
-        _radioGate = new RadioClearGate(simVars, logger);
+        _radioGate = new RadioClearGate(simVars, logger, () => monitor.LastAtcTextUtc);
         _simVars = simVars;
     }
 
@@ -638,7 +638,8 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
     /// <summary>Quiet COM1 → the FO voice (awaited, so ATC reacts after the words) → sayAs.</summary>
     private async Task TransmitAsync(string apiKey, Readback line, SayIntentionsOptions options, string eventType, object payload)
     {
-        var (waited, busy) = await _radioGate.WaitForClearAsync(_shutdown.Token).ConfigureAwait(false);
+        var gate = await _radioGate.WaitForClearAsync(_shutdown.Token).ConfigureAwait(false);
+        var (waited, busy) = (gate.Waited, gate.TimedOut);
         if (options.FoSpeaksTransmission)
         {
             await _arbiter.EnqueueAsync(new SpeechRequest(
@@ -655,6 +656,11 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
             radioWaitMs = (int)waited.TotalMilliseconds,
             radioBusyAtTx = busy,
             sent,
+            // What the gate read (2026-12-19, telemetry only).
+            receivingAtGateStart = gate.ReceivingAtStart,
+            receivingStale = gate.Unreadable,
+            msSinceAtcText = gate.MsSinceAtcText,
+            gateWaitedForEdge = gate.WaitedForEdge,
         });
     }
 

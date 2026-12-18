@@ -18,6 +18,14 @@ public sealed class ArbiterItem
     /// anyone else's).</summary>
     public CancellationToken CallerToken { get; }
 
+    /// <summary>The suppression rule that last deferred this item; null when none did.
+    /// Telemetry for <c>speech.expired</c> (2026-12-19).</summary>
+    public string? DeferredBy { get; internal set; }
+
+    /// <summary>How many times the item was handed to the renderer (a pre-empted item starts
+    /// again). 0 = it never started. Telemetry for <c>speech.expired</c>.</summary>
+    public int Starts { get; internal set; }
+
     /// <summary>Resolved exactly once by the shell with the item's terminal outcome. The core
     /// never touches it (keeps the core pure/testable).</summary>
     public TaskCompletionSource<SpeechOutcome> Completion { get; } =
@@ -180,6 +188,7 @@ public sealed class SpeechArbiterCore
 
             if (verdict == SpeechSuppressionVerdict.Defer)
             {
+                item.DeferredBy = rule;
                 _deferred.Add(item);
                 disposals.Add(new ArbiterDisposal(item, Outcome: null, SpeechEventKind.Deferred, rule));
                 continue;
@@ -197,6 +206,7 @@ public sealed class SpeechArbiterCore
                 continue;
             }
 
+            item.Starts++;
             return new ArbiterTakeResult(item, disposals);
         }
     }

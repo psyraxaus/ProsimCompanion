@@ -1085,6 +1085,23 @@ public static class ProsimDataRefNames
         /// <c>sim.frozen-suspect</c> telemetry only (2026-12-15).</summary>
         public static readonly SimVarRef<double> SimulationRate = new("SIMULATION RATE", "number", DataRefTier.Infrequent, 1.0);
 
+        /// <summary>MSFS camera sub-state (1 locked, 2 unlocked, 3 quickview, 4 smart,
+        /// 5 instrument). Read for the <c>view.pressed</c> telemetry only (2026-12-19).</summary>
+        public static readonly SimVarRef<int> CameraSubState = new("CAMERA SUBSTATE", "Enum", DataRefTier.Normal, 0);
+
+        /// <summary>MSFS view type (0 unknown, 1 pilot, 2 instruments, 3 quickview,
+        /// 4 quickview external, 5 view). <c>view.pressed</c> telemetry only.</summary>
+        public static readonly SimVarRef<int> CameraViewType = new("CAMERA VIEW TYPE AND INDEX:0", "Enum", DataRefTier.Normal, 0);
+
+        /// <summary>MSFS option number in the view type. <c>view.pressed</c> telemetry only.</summary>
+        public static readonly SimVarRef<int> CameraViewIndex = new("CAMERA VIEW TYPE AND INDEX:1", "number", DataRefTier.Normal, 0);
+
+        /// <summary>Pitch of the gameplay camera, radians. <c>view.pressed</c> telemetry only.</summary>
+        public static readonly SimVarRef<double> CameraPitch = new("CAMERA GAMEPLAY PITCH YAW:0", "Radians", DataRefTier.Normal, 0.0);
+
+        /// <summary>Yaw of the gameplay camera, radians. <c>view.pressed</c> telemetry only.</summary>
+        public static readonly SimVarRef<double> CameraYaw = new("CAMERA GAMEPLAY PITCH YAW:1", "Radians", DataRefTier.Normal, 0.0);
+
         /// <summary>True while the user is walking around as an avatar (MSFS 2024).</summary>
         public static readonly SimVarRef<bool> IsAvatar = new("IS AVATAR", "Bool", DataRefTier.Normal, false);
 

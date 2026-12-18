@@ -22,8 +22,14 @@ public sealed class OfpEventRecorder : IHostedService, IDisposable
     private readonly object _gate = new();
     private string? _lastKey;
 
-    public OfpEventRecorder(OfpStore store, JsonlEventLog eventLog, ILogger<OfpEventRecorder> logger)
+    private readonly Day.DayStatusStore? _day;
+
+    /// <param name="day">The duty-day status for the <c>dutyDayOpen</c> field (2026-12-19:
+    /// a whole leg was flown with no day open and the session did not say so); null = the
+    /// field is null.</param>
+    public OfpEventRecorder(OfpStore store, JsonlEventLog eventLog, ILogger<OfpEventRecorder> logger, Day.DayStatusStore? day = null)
     {
+        _day = day;
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(eventLog);
         ArgumentNullException.ThrowIfNull(logger);
@@ -91,6 +97,9 @@ public sealed class OfpEventRecorder : IHostedService, IDisposable
             // Issue #185: the schedule, so the logbook's punctuality survives in the session file.
             scheduledOutUtc = ofp.ScheduledOutUtc,
             scheduledInUtc = ofp.ScheduledInUtc,
+            // True when a duty day was open as the plan arrived. A plan that is already there
+            // at start-up can read false before the day file is restored.
+            dutyDayOpen = _day?.Snapshot().View?.Active,
         });
     }
 }

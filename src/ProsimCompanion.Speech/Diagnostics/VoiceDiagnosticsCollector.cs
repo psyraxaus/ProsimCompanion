@@ -163,6 +163,15 @@ public sealed class VoiceDiagnosticsCollector : IDiagnosticsCollector
                 cautions.Inop("LLM BRIEFING");
                 page.CautionLine("LLM AUTH REJECTED");
             }
+            else if (_healthProbe?.LastModelCheck is { IsServed: false } model)
+            {
+                // The server answers, but not with the model the settings name (2026-12-19:
+                // the owner's server ignored the name and nothing said so).
+                cautions.Raise(System, "LLM MODEL NOT SERVED", DiagState.Caution,
+                    new DiagAction("SET", model.Configured.ToUpperInvariant()),
+                    new DiagAction("SERVED", model.Served.Count > 0 ? model.Served[0].ToUpperInvariant() : EcamTokens.NoData));
+                page.CautionLine("LLM MODEL NOT SERVED · " + model.Configured.ToUpperInvariant());
+            }
         }
 
         // tts

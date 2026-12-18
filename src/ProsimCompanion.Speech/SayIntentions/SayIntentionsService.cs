@@ -162,7 +162,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         _frequencyMonitor = frequencyMonitor;
         _foRadios = foRadios;
         _stepClimb = stepClimb;
-        _radioGate = new RadioClearGate(simVars, logger);
+        _radioGate = new RadioClearGate(simVars, logger, () => frequencyMonitor?.LastAtcTextUtc);
     }
 
     /// <summary>Roster declaration (see <see cref="VoiceFeatureDeclaration"/>): the ATC requests,
@@ -443,7 +443,8 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             }
 
             // Radio-clear gate: hold while ATC is talking on COM1 (SIAI L:vars), bounded.
-            var (radioWait, radioBusy) = await _radioGate.WaitForClearAsync().ConfigureAwait(false);
+            var gate = await _radioGate.WaitForClearAsync().ConfigureAwait(false);
+            var (radioWait, radioBusy) = (gate.Waited, gate.TimedOut);
             var (values, standFrom, gsxStandFrom) = Values(flight);
             var message = AtcRequestTemplate.Fill(PickTemplate(request, options), values);
 
@@ -479,6 +480,11 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
                 radioBusyAtTx = radioBusy,
                 standFrom,
                 gsxStand = gsxStandFrom,
+                // What the gate read (2026-12-19, telemetry only).
+                receivingAtGateStart = gate.ReceivingAtStart,
+                receivingStale = gate.Unreadable,
+                msSinceAtcText = gate.MsSinceAtcText,
+                gateWaitedForEdge = gate.WaitedForEdge,
             });
 
             // Legacy gate only: the takeoff request hands the radios back so the SI copilot
