@@ -95,6 +95,37 @@ public sealed class StandaloneReadbacks : IVoiceFeature, IDisposable
 
     public bool ValueParse => true;
 
+    /// <summary>While a spoken checklist line waits for its answer, a read-back is most likely
+    /// that answer (issue #205, 2026-11-01: "minimums 187" on the Descent checklist's
+    /// "Minimum" line was checked here and the line stayed open for a minute). The line's own
+    /// acceptance had its look first (<c>ChecklistValueAnswer.IsSubjectReadBack</c>); what
+    /// comes here was not accepted, and it goes back to the line's own "didn't catch that"
+    /// flow. Only a request the pilot opens with "read back" is still answered.</summary>
+    public bool TryHandleWhileLinePending(string utterance)
+    {
+        if (ReadbackCore.HasReadBackPrefix(utterance))
+        {
+            return TryHandle(utterance);
+        }
+
+        if (ReadbackCore.Parse(utterance) is { } request)
+        {
+            _logger.LogInformation("Read-back {Kind} \"{Utterance}\" left to the checklist line that waits", request.Kind, utterance);
+            _eventLog.Record("fo.readback-left-to-checklist", new
+            {
+                kind = request.Kind.ToString().ToLowerInvariant(),
+                said = Said(request),
+            });
+        }
+
+        return false;
+    }
+
+    private static string Said(ReadbackRequest request)
+        => request.Standard
+            ? "standard"
+            : request.Runway ?? string.Join("/", request.Numbers.Select(n => n.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)));
+
     public bool TryHandle(string utterance)
     {
         var request = ReadbackCore.Parse(utterance);
@@ -114,9 +145,7 @@ public sealed class StandaloneReadbacks : IVoiceFeature, IDisposable
         _eventLog.Record("fo.readback", new
         {
             kind = request.Kind.ToString().ToLowerInvariant(),
-            said = request.Standard
-                ? "standard"
-                : request.Runway ?? string.Join("/", request.Numbers.Select(n => n.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))),
+            said = Said(request),
             outcome = answer.Outcome,
             text = answer.Text,
         });

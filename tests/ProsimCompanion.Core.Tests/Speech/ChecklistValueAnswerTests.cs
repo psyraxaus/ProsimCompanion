@@ -64,6 +64,67 @@ public sealed class ChecklistValueAnswerTests
         Assert.True(SpokenChecklistEngine.IsAccepted(renamed, "Six hundred feet."));
     }
 
+    // ---- issue #205, the first report (2026-11-01): "minimums 187" on the "Minimum" line ----
+
+    /// <summary>The "Minimum" line of a descent.json from before the accepted phrases grew.</summary>
+    private static readonly ChecklistItemDefinition MinimumOldFile = new()
+    {
+        Say = "Minimum", ExpectedResponse = "SET", AcceptedPhrases = ["set"],
+    };
+
+    private static readonly ChecklistItemDefinition BaroReference = new()
+    {
+        Say = "Baro Reference", ExpectedResponse = "SET", AcceptedPhrases = ["set"],
+    };
+
+    [Theory]
+    [InlineData("Minimums one eight seven.")]
+    [InlineData("minimums 187")]
+    [InlineData("Decision altitude one eight seven feet")]
+    [InlineData("decision height two hundred")]
+    [InlineData("minima 187")]
+    public void AReadBackOfTheLinesOwnSubject_IsTheLinesAnswer(string answer)
+    {
+        Assert.True(ChecklistValueAnswer.IsSubjectReadBack(MinimumOldFile, answer));
+        Assert.True(SpokenChecklistEngine.IsAccepted(MinimumOldFile, answer));
+    }
+
+    [Theory]
+    [InlineData("QNH one zero one three")]
+    [InlineData("altimeter 1013")]
+    [InlineData("altimeter standard")]
+    public void TheAltimeterReadBack_AnswersTheBaroLine(string answer)
+        => Assert.True(SpokenChecklistEngine.IsAccepted(BaroReference, answer));
+
+    [Theory]
+    [InlineData("Runway two seven right")]              // another subject
+    [InlineData("altimeter one zero one three")]        // another subject
+    [InlineData("V one one four one")]
+    [InlineData("Read back minimums one eight seven")]  // a request to the read-back feature
+    [InlineData("minimums check")]                      // no figure: another feature's phrase
+    [InlineData("minimums")]
+    [InlineData("heading one eight seven")]             // a command with a figure
+    [InlineData("Descend flight level one eight zero")]
+    [InlineData("speed two five zero")]
+    public void OtherWords_AreNotTheMinimumLinesAnswer_SoNoCommandIsSwallowed(string heard)
+    {
+        Assert.False(ChecklistValueAnswer.IsSubjectReadBack(MinimumOldFile, heard));
+        Assert.False(SpokenChecklistEngine.IsAccepted(MinimumOldFile, heard));
+    }
+
+    [Fact]
+    public void TheSubjectRule_NeedsALineThatTakesAValue()
+    {
+        // An edited "Minimum" line with no "set" / "checked" of its own keeps its own answers.
+        var edited = new ChecklistItemDefinition { Say = "Minimum", AcceptedPhrases = ["confirmed"] };
+        Assert.False(SpokenChecklistEngine.IsAccepted(edited, "minimums one eight seven"));
+        // A number line keeps its own parsing.
+        var number = new ChecklistItemDefinition { Say = "Minimum", Expects = "number", AcceptedPhrases = ["set"] };
+        Assert.False(ChecklistValueAnswer.Satisfies(number, "minimums one eight seven"));
+        // The minimums read-back is not the answer to a line about something else.
+        Assert.False(SpokenChecklistEngine.IsAccepted(LandingElevation, "minimums one eight seven"));
+    }
+
     [Fact]
     public void LinesWithTheirOwnParsing_KeepIt()
     {

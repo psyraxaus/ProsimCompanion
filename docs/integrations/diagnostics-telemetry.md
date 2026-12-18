@@ -46,6 +46,7 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `day.start-offer` | the First Officer's "Shall I start the duty day?" was raised, answered or left | the captain's-question payloads: `prompt` when raised; `outcome` (`accepted` / `declined` / `unanswered`), `heard` |
 | `tod-approaching` (new fields) | the top-of-descent moment | `fmsDistanceToGoNm` (ProSim's route distance when it is valid: not below 0.95 × the direct distance, not above 2 × + 60 nm), `minutesToTodOnFmsDistance` (the estimate on that distance, for comparison only). `method` and every other field are unchanged: the estimate stays on the direct distance |
 | `controlcheck.neutral-check` | a First Officer sweep step returned a control to the centre | `dataref`, `written`, `inputDataref`, `inputAtWrite`, `inputFinal`, `waitedMs`, `rewritten`, `tolerance` (0.05), `result` (`neutral`, `neutral-after-wait`, `neutral-after-rewrite`, `not-neutral`, `no-reading`) |
+| `fo.readback-left-to-checklist` | a stand-alone read-back ("minimums 187", "runway 27 right") was said while a checklist line waited and the line did not accept it; the read-back feature left it to the line (issue #205) | `kind` (altimeter / vspeeds / runway / minimums), `said`. No `fo.readback` follows; the line's `voice.unmatched` with `not-an-answer` does |
 
 ## What they answer
 

@@ -430,7 +430,11 @@ page.
   PERF TO), *"runway two seven right"* (the briefed departure or arrival runway), *"minimums
   four one zero"* (the minima you entered). The answer is *"QNH one zero one three, checked."*
   or *"Negative. I read QNH one zero one seven."* A lead-in with no figure (*"minimums check"*)
-  is still the checklist's. *"Read back …"*, *"check …"* or *"confirm …"* may lead in
+  is still the checklist's. While a spoken checklist line waits for its answer, a figure with
+  its lead-in is that line's answer and not a read-back: *"minimums one eight seven"* on the
+  Descent checklist's *Minimum* line completes the line (also with an older, edited
+  `descent.json`). Say *"read back minimums one eight seven"* when you want the check while
+  a line waits. *"Read back …"*, *"check …"* or *"confirm …"* may lead in
   (*"read back altimeter one zero one three"*), and *"altimeter standard"* is checked
   against 1013 — *"Standard, checked."*
 - **Wind limits.** *"Wind check"* resolves the current METAR wind onto the runway in use —

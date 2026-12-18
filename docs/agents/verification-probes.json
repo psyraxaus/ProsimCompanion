@@ -7464,6 +7464,29 @@
         "assert-absent: more than one rewrite for one step (rewritten is a flag; the centre is written at most two times)."
       ],
       "notes": "Commit BP (2026-12-19, rc.19 fixes 2; working default, no option; unverified live - ProSim was not running at build time, so which of the two causes it is was not proven). ControlSweepService.VerifyNeutralAsync after each step with To == 0: NeutralTolerance 0.05, NeutralSettleMs 1000, poll 100 ms, one rewrite of raw 512, event 'controlcheck.neutral-check' (dataref, written, inputDataref, inputAtWrite, inputFinal, waitedMs, rewritten, tolerance, result). 'controlcheck.sweep-step' is unchanged."
+    },
+    {
+      "id": "readback-not-on-open-checklist-line-rc19",
+      "issue": 205,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "fo.readback-left-to-checklist",
+        "fieldsWhenPresent": [
+          "kind",
+          "said"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: an 'fo.readback' between a checklist challenge (speech tag 'checklist', the item's say text) and that item's 'checklist.voice.item', unless the pilot's words began with 'read back' (asr.utterance text).",
+        "assert-present when exercised: 'minimums <figure>' or 'decision altitude <figure>' on the Descent checklist's 'Minimum' line gives 'checklist.voice.item' {item: Minimum, result: done} from that one utterance, with no 'voice.unmatched' not-an-answer and no 'fo.readback'.",
+        "An 'fo.readback-left-to-checklist' is not a failure: the read-back was said on a line that does not take it (kind, said); the line's own flow answered. Report the line (the challenge before it) so that a missing accepted phrase can be seen."
+      ],
+      "notes": "Commit BT (2026-12-19, rc.19 fixes 2; working default, no option; unverified live). First report 2026-11-01: fo.readback {kind minimums, said 187} at 01:02:12Z while the Descent 'Minimum' line was open; the line completed only at 01:03:10Z. ChecklistValueAnswer.IsSubjectReadBack (a read-back of the line's own subject on a line that declares set / checked: minimums, altimeter, runway, V speeds) + StandaloneReadbacks.TryHandleWhileLinePending (declines unless the words open with 'read back'). Not covered: the 1 to 2 s between 'Didn't catch that' and the line's next window, where no line awaits."
     }
   ]
 }

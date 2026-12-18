@@ -74,7 +74,39 @@ public static class ChecklistValueAnswer
         return hasNumber;
     }
 
+    /// <summary>The words in a line's challenge that name the subject of each stand-alone
+    /// read-back (<see cref="Monitoring.ReadbackCore"/>).</summary>
+    private static readonly Dictionary<Monitoring.ReadbackKind, string[]> SubjectWords = new()
+    {
+        [Monitoring.ReadbackKind.Minimums] = ["minimum", "minimums", "minima"],
+        [Monitoring.ReadbackKind.Altimeter] = ["altimeter", "altimeters", "baro", "qnh"],
+        [Monitoring.ReadbackKind.Runway] = ["runway"],
+        [Monitoring.ReadbackKind.VSpeeds] = ["speeds"],
+    };
+
+    /// <summary>True when the text is a read-back of the line's own subject with its lead-in:
+    /// "minimums one eight seven" or "decision altitude 187" on the "Minimum" line, "QNH one
+    /// zero one three" on "Baro Reference" (issue #205, 2026-11-01: the stand-alone read-back
+    /// feature took "minimums 187" and the Descent checklist's "Minimum" line stayed open; a
+    /// pilot's older, edited descent.json has only "set" for that line, so the rule is the
+    /// engine's). A read-back of another subject is not this line's answer, and neither is
+    /// one the pilot opens with "read back": that is a request to the read-back feature.</summary>
+    public static bool IsSubjectReadBack(ChecklistItemDefinition item, string text)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(text);
+        if (Monitoring.ReadbackCore.HasReadBackPrefix(text)
+            || Monitoring.ReadbackCore.Parse(text) is not { } request
+            || !SubjectWords.TryGetValue(request.Kind, out var words))
+        {
+            return false;
+        }
+
+        var challenge = CommandMatcher.Normalize(item.Say).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return challenge.Any(token => words.Contains(token, StringComparer.Ordinal));
+    }
+
     /// <summary>The rule in one call: a value read-back on a line that takes one.</summary>
     public static bool Satisfies(ChecklistItemDefinition item, string text)
-        => LineTakesAValue(item) && IsValueReadBack(item, text);
+        => LineTakesAValue(item) && (IsValueReadBack(item, text) || IsSubjectReadBack(item, text));
 }

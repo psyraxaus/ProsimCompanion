@@ -1142,6 +1142,146 @@ public sealed class UtteranceRouterTests
         Assert.Empty(_unmatched.Snapshot().Recent);
     }
 
+    // ---- issue #205, the first report (2026-11-01): the minimums read-back took the answer ----
+
+    /// <summary>The Descent checklist's "Minimum" line of an OLDER descent.json (before
+    /// 1b8c570a): only "set". A pilot's edited file is kept across updates (ADR-0007).</summary>
+    private static readonly ChecklistItemDefinition MinimumOldFile = new()
+    {
+        Say = "Minimum", ExpectedResponse = "SET", AcceptedPhrases = ["set"],
+    };
+
+    private readonly List<string> _readbackLogs = [];
+
+    /// <summary>The real stand-alone read-back feature, switched on.</summary>
+    private ProsimCompanion.Speech.Monitoring.StandaloneReadbacks CreateReadbacks()
+    {
+        var sop = new SopOptions();
+        sop.Monitoring.Readbacks.Enabled = true;
+        var dataRefs = new Mock<IProsimDataRefs> { DefaultValue = DefaultValue.Mock }.Object;
+        var briefing = ProsimCompanion.Core.Tests.TechLog.OptionsSupport.Monitor(new BriefingOptions());
+        var log = SpeechTestSupport.TempEventLog();
+        _readbackLogs.Add(log.Path);
+        _readbackLog = log;
+        return new ProsimCompanion.Speech.Monitoring.StandaloneReadbacks(
+            ProsimCompanion.Core.Tests.TechLog.OptionsSupport.Monitor(sop),
+            _phases,
+            new ProsimCompanion.Speech.Briefings.ProcedureSource(
+                briefing, dataRefs,
+                new ProsimCompanion.Speech.Briefings.DfdNavDataProvider(
+                    briefing, ProsimCompanion.Core.Tests.TechLog.OptionsSupport.Monitor(new ProsimOptions()),
+                    NullLogger<ProsimCompanion.Speech.Briefings.DfdNavDataProvider>.Instance),
+                NullLogger<ProsimCompanion.Speech.Briefings.ProcedureSource>.Instance),
+            new ArrivalMinimaStore(),
+            dataRefs,
+            _arbiter,
+            log,
+            NullLogger<ProsimCompanion.Speech.Monitoring.StandaloneReadbacks>.Instance);
+    }
+
+    private ProsimCompanion.Core.EventLog.JsonlEventLog? _readbackLog;
+
+    private async Task<string[]> ReadbackEventsAsync()
+    {
+        await _readbackLog!.DisposeAsync();
+        return File.ReadAllLines(_readbackLogs[^1]);
+    }
+
+    [Fact]
+    public async Task Idle_TheMinimumsReadBack_IsStillTheReadBackFeatures()
+    {
+        using var readbacks = CreateReadbacks();
+        using var router = CreateRouter(readbacks);
+
+        _window.Hear("Minimums one eight seven.");
+
+        Assert.Equal("fo.readback", Assert.Single(_arbiter.Requests).Tag);
+        Assert.Contains(await ReadbackEventsAsync(), l => l.Contains("\"type\":\"fo.readback\"", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("Minimums one eight seven.")]      // the 2026-11-01 answer: fo.readback {kind minimums, said 187}
+    [InlineData("Minimums 187.")]
+    [InlineData("Decision altitude one eight seven feet.")]
+    [InlineData("Minimum one eight seven.")]
+    [InlineData("187")]
+    public async Task TheIssuesSequence_OnTheMinimumLineOfAnOlderFile_TheAnswerCompletesTheLine_AndThereIsNoReadBack(string heard)
+    {
+        // 01:01:00Z the line opened, 01:02:04Z the reminder - the line still awaits its answer.
+        _host.AwaitingItem = MinimumOldFile;
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        _host.Accepts = text => SpokenChecklistEngine.IsAccepted(MinimumOldFile, text);
+        using var readbacks = CreateReadbacks();
+        using var router = CreateRouter(readbacks);
+
+        _window.Hear(heard);                                                     // 01:02:12Z
+
+        Assert.Equal([(RoutedResponseKind.Phrase, heard)], _host.Completed);     // the line is answered at once
+        Assert.Empty(_arbiter.Requests);                                         // no "…, checked." from the read-back
+        Assert.Empty(_unmatched.Snapshot().Recent);
+        Assert.DoesNotContain(await ReadbackEventsAsync(), l => l.Contains("fo.readback", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task OnALineThatDoesNotTakeTheValue_TheReadBackFeatureDeclines_AndTheLinesOwnFlowAnswers()
+    {
+        // An edited line with no "set" / "checked" of its own: the read-back is not accepted,
+        // and the read-back feature must not take it either (the line stayed open for a minute).
+        var edited = new ChecklistItemDefinition { Say = "Minimum", AcceptedPhrases = ["confirmed"] };
+        _host.AwaitingItem = edited;
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        _host.Accepts = text => SpokenChecklistEngine.IsAccepted(edited, text);
+        using var readbacks = CreateReadbacks();
+        using var router = CreateRouter(readbacks);
+
+        _window.Hear("Minimums one eight seven.");
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "fo.readback");
+        Assert.Single(_host.Completed);                                          // handed to the line: its "didn't catch that" flow
+        Assert.Equal("not-an-answer", Assert.Single(_unmatched.Snapshot().Recent).Reason);
+        var events = await ReadbackEventsAsync();
+        Assert.DoesNotContain(events, l => l.Contains("\"type\":\"fo.readback\"", StringComparison.Ordinal));
+        var left = Assert.Single(events, l => l.Contains("\"type\":\"fo.readback-left-to-checklist\"", StringComparison.Ordinal));
+        Assert.Contains("\"kind\":\"minimums\"", left, StringComparison.Ordinal);
+        Assert.Contains("\"said\":\"187\"", left, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AReadBackOfAnotherSubject_IsNotTheLinesAnswer_AndIsNotTakenByTheFeature()
+    {
+        _host.AwaitingItem = MinimumOldFile;
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        _host.Accepts = text => SpokenChecklistEngine.IsAccepted(MinimumOldFile, text);
+        using var readbacks = CreateReadbacks();
+        using var router = CreateRouter(readbacks);
+
+        _window.Hear("Runway two seven right.");
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "fo.readback");
+        Assert.Equal("not-an-answer", Assert.Single(_unmatched.Snapshot().Recent).Reason);
+        Assert.Contains(await ReadbackEventsAsync(), l => l.Contains("fo.readback-left-to-checklist", StringComparison.Ordinal) && l.Contains("\"kind\":\"runway\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ARequestThatOpensWithReadBack_IsStillAnswered_WhileALineWaits()
+    {
+        _host.AwaitingItem = MinimumOldFile;
+        _host.ResponsePending = true;
+        _host.IsIdle = false;
+        _host.Accepts = text => SpokenChecklistEngine.IsAccepted(MinimumOldFile, text);
+        using var readbacks = CreateReadbacks();
+        using var router = CreateRouter(readbacks);
+
+        _window.Hear("Read back minimums one eight seven.");
+
+        Assert.Empty(_host.Completed);                                           // a command, not the line's answer
+        Assert.Equal("fo.readback", Assert.Single(_arbiter.Requests).Tag);
+        Assert.Contains(await ReadbackEventsAsync(), l => l.Contains("\"type\":\"fo.readback\"", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void WhileALineIsPending_TheFcuDoesNotAskAboutWordsItCannotPlace_TheLinesOwnFlowAnswers()
     {
