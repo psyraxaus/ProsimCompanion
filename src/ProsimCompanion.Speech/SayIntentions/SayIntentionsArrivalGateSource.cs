@@ -83,6 +83,21 @@ public sealed class SayIntentionsArrivalGateSource : IStartupModule, IDisposable
         }
     }
 
+    /// <summary>The most recent tie-break lookup, awaitable by tests.</summary>
+    internal Task LastTieBreak { get; private set; } = Task.CompletedTask;
+
+    private async Task ConsiderSafelyAsync(string? gate)
+    {
+        try
+        {
+            await _coordinator.ConsiderAtcGateAsync(gate).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Tie-break for the ATC gate {Gate} failed", gate);
+        }
+    }
+
     private void OnAssignedGate(string? gate)
     {
         if (!_options.CurrentValue.ArrivalGateFromAtc)
@@ -120,7 +135,10 @@ public sealed class SayIntentionsArrivalGateSource : IStartupModule, IDisposable
                 break;
 
             case AtcGateDecision.PilotGateWins:
-                _logger.LogInformation("SayIntentions ATC assigned gate {Gate} ({Phase}) — ignored, you queued a gate yourself", normalized, phase);
+                _logger.LogInformation("SayIntentions ATC assigned gate {Gate} ({Phase}) — you queued a gate yourself", normalized, phase);
+                // The pilot's gate wins, except when it has more than one stand and ATC
+                // named one of the others (2026-12-19, ESSA 2026-12-18 "38" / "F38").
+                LastTieBreak = ConsiderSafelyAsync(normalized);
                 break;
 
             case AtcGateDecision.DepartureGateNoted:

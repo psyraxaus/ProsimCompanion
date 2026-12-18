@@ -575,6 +575,14 @@ public sealed class GsxQuestionCatalog
             return;
         }
 
+        if (answer is null && TimedOutUnanswered(deice))
+        {
+            RecordDecision(
+                "de-icing offer",
+                "left for the user — the de-icing question was not answered (timeout), and that is not the captain's no: pick Yes or No on GSX's menu");
+            return;
+        }
+
         if (answer is null)
         {
             RecordDecision(
@@ -615,6 +623,17 @@ public sealed class GsxQuestionCatalog
     /// treatment as expired (no holdover figure = never expired: the app never repeats a
     /// treatment by itself).</param>
     public static bool? IceWarningAnswer(DeiceRequestSnapshot deice, DateTimeOffset nowUtc, bool holdoverExpired = false)
+        => IceWarningAnswerCore(deice, nowUtc, holdoverExpired);
+
+    /// <summary>True when the de-icing question ended by the clock, with no answer from the
+    /// captain and no treatment done.</summary>
+    public static bool TimedOutUnanswered(DeiceRequestSnapshot deice)
+    {
+        ArgumentNullException.ThrowIfNull(deice);
+        return deice.Completed is null && deice.Asking.Answer is { Accepted: false, Source: "timeout" };
+    }
+
+    private static bool? IceWarningAnswerCore(DeiceRequestSnapshot deice, DateTimeOffset nowUtc, bool holdoverExpired)
     {
         ArgumentNullException.ThrowIfNull(deice);
 
@@ -629,6 +648,14 @@ public sealed class GsxQuestionCatalog
             // Planned for the pad after the pushback (gsx.deice.location = remotePad, rc.19):
             // the offer at the pushback is for a treatment here and now — No.
             return !deice.AtPad;
+        }
+
+        // A timeout is not the captain's answer (2026-12-15 01:05:39Z: GSX's offer at the
+        // pushback was answered "No" for a question nobody had answered): the offer is left
+        // for the pilot. A "no" the captain gave (voice, web, a command) still answers No.
+        if (TimedOutUnanswered(deice))
+        {
+            return null;
         }
 
         if (deice.Declined is not null)

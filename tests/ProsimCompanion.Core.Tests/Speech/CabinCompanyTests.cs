@@ -464,6 +464,36 @@ public sealed class CabinCruiseQueryCoreTests
 
 public sealed class CompanyChannelTests
 {
+    // ---- the cruise message names the gate that is known (2026-12-19) ----
+
+    [Theory]
+    [InlineData("24")]
+    [InlineData("TERMINAL 1 GATE 24")]
+    [InlineData("gate 24")]
+    public void BuildCruiseMessage_WithAConfirmedGate_NamesIt_20261215(string gate)
+    {
+        // 2026-12-15 01:41:03Z arrival-gate-confirmed gate "24"; 01:41:10Z the message said
+        // "Gate will be advised on arrival."
+        Assert.Equal(
+            "Company. No significant updates for the arrival into Arlanda. Your arrival gate is 24.",
+            CompanyChannelService.BuildCruiseMessage("Arlanda", gate));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void BuildCruiseMessage_WithNoGate_SaysItWillBeAdvised(string? gate)
+        => Assert.Equal(
+            "Company. No significant updates for the arrival into Arlanda. Gate will be advised on arrival.",
+            CompanyChannelService.BuildCruiseMessage("Arlanda", gate));
+
+    [Fact]
+    public void BuildCruiseMessage_KeepsTheGateLetter_AndWorksWithNoDestination()
+        => Assert.Equal(
+            "Company. No significant updates for the arrival. Your arrival gate is F38.",
+            CompanyChannelService.BuildCruiseMessage(null, "TERMINAL 5 GATE F38"));
+
     [Fact]
     public void BuildLoadsheet_FormatsTonnesAndCg()
     {

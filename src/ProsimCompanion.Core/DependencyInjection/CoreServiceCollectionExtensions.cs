@@ -471,7 +471,9 @@ public static class CoreServiceCollectionExtensions
             p.GetRequiredService<ILogger<Gate.ArrivalGateCoordinator>>(),
             p.GetRequiredService<Gate.ArrivalGateStateFile>(),
             p.GetService<Airports.Parking.IAirportParkingCatalog>(),
-            p.GetRequiredService<EventLog.JsonlEventLog>()));
+            p.GetRequiredService<EventLog.JsonlEventLog>(),
+            p.GetService<GateChoiceStore>(),
+            () => p.GetService<Microsoft.Extensions.Options.IOptionsMonitor<Configuration.GsxOptions>>()?.CurrentValue.AskPilotOnAmbiguousGate ?? false));
         services.AddSingleton<AircraftProfileService>();
         services.AddHostedService<CoreBootstrapService>();
 

@@ -26,6 +26,8 @@ public static class GateChoicePhrases
         ['Y'] = "yankee", ['Z'] = "zulu",
     };
 
+    private static readonly Regex LetteredShape = new(@"^(?<letter>[A-Za-z])(?<number>\d{1,4})$", RegexOptions.Compiled);
+
     private static readonly Regex LabelShape = new(@"^(?<number>\d{1,4})(?<suffix>[A-Za-z]{1,2})$", RegexOptions.Compiled);
 
     /// <summary>The table the shared dialogue voices the gate question from.</summary>
@@ -102,6 +104,16 @@ public static class GateChoicePhrases
                 continue;
             }
 
+            // A gate letter before the number ("F38", 2026-12-19): "foxtrot 38" is that gate.
+            var lettered = LetteredShape.Match(candidate.Label.Trim());
+            if (lettered.Success
+                && Nato.TryGetValue(char.ToUpperInvariant(lettered.Groups["letter"].Value[0]), out var letterWord)
+                && ContainsPhrase(text, $"{letterWord} {lettered.Groups["number"].Value}"))
+            {
+                matches.Add(candidate);
+                continue;
+            }
+
             var shape = LabelShape.Match(candidate.Label.Trim());
             if (!shape.Success)
             {
@@ -128,6 +140,18 @@ public static class GateChoicePhrases
             if (ordinal >= 0 && ordinal < candidates.Count)
             {
                 return candidates[ordinal];
+            }
+        }
+
+        if (matches.Count > 1)
+        {
+            // "foxtrot 38" names F38 and has "38" in it: the longer label that ends with
+            // each of the others is the one that was said.
+            var longest = matches.OrderByDescending(m => m.Label.Length).First();
+            if (matches.All(m => ReferenceEquals(m, longest)
+                || (m.Label.Length < longest.Label.Length && longest.Label.EndsWith(m.Label, StringComparison.OrdinalIgnoreCase))))
+            {
+                return longest;
             }
         }
 

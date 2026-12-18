@@ -275,6 +275,14 @@ still found.
   the app takes the letter you typed, else the one with a jetway. Otherwise it asks you
   (**Ask which stand when GSX splits the gate**, on by default), and takes the first one at
   taxi-in if nobody answers.
+- When a gate number has more than one stand ("38" where the airport has Gate 38 and Gate
+  F38), the app takes a stand that your scenery lists before a stand that only the GSX
+  profile names.
+- When your gate has more than one stand and SayIntentions ATC gives you one of the others
+  ("38" from you, "F38" from ATC), the app asks you once with both gates (the same switch,
+  **Ask which stand when GSX splits the gate**). With no answer it takes the gate from ATC at
+  taxi-in. With the switch off, and after landing, it takes the gate from ATC at once. A
+  gate of yours that has one stand only always wins.
 
 ## Operators & Hubs
 
@@ -379,7 +387,8 @@ for you. With it on, the app answers it the way you decided:
 
 | Your decision on the app's question | The app answers GSX |
 |---|---|
-| You said no, or the **Answer timeout** ended | No |
+| You said no | No |
+| The **Answer timeout** ended with no answer from you | Nothing. The menu is left for you: no answer is not a "no". |
 | The question is still open | Nothing. The menu is left for you, and your pick on it is your answer. |
 | You said yes, or **Auto** requested de-icing | Yes |
 | The app did not ask (the switch is on **Off**, or the weather did not call for it) | Yes: GSX's own judgement stands. |

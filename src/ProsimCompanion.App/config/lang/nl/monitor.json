@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "Vracht voor",
       "cargoAft": "Vracht achter",
+      "cargoBulk": "Vracht bulk",
       "open": "OPEN",
       "closed": "DICHT"
     },

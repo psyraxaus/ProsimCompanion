@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "前方貨物",
       "cargoAft": "後方貨物",
+      "cargoBulk": "バルク貨物",
       "open": "オープン",
       "closed": "クローズ"
     },

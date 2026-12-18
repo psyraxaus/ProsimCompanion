@@ -156,6 +156,49 @@ public sealed class DeiceMenuAnswerTests : IDisposable
     }
 
     [Fact]
+    public async Task IceWarning_AfterATimeoutDecline_IsLeftForThePilot_20261215()
+    {
+        // 2026-12-15 01:05:39Z: the de-icing question got no answer for 5 minutes (source
+        // "timeout") and GSX's offer at the pushback was answered "No" for it.
+        _deice.Publish(DeicePolicyVerdict.Ask, "snow", -2, "snow", "ESSA", "Request it?");
+        _deice.Decline("timeout", "no answer within 5 minutes (gsx.deice.questionTimeoutMinutes)");
+
+        await ShowAsync("Ice warning: do you request the de-icing treatment?", "Yes", "No");
+
+        Assert.DoesNotContain(_api.Commands, c => c.Verb == "menu.pick");
+        Assert.DoesNotContain(_api.Commands, c => c.Verb == "menu.close");
+        Assert.Contains(_diagnostics.Snapshot().RecentDecisions, d => d.Action == "de-icing offer"
+            && d.Reason.StartsWith("left for the user", StringComparison.Ordinal)
+            && d.Reason.Contains("timeout", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void IceWarningAnswer_ATimeoutIsNotTheCaptainsNo()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var open = (DeiceRequestSnapshot.Empty with { Verdict = DeicePolicyVerdict.Ask }).WithAsking(CaptainsQuestionState.Empty with
+        {
+            Question = new CaptainsQuestion("deice", now, "Request it?", DeiceRequestSnapshot.QuestionTtl, 1, [], null),
+        });
+        var timedOut = open.WithAsking(CaptainsQuestionRules.Decline(open.Asking, "timeout", "no answer within 5 minutes", now));
+
+        Assert.True(GsxQuestionCatalog.TimedOutUnanswered(timedOut));
+        Assert.Null(GsxQuestionCatalog.IceWarningAnswer(timedOut, now));
+        // The captain's own no, by voice or on the web, still answers No.
+        foreach (var source in new[] { "voice", "web" })
+        {
+            var declined = open.WithAsking(CaptainsQuestionRules.Decline(open.Asking, source, "declined", now));
+            Assert.False(GsxQuestionCatalog.TimedOutUnanswered(declined));
+            Assert.False(GsxQuestionCatalog.IceWarningAnswer(declined, now));
+        }
+
+        // A treatment that is done answers No whatever the question's end was.
+        var done = timedOut with { Completed = new DeiceCompletion(now, 2, 100, "gsx") };
+        Assert.False(GsxQuestionCatalog.TimedOutUnanswered(done));
+        Assert.False(GsxQuestionCatalog.IceWarningAnswer(done, now));
+    }
+
+    [Fact]
     public async Task IceWarning_AfterACompletedTreatment_IsAnsweredNo_AndTheMenuIsClosed_Efhk20261211()
     {
         // 02:36:30Z the captain's yes; 02:40:08Z completed; 02:46:34Z at pushback the offer was

@@ -195,7 +195,9 @@ still **Off**. This is what keeps the FO from hearing your ATC calls.
 ## Arrival gate and weather
 
 - **Arrival gate from ATC** (off): tick it and the gate that SayIntentions ATC gives you
-  becomes the GSX arrival gate. A gate you set yourself on the OFP page always wins. It is
+  becomes the GSX arrival gate. A gate you set yourself on the OFP page wins, with one
+  exception: your gate number has more than one stand and ATC gives one of the others (see
+  [chapter 20](20-gsx-settings.md)). It is
   off because the gate ATC picks may not exist in your airport scenery.
 - **SayIntentions Weather**: the card's **Enabled** switch is on. It gets ATIS, METAR and
   TAF for the airports of your flight plan and keeps each report for 10 minutes.

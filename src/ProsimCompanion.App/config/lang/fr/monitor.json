@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "Soute avant",
       "cargoAft": "Soute arrière",
+      "cargoBulk": "Soute vrac",
       "open": "OUVERTE",
       "closed": "FERMÉE"
     },

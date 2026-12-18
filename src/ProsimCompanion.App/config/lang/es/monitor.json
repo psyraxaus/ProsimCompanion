@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "Carga delantera",
       "cargoAft": "Carga trasera",
+      "cargoBulk": "Carga a granel",
       "open": "ABIERTA",
       "closed": "CERRADA"
     },

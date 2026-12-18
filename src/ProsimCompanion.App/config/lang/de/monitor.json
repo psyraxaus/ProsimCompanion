@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "Fracht vorn",
       "cargoAft": "Fracht hinten",
+      "cargoBulk": "Fracht Bulk",
       "open": "OFFEN",
       "closed": "ZU"
     },

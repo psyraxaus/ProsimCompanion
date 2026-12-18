@@ -21,6 +21,45 @@ public sealed class FlightMonitorPresentationTests
     private static readonly IStringLocalizer T = new ServiceCollection().AddTestLocalizer()
         .BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<IStringLocalizer>();
 
+    // ---- the door rows (2026-12-19) ----
+
+    private static IReadOnlyList<ProsimCompanion.Core.Aircraft.DoorView> AllDoors(params string[] open)
+        => [.. new[] { "1L", "1R", "2L", "2R", "3L", "3R", "4L", "4R", "FWD CGO", "AFT CGO", "BULK" }
+            .Select(label => new ProsimCompanion.Core.Aircraft.DoorView(label, label.Length > 2, open.Contains(label), true))];
+
+    [Fact]
+    public void DoorRows_WithTheAftCateringDoor_Show4R_TheThreeCargoDoors_AndAnotherOpenDoor()
+    {
+        var rows = FlightMonitorPresentation.DoorRows(AllDoors("4R", "BULK", "3R"), cateringAft: true);
+
+        Assert.Equal(["1L", "4R", "FWD CGO", "AFT CGO", "BULK", "3R"], rows.Select(r => r.Door));
+        Assert.Equal(
+            ["1L", "4R · Catering", "Cargo fwd", "Cargo aft", "Cargo bulk", "3R"],
+            rows.Select(r => FlightMonitorPresentation.DoorRowLabel(T, r)));
+        Assert.Equal([false, true, false, false, true, true], rows.Select(r => r.Open));
+        Assert.Equal(FlightMonitorPresentation.DoorRowKind.Other, rows[^1].Kind);
+    }
+
+    [Fact]
+    public void DoorRows_WithTheForwardCateringDoor_Show1R_AndAnOpen4R_AsAnotherDoor()
+    {
+        var rows = FlightMonitorPresentation.DoorRows(AllDoors("4R"), cateringAft: false);
+
+        Assert.Equal(["1L", "1R", "FWD CGO", "AFT CGO", "BULK", "4R"], rows.Select(r => r.Door));
+        Assert.Equal("1R · Catering", FlightMonitorPresentation.DoorRowLabel(T, rows[1]));
+        Assert.Equal("4R", FlightMonitorPresentation.DoorRowLabel(T, rows[^1]));
+    }
+
+    [Fact]
+    public void DoorRows_WithAllDoorsClosed_AreTheFiveFixedRows_AndUnknownStaysUnknown()
+    {
+        Assert.Equal(5, FlightMonitorPresentation.DoorRows(AllDoors(), cateringAft: false).Count);
+
+        var rows = FlightMonitorPresentation.DoorRows([], cateringAft: true);
+        Assert.Equal(5, rows.Count);
+        Assert.All(rows, r => Assert.False(r.Known));
+    }
+
     [Theory]
     [InlineData(FlightPhase.Unknown, MonitorMode.Gate)]
     [InlineData(FlightPhase.ColdAndDark, MonitorMode.Gate)]

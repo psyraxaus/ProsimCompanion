@@ -261,8 +261,14 @@ public static class ParkingTokenResolver
         // Several groups share the number: prefer the plain (unlettered) group, then a GATE over
         // a PARKING — a pilot who types a bare "40" at an airport with Gate 40 and Stand 40
         // almost always means the gate.
+        // First of all a stand the scenery lists (2026-12-19; ESSA 2026-12-18: a bare "38"
+        // took a "Gate 38" that only the GSX profile named over the scenery's Gate F38, and
+        // GSX later anchored on another stand). A profile-only stand is never kept while a
+        // scenery stand with the number exists; with one source tier this key is the same
+        // for every stand and changes nothing.
         var ranked = unlettered
-            .OrderBy(p => p.Identity.GateLetter is null ? 0 : 1)
+            .OrderBy(p => p.Sources.HasFlag(ParkingDataSources.Facility) ? 0 : 1)
+            .ThenBy(p => p.Identity.GateLetter is null ? 0 : 1)
             .ThenBy(p => p.Identity.Name == ParkingName.Gate ? 0 : 1)
             .ToList();
         return Found(ranked[0], ParkingMatchConfidence.Ambiguous, ranked.Skip(1).ToList());

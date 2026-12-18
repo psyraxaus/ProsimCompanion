@@ -25,6 +25,8 @@
 @inject ArrivalGateCoordinator ArrivalGate
 @inject AirlineLogoStore Logos
 @inject IProsimDataRefs DataRefs
+@inject DoorStateReader Doors
+@inject IOptionsMonitor<GsxOptions> GsxOptionsMonitor
 @inject ISimClock Clock
 @inject IOptionsMonitor<WebUiOptions> WebUi
 @inject DisplayUnitService Units
@@ -193,12 +195,12 @@
                 <div class="mon-grid2">
                     <div class="mon-col">
                         <span class="label-caps muted">@T["monitor.doors"]</span>
-                        @Door("1L", _door1L)
-                        @Door("1R", _door1R)
-                        @Door(T["monitor.door.cargoFwd"], _cargoFwd)
-                        @Door(T["monitor.door.cargoAft"], _cargoAft)
-                        @Lamp(T["monitor.lamps.jetwayStairs"], BridgeConnected ? "CONN" : "—", BridgeConnected ? "ok" : "neutral")
-                        @Lamp("GPU", GpuConnected ? "CONN" : "—", GpuConnected ? "ok" : "neutral")
+                        @* 1L, the catering door (1R or 4R), the cargo doors, then any other
+                           open door (2026-12-19). *@
+                        @foreach (var row in DoorRows)
+                        {
+                            @Door(row)
+                        }
                     </div>
                     <div class="mon-col">
                         <span class="label-caps muted">@T["monitor.groundServices"]</span>
@@ -216,6 +218,10 @@
                             @Service(T["monitor.services.boarding"], GsxServiceIds.Boarding)
                             @Service(T["monitor.services.pushback"], GsxServiceIds.Departure)
                         }
+                        @* The two connections sit here since 2026-12-19: the doors column
+                           has one more row (bulk) and may show other open doors. *@
+                        @Lamp(T["monitor.lamps.jetwayStairs"], BridgeConnected ? "CONN" : "—", BridgeConnected ? "ok" : "neutral")
+                        @Lamp("GPU", GpuConnected ? "CONN" : "—", GpuConnected ? "ok" : "neutral")
                     </div>
                 </div>
             }
@@ -263,10 +269,10 @@
     private static readonly DataRef<double> HeadingMagneticRef =
         new(ProsimDataRefNames.HeadingMagnetic, DataRefTier.Normal, 0.0);
 
-    private IDataRefSubscription<bool>? _door1L;
-    private IDataRefSubscription<bool>? _door1R;
-    private IDataRefSubscription<bool>? _cargoFwd;
-    private IDataRefSubscription<bool>? _cargoAft;
+    private IReadOnlyList<FlightMonitorPresentation.DoorRow> DoorRows
+        => FlightMonitorPresentation.DoorRows(
+            Doors.Read(),
+            GsxOptions.EffectiveCateringDoor(GsxOptionsMonitor.CurrentValue) == GsxOptions.CateringDoorAft);
     private IDataRefSubscription<bool>? _gpu;
     private IDataRefSubscription<double>? _fuel;
     private IDataRefSubscription<double>? _heading;
@@ -452,10 +458,11 @@
         <span class="mon-lamp @tone" title="@value"></span>
     </div>;
 
-    private RenderFragment Door(string name, IDataRefSubscription<bool>? sub)
+    private RenderFragment Door(FlightMonitorPresentation.DoorRow row)
     {
-        var known = sub is { RawValue: not null } && ProsimConnected;
-        var open = known && sub!.Value;
+        var name = FlightMonitorPresentation.DoorRowLabel(T, row);
+        var known = row.Known && ProsimConnected;
+        var open = known && row.Open;
         return @<div class="mon-row">
             <span class="label-caps @(open ? "gold" : null)">@name @(known ? (open ? T["monitor.door.open"].Value : T["monitor.door.closed"].Value) : "—")</span>
             <AppIcon Name="@(open ? "door-open" : "door-closed")" Size="22" Class="@(open ? "gold" : "muted")" />
@@ -518,7 +525,7 @@
         {
             var key = string.Concat(FlightMonitorPresentation.Clock(Now), BarPercent, BarPrimary, FactB, FactC, FactD,
                 Heading, VerticalSpeed, Metric(Data?.GroundSpeedKt, "F0", ""), Metric(Data?.AltitudeFt, "N0", ""),
-                _door1L?.RawValue, _door1R?.RawValue, _cargoFwd?.RawValue, _cargoAft?.RawValue, _gpu?.RawValue, Phase);
+                string.Join(',', DoorRows.Select(r => $"{r.Door}{(r.Known ? r.Open ? 1 : 0 : 2)}")), _gpu?.RawValue, Phase);
             if (key == _tickKey)
             {
                 return;
@@ -547,10 +554,7 @@
         WatchChanged<FlightPhaseChangedEventArgs>(h => FlightState.PhaseChanged += h, h => FlightState.PhaseChanged -= h, () => { });
         WatchChanged(h => Logos.Files.Changed += h, h => Logos.Files.Changed -= h, () => { });
 
-        _door1L = DataRefs.Subscribe(ProsimDataRefNames.Door1L);
-        _door1R = DataRefs.Subscribe(ProsimDataRefNames.Door1R);
-        _cargoFwd = DataRefs.Subscribe(ProsimDataRefNames.DoorCargoForward);
-        _cargoAft = DataRefs.Subscribe(ProsimDataRefNames.DoorCargoAft);
+
         _gpu = DataRefs.Subscribe(ProsimDataRefNames.GroundPower);
         _fuel = DataRefs.Subscribe(ProsimDataRefNames.FuelTotal);
         _heading = DataRefs.Subscribe(HeadingMagneticRef);
@@ -584,10 +588,7 @@
     {
         base.Dispose();
         _tick?.Dispose();
-        _door1L?.Dispose();
-        _door1R?.Dispose();
-        _cargoFwd?.Dispose();
-        _cargoAft?.Dispose();
+
         _gpu?.Dispose();
         _fuel?.Dispose();
         _heading?.Dispose();

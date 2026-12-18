@@ -380,6 +380,24 @@ public sealed class CaptainsQuestionDialogueTests : IDisposable
     public void Gate_Interpret_NamesTheCandidate(string heard, string? expectedLabel)
         => Assert.Equal(expectedLabel, GateChoicePhrases.Interpret(heard, Variants)?.Label);
 
+    // The "ATC's gate or yours?" question (2026-12-19, ESSA "38" / "F38"): a gate letter
+    // before the number, and a command is never taken as a pick.
+    [Theory]
+    [InlineData("foxtrot 38", "F38")]
+    [InlineData("F38", "F38")]
+    [InlineData("gate foxtrot 38 please", "F38")]
+    [InlineData("38", "38")]
+    [InlineData("gate 38", "38")]
+    [InlineData("the first", "F38")]
+    [InlineData("the second", "38")]
+    [InlineData("foxtrot", null)]
+    [InlineData("flaps one", null)]
+    [InlineData("set the correct frequency", null)]
+    [InlineData("before start checklist", null)]
+    [InlineData("gear up", null)]
+    public void Gate_Interpret_LetteredGateBesideThePlainNumber(string heard, string? expectedLabel)
+        => Assert.Equal(expectedLabel, GateChoicePhrases.Interpret(heard, [new("F38", "TERMINAL 5 GATE F38", "ATC"), new("38", "38", null)])?.Label);
+
     [Theory]
     [InlineData("36A", "36 Alpha")]
     [InlineData("36B", "36 Bravo")]

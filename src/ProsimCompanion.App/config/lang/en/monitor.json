@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "Cargo fwd",
       "cargoAft": "Cargo aft",
+      "cargoBulk": "Cargo bulk",
       "open": "OPEN",
       "closed": "CLOSED"
     },

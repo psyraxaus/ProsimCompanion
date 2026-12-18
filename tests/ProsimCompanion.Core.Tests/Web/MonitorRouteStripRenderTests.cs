@@ -34,6 +34,10 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
     private readonly string _logoDirectory = Path.Combine(Path.GetTempPath(), $"monitor-logos-{Guid.NewGuid():N}");
     private readonly FlightProgressStore _progress = new();
 
+    private readonly GsxOptions _gsxOptions = new();
+    private readonly Dictionary<string, object?> _doorValues = new(StringComparer.Ordinal);
+    private bool _prosimConnected;
+
     private async Task<string> RenderAsync(FlightPhase phase)
     {
         var data = new FlightDataSnapshot
@@ -67,7 +71,20 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
         times.Update(_ => new FlightTimesSnapshot(Now.AddMinutes(-60), Now.AddMinutes(-45), null, null));
 
         var dataRefs = new FakeDataRefs();
+        foreach (var (name, value) in _doorValues)
+        {
+            dataRefs.Values[name] = value;
+        }
+
+        var connections = new ConnectionStatusStore();
+        if (_prosimConnected)
+        {
+            connections.Set(Subsystems.Prosim, ConnectionState.Connected);
+        }
+
         var services = new ServiceCollection();
+        services.AddSingleton(new ProsimCompanion.Core.Aircraft.DoorStateReader(dataRefs));
+        services.AddSingleton<Microsoft.Extensions.Options.IOptionsMonitor<GsxOptions>>(new FixedOptionsMonitor<GsxOptions>(_gsxOptions));
         services.AddSingleton(flight.Object);
         services.AddSingleton(Mock.Of<IGsxDepartureControl>());
         services.AddSingleton(new GsxDiagnosticsStore());
@@ -78,7 +95,7 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
         services.AddSingleton(times);
         services.AddSingleton(_progress);
         services.AddSingleton(ofp);
-        services.AddSingleton(new ConnectionStatusStore());
+        services.AddSingleton(connections);
         services.AddSingleton(new ArrivalGateCoordinator(
             flight.Object, ofp, null, null, NullLogger<ArrivalGateCoordinator>.Instance));
         services.AddSingleton(new AirlineLogoStore(_logoDirectory));
@@ -99,6 +116,41 @@ public sealed class MonitorRouteStripRenderTests : IDisposable
             // Decoded: the renderer writes "·" and "—" as character references.
             return System.Net.WebUtility.HtmlDecode(output.ToHtmlString());
         });
+    }
+
+    // ---- the doors card (2026-12-19) ----
+
+    [Fact]
+    public async Task GateMode_ShowsTheCateringDoor4R_TheBulkDoor_AndAnotherOpenDoor()
+    {
+        // 2026-12-17: the catering was at 4R and the board showed "1R CLOSED"; the bulk door
+        // was not on the board at all.
+        _gsxOptions.CateringDoor = GsxOptions.CateringDoorAft;
+        _prosimConnected = true;
+        _doorValues[ProsimCompanion.Core.Aircraft.ProsimDataRefNames.Door4R.Name] = true;
+        _doorValues[ProsimCompanion.Core.Aircraft.ProsimDataRefNames.DoorCargoBulk.Name] = true;
+        _doorValues[ProsimCompanion.Core.Aircraft.ProsimDataRefNames.Door2L.Name] = true;
+
+        var html = await RenderAsync(FlightPhase.Preflight);
+
+        Assert.Contains("4R · Catering OPEN", html, StringComparison.Ordinal);
+        Assert.Contains("Cargo bulk OPEN", html, StringComparison.Ordinal);
+        Assert.Contains("2L OPEN", html, StringComparison.Ordinal);
+        Assert.Contains("1L CLOSED", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("1R", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GateMode_WithTheForwardCateringDoor_Shows1R_AndNoOtherDoorWhileAllAreClosed()
+    {
+        _prosimConnected = true;
+
+        var html = await RenderAsync(FlightPhase.Preflight);
+
+        Assert.Contains("1R · Catering CLOSED", html, StringComparison.Ordinal);
+        Assert.Contains("Cargo bulk CLOSED", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("4R", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("2L", html, StringComparison.Ordinal);
     }
 
     private void PublishPositionProgress()

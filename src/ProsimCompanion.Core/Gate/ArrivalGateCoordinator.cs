@@ -67,8 +67,13 @@ public sealed class ArrivalGateCoordinator : IDisposable
         ILogger<ArrivalGateCoordinator> logger,
         ArrivalGateStateFile? store = null,
         IAirportParkingCatalog? parkings = null,
-        JsonlEventLog? eventLog = null)
+        JsonlEventLog? eventLog = null,
+        GateChoiceStore? gateChoice = null,
+        Func<bool>? askPilotOnAmbiguousGate = null)
     {
+        _gateChoice = gateChoice;
+        _askPilotOnAmbiguousGate = askPilotOnAmbiguousGate;
+        _gateChoiceSubscription = gateChoice?.Observe(OnGateChoiceChanged);
         ArgumentNullException.ThrowIfNull(phase);
         ArgumentNullException.ThrowIfNull(ofp);
         ArgumentNullException.ThrowIfNull(logger);
@@ -425,7 +430,181 @@ public sealed class ArrivalGateCoordinator : IDisposable
         RaiseChanged();
     }
 
-    public void Dispose() => _phase.PhaseChanged -= OnPhaseChanged;
+    public void Dispose()
+    {
+        _phase.PhaseChanged -= OnPhaseChanged;
+        _gateChoiceSubscription?.Dispose();
+    }
+
+    private readonly GateChoiceStore? _gateChoice;
+    private readonly Func<bool>? _askPilotOnAmbiguousGate;
+    private readonly IDisposable? _gateChoiceSubscription;
+
+    /// <summary>The open "ATC's gate or yours?" question: the pilot's gate and ATC's gate.</summary>
+    private (string PilotGate, string AtcGate)? _atcTieQuestion;
+
+    /// <summary>The pair (pilot gate, ATC gate) this flight was already decided for — once only.</summary>
+    private (string PilotGate, string AtcGate)? _atcTieDone;
+
+    /// <summary>
+    /// ATC named a gate while the pilot's own gate is queued (2026-12-19; ESSA 2026-12-18,
+    /// see <see cref="AtcGateTieBreak"/>). The pilot's gate wins as before, with one
+    /// exception: it has more than one stand at the destination and ATC named one of the
+    /// others. Then, with <c>gsx.askPilotOnAmbiguousGate</c> on and before the taxi-in, the
+    /// pilot is asked once with both gates (ATC's first: it is taken at taxi-in without an
+    /// answer); otherwise ATC's gate is taken at once. Returns the outcome that is also in
+    /// the event <c>arrival-gate-atc-match</c>: none, same-stand, asked, atc-preferred,
+    /// question-busy.
+    /// </summary>
+    public async Task<string> ConsiderAtcGateAsync(string? atcGate, CancellationToken cancellationToken = default)
+    {
+        var atc = ArrivalGatePlan.Normalize(atcGate);
+        var icao = ArrivalGatePlan.Normalize(_ofp.Current?.DestinationIcao);
+        string? pilot;
+        lock (_lock)
+        {
+            pilot = _atcOrigin ? null : _queue.PendingGate;
+            if (pilot is not null && atc is not null && _atcTieDone == (pilot, atc))
+            {
+                return "none";
+            }
+        }
+
+        if (_parkings is null || atc is null || icao is null || pilot is null)
+        {
+            return "none";
+        }
+
+        ParkingMatch? pilotMatch;
+        ParkingMatch? atcMatch;
+        try
+        {
+            var catalogue = await _parkings.GetAsync(icao, cancellationToken: cancellationToken).ConfigureAwait(false);
+            pilotMatch = ParkingTokenResolver.Resolve(catalogue, pilot);
+            atcMatch = ParkingTokenResolver.Resolve(catalogue, atc);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Stand lookup for the ATC gate {Gate} at {Icao} failed", atc, icao);
+            return "none";
+        }
+
+        var tie = AtcGateTieBreak.Decide(pilotMatch, atcMatch);
+        if (tie == AtcGateTie.None)
+        {
+            return "none";
+        }
+
+        var phase = _phase.CurrentPhase;
+        string outcome;
+        if (tie == AtcGateTie.SameStand)
+        {
+            outcome = "same-stand";
+        }
+        else if (_askPilotOnAmbiguousGate?.Invoke() == true && _gateChoice is not null
+            && phase is not (FlightPhase.TaxiIn or FlightPhase.Shutdown))
+        {
+            if (_gateChoice.Asking.Question is not null)
+            {
+                outcome = "question-busy";
+            }
+            else
+            {
+                var atcLabel = atcMatch!.Parking.Identity.Designator;
+                var pilotLabel = pilotMatch!.Parking.Identity.Designator;
+                lock (_lock)
+                {
+                    _atcTieQuestion = (pilot, atc);
+                }
+
+                _gateChoice.Ask(
+                    pilot,
+                    [new QuestionChoice(atcLabel, atc, "ATC"), new QuestionChoice(pilotLabel, pilot, null)],
+                    $"ATC assigned gate {atcLabel}; you set {pilot}, which is {pilotLabel} or {atcLabel} here — which?");
+                outcome = "asked";
+            }
+        }
+        else
+        {
+            outcome = "atc-preferred";
+        }
+
+        lock (_lock)
+        {
+            if (outcome != "question-busy")
+            {
+                _atcTieDone = (pilot, atc);
+            }
+        }
+
+        _logger.LogInformation(
+            "ATC gate {AtcGate} beside your gate {PilotGate} ({PilotStand}, more than one stand): {Outcome}",
+            atc, pilot, pilotMatch!.Parking.Identity.Designator, outcome);
+        _eventLog?.Record("arrival-gate-atc-match", new
+        {
+            pilotGate = pilot,
+            atcGate = atc,
+            pilotStand = pilotMatch.Parking.Identity.Designator,
+            atcStand = atcMatch!.Parking.Identity.Designator,
+            phase = phase.ToString(),
+            outcome,
+        });
+        if (outcome == "atc-preferred")
+        {
+            ConfirmFromAtc(atc);
+        }
+
+        return outcome;
+    }
+
+    /// <summary>The answer to the "ATC's gate or yours?" question, from the web, the voice or
+    /// the taxi-in default.</summary>
+    private void OnGateChoiceChanged(CaptainsQuestionState snapshot)
+    {
+        (string PilotGate, string AtcGate) asked;
+        lock (_lock)
+        {
+            if (_atcTieQuestion is not { } open)
+            {
+                return;
+            }
+
+            if (snapshot.Question is null && snapshot.Answer is null)
+            {
+                // Withdrawn (a new gate request, a new flight): the pilot's gate stays.
+                _atcTieQuestion = null;
+                return;
+            }
+
+            if (snapshot.Answer is not { Chosen: not null } answer
+                || !string.Equals(answer.Subject, open.PilotGate, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            asked = open;
+            _atcTieQuestion = null;
+        }
+
+        var chosen = snapshot.Answer!.Chosen!;
+        var tookAtc = string.Equals(chosen.Token, asked.AtcGate, StringComparison.OrdinalIgnoreCase);
+        _eventLog?.Record("arrival-gate-atc-match", new
+        {
+            pilotGate = asked.PilotGate,
+            atcGate = asked.AtcGate,
+            phase = _phase.CurrentPhase.ToString(),
+            outcome = tookAtc ? "answered-atc" : "answered-pilot",
+            source = snapshot.Answer.Source,
+        });
+        if (tookAtc)
+        {
+            ConfirmFromAtc(asked.AtcGate);
+        }
+    }
 
     private void OnPhaseChanged(object? sender, FlightPhaseChangedEventArgs e)
     {
@@ -435,6 +614,22 @@ public sealed class ArrivalGateCoordinator : IDisposable
             // startup as this flight's gate (the in-memory queue stays for the OFP page).
             _store?.Clear();
             return;
+        }
+
+        if (e.Current == FlightPhase.TaxiIn)
+        {
+            // Nobody answered "ATC's gate or yours?": ATC's gate, the first choice, as the
+            // First Officer said ("I'll take … at taxi-in unless you say otherwise").
+            (string PilotGate, string AtcGate)? open;
+            lock (_lock)
+            {
+                open = _atcTieQuestion;
+            }
+
+            if (open is { } question)
+            {
+                _gateChoice?.Choose(question.AtcGate, "default at taxi-in");
+            }
         }
 
         TryAutoFire(e.Current);

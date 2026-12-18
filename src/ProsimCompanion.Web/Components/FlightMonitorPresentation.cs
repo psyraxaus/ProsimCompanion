@@ -27,6 +27,71 @@ public enum MonitorMode
 /// </summary>
 public static class FlightMonitorPresentation
 {
+    /// <summary>What a door row of the board is.</summary>
+    public enum DoorRowKind
+    {
+        /// <summary>1L, the boarding door.</summary>
+        Boarding,
+
+        /// <summary>The door the catering truck uses: 1R or 4R.</summary>
+        Catering,
+
+        CargoForward,
+        CargoAft,
+        CargoBulk,
+
+        /// <summary>Another door that is open.</summary>
+        Other,
+    }
+
+    /// <summary>One door row: the door's own label ("1L", "4R", "BULK"), what it is, and its state.</summary>
+    public sealed record DoorRow(string Door, DoorRowKind Kind, bool Open, bool Known);
+
+    /// <summary>
+    /// The door rows of the board (2026-12-19). Until then the page showed 1L, 1R and two
+    /// cargo doors whatever the aircraft did: on 2026-12-17 the catering was at 4R and the
+    /// board showed 1R closed, and the bulk door was never on it. Now: 1L, the catering door
+    /// (1R, or 4R with <paramref name="cateringAft"/>), the three cargo doors, then every
+    /// other door that is open. Pure, for tests.
+    /// </summary>
+    /// <param name="doors">All doors as <c>DoorStateReader.Read()</c> gives them.</param>
+    public static IReadOnlyList<DoorRow> DoorRows(IReadOnlyList<Core.Aircraft.DoorView> doors, bool cateringAft)
+    {
+        ArgumentNullException.ThrowIfNull(doors);
+        var catering = cateringAft ? "4R" : "1R";
+        (string Label, DoorRowKind Kind)[] always =
+        [
+            ("1L", DoorRowKind.Boarding), (catering, DoorRowKind.Catering),
+            ("FWD CGO", DoorRowKind.CargoForward), ("AFT CGO", DoorRowKind.CargoAft), ("BULK", DoorRowKind.CargoBulk),
+        ];
+        var rows = new List<DoorRow>();
+        foreach (var (label, kind) in always)
+        {
+            var door = doors.FirstOrDefault(d => string.Equals(d.Label, label, StringComparison.Ordinal));
+            rows.Add(new DoorRow(label, kind, door?.Open == true, door?.Known == true));
+        }
+
+        rows.AddRange(doors
+            .Where(d => d.Open && !always.Any(a => string.Equals(a.Label, d.Label, StringComparison.Ordinal)))
+            .Select(d => new DoorRow(d.Label, DoorRowKind.Other, true, true)));
+        return rows;
+    }
+
+    /// <summary>The row's name in the page's language: "1L", "4R · Catering", "Cargo bulk".</summary>
+    public static string DoorRowLabel(IStringLocalizer text, DoorRow row)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Kind switch
+        {
+            DoorRowKind.Catering => $"{row.Door} · {text["monitor.services.catering"].Value}",
+            DoorRowKind.CargoForward => text["monitor.door.cargoFwd"].Value,
+            DoorRowKind.CargoAft => text["monitor.door.cargoAft"].Value,
+            DoorRowKind.CargoBulk => text["monitor.door.cargoBulk"].Value,
+            _ => row.Door,
+        };
+    }
+
     /// <summary>Design size of the board; the browser scales it as one piece to the window.</summary>
     public const int StageWidth = 1920;
 

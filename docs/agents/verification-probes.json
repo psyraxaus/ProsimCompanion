@@ -7384,6 +7384,33 @@
         "Owner check: did the First Officer read back an explanation or an 'expect', or leave out an instruction? Report each time with the UTC time."
       ],
       "notes": "Commit BM (2026-12-19, rc.19 fixes 2; working defaults, no option; unverified live). ReadbackComposer.Compose (Speech/SayIntentions/FoRadiosComposer.cs): ExpectationLimit, InformationTail, NewInstructionsMarker (text before the last marker is dropped), Explanation, SpeedStatement, ToFlightLevel; 'okay' and 'alright' joined the noise prefixes. Real lines: 2026-12-18 03:53:40Z Helsinki Control, 04:20:37Z taxi correction, 2026-12-15 02:08:44Z Helsinki Radar. Changes one BF case: 'Descend FL100. Expect the ILS approach runway 03.' is now read back without the expect sentence (probe atc-phraseology-rc19 stays valid for its other checks)."
+    },
+    {
+      "id": "gate-doors-company-deice-rc19",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "arrival-gate-atc-match",
+        "fieldsWhenPresent": [
+          "pilotGate",
+          "atcGate",
+          "outcome"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "A (gate): for each 'gsx-gate-resolved' with confidence 'Ambiguous', read payload.identity and payload.sources. assert-absent: payload.sources with no Facility while the log line of that resolve names a scenery stand with the same number as an alternative.",
+        "A (ATC): for each 'sayintentions.arrival-gate' with decision 'PilotGateWins', look for 'arrival-gate-atc-match' within 5 s. Outcome 'asked' = the pilot was asked (a 'gate-choice-question' follows; then 'answered-atc' or 'answered-pilot' with source, or 'answered-atc' with source 'default at taxi-in'). Outcome 'atc-preferred' = the gate from ATC was taken at once ('arrival-gate-confirmed' with origin 'atc' follows). Outcome 'same-stand' = no change. No event = the pilot's gate has one stand or ATC named a stand that is none of its stands; that is correct.",
+        "B (company): for each 'company.message' whose text starts with 'Company. No significant updates': when an 'arrival-gate-confirmed' came before it in this flight (and no cancel after it), payload.gate is present and payload.text holds 'Your arrival gate is'. assert-absent: 'Gate will be advised on arrival' in that case.",
+        "C (doors, owner check): on the Flight Monitor board at the stand, the doors column shows 1L, the catering door with the word Catering (4R when 'door.changed' shows 4R open in the catering), Cargo fwd, Cargo aft, Cargo bulk, and each other door that 'door.changed' shows open. Report a door that was open and not on the board.",
+        "D (de-icing): for each 'gsx-deice-policy' with source 'timeout' and verdict declined, look at the next 'gsx-question' with action 'de-icing offer' in that departure. Its reason starts with 'left for the user' and holds 'timeout'. assert-absent: a reason that starts with 'answered: No' and holds 'the captain declined de-icing (no answer within'."
+      ],
+      "notes": "Commit BN (2026-12-19, rc.19 fixes 2; working defaults, no option; unverified live). A: ParkingTokenResolver.ResolveCore ranks a Facility stand first; AtcGateTieBreak.Decide + ArrivalGateCoordinator.ConsiderAtcGateAsync (event 'arrival-gate-atc-match': pilotGate, atcGate, pilotStand, atcStand, phase, outcome none-recorded/same-stand/asked/atc-preferred/question-busy, then answered-atc/answered-pilot with source), called from SayIntentionsArrivalGateSource on PilotGateWins; the question uses GateChoiceStore (gsx.askPilotOnAmbiguousGate). B: CompanyChannelService.BuildCruiseMessage, 'company.message' gains 'gate'. C: FlightMonitorPresentation.DoorRows from DoorStateReader + GsxOptions.EffectiveCateringDoor. D: GsxQuestionCatalog.TimedOutUnanswered / IceWarningAnswer. Evidence: ESSA 2026-12-18 ('38' / 'TERMINAL 5 GATE F38'), 2026-12-15 01:41:10Z (company), 2026-12-17 (4R catering), 2026-12-15 01:05:39Z (offer answered No after a timeout)."
     }
   ]
 }

@@ -78,6 +78,33 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
     private bool _loadsheetDone;
     private bool _cruiseRolled;
     private string? _lastMessage;
+    private readonly Core.Gate.ArrivalGateCoordinator? _arrivalGate;
+
+    /// <summary>The cruise message. With an arrival gate that is confirmed (the queue of the
+    /// arrival-gate workflow) the message names it: on 2026-12-15 01:41:10Z it said "Gate
+    /// will be advised on arrival" seven seconds after gate 24 was confirmed and sent.
+    /// Pure, for tests.</summary>
+    public static string BuildCruiseMessage(string? spokenDestination, string? gate)
+    {
+        var sb = new StringBuilder("Company. ");
+        sb.Append(string.IsNullOrWhiteSpace(spokenDestination)
+            ? "No significant updates for the arrival. "
+            : $"No significant updates for the arrival into {spokenDestination}. ");
+        sb.Append(SpokenGate(gate) is { } known ? $"Your arrival gate is {known}." : "Gate will be advised on arrival.");
+        return sb.ToString();
+    }
+
+    /// <summary>The designator of a gate text: "24" and "TERMINAL 1 GATE 24" give "24",
+    /// "W40" gives "W40". Null when there is no gate.</summary>
+    internal static string? SpokenGate(string? gate)
+    {
+        if (string.IsNullOrWhiteSpace(gate))
+        {
+            return null;
+        }
+
+        return Core.Airports.Parking.ParkingToken.Parse(gate) is { } token ? token.Designator : gate.Trim();
+    }
 
     public CompanyChannelService(
         IProsimDataRefs dataRefs,
@@ -89,9 +116,11 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
         ILogger<CompanyChannelService> logger,
         Core.Speech.ISpokenText spokenText,
         Core.Commands.CommandRegistry? registry = null,
-        LoadsheetStore? loadsheets = null)
+        LoadsheetStore? loadsheets = null,
+        Core.Gate.ArrivalGateCoordinator? arrivalGate = null)
     {
         _loadsheets = loadsheets;
+        _arrivalGate = arrivalGate;
         ArgumentNullException.ThrowIfNull(spokenText);
         _spokenText = spokenText;
         _registry = registry;
@@ -432,13 +461,10 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
         try
         {
             var destination = _ofp.Current?.DestinationIcao;
-            var sb = new StringBuilder("Company. ");
+            var gate = _arrivalGate?.Snapshot().PendingGate;
             // Spoken name when known ("into Heathrow"), spelled ICAO otherwise (issue #70).
-            sb.Append(string.IsNullOrWhiteSpace(destination)
-                ? "No significant updates for the arrival. "
-                : $"No significant updates for the arrival into {_spokenText.Airport(destination)}. ");
-            sb.Append("Gate will be advised on arrival.");
-            var text = sb.ToString();
+            var text = BuildCruiseMessage(
+                string.IsNullOrWhiteSpace(destination) ? null : _spokenText.Airport(destination), gate);
 
             lock (_gate)
             {
@@ -451,7 +477,7 @@ public sealed class CompanyChannelService : IVoiceFeature, ICompanyChannel, Core
                 Tag: "company.message",
                 Chime: _options.CurrentValue.Chime ? "company" : null,
                 Role: SpeechRole.Company)).ConfigureAwait(false);
-            _eventLog.Record("company.message", new { text });
+            _eventLog.Record("company.message", new { text, gate = SpokenGate(gate) });
         }
         catch (Exception ex)
         {

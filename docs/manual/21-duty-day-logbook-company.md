@@ -187,7 +187,7 @@ aircraft's text-message system. All fields below unlock with **Enabled** (on).
 |---|---|---|
 | **Read the loadsheet automatically** | off | The loadsheet is read out before departure as soon as the final loadsheet is in. Off: only when you say *"request loadsheet"*. |
 | **ACARS chime before messages** | on | The double beep before a company delivery. |
-| **Cruise messages** | off | A short company message in the cruise, on some flights: with **Cruise message probability** `0.15`, about one flight in seven. |
+| **Cruise messages** | off | A short company message in the cruise, on some flights: with **Cruise message probability** `0.15`, about one flight in seven. The message gives your arrival gate when you have confirmed one. |
 | **Movement messages** | off | A message to the cockpit at take-off and on blocks, in the MCDU RCVD MSGS list. **Read the movement message aloud** (off) has the FO confirm each one. |
 | **Delay codes** | off | When you leave the gate later than the schedule plus the tolerance, the FO asks for the IATA delay code. |
 | **On-time tolerance** | `15` min | Minutes after the scheduled departure that still count as on time. |

@@ -82,6 +82,7 @@
     "door": {
       "cargoFwd": "전방 화물",
       "cargoAft": "후방 화물",
+      "cargoBulk": "벌크 화물",
       "open": "열림",
       "closed": "닫힘"
     },
