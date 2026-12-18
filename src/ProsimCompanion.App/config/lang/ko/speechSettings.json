@@ -238,7 +238,7 @@
       "hint": "부기장이 당신의 말을 듣는 방법",
       "hearingNote": {
         "label": "부기장이 내 답을 들을 수 없을 때 알려 주기",
-        "hint": "듣기가 일시 정지된 동안 부기장이 질문하면 “Listening is paused.”를 덧붙입니다. 마이크 입력이 없으면 “I can't hear you — check the microphone.”이라고 말합니다.",
+        "hint": "부기장이 질문한 뒤 듣기 일시 정지가 20초 동안 이어지면 “Listening is paused.”라고 한 번 말합니다. 마이크 입력이 없으면 “I can't hear you — check the microphone.”이라고 말합니다.",
         "more": "부기장 자신의 질문에 해당합니다: 제빙, 외부 점검 결함, 테크 로그 확인, 주파수 제안. 마이크 문장은 입력이 끊길 때마다 한 번 나옵니다. 상태 보드의 질문 카드에도 같은 안내가 표시되고 버튼으로 답할 수 있습니다. 기본값은 꺼짐."
       },
       "mode": {

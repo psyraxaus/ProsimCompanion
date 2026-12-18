@@ -116,13 +116,30 @@ public sealed class EcamDialogueCore
         Unable,
     }
 
+    /// <summary>The topic of the hearing note for an ECAM confirm.</summary>
+    public const string HearingTopic = "ecam.confirm";
+
     private readonly IEcamDialogueIo _io;
     private readonly JsonlEventLog _eventLog;
+    private readonly Func<string, string?>? _hearingNote;
+
+    internal async Task SayHearingNoteAsync(CancellationToken cancellationToken)
+    {
+        if (_hearingNote?.Invoke(HearingTopic) is { } unheard)
+        {
+            await _io.SpeakAsync(unheard, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     /// <summary>Optional <paramref name="options"/>: the live <c>abnormals</c> section; null
     /// (tests, degraded wiring) keeps the documented defaults above.</summary>
-    public EcamDialogueCore(IEcamDialogueIo io, JsonlEventLog eventLog, Func<AbnormalsOptions>? options = null)
+    /// <paramref name="hearingNote"/>: the "FO cannot hear you" line for a topic
+    /// (<c>QuestionHearingNote.Take</c>, 2026-12-19); null = none.
+    public EcamDialogueCore(
+        IEcamDialogueIo io, JsonlEventLog eventLog, Func<AbnormalsOptions>? options = null,
+        Func<string, string?>? hearingNote = null)
     {
+        _hearingNote = hearingNote;
         ArgumentNullException.ThrowIfNull(io);
         ArgumentNullException.ThrowIfNull(eventLog);
 
@@ -219,6 +236,7 @@ public sealed class EcamDialogueCore
             }
 
             await _io.SpeakAsync(line.Say, cancellationToken).ConfigureAwait(false);
+            await SayHearingNoteAsync(cancellationToken).ConfigureAwait(false);
 
             var said = await _io.ListenAsync(grammar, ConfirmWindow, cancellationToken).ConfigureAwait(false);
             switch (Classify(said, line))
@@ -348,6 +366,7 @@ public sealed class EcamDialogueCore
 
         await _io.SpeakAsync($"Regarding: {line.Say}. Does this apply? Affirm or negative.", cancellationToken)
             .ConfigureAwait(false);
+        await SayHearingNoteAsync(cancellationToken).ConfigureAwait(false);
         var said = await _io.ListenAsync(ConfirmVocabulary.All, ConfirmWindow, cancellationToken)
             .ConfigureAwait(false);
         var apply = said is not null

@@ -131,6 +131,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _store.Answered += OnAnswered;
         _store.StepBecameNext += OnStepBecameNext;
         _store.KeptOpen += OnKeptOpen;
+        _store.Deferred += OnDeferred;
         _signals.FlightCycleReset += OnFlightCycleReset;
         _signals.PushbackProgress += OnPushbackProgress;
         _readyTimer = new Timer(_ => ReadyTick(), null, ReadyTickInterval, ReadyTickInterval);
@@ -161,6 +162,7 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
         _store.Answered -= OnAnswered;
         _store.StepBecameNext -= OnStepBecameNext;
         _store.KeptOpen -= OnKeptOpen;
+        _store.Deferred -= OnDeferred;
         _signals.FlightCycleReset -= OnFlightCycleReset;
         _signals.PushbackProgress -= OnPushbackProgress;
         _readyTimer?.Dispose();
@@ -172,6 +174,24 @@ public sealed class GsxDeiceRequestService : Core.Hosting.IStartupModule, IDispo
     private void OnOatChanged(object? sender, EventArgs e) => Evaluate();
 
     private void OnStepBecameNext(object? sender, EventArgs e) => Evaluate();
+
+    /// <summary>The captain put the question off ("de-icing later", 2026-12-19): one decision
+    /// and one <c>gsx-deice-policy</c> event with verdict <c>deferred</c>.</summary>
+    private void OnDeferred(object? sender, EventArgs e)
+    {
+        var snapshot = _store.Snapshot();
+        const string Reason = "the captain said de-icing later — the question stays open, not declined; "
+            + "the departure sequence does not wait, the FO asks again before start and at the pushback request";
+        RecordDecision("de-ice question", Reason);
+        _eventLog.Record("gsx-deice-policy", new
+        {
+            verdict = "deferred",
+            source = "voice",
+            reason = Reason,
+            precip = snapshot.Precip,
+            askWhen = AskWhen(_options.CurrentValue),
+        });
+    }
 
     /// <summary>The question passed its TTL in icing conditions and was kept open
     /// (<c>gsx.deice.remindWhenUnanswered</c>): one decision and one <c>gsx-deice-policy</c>

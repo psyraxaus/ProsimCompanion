@@ -252,6 +252,11 @@
         "title": "무시",
         "disregard": "FO가 말하고 있는 안내(항공기 상태, 주기, 누락된 호출)를 멈추고 응답합니다 — 재생 중인 것이 없으면 응답만 합니다."
       },
+      "correctFrequency": {
+        "title": "올바른 주파수",
+        "assigned": "SayIntentions ATC가 지정한 주파수(무선 타일에 표시되는 것)로 COM1을 맞춥니다. 지정이 없으면 FO가 그렇게 말합니다.",
+        "station": "관제소 이름을 말해도 같습니다. ATC가 지정한 관제소일 때만 FO가 맞춥니다."
+      },
       "rto": {
         "title": "이륙 중단",
         "stop": "이륙 활주 중에만: 이륙을 중단하고 PM 콜을 시작합니다. 이륙 후에는 FO가 \"we're flying, captain\"이라고 답합니다."

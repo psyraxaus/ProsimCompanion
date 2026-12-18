@@ -155,6 +155,105 @@ public sealed class SpeechArbiterStreamTests : IDisposable
         }
     }
 
+    // ---- 2026-12-19: a narration waits between two sentences while a dialogue listens ----
+
+    [Fact]
+    public async Task WhileADialogueListens_TheStreamWaitsBetweenTwoSentences_AndTheSpeechStatusIsClear()
+    {
+        // Flight of 2026-12-15, 00:52:43Z: the de-icing question was spoken between two
+        // sentences, the narration went on, and the 12 s answer window (which does not count
+        // time while NowPlaying is set) was closed by the 60 s hard cap.
+        var listening = false;
+        var mic = new Moq.Mock<ProsimCompanion.Speech.Recognition.IMicOwnership>();
+        mic.SetupGet(m => m.IsBorrowed).Returns(() => listening);
+        mic.SetupGet(m => m.IsListening).Returns(() => listening);
+        var speech = SpeechTestSupport.SpeechMonitor(new SpeechOptions());
+        var voices = new Moq.Mock<Microsoft.Extensions.Options.IOptionsMonitor<VoicesOptions>>();
+        voices.SetupGet(m => m.CurrentValue).Returns(new VoicesOptions());
+        var store = new SpeechStatusStore();
+        var playback = new RecordingPlayback();
+        using var arbiter = new SpeechArbiterService(
+            speech, voices.Object,
+            new TtsRouter([_provider], speech, store, NullLogger<TtsRouter>.Instance),
+            playback, _phases, store, SpeechTestSupport.TempEventLog(),
+            NullLogger<SpeechArbiterService>.Instance, new QuietState(), mic: mic.Object);
+
+        using var stream = new StreamedUtterance();
+        stream.TryWrite(new SpeechSegment("Sentence one.", Cacheable: false));
+        var speaking = arbiter.EnqueueAsync(StreamRequest(stream));
+        await WaitUntil(() => playback.Snapshot().Length >= 1, "the first segment");
+
+        listening = true; // the question was asked; the dialogue listens
+        stream.TryWrite(new SpeechSegment("Sentence two.", Cacheable: false));
+        await WaitUntil(() => store.Snapshot().NowPlaying is null, "the clear speech status");
+        await Task.Delay(400);
+        Assert.Equal(["Sentence one."], playback.Snapshot());
+        Assert.Null(store.Snapshot().NowPlaying);
+        Assert.False(stream.Aborted.IsCancellationRequested);
+
+        listening = false; // answered, or the window closed
+        stream.Complete();
+        Assert.Equal(SpeechOutcome.Spoken, await speaking.WaitAsync(Wait));
+        Assert.Equal(["Sentence one.", "Sentence two."], playback.Snapshot());
+    }
+
+    [Fact]
+    public async Task AStreamThatWaitsForItsNextSentence_LeavesTheSpeechStatusClear()
+    {
+        var speech = SpeechTestSupport.SpeechMonitor(new SpeechOptions());
+        var voices = new Moq.Mock<Microsoft.Extensions.Options.IOptionsMonitor<VoicesOptions>>();
+        voices.SetupGet(m => m.CurrentValue).Returns(new VoicesOptions());
+        var store = new SpeechStatusStore();
+        var playback = new RecordingPlayback();
+        using var arbiter = new SpeechArbiterService(
+            speech, voices.Object,
+            new TtsRouter([_provider], speech, store, NullLogger<TtsRouter>.Instance),
+            playback, _phases, store, SpeechTestSupport.TempEventLog(),
+            NullLogger<SpeechArbiterService>.Instance, new QuietState());
+
+        using var stream = new StreamedUtterance();
+        stream.TryWrite(new SpeechSegment("Sentence one.", Cacheable: false));
+        var speaking = arbiter.EnqueueAsync(StreamRequest(stream));
+        await WaitUntil(() => playback.Snapshot().Length >= 1, "the first segment");
+
+        await WaitUntil(() => store.Snapshot().NowPlaying is null, "the clear speech status");
+        stream.Complete();
+        Assert.Equal(SpeechOutcome.Spoken, await speaking.WaitAsync(Wait));
+    }
+
+    // ---- 2026-12-19: "Stand by." is High with a validity check ----
+
+    [Fact]
+    public async Task AHighFiller_GoesBeforeAnAnswerThatWasQueuedFirst_AndIsDroppedOnceTheAnswerPlays()
+    {
+        // 2026-12-17 04:57:40Z: a ground-crew line held the slot, the Low "Stand by." lost
+        // to the Normal answer when the slot was free and expired unspoken.
+        _playback.ClipDuration = TimeSpan.FromMilliseconds(300);
+        var busy = _arbiter.EnqueueAsync(new SpeechRequest("Cockpit, ground. Fuelling in progress.", SpeechPriority.Normal, Tag: "ground.upcall.refuelStarted"));
+        await WaitUntil(() => _provider.Calls.Count >= 1, "the ground-crew line");
+
+        using var stream = new StreamedUtterance();
+        stream.TryWrite(new SpeechSegment("Arlanda reports wind three zero zero at six.", Cacheable: false));
+        var answerStarted = false;
+        var answer = _arbiter.EnqueueAsync(new SpeechRequest("FO answer", SpeechPriority.Normal, Tag: "fo.answer", Stream: stream));
+        var filler = _arbiter.EnqueueAsync(new SpeechRequest(
+            "Stand by.", SpeechPriority.High, Ttl: TimeSpan.FromSeconds(30), IsStillValid: () => !answerStarted, Tag: "fo.standby"));
+        stream.Complete();
+
+        Assert.Equal(SpeechOutcome.Spoken, await busy.WaitAsync(Wait));
+        Assert.Equal(SpeechOutcome.Spoken, await filler.WaitAsync(Wait));
+        Assert.Equal(SpeechOutcome.Spoken, await answer.WaitAsync(Wait));
+        Assert.Equal(
+            ["Cockpit, ground. Fuelling in progress.", "Stand by.", "Arlanda reports wind three zero zero at six."],
+            _playback.Snapshot());
+
+        // After the answer has started the filler is not a line any more.
+        answerStarted = true;
+        var late = _arbiter.EnqueueAsync(new SpeechRequest(
+            "Stand by.", SpeechPriority.High, Ttl: TimeSpan.FromSeconds(30), IsStillValid: () => !answerStarted, Tag: "fo.standby"));
+        Assert.Equal(SpeechOutcome.Dropped, await late.WaitAsync(Wait));
+    }
+
     [Fact]
     public async Task AHighCallout_IsSpokenBetweenTwoSegments_AndTheStreamGoesOn()
     {

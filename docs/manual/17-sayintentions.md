@@ -121,6 +121,8 @@ wrong frequency, the FO asks at once and does not wait. For this the app must kn
 button: see "Push-to-talk from the cockpit" below, or bind **ATC push-to-talk (mute)** on
 **Settings → Voice First Officer → Listening & PTT**.
 
+You can also ask at any time: *"set the correct frequency"*, *"tune the correct frequency"*, *"tune it"*, or *"tune ground"* (tower, approach, departure, delivery, center). The FO sets COM1 to the frequency ATC assigned and says *"Ground tuned."* The FO tunes a station you name only when it is the station ATC assigned; if it is not, the FO tells you which station is assigned. With no assigned frequency the FO says *"No frequency is assigned yet, Captain."*
+
 **Offer to tune** unticked: the FO only tells you, once, after the wait: *"Captain, we
 should be on Ground, one two one decimal seven zero five."* It does not ask and does not
 react to the ATC button. The FO also only tells you while **Voice requests for ground

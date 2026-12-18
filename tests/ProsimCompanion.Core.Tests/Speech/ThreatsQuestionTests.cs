@@ -86,6 +86,96 @@ public sealed class ThreatsQuestionTests
         }
     }
 
+    // ---- 2026-12-15 00:54:54Z: "Request de-icing later, and no additional threats." with the
+    // de-icing question open was stored as a threat line ----
+
+    [Theory]
+    [InlineData("Request de-icing later, and no additional threats.", QuestionReplyKind.No, null)]
+    [InlineData("de-icing later", null, null)]
+    [InlineData("We'll request the de-ice later. Birds on the departure.", QuestionReplyKind.Settled, "Birds on the departure")]
+    [InlineData("deicing later and nothing else", QuestionReplyKind.No, null)]
+    public void DeiceLater_WithAnOpenDeiceQuestion_IsNotAThreat_AndTheRestIsTheAnswer(
+        string heard, QuestionReplyKind? expected, string? threat)
+    {
+        var deferred = 0;
+        string? noted = null;
+
+        var reply = ThreatsQuestionPhrases.Interpret(heard, t => noted = t, () => { deferred++; return true; });
+
+        Assert.Equal(1, deferred);
+        Assert.Equal(expected, reply?.Kind);
+        reply?.Apply?.Invoke();
+        Assert.Equal(threat, noted);
+    }
+
+    [Fact]
+    public void DeiceLater_WithNoOpenDeiceQuestion_IsAThreatLineAsBefore()
+    {
+        string? noted = null;
+        var reply = ThreatsQuestionPhrases.Interpret("Request de-icing later", t => noted = t, () => false);
+
+        Assert.Equal(QuestionReplyKind.Settled, reply!.Kind);
+        reply.Apply!();
+        Assert.Equal("Request de-icing later", noted);
+    }
+
+    [Theory]
+    [InlineData("no de-icing", false)]
+    [InlineData("later we brief the de-icing", false)]
+    [InlineData("the de-icing truck is late", false)]
+    [InlineData("request de-icing later", true)]
+    public void SaysDeiceLater_ReadsOnlyThePutOff(string heard, bool expected)
+        => Assert.Equal(expected, ThreatsQuestionPhrases.SaysDeiceLater(heard));
+
+    [Fact]
+    public void Table_DeiceLater_KeepsTheDeiceQuestionOpen_SaysNoted_AndIsNotADecline()
+    {
+        var signals = new GroundOpsSignals();
+        using var deice = new DeiceRequestStore(signals);
+        deice.Publish(DeicePolicyVerdict.Ask, "cold", -12, "none", "ESSA", "Captain, conditions call for de-icing. Request it?", TimeSpan.FromMinutes(5));
+        var threats = new ThreatsQuestionStore(signals);
+        threats.Ask();
+        var arbiter = new FakeArbiter();
+        var table = ThreatsQuestionPhrases.Create(threats, arbiter, deice);
+        var question = threats.Asking.Question!;
+        const string Heard = "Request de-icing later, and no additional threats.";
+
+        var reply = table.Interpret(Heard, question);
+
+        Assert.Equal(QuestionReplyKind.No, reply!.Kind);
+        Assert.Equal(ThreatsQuestionPhrases.DeiceLaterLine, Assert.Single(arbiter.Requests).Text);
+        Assert.Empty(threats.CaptainsThreats);
+        var snapshot = deice.Snapshot();
+        Assert.NotNull(snapshot.Question);
+        Assert.Null(snapshot.Question!.Ttl);
+        Assert.Null(snapshot.Declined);
+        Assert.False(snapshot.RequestThisCycle);
+        Assert.True(snapshot.DeferredByCaptain);
+        Assert.False(snapshot.HoldsDeparture(DateTimeOffset.UtcNow));
+        // The clock can not decline it, and GSX's "Ice warning" offer is left to the captain.
+        deice.ExpireOverdue(DateTimeOffset.UtcNow + TimeSpan.FromHours(1));
+        Assert.Null(deice.Snapshot().Declined);
+        Assert.Null(ProsimCompanion.Gsx.Menu.GsxQuestionCatalog.IceWarningAnswer(deice.Snapshot(), DateTimeOffset.UtcNow + TimeSpan.FromHours(1)));
+        var payload = System.Text.Json.JsonSerializer.Serialize(table.AnsweredPayload(question, reply, Heard));
+        Assert.Contains("\"deiceLater\":true", payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DeiceQuestion_RequestDeicingLater_IsNotAYes_TheQuestionIsPutOff()
+    {
+        using var deice = new DeiceRequestStore(new GroundOpsSignals());
+        deice.Publish(DeicePolicyVerdict.Ask, "cold", -12, "none", "ESSA", "Captain, conditions call for de-icing. Request it?", TimeSpan.FromMinutes(5));
+        var table = ProsimCompanion.Speech.Gsx.DeiceQuestionPhrases.Create(deice);
+        var question = deice.Snapshot().Question!;
+
+        Assert.Equal(QuestionReplyKind.HandBack, table.Interpret("Request de-icing later.", question)!.Kind);
+        Assert.True(deice.Snapshot().DeferredByCaptain);
+        Assert.False(deice.Snapshot().RequestThisCycle);
+        // The plain answers are as before.
+        Assert.Equal(QuestionReplyKind.Yes, table.Interpret("request de-icing", question)!.Kind);
+        Assert.Equal(QuestionReplyKind.No, table.Interpret("no de-icing", question)!.Kind);
+    }
+
     [Theory]
     [InlineData("yes")]
     [InlineData("affirm")]

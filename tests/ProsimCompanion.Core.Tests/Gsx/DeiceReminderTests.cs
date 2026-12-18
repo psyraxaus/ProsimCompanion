@@ -283,6 +283,41 @@ public sealed class DeiceReminderTests : IDisposable
         Assert.Equal(0, raised);
     }
 
+    // ---- 2026-12-19: "de-icing later" - the captain put the question off ----
+
+    [Fact]
+    public async Task PutOffByTheCaptain_IsAskedAgainBeforeStart_AlsoWithTheOptionOff()
+    {
+        _options.Deice.RemindWhenUnanswered = false;
+        Ask("none", keepOpen: false);
+        var deferred = 0;
+        _store.Deferred += (_, _) => deferred++;
+        Assert.True(_store.Defer("voice"));
+        Assert.True(_store.Defer("voice")); // said twice: still open, one edge
+        Assert.Equal(1, deferred);
+        Assert.Equal(CaptainsQuestionExpiry.Never, _store.ExpireOverdue(AfterTimeout));
+        var raised = new List<CaptainsQuestion>();
+        _store.QuestionRaised += (_, q) => raised.Add(q);
+
+        await _service.RunAsync(DeiceReminderService.MomentBeforeStart, CancellationToken.None);
+
+        var question = Assert.Single(raised);
+        Assert.True(question.Reminder);
+        Assert.Null(_store.Snapshot().Declined);
+    }
+
+    [Fact]
+    public void Defer_WithNoOpenQuestion_OrAfterAnAnswer_DoesNothing()
+    {
+        Assert.False(_store.Defer("voice"));
+        Ask("none", keepOpen: false);
+        _store.Decline("voice", "captain said 'negative'");
+
+        Assert.False(_store.Defer("voice"));
+        Assert.False(_store.Snapshot().DeferredByCaptain);
+        Assert.NotNull(_store.Snapshot().Declined);
+    }
+
     [Fact]
     public void OptionDefaultsOff()
         => Assert.False(new GsxDeiceOptions().RemindWhenUnanswered);

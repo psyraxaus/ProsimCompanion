@@ -16,6 +16,10 @@ public sealed class RecognizedEventArgs : EventArgs
     public double Confidence { get; }
     public double? AcousticConfidence { get; }
     public double? NoSpeechProb { get; }
+
+    /// <summary>The voice detector's highest speech probability inside the utterance (the
+    /// <c>peakSpeechProb</c> of <c>asr.utterance</c>); null on an engine with no detector.</summary>
+    public double? PeakSpeechProb { get; init; }
 }
 
 /// <summary>

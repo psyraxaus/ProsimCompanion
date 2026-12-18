@@ -252,6 +252,11 @@
         "title": "Annuler",
         "disregard": "Coupe l'avis que l'OPL est en train de dire (état de l'avion, parking, appel perdu) et acquitte — si rien ne joue, juste l'acquittement."
       },
+      "correctFrequency": {
+        "title": "Fréquence correcte",
+        "assigned": "Règle COM1 sur la fréquence assignée par l'ATC SayIntentions (celle de la tuile Radios). Sans assignation, l'OPL le dit.",
+        "station": "Idem, en nommant la station. L'OPL ne la règle que si c'est la station assignée par l'ATC."
+      },
       "rto": {
         "title": "Décollage interrompu",
         "stop": "Au roulage de décollage seulement : interrompt le décollage et lance les annonces PM. Après le décollage le FO répond « we're flying, captain »."

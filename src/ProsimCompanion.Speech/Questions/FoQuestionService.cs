@@ -560,10 +560,19 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
     /// from the answer.</summary>
     public const string StandByTag = "fo.standby";
 
+    /// <summary>How long the filler may wait for a free speech slot — as long as the answer.</summary>
+    internal static readonly TimeSpan StandByTtl = TimeSpan.FromSeconds(30);
+
     /// <summary>"Stand by." when no AUDIO of the answer has started by the deadline (issue
-    /// #176). Low priority and a validity check: the arbiter drops it unspoken if the answer
-    /// started playing (or ended) before it reached the front of the queue — it is a filler,
-    /// never a line after the answer. A separate fixed line, never a segment of the answer.</summary>
+    /// #176). A validity check: the arbiter drops it unspoken if the answer started playing
+    /// (or ended) before it reached the front of the queue — it is a filler, never a line
+    /// after the answer. A separate fixed line, never a segment of the answer.
+    /// High priority and a long TTL since 2026-12-19: on 2026-12-17 it was a Low line with
+    /// the 6 s budget as its TTL. A ground-crew line held the speech slot for 7 s, the
+    /// answer (Normal) went ahead of it when the slot was free, and the filler expired
+    /// unspoken after ten seconds of silence. High puts it ahead of the answer and of every
+    /// routine line at the next free slot; it does not cut a line that is playing. The
+    /// validity check, not the clock, is what ends it.</summary>
     private async Task StandByAsync(FoQuestionOptions options, FirstAudioLatch latch, CancellationToken audio)
     {
         if (options.StandBySeconds <= 0)
@@ -581,8 +590,8 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
 
             _logger.LogInformation("FO answer: no audio {Seconds} s after the question — saying stand by", options.StandBySeconds);
             _ = _arbiter.EnqueueAsync(new SpeechRequest(
-                FoQuestionCore.StandBy, SpeechPriority.Low,
-                Ttl: TimeSpan.FromSeconds(Math.Max(1, options.TimeBudgetSeconds)),
+                FoQuestionCore.StandBy, SpeechPriority.High,
+                Ttl: StandByTtl,
                 IsStillValid: () => !latch.Started,
                 Tag: StandByTag), CancellationToken.None);
         }

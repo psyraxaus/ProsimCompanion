@@ -22,6 +22,10 @@ public enum CruiseQueryOutcome
 
     /// <summary>Shutdown or the shell's cancel while the dialogue ran.</summary>
     Cancelled,
+
+    /// <summary>The question was never spoken (it expired in the speech queue, or the cruise
+    /// ended): no answer window was opened and nothing was acknowledged (2026-12-19).</summary>
+    NotSpoken,
 }
 
 /// <summary>The purser's question after its window closed, for the utterance router: an
@@ -51,6 +55,9 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
 {
     public const string QueryEvent = "cabin.cruise-query";
     public const string ReplyEvent = "cabin.cruise-reply";
+
+    /// <summary>The question was not spoken, so no window was opened (2026-12-19).</summary>
+    public const string UnspokenEvent = "cabin.cruise-query-unspoken";
     public const string Tag = "cabin.cruise-query";
 
     /// <summary>How long after a window that closed in silence an answer is still the answer
@@ -158,10 +165,28 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
 
         // Awaited to the terminal outcome so the window opens after the question, not under
         // it. Still valid only in the cruise: a descent that began in the queue drops it.
-        await _arbiter.EnqueueAsync(new SpeechRequest(
+        var said = await _arbiter.EnqueueAsync(new SpeechRequest(
             options.CruiseQueryText, SpeechPriority.Normal, Ttl: TimeSpan.FromSeconds(45),
             IsStillValid: () => _flight.CurrentPhase == FlightPhase.Cruise,
             Tag: Tag, Role: SpeechRole.Purser), cancellationToken).ConfigureAwait(false);
+
+        // 2026-12-15: the question expired behind a 15-segment arrival briefing, the window
+        // opened all the same, and the captain's next words (to the First Officer) were
+        // taken as the answer to a question nobody heard. The window is for a question that
+        // was spoken; an unspoken one ends here — no window, no acknowledgement, no late
+        // window.
+        if (said != SpeechOutcome.Spoken)
+        {
+            _eventLog.Record(UnspokenEvent, new { outcome = said.ToString(), phase = _flight.CurrentPhase.ToString() });
+            _logger.LogInformation("Purser cruise query was not spoken ({Outcome}) - no answer window", said);
+            lock (_lateGate)
+            {
+                _lateFromUtc = null;
+                _lateAnswered = false;
+            }
+
+            return new CruiseQueryResult(CruiseQueryOutcome.NotSpoken, null, CruiseReplyKind.Silence);
+        }
 
         var heard = await _mic.ListenAsync(
             freeForm ? [] : CabinCruiseQueryCore.OfflineGrammar, window, cancellationToken).ConfigureAwait(false);

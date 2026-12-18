@@ -115,6 +115,35 @@ public sealed class CabinCruiseQueryDialogueTests
         Assert.Empty(_arbiter.Requests);
     }
 
+    // ---- 2026-12-15 01:50:50Z: the query expired behind the arrival briefing (01:51:42Z),
+    // the 20 s window opened all the same, and "We are on time for arrival. Thank you,
+    // Kevin." at 01:51:53Z was taken as the answer to a question nobody had heard ----
+
+    [Theory]
+    [InlineData(SpeechOutcome.Expired)]
+    [InlineData(SpeechOutcome.Dropped)]
+    [InlineData(SpeechOutcome.Suppressed)]
+    public async Task AQuestionThatWasNotSpoken_OpensNoWindow_NoAcknowledgement_NoLateWindow(SpeechOutcome outcome)
+    {
+        Hears("We are on time for arrival. Thank you, Kevin.");
+        _arbiter.Outcome = _ => outcome;
+        var dialogue = Dialogue();
+
+        var result = await dialogue.RunAsync(Ring, CancellationToken.None);
+
+        Assert.Equal(CruiseQueryOutcome.NotSpoken, result.Outcome);
+        Assert.Null(result.Heard);
+        _mic.Verify(m => m.ListenAsync(It.IsAny<IReadOnlyList<string>>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Single(_arbiter.Requests); // the question only: no acknowledgement
+        Assert.False(dialogue.TryTakeLateAnswer("on time, smooth ahead"));
+
+        await _log!.DisposeAsync();
+        var events = File.ReadAllLines(_log.Path).Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement).ToList();
+        var unspoken = Assert.Single(events, e => e.GetProperty("type").GetString() == CabinCruiseQueryDialogue.UnspokenEvent);
+        Assert.Equal(outcome.ToString(), unspoken.GetProperty("payload").GetProperty("outcome").GetString());
+        Assert.DoesNotContain(events, e => e.GetProperty("type").GetString() == CabinCruiseQueryDialogue.ReplyEvent);
+    }
+
     [Fact]
     public async Task TheQuestionIsOnlyValidInTheCruise()
     {

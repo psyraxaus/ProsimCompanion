@@ -194,14 +194,21 @@ public sealed class MinimaCaptureDialogue
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<MinimaCaptureDialogue> _logger;
 
+    /// <summary>The topic of the hearing note for the minima confirm.</summary>
+    public const string HearingTopic = "minima.confirm";
+
+    private readonly Recognition.QuestionHearingNote? _hearingNote;
+
     public MinimaCaptureDialogue(
         IOptionsMonitor<BriefingOptions> options,
         IMicOwnership mic,
         ArrivalMinimaStore minima,
         ISpeechArbiter arbiter,
         JsonlEventLog eventLog,
-        ILogger<MinimaCaptureDialogue> logger)
+        ILogger<MinimaCaptureDialogue> logger,
+        Recognition.QuestionHearingNote? hearingNote = null)
     {
+        _hearingNote = hearingNote;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(mic);
         ArgumentNullException.ThrowIfNull(minima);
@@ -435,6 +442,11 @@ public sealed class MinimaCaptureDialogue
                     await _arbiter.SpeakAsync(
                         $"{Capitalize(BriefingComposer.MinimaCallout(parsed))}, confirm?", SpeechPriority.Normal, cancellationToken)
                         .ConfigureAwait(false);
+                    if (_hearingNote?.Take(HearingTopic) is { } unheard)
+                    {
+                        await _arbiter.SpeakAsync(unheard, SpeechPriority.Normal, cancellationToken).ConfigureAwait(false);
+                    }
+
                     var answer = await _mic.ListenAsync(ConfirmVocabulary.All, timeout, cancellationToken)
                         .ConfigureAwait(false);
                     RecordHeard("confirm", answer);

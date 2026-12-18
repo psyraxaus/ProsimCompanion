@@ -252,6 +252,11 @@
         "title": "Disregard",
         "disregard": "Silences the advisory the FO is speaking (aircraft state, parking, dropped call) and acknowledges — with nothing playing, just the acknowledgement."
       },
+      "correctFrequency": {
+        "title": "Correct frequency",
+        "assigned": "Tunes COM1 to the frequency SayIntentions ATC assigned (the one on the Radios tile). With no assignment the FO says so.",
+        "station": "The same, with the station named. The FO tunes it only when it is the station ATC assigned."
+      },
       "rto": {
         "title": "Rejected takeoff",
         "stop": "On the takeoff roll only: rejects the takeoff and starts the PM calls. After lift-off the FO answers \"we're flying, captain\"."

@@ -45,6 +45,9 @@ internal sealed class FakeRecognitionWindow : IRecognitionWindow
     public void Hear(string text)
         => Accepted?.Invoke(this, new RecognizedEventArgs(text, 1.0, null, null));
 
+    public void Hear(string text, double peakSpeechProb)
+        => Accepted?.Invoke(this, new RecognizedEventArgs(text, 1.0, null, null) { PeakSpeechProb = peakSpeechProb });
+
     public void Reject(string text)
         => Rejected?.Invoke(this, new RecognizedEventArgs(text, 0.0, null, null));
 }

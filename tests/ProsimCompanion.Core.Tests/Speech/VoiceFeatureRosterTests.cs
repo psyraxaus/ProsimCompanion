@@ -65,6 +65,7 @@ public sealed partial class VoiceFeatureRosterTests
         (typeof(ProsimCompanion.Speech.Monitoring.StepClimbAdvisor), 185), // "when is our next step?" (issue #189)
         (typeof(ProsimCompanion.Speech.Day.CompanyDayService), 190),
         (typeof(ProsimCompanion.Speech.SayIntentions.SayIntentionsService), 200),
+        (typeof(ProsimCompanion.Speech.SayIntentions.CorrectFrequencyVoiceFeature), 205), // "set the correct frequency" / "tune ground" (2026-12-19)
         (typeof(GsxVoiceService), 210),
         (typeof(ProsimCompanion.Speech.Crew.PushbackCrewService), 215), // "brakes released" / "ready for pushback" (owner request 2026-11-07)
         (typeof(PushbackDirectionVoiceFeature), 220),

@@ -143,12 +143,14 @@ public sealed class DeiceReminderService : Core.Hosting.IStartupModule, IDisposa
     {
         try
         {
-            if (!_options.CurrentValue.Deice.RemindWhenUnanswered)
+            // A question the captain put off ("de-icing later") is asked again whatever the
+            // option says: the captain asked for it (2026-12-19).
+            var snapshot = _deice.Snapshot();
+            if (!_options.CurrentValue.Deice.RemindWhenUnanswered && !snapshot.DeferredByCaptain)
             {
                 return;
             }
 
-            var snapshot = _deice.Snapshot();
             var questionKeptOpen = snapshot.KeptOpenAfterTimeout && snapshot.Question is not null;
             var timeoutDeclined = moment == MomentPushback
                 && snapshot.Asking.Answer is { Accepted: false, Source: "timeout" };

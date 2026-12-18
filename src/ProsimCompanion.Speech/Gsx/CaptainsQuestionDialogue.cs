@@ -238,8 +238,9 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
                 _eventLog.Record(table.EventName, table.RaisedPayload(question));
                 await _arbiter.SpeakAsync(table.SpokenPrompt(question), SpeechPriority.High, cancellationToken).ConfigureAwait(false);
 
-                // The FO cannot hear the answer (listening paused, no microphone input):
-                // say so once after the question (speech.questionHearingNote, off by default).
+                // The FO cannot hear the answer (no microphone input): say so once after the
+                // question (speech.questionHearingNote, off by default). With listening
+                // paused the line comes 20 s later, if the toggle was not pressed (2026-12-19).
                 if (_hearingNote?.Take(question.Topic) is { } unheard)
                 {
                     await _arbiter.SpeakAsync(unheard, SpeechPriority.High, cancellationToken).ConfigureAwait(false);
@@ -331,6 +332,8 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
         }
         finally
         {
+            // The dialogue is over: no late "Listening is paused." for this question.
+            _hearingNote?.Settle(question.Topic);
             Interlocked.Exchange(ref _running, 0);
         }
     }

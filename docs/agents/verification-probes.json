@@ -7044,7 +7044,7 @@
       ],
       "checks": [
         "Only with speech.questionHearingNote on (off by default; with it off assert-absent every 'voice.question-unheard').",
-        "Trigger A (paused): a question raised ('deice-question', a 'techlog.prefilledRaise', a COM1 tune offer) while the last 'voice.listening' event reads paused true. assert-present: one 'voice.question-unheard' {reason 'paused', said 'Listening is paused.'} within a few seconds after the question event, and a 'speech.spoken' with that text right after the question's own text.",
+        "Trigger A (paused): a question raised ('deice-question', a 'techlog.prefilledRaise', a COM1 tune offer) while the last 'voice.listening' event reads paused true. assert-present: one 'voice.question-unheard' {reason 'paused', noteDeferred true} within a few seconds after the question event (changed 2026-12-19, commit BL: the line 'Listening is paused.' is no longer said with the question; see probe voice-dialogue-fixes-rc19 for the late line).",
         "Trigger B (no input): a question raised between 'asr.no-input' {state 'raised'} and the next {state 'cleared'}. assert-present: 'voice.question-unheard' {reason 'no-input'}; the FIRST one of the episode has said \"I can't hear you — check the microphone.\"; later ones in the same episode have said null (or 'Listening is paused.' when listening is paused too).",
         "assert-absent: 'voice.question-unheard' while listening is not paused and no asr.no-input episode is open; two events with the microphone line inside one asr.no-input episode.",
         "requires-human: the question card on the Status board shows the amber note (paused / no microphone input) above the question while the condition lasts, and the buttons still answer."
@@ -7327,6 +7327,36 @@
         "Owner check: did the First Officer or the crew talk over the controller? Report each time with the UTC time."
       ],
       "notes": "Commit BK (2026-12-19, rc.19 fixes 2; option sayIntentions.waitForAtcBeforeSpeaking, default off; unverified live). AtcTransmittingRule (name 'atc-transmitting', MaxDefer 20 s) in SpeechArbiterService; AtcRadioWatch + AtcTalkJudge (Settle 0.4 s, RiseWindow 3 s, RecentBusy 5 s, 2.5 words/s + 0.5 s); RadioClearGate.WaitForClearAsync(answersAtcText) for 'sayintentions.readback' in FoRadiosService.TransmitAsync. Event 'speech.atc-wait' confirmed in SpeechArbiterService.OnAtcWaitReleased (priority, tag, text, waitedMs, outcome, basis); field gatePreWait in FoRadiosService.TransmitAsync. The control hand-over lines now have the tags roles.control / roles.pf-reply (they were untagged). LEADS: (c) confirmed in code; (b) text before audio is supported by the timing of 2026-12-18 and is what gatePreWait/gateWaitedForEdge will show; (a) unreadable L:vars not confirmed, see commit BJ's events."
+    },
+    {
+      "id": "voice-dialogue-fixes-rc19",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "voice.idle-absorbed",
+        "fieldsWhenPresent": [
+          "text",
+          "kind"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "Hard cap (item 7): assert-absent a 'log.warning' / log line of MicOwnership 'Listening window closed by the hard cap' in the whole session. Report each 'speech.stream-held' {tag, heldMs, by 'dialogue-listening'}: a narration that waited for an answer; heldMs should be below about 25 000 for one question.",
+        "Courtesy (item 1): each 'voice.idle-absorbed' {text, kind, peakSpeechProb, msSinceFoSpoke}: kind 'courtesy' needs msSinceFoSpoke <= 30 000 and a text with no command in it; kind 'filler' needs a one-word text and peakSpeechProb < 0.75. Report every text. assert-absent: a 'voice.unmatched' {context 'idle', suppressed false} whose normalized text is only courtesy words (thank you / acknowledged / copied / roger / very informative) within 30 s after a 'speech.spoken' or 'speech.segment'. Any 'voice.idle-absorbed' whose text was a command = a failure; report it.",
+        "Correct frequency (item 2): each 'fo.tune-correct-frequency' {heard, namedStation, station, assignedKhz, com1Khz, outcome, said}: outcome 'Tuned' should be followed by 'radio.tuned'-type evidence (COM1 active = assignedKhz on the next 'si.*' / Radios reading) and a 'speech.spoken' with tag 'fo.wrong-frequency'. assert-absent: 'voice.unmatched' or 'radio.unreadable' for the words 'set/tune the correct (atc) frequency', 'tune it', 'tune ground/tower/approach'.",
+        "Hearing note (item 3; only with speech.questionHearingNote on): assert-absent a 'voice.question-unheard' with said 'Listening is paused.' and no 'delayed' true. A 'voice.question-unheard' {reason 'paused', noteDeferred true} may be followed about 20 s later by one with {delayed true, said 'Listening is paused.', waitedMs 20000} only when no 'voice.listening' {paused false} lies between the two; with a press between them assert-absent the second.",
+        "De-icing later (item 4): a 'briefing.threats' answer with deiceLater true (or a 'deice-question' handed back after words with 'later') must have a 'gsx-deice-policy' {verdict 'deferred', source 'voice'} at the same time, no 'deice-question' {outcome 'declined'} and no 'gsx-deice-policy' with source 'timeout' after it, and a 'deice-question' with reminder true at the Before Start checklist or the pushback request if it was still open. assert-absent: GSX 'Ice warning' answered No while the question is deferred.",
+        "Cabin query (item 5): assert-absent a 'cabin.cruise-reply' after a 'speech.expired' / 'speech.dropped' with tag 'cabin.cruise-query' of the same query; a 'cabin.cruise-query-unspoken' {outcome} stands in its place.",
+        "Stand by (item 6): assert-absent 'speech.expired' with tag 'fo.standby'. For each 'llm.stream' with firstAudioMs above 2000 + the stand-by seconds: expect a 'speech.spoken' with tag 'fo.standby' before the first 'speech.segment' of that answer, or a 'speech.dropped' of it once the answer audio had started.",
+        "Owner check: did the First Officer say 'Say again?' to a thank-you, stay silent for many seconds before an answer, or keep a question's listening open for more than a minute? Report each time with the UTC time."
+      ],
+      "notes": "Commit BL (2026-12-19, rc.19 fixes 2; working defaults, no new option; unverified live). 1: IdleCourtesyCore (Window 30 s, FillerMaxPeakSpeechProb 0.75, MaxWords 6) asked by UtteranceRouter.TryAbsorbIdleCourtesy for an idle Reject/Hallucination after the value parsers, the interpreter and the bare-courtesy reply; RecognizedEventArgs.PeakSpeechProb comes from the LAN recognizer's utterance stats. 2: CorrectFrequencyVoiceFeature (precedence 205, gate sayIntentions.enabled) reads RadioStore.Assigned and tunes through IRadioTuner with reason 'fo-voice'; RadioExecutor leaves such words alone (CorrectFrequencyVoiceFeature.IsRequest). 3: QuestionHearingNote.Take no longer returns the paused line; it starts a 20 s wait (PausedDelay) ended by an un-pause (status observer) or Settle(topic); callers CaptainsQuestionDialogue, TechLogDialogueCore, EcamDialogueCore ('ecam.confirm'), MinimaCaptureDialogue ('minima.confirm'). This changes probe 'question-while-fo-cannot-hear' trigger A. 4: DeiceRequestStore.Defer + DeferredByCaptain (question kept with no TTL, KeptOpenAfterTimeout so the departure does not wait and DeiceReminderService asks again also with gsx.deice.remindWhenUnanswered off); ThreatsQuestionPhrases.SaysDeiceLater; not kept across an app restart. 5: CabinCruiseQueryDialogue returns CruiseQueryOutcome.NotSpoken; decision: dropped, not re-queued. 6: cause confirmed in code - the filler was Low with the 6 s budget as TTL; a ground-crew line held the slot, the Normal answer went first, the filler expired (2026-12-17 04:57:40Z, firstAudioMs 9944); now High with a 30 s TTL and the same validity check. 7: cause - no speech status was left set (every exit of RenderOneAsync clears NowPlaying); the narration that the High question interrupted went on and kept NowPlaying set, which freezes MicOwnership.ListenAsync; SpeechArbiterService.RenderStreamAsync now holds a stream between two sentences while IMicOwnership.IsListening, and clears NowPlaying while a stream waits for its next sentence. The session of 2026-12-15 was not read again for the lines between 00:52:43Z and 00:53:55Z (expect 'speech.segment' events of a briefing there)."
     }
   ]
 }

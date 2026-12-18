@@ -511,7 +511,8 @@ public sealed class FoQuestionServiceTests : IDisposable
         await Settle(service);
 
         var standBy = Assert.Single(_arbiter.Requests, r => r.Text == FoQuestionCore.StandBy);
-        Assert.Equal(SpeechPriority.Low, standBy.Priority);
+        Assert.Equal(SpeechPriority.High, standBy.Priority); // 2026-12-19: ahead of the answer at the next free slot
+        Assert.Equal(FoQuestionService.StandByTtl, standBy.Ttl);
         Assert.Equal(FoQuestionService.StandByTag, standBy.Tag);
         Assert.NotNull(standBy.IsStillValid);
         Assert.False(standBy.IsStillValid!(), "once the answer has played the filler must drop at its turn");

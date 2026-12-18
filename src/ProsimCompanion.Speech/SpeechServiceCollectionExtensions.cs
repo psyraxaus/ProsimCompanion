@@ -212,6 +212,8 @@ public static class SpeechServiceCollectionExtensions
         // Wrong-frequency report: COM1 against the frequency SayIntentions ATC last assigned;
         // what the FO says — the statement or the "Shall I tune it?" question (2026-11-16).
         services.AddSingleton<SayIntentions.Com1TuneOfferService>();
+        // "Set the correct frequency" / "tune ground" as an idle command (2026-12-19).
+        services.AddVoiceFeature<SayIntentions.CorrectFrequencyVoiceFeature>();
         services.AddSingleton<SayIntentions.FoHandoffTuneWindow>();
         services.AddSingleton<SayIntentions.HoldSignal>();
         services.AddSingleton(SayIntentions.Com1TuneOfferPhrases.Table);
@@ -301,7 +303,8 @@ public static class SpeechServiceCollectionExtensions
         // "Any other threats, captain?" after the emergency half of the takeoff briefing
         // (issue #180): free-text answer, noted on the Core store.
         services.AddSingleton<Gsx.CaptainsQuestionPhrases>(p => Briefings.ThreatsQuestionPhrases.Create(
-            p.GetRequiredService<ThreatsQuestionStore>(), p.GetRequiredService<Arbiter.ISpeechArbiter>()));
+            p.GetRequiredService<ThreatsQuestionStore>(), p.GetRequiredService<Arbiter.ISpeechArbiter>(),
+            p.GetService<DeiceRequestStore>()));
         // "Any questions, captain?" after every briefing (issue #201): "no questions" →
         // "Briefing complete"; a question → the FO question service, then "Anything else?".
         services.AddSingleton<Gsx.CaptainsQuestionPhrases>(p => Briefings.BriefingQuestionsPhrases.Create(

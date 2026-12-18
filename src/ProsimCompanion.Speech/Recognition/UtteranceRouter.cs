@@ -627,6 +627,16 @@ public sealed class UtteranceRouter : IDisposable
             return;
         }
 
+        // Courtesy words after the First Officer spoke, and a filler the voice detector
+        // doubted (2026-12-19): taken silently. Here, after the value parsers and the
+        // interpreter, the words matched no command.
+        if (!responsePending && awaiting is null
+            && interpretation.Kind is InterpretKind.Hallucination or InterpretKind.Reject
+            && TryAbsorbIdleCourtesy(e))
+        {
+            return;
+        }
+
         // A lookout call or a greeting (EFHK 2026-12-11: "Clear left side." got the place
         // answer, "Welcome aboard." got "Repeat please."): answered with the switch on,
         // otherwise absorbed. Idle only, and never a phrase somebody owns. The gray band is
@@ -1312,6 +1322,31 @@ public sealed class UtteranceRouter : IDisposable
                 _logger.LogDebug("Courtesy \"{Heard}\" absorbed ({Reason})", e.Text, reason);
                 return true;
         }
+    }
+
+    /// <summary>True when the words were courtesy words inside
+    /// <see cref="IdleCourtesyCore.Window"/> after the First Officer spoke, or a doubtful
+    /// one-word filler: taken silently, with one <c>voice.idle-absorbed</c> event.</summary>
+    private bool TryAbsorbIdleCourtesy(RecognizedEventArgs e)
+    {
+        var now = _time.GetUtcNow();
+        var kind = IdleCourtesyCore.Decide(CommandMatcher.Normalize(e.Text), e.PeakSpeechProb, now, _lastFoActivityUtc);
+        if (kind == IdleCourtesyKind.None)
+        {
+            return false;
+        }
+
+        var name = kind == IdleCourtesyKind.Filler ? "filler" : "courtesy";
+        _logger.LogInformation("\"{Heard}\" taken silently ({Kind})", e.Text, name);
+        _signals?.Decided("IdleCourtesy", e.Text);
+        _eventLog?.Record("voice.idle-absorbed", new
+        {
+            text = e.Text,
+            kind = name,
+            peakSpeechProb = e.PeakSpeechProb,
+            msSinceFoSpoke = _lastFoActivityUtc is { } last ? (long?)(long)(now - last).TotalMilliseconds : null,
+        });
+        return true;
     }
 
     private bool IsSterileForClarifier()

@@ -252,6 +252,11 @@
         "title": "Negeren",
         "disregard": "Onderbreekt de melding die de FO uitspreekt (vliegtuigstatus, parkeerplek, gemiste oproep) en bevestigt — speelt er niets, dan alleen de bevestiging."
       },
+      "correctFrequency": {
+        "title": "Juiste frequentie",
+        "assigned": "Stemt COM1 af op de frequentie die SayIntentions ATC heeft toegewezen (die op de radiotegel). Zonder toewijzing zegt de FO dat.",
+        "station": "Hetzelfde, met de naam van het station. De FO stemt alleen af als ATC dat station heeft toegewezen."
+      },
       "rto": {
         "title": "Afgebroken start",
         "stop": "Alleen tijdens de startaanloop: breekt de start af en start de PM-calls. Na het loskomen antwoordt de FO \"we're flying, captain\"."

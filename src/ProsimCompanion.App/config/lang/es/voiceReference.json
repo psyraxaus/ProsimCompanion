@@ -252,6 +252,11 @@
         "title": "Descartar",
         "disregard": "Silencia el aviso que el FO está diciendo (estado del avión, estacionamiento, llamada perdida) y lo confirma — si no suena nada, solo la confirmación."
       },
+      "correctFrequency": {
+        "title": "Frecuencia correcta",
+        "assigned": "Sintoniza COM1 en la frecuencia que asignó el ATC de SayIntentions (la del panel de radios). Sin asignación, el FO lo dice.",
+        "station": "Lo mismo, nombrando la estación. El FO la sintoniza solo si es la estación que asignó el ATC."
+      },
       "rto": {
         "title": "Despegue abortado",
         "stop": "Solo en la carrera de despegue: aborta el despegue e inicia los cantos del PM. Tras el despegue el FO responde \"we're flying, captain\"."

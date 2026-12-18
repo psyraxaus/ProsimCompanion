@@ -27,10 +27,29 @@ public sealed class QuestionHearingNoteTests : IDisposable
     private readonly FakeArbiter _arbiter = new();
     private readonly QuestionHearingNote _note;
 
+    /// <summary>The 20 s wait of the late paused line: the test ends it by hand.</summary>
+    private readonly TaskCompletionSource _wait = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly string _eventDir = Directory.CreateTempSubdirectory("pc-hearing-events-").FullName;
+    private readonly ProsimCompanion.Core.EventLog.JsonlEventLog _events;
+
     public QuestionHearingNoteTests()
     {
         _deice = new DeiceRequestStore(_signals);
-        _note = new QuestionHearingNote(_status, SpeechTestSupport.SpeechMonitor(_speech), SpeechTestSupport.TempEventLog());
+        _events = new ProsimCompanion.Core.EventLog.JsonlEventLog(
+            _eventDir, NullLogger<ProsimCompanion.Core.EventLog.JsonlEventLog>.Instance);
+        _note = new QuestionHearingNote(_status, SpeechTestSupport.SpeechMonitor(_speech), _events, _arbiter)
+        {
+            Delay = (_, ct) => _wait.Task.WaitAsync(ct),
+        };
+    }
+
+    private async Task<List<System.Text.Json.JsonElement>> UnheardEventsAsync()
+    {
+        await _events.DisposeAsync();
+        return [.. Directory.GetFiles(_eventDir, "*.jsonl").SelectMany(File.ReadAllLines)
+            .Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == "voice.question-unheard")
+            .Select(e => e.GetProperty("payload"))];
     }
 
     public void Dispose()
@@ -78,15 +97,108 @@ public sealed class QuestionHearingNoteTests : IDisposable
         Assert.DoesNotContain(QuestionHearingNote.NoInputLine, spoken);
     }
 
+    // ---- 2026-12-19: the paused line is late, for a captain who uses the toggle as PTT ----
+
     [Fact]
-    public async Task ListeningPaused_TheLineComesRightAfterTheQuestion()
+    public async Task ListeningPaused_NoLineWithTheQuestion()
     {
         Paused(true);
 
         var spoken = await AskDeiceAsync(_note);
 
         Assert.Equal("Captain, conditions call for de-icing. Request it?", spoken[0]);
-        Assert.Equal("Listening is paused.", spoken[1]);
+        Assert.DoesNotContain(QuestionHearingNote.PausedLine, spoken);
+    }
+
+    [Fact]
+    public async Task ListeningPaused_For20Seconds_NoPress_TheLineIsSaidOnce()
+    {
+        Paused(true);
+
+        Assert.Null(_note.Take("deice"));
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Text == QuestionHearingNote.PausedLine);
+        _wait.SetResult();
+        await _note.LastWait;
+
+        var line = Assert.Single(_arbiter.Requests, r => r.Text == QuestionHearingNote.PausedLine);
+        Assert.Equal(QuestionHearingNote.Tag, line.Tag);
+        var events = await UnheardEventsAsync();
+        Assert.Equal(2, events.Count);
+        Assert.True(events[0].GetProperty("noteDeferred").GetBoolean());
+        Assert.False(events[0].TryGetProperty("said", out _));
+        Assert.True(events[1].GetProperty("delayed").GetBoolean());
+        Assert.Equal("paused", events[1].GetProperty("reason").GetString());
+        Assert.Equal(QuestionHearingNote.PausedLine, events[1].GetProperty("said").GetString());
+        Assert.Equal(20_000, events[1].GetProperty("waitedMs").GetInt32());
+    }
+
+    [Fact]
+    public async Task APressOfTheToggle_InsideThe20Seconds_NoLine()
+    {
+        Paused(true);
+        Assert.Null(_note.Take("deice"));
+
+        Paused(false); // the captain presses to answer
+        Paused(true);  // and lets go
+        _wait.SetResult();
+        await _note.LastWait;
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Text == QuestionHearingNote.PausedLine);
+    }
+
+    [Fact]
+    public async Task ASettledQuestion_NoLine_AndAnotherTopicDoesNotSettleIt()
+    {
+        Paused(true);
+        Assert.Null(_note.Take("deice"));
+        _note.Settle("briefingThreats"); // not this question
+        _note.Settle("deice");
+        _wait.SetResult();
+        await _note.LastWait;
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Text == QuestionHearingNote.PausedLine);
+    }
+
+    [Fact]
+    public async Task TheDialogueThatEnded_SettlesItsQuestion()
+    {
+        Paused(true);
+
+        await AskDeiceAsync(_note); // two silent listens, then the dialogue gives the question back
+        _wait.SetResult();
+        await _note.LastWait;
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Text == QuestionHearingNote.PausedLine);
+    }
+
+    [Fact]
+    public async Task EcamConfirm_AndMinimaConfirm_AskTheNote()
+    {
+        NoInput(true);
+        var io = new ScriptedEcamIo();
+        var core = new ProsimCompanion.Speech.Abnormals.EcamDialogueCore(io, SpeechTestSupport.TempEventLog(), hearingNote: _note.Take);
+
+        await core.SayHearingNoteAsync(CancellationToken.None);
+
+        Assert.Equal([QuestionHearingNote.NoInputLine], io.Spoken);
+        Assert.Equal("ecam.confirm", ProsimCompanion.Speech.Abnormals.EcamDialogueCore.HearingTopic);
+        Assert.Equal("minima.confirm", ProsimCompanion.Speech.Briefings.MinimaCaptureDialogue.HearingTopic);
+    }
+
+    private sealed class ScriptedEcamIo : ProsimCompanion.Speech.Abnormals.IEcamDialogueIo
+    {
+        public List<string> Spoken { get; } = [];
+
+        public Task SpeakAsync(string text, CancellationToken cancellationToken)
+        {
+            Spoken.Add(text);
+            return Task.CompletedTask;
+        }
+
+        public Task<string?> ListenAsync(IReadOnlyList<string> grammar, TimeSpan timeout, CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
+        public bool? TryEvaluate(ProsimCompanion.Core.Checklists.VerifyCondition condition) => null;
     }
 
     [Fact]
@@ -109,7 +221,7 @@ public sealed class QuestionHearingNoteTests : IDisposable
         Assert.Null(_note.Take("walkaroundRaise"));          // same episode, not paused: nothing more
 
         Paused(true);
-        Assert.Equal(QuestionHearingNote.PausedLine, _note.Take("com1TuneOffer")); // paused too: say that
+        Assert.Null(_note.Take("com1TuneOffer")); // paused too: that line comes late (2026-12-19)
 
         // The input comes back and stops again: a new episode, a new line.
         Paused(false);
@@ -143,7 +255,7 @@ public sealed class QuestionHearingNoteTests : IDisposable
     [Fact]
     public async Task TechLogConfirm_GetsTheLineAfterConfirm()
     {
-        Paused(true);
+        NoInput(true);
         var dir = Directory.CreateTempSubdirectory("pc-hearing-note-").FullName;
         var eventLog = SpeechTestSupport.TempEventLog();
         using var techLog = new TechLogService(
@@ -157,7 +269,7 @@ public sealed class QuestionHearingNoteTests : IDisposable
 
         var confirm = io.Spoken.FindIndex(s => s.EndsWith("Confirm?", StringComparison.Ordinal));
         Assert.True(confirm >= 0);
-        Assert.Equal("Listening is paused.", io.Spoken[confirm + 1]);
+        Assert.Equal("I can't hear you — check the microphone.", io.Spoken[confirm + 1]);
     }
 
     [Theory]

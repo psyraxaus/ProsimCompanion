@@ -78,8 +78,11 @@ internal sealed class FakeArbiter : ISpeechArbiter
             Requests.Add(request);
         }
 
-        return Task.FromResult(SpeechOutcome.Spoken);
+        return Task.FromResult(Outcome?.Invoke(request) ?? SpeechOutcome.Spoken);
     }
+
+    /// <summary>The outcome of a submission; null (the default) = every one is Spoken.</summary>
+    public Func<SpeechRequest, SpeechOutcome>? Outcome { get; set; }
 
     public Task<SpeechOutcome> SpeakAsync(
         string text, SpeechPriority priority = SpeechPriority.Normal, CancellationToken cancellationToken = default)

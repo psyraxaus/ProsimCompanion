@@ -238,7 +238,7 @@
       "hint": "How the First Officer hears you",
       "hearingNote": {
         "label": "Tell me when the FO cannot hear my answer",
-        "hint": "When the FO asks you a question while listening is paused, the FO adds “Listening is paused.” With no microphone input the FO says “I can't hear you — check the microphone.”",
+        "hint": "When the FO asks you a question and listening stays paused for 20 seconds after it, the FO says “Listening is paused.” once. With no microphone input the FO says “I can't hear you — check the microphone.”",
         "more": "This is for the FO's own questions: de-icing, a walkaround defect, a tech-log confirm, a frequency offer. The microphone line comes once for each time the input stops. The question card on the Status board shows the same note, and its buttons still answer the question. Off by default."
       },
       "mode": {

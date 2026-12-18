@@ -78,7 +78,8 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
         Core.State.SpeechStatusStore? statusStore = null,
         Core.State.ConfigProblemStore? configProblems = null,
         IOptionsMonitor<AbnormalsOptions>? options = null,
-        Core.State.DeiceActivityStore? deiceActivity = null)
+        Core.State.DeiceActivityStore? deiceActivity = null,
+        Recognition.QuestionHearingNote? hearingNote = null)
     {
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(dataRefs);
@@ -96,7 +97,7 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
         _configProblems = configProblems;
         _options = options;
         _deiceActivity = deiceActivity;
-        _ecamDialogue = new EcamDialogueCore(this, eventLog, () => Options);
+        _ecamDialogue = new EcamDialogueCore(this, eventLog, () => Options, hearingNote is null ? null : hearingNote.Take);
     }
 
     /// <summary>Optional seam (issue #123 reopened): definitions flagged

@@ -194,7 +194,9 @@ public sealed class RadioExecutor : IVoiceFeature, IDisposable
         var khz = FrequencyParser.Parse(frequencyText);
         if (khz is null)
         {
-            if (linePending)
+            // "tune it" / "please tune ground" (2026-12-19): the assigned frequency, not a
+            // spoken one - CorrectFrequencyVoiceFeature owns those words.
+            if (linePending || SayIntentions.CorrectFrequencyVoiceFeature.IsRequest(text))
             {
                 return false;
             }

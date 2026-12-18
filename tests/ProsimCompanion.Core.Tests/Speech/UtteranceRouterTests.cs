@@ -762,6 +762,69 @@ public sealed class UtteranceRouterTests
         Assert.Empty(_unmatched.Snapshot().Recent);
     }
 
+    // ---- commit BL, 2026-12-19: courtesy words and a doubtful filler are taken silently ----
+
+    [Theory]
+    [InlineData("Thank you. Very informative.")]
+    [InlineData("Acknowledged.")]
+    public async Task CourtesyWords_RightAfterTheFoActed_AreTakenSilently(string heard)
+    {
+        var lever = new ScriptedFeature("gear up");
+        _routerEvents = SpeechTestSupport.TempEventLog();
+        using var router = CreateRouter(lever);
+
+        _window.Hear("gear up");
+        _window.Hear(heard);
+
+        Assert.Equal(["gear up"], lever.Handled);
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag is "reject" or "advisory" or "clarifier");
+        Assert.Empty(_unmatched.Snapshot().Recent);
+        var absorbed = Assert.Single(await RouterEvents(), e => e.GetProperty("type").GetString() == "voice.idle-absorbed");
+        Assert.Equal("courtesy", absorbed.GetProperty("payload").GetProperty("kind").GetString());
+        Assert.Equal(heard, absorbed.GetProperty("payload").GetProperty("text").GetString());
+    }
+
+    [Theory]
+    [InlineData("Thank you, gear up.")]
+    [InlineData("Acknowledged, gear up.")]
+    [InlineData("Okay, gear up.")]
+    public void CourtesyWordsWithACommand_AreNotSwallowed(string heard)
+    {
+        var lever = new ScriptedFeature("gear up");
+        using var router = CreateRouter(lever);
+
+        _window.Hear("gear up");
+        _window.Hear(heard);
+
+        // The command is done, or the First Officer asks: the words are never taken silently.
+        Assert.True(
+            lever.Handled.Count == 2 || _arbiter.Requests.Any(r => r.Tag is "reject" or "clarifier"),
+            "the command inside the courtesy words was swallowed");
+    }
+
+    [Fact]
+    public void CourtesyWords_WithNothingRecent_GetTheDidNotCatchLine_AsBefore()
+    {
+        using var router = CreateRouter(new ScriptedFeature("gear up"));
+
+        _window.Hear("Very informative.");
+
+        Assert.Contains(_arbiter.Requests, r => r.Tag == "reject");
+    }
+
+    [Fact]
+    public void ADoubtfulHmm_IsDropped_AClearOneIsNot()
+    {
+        using var router = CreateRouter(new ScriptedFeature("gear up"));
+
+        _window.Hear("Hmm.", peakSpeechProb: 0.593);
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "reject");
+        Assert.Empty(_unmatched.Snapshot().Recent);
+
+        _window.Hear("Hmm.", peakSpeechProb: 1.0);
+        Assert.Contains(_arbiter.Requests, r => r.Tag == "reject");
+    }
+
     [Fact]
     public void ThankYou_WithTheSwitchOff_StaysSilent()
     {

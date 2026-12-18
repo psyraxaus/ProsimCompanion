@@ -268,7 +268,7 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
             // the end of the FO line the transcript resembles. The length is the buffer's own
             // (pre-roll and closing silence included), so this is the capture clock's answer.
             var beganUtc = DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(e.Stats.DurationMs);
-            _ = TranscribeAsync(e.Pcm, beganUtc, e.Stats.EndReason);
+            _ = TranscribeAsync(e.Pcm, beganUtc, e.Stats.EndReason, e.Stats.PeakProbability);
         };
         segmenter.UtteranceDropped += (_, e) =>
         {
@@ -483,7 +483,7 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
         _signals?.Rejected(DateTimeOffset.UtcNow);
     }
 
-    private async Task TranscribeAsync(byte[] pcm, DateTimeOffset beganUtc, UtteranceEndReason endReason)
+    private async Task TranscribeAsync(byte[] pcm, DateTimeOffset beganUtc, UtteranceEndReason endReason, float? peakSpeechProb = null)
     {
         try
         {
@@ -571,7 +571,10 @@ public sealed class LanAsrRecognizer : IVoiceRecognizer
 
             _signals?.Accepted(transcript.Text, transcript.Confidence, DateTimeOffset.UtcNow);
             Accepted?.Invoke(this, new RecognizedEventArgs(
-                transcript.Text, transcript.Confidence ?? 0, transcript.Confidence, transcript.NoSpeechProb));
+                transcript.Text, transcript.Confidence ?? 0, transcript.Confidence, transcript.NoSpeechProb)
+            {
+                PeakSpeechProb = peakSpeechProb,
+            });
         }
         catch (Exception ex)
         {

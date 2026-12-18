@@ -238,7 +238,7 @@
       "hint": "Comment le copilote t'entend",
       "hearingNote": {
         "label": "Me dire quand le copilote ne peut pas entendre ma réponse",
-        "hint": "Quand le copilote pose une question alors que l'écoute est en pause, il ajoute « Listening is paused. » Sans signal micro, il dit « I can't hear you — check the microphone. »",
+        "hint": "Quand le copilote pose une question et que l'écoute reste en pause 20 secondes après, il dit une fois « Listening is paused. » Sans signal micro, il dit « I can't hear you — check the microphone. »",
         "more": "Cela concerne les questions du copilote : dégivrage, un défaut de la visite extérieure, une confirmation du tech log, une offre de fréquence. La phrase du micro est dite une fois à chaque coupure du signal. La carte des questions du tableau d'État montre la même note, et ses boutons répondent toujours. Désactivé par défaut."
       },
       "mode": {

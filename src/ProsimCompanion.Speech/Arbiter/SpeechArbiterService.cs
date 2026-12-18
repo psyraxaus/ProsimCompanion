@@ -37,6 +37,7 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
     private readonly Crew.AccentVoiceResolver? _accents;
     private readonly Core.Diagnostics.Metrics.VoiceTurnTracker? _turns;
     private readonly Core.Persona.IFoRosterService? _roster;
+    private readonly Recognition.IMicOwnership? _mic;
 
     private readonly SpeechArbiterCore _core;
     private volatile string? _lastRendered;
@@ -90,6 +91,7 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         _accents = accents;
         _turns = turns;
         _roster = roster;
+        _mic = mic;
 
         _core = new SpeechArbiterCore(
         [
@@ -491,14 +493,48 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
     {
         var request = item.Request;
         var spoken = 0;
+        DateTimeOffset? heldSince = null;
         while (true)
         {
             // Owner decision D3: a High callout is spoken between two sentences (and while
             // the stream waits for its next one) instead of behind the whole narration.
             await RenderInterjectionsAsync(token).ConfigureAwait(false);
 
+            // A dialogue listens for the captain's answer (2026-12-19). Flight of 2026-12-15:
+            // the de-icing question was spoken between two sentences of a narration, the
+            // narration went on, and the 12 s answer window - which does not count the time
+            // the First Officer speaks - stayed open until the 60 s hard cap of the
+            // microphone. The narration now waits between two sentences while the dialogue
+            // listens, and the speech status is clear so the window counts. Only with a
+            // sentence ready: a stream with nothing to say is not held (the narrator's
+            // stall rule reads the starved time).
+            if (_mic is { IsBorrowed: true, IsListening: true } && stream.Reader.CanPeek && stream.Reader.TryPeek(out _))
+            {
+                if (heldSince is null)
+                {
+                    heldSince = DateTimeOffset.UtcNow;
+                    _store.Update(s => s with { NowPlaying = null });
+                }
+
+                await Task.Delay(StreamPoll, token).ConfigureAwait(false);
+                continue;
+            }
+
+            if (heldSince is { } since)
+            {
+                heldSince = null;
+                _eventLog.Record("speech.stream-held", new
+                {
+                    tag = request.Tag,
+                    heldMs = (long)(DateTimeOffset.UtcNow - since).TotalMilliseconds,
+                    by = "dialogue-listening",
+                });
+            }
+
             if (!stream.Reader.TryRead(out var segment))
             {
+                // Nothing is audible while the stream waits for its next sentence.
+                _store.Update(s => s.NowPlaying is null ? s : s with { NowPlaying = null });
                 stream.MarkStarved(DateTimeOffset.UtcNow);
                 using var poll = CancellationTokenSource.CreateLinkedTokenSource(token);
                 poll.CancelAfter(StreamPoll);

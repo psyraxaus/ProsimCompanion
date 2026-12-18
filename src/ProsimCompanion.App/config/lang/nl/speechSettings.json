@@ -238,7 +238,7 @@
       "hint": "Hoe de First Officer je hoort",
       "hearingNote": {
         "label": "Zeg het me als de FO mijn antwoord niet kan horen",
-        "hint": "Stelt de FO een vraag terwijl het luisteren gepauzeerd is, dan voegt de FO “Listening is paused.” toe. Zonder microfoonsignaal zegt de FO “I can't hear you — check the microphone.”",
+        "hint": "Stelt de FO een vraag en blijft het luisteren daarna 20 seconden gepauzeerd, dan zegt de FO één keer “Listening is paused.” Zonder microfoonsignaal zegt de FO “I can't hear you — check the microphone.”",
         "more": "Dit geldt voor de eigen vragen van de FO: de-icing, een walkaround-defect, een tech-log-bevestiging, een frequentieaanbod. De microfoonzin komt één keer per onderbreking van het signaal. De vragenkaart op het Status-bord toont dezelfde melding, en de knoppen beantwoorden de vraag nog steeds. Standaard uit."
       },
       "mode": {

@@ -35,7 +35,15 @@ public static class DeiceQuestionPhrases
     public static CaptainsQuestionPhrases Create(DeiceRequestStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
-        return Table with { YesReadbackFor = _ => store.Snapshot().AtPad ? PadReadback : null };
+        return Table with
+        {
+            YesReadbackFor = _ => store.Snapshot().AtPad ? PadReadback : null,
+            // "Request de-icing later" is not a yes (2026-12-19): the question is put off
+            // and handed back - it stays open, the FO asks again before start.
+            Interpret = (heard, question) => Briefings.ThreatsQuestionPhrases.SaysDeiceLater(heard) && store.Defer("voice")
+                ? QuestionReply.HandBack
+                : Table.Interpret(heard, question),
+        };
     }
 
     private static readonly IReadOnlyList<string> Grammar =

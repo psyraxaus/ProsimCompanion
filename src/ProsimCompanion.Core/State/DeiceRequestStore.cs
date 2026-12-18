@@ -52,7 +52,8 @@ public sealed record DeiceRequestSnapshot(
     bool KeepOpenOnTimeout = false,
     bool KeptOpenAfterTimeout = false,
     string Reminded = "",
-    bool AtPad = false) : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
+    bool AtPad = false,
+    bool DeferredByCaptain = false) : ICaptainsQuestionSnapshot<DeiceRequestSnapshot>
 {
     /// <summary>True when de-icing is to be called at the stand this cycle: requested, and
     /// not planned for the pad after the pushback (<see cref="AtPad"/>,
@@ -193,6 +194,7 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
                     AtPad = atPad,
                     KeepOpenOnTimeout = keepOpenOnTimeout && verdict == DeicePolicyVerdict.Ask,
                     KeptOpenAfterTimeout = s.KeptOpenAfterTimeout && verdict == DeicePolicyVerdict.Ask,
+                    DeferredByCaptain = s.DeferredByCaptain && verdict == DeicePolicyVerdict.Ask,
                 };
 
                 if (s.Asking.Answer is not null)
@@ -254,6 +256,52 @@ public sealed class DeiceRequestStore : CaptainsQuestionStore<DeiceRequestSnapsh
         }
 
         return base.ExpireOverdue(nowUtc);
+    }
+
+    /// <summary>Raised when the captain put the open question off ("de-icing later").</summary>
+    public event EventHandler? Deferred;
+
+    /// <summary>
+    /// The captain said "de-icing later" while the question was open (flight of 2026-12-15:
+    /// "Request de-icing later, and no additional threats" was only stored as a threat line).
+    /// Not an answer and not a decline: the question stays open with no TTL, on the Status
+    /// board and answerable by voice, it stops holding the departure sequence, and the FO
+    /// asks again at the reminder moments (<see cref="Remind"/>). False when no question is
+    /// open; true also when it was put off before.
+    /// </summary>
+    public bool Defer(string source)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        var open = false;
+        var changed = false;
+        Update(s =>
+        {
+            if (s.Asking.Answer is not null || s.Asking.Question is not { } question)
+            {
+                return s;
+            }
+
+            open = true;
+            if (s.DeferredByCaptain && s.KeptOpenAfterTimeout && question.Ttl is null)
+            {
+                return s;
+            }
+
+            changed = true;
+            return s with
+            {
+                KeptOpenAfterTimeout = true,
+                DeferredByCaptain = true,
+                Asking = s.Asking with { Question = question with { Ttl = null } },
+            };
+        });
+
+        if (changed)
+        {
+            Deferred?.Invoke(this, EventArgs.Empty);
+        }
+
+        return open;
     }
 
     /// <summary>Asks the kept-open question once more at a named moment ("beforeStart",

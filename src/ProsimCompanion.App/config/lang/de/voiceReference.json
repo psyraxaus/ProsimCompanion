@@ -252,6 +252,11 @@
         "title": "Zurücknehmen",
         "disregard": "Bricht die Durchsage ab, die der FO gerade spricht (Flugzeugzustand, Parkposition, verlorener Call), und bestätigt — läuft nichts, nur die Bestätigung."
       },
+      "correctFrequency": {
+        "title": "Richtige Frequenz",
+        "assigned": "Stellt COM1 auf die Frequenz ein, die SayIntentions ATC zugewiesen hat (die auf der Funk-Kachel). Ohne Zuweisung sagt der FO das.",
+        "station": "Dasselbe mit genannter Station. Der FO stellt sie nur ein, wenn ATC diese Station zugewiesen hat."
+      },
       "rto": {
         "title": "Startabbruch",
         "stop": "Nur im Startlauf: bricht den Start ab und startet die PM-Calls. Nach dem Abheben antwortet der FO „we're flying, captain“."
