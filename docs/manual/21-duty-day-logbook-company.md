@@ -50,7 +50,10 @@ route, block minutes, state (**planned**, **in progress**, **landed**) and the F
 
 - Say *"end duty day"*.
 - Press **End duty day** on the Duty Day page. The Flight Status page has the same button
-  beside the flight phase while a day is open.
+  beside the flight phase while a day is open. On Flight Status the button shows at the gate
+  (also before the first flight of the day) and from on-blocks after the arrival. It is not
+  there from the pushback to the taxi in, so a wrong press cannot close the day with the leg
+  open. The Duty Day page and the voice command work in every phase.
 - Answer *yes* to the FO. When the aircraft has been cold and dark, parked, with no new plan
   for 10 minutes, the FO asks once: *"Captain, is that the end of our duty day?"* Yes ends
   the day. No, or no answer, leaves it open, and the FO does not ask again that day.

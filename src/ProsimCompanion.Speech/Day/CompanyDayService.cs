@@ -737,7 +737,7 @@ public sealed class CompanyDayService : IVoiceFeature, ISessionFinalizationStep,
             }
 
             _stateFile.Save(ended);
-            _eventLog.Record("day.ended", new { dayId = ended.DayId, legs = ended.LegsCompleted, source });
+            _eventLog.Record("day.ended", new { dayId = ended.DayId, legs = ended.LegsCompleted, source, phase = _flight.CurrentPhase.ToString() });
             snapshot = _engine.BuildSnapshot(nowUtc);
         }
 

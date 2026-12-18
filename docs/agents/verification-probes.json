@@ -7520,6 +7520,31 @@
         "If the lamp stays red in the cruise: read aircraft.gear.Left.Gear / Nose.Gear / Right.Gear from the ProSim gateway and report the three values - '0 is up and locked' is read from the dataref name and was not verified live."
       ],
       "notes": "Commit BV (2026-12-19, rc.19 fixes 2; working default, no option; unverified live - ProSim was not running at build time). LOWW-EGLL 2026-11-15: GEAR green at 24,966 ft and at FL380. FlightMonitorPresentation.GearLamp(left, nose, right, gearDownFlag): all three >= 0.99 DownLocked (the rule of lg-gear-not-downlocked.json), all three <= 0.01 UpLocked, else InTransit; no leg reading = the aircraft.gearDown flag; no ProSim = dark. ProsimDataRefNames.GearLeftPosition / GearNosePosition / GearRightPosition. The board has no event for the lamp."
+    },
+    {
+      "id": "end-duty-day-button-phases-rc19",
+      "issue": 242,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "day.ended",
+        "fields": [
+          "dayId",
+          "source",
+          "phase"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Human: with a duty day open, the END DUTY DAY button on Flight Status is there at the gate (ColdAndDark, Preflight, Departure) and after on-blocks (Shutdown), and is not there in PushbackAndStart, TaxiOut, TakeoffRoll, the airborne phases, LandingRollout and TaxiIn.",
+        "Session: for each 'day.ended' read 'phase' and 'source'. A day.ended with source 'web' in a phase from PushbackAndStart to TaxiIn is not a failure of this probe (the Duty Day page keeps its button), but report it: ask the pilot which page it came from.",
+        "assert-absent: a 'day.ended' without 'phase'."
+      ],
+      "notes": "Commit BW (2026-12-19, rc.19 fixes 2; working default, no option; unverified live). LOWW-EGLL 2026-11-15: the button was on Flight Status at 17,579 ft and at FL380. FlightStatusPresentation.ShowEndDutyDay(dayActive, flightLive, phase): Unknown, the gate phases (FlightPhase.IsAtGate) and Shutdown show; no live flight shows. Day.razor and the voice command 'end duty day' have no phase rule. day.ended gains phase (CompanyDayService.TryEndDay)."
     }
   ]
 }

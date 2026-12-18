@@ -156,10 +156,13 @@
                     @* The rule's reason — the one-look answer to "why does it think we are on
                        approach?" (review 2026-08-29). *@
                     <span class="fs-reason" title="@T["flightStatus.hero.reasonTitle"]">@PhaseReason</span>
-                    @if (_day?.View is { Active: true } && _dayControl is not null)
+                    @if (_dayControl is not null
+                        && FlightStatusPresentation.ShowEndDutyDay(_day?.View is { Active: true }, FlightState.IsLive, FlightState.CurrentPhase))
                     {
                         @* End of duty is the pilot's act, on the Flight Status card as well as
-                           the Duty Day page (ADR-0019 §8; review 2026-11-05 — only Day.razor had it). *@
+                           the Duty Day page (ADR-0019 §8; review 2026-11-05 — only Day.razor had it).
+                           Not from the pushback to the taxi in (issue #242); the Duty Day page
+                           keeps its button in every phase. *@
                         <button type="button" class="btn secondary fs-end-day" @onclick="EndDay" title="@T["flightStatus.hero.leg.endDayTitle"]">@T["day.end"]</button>
                     }
                 </div>

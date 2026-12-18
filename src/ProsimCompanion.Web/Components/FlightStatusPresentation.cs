@@ -742,6 +742,20 @@ public static class FlightStatusPresentation
         return StatusRow.Pill(id, labelTextId, connected ? "tone-ok" : "tone-neutral",
             connected ? DisplayText.Id("flightStatus.services.connected") : null);
     }
+    // ── END DUTY DAY button (issue #242) ─────────────────────────────────────────────
+
+    /// <summary>True when the hero card offers END DUTY DAY (issue #242, LOWW→EGLL 2026-11-15:
+    /// the button was there in the climb and in the cruise, where a wrong press closes the
+    /// day with the leg open). With a day open the button shows at the gate (cold and dark,
+    /// preflight, boarding — also before the first flight of the day) and from on-blocks
+    /// after the arrival (the shutdown phase). It is hidden from the pushback to the taxi
+    /// in: pushback and start, taxi out, the takeoff roll, airborne, the landing rollout
+    /// and the taxi in. With no flight data (the sim or ProSim is off) the phase says
+    /// nothing, and the button shows — the pilot must be able to end the day then.</summary>
+    public static bool ShowEndDutyDay(bool dayActive, bool flightLive, FlightPhase phase)
+        => dayActive
+            && (!flightLive || phase is FlightPhase.Unknown || phase.IsAtGate() || phase == FlightPhase.Shutdown);
+
     // ── Radios tile (owner request 2026-10-25) ───────────────────────────────────────
 
     /// <summary>The tile from the radio store: COM1, what ATC expects, the verdict class and

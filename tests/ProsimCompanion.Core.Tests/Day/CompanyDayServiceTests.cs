@@ -581,6 +581,19 @@ public sealed class CompanyDayServiceTests : IDisposable
         Assert.Equal(debrief.Text, File.ReadAllText(summaryFile)); // the written summary says the same
     }
 
+    [Fact]
+    public void TheDayEndedEvent_CarriesThePhase_Issue242()
+    {
+        _service.TryStartDay("test", T0);
+        _phases.SetPhase(FlightPhase.Shutdown);
+
+        Assert.True(_service.TryEndDay("web", T0.AddMinutes(100)));
+
+        var ended = Assert.Single(ReadEvents("day.ended"), e => e.Contains("\"type\":\"day.ended\"", StringComparison.Ordinal));
+        Assert.Contains("\"source\":\"web\"", ended, StringComparison.Ordinal);
+        Assert.Contains("\"phase\":\"Shutdown\"", ended, StringComparison.Ordinal);
+    }
+
     private IReadOnlyList<string> ReadEvents()
     {
         var lines = new List<string>();
