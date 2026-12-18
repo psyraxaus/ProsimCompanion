@@ -590,6 +590,16 @@
       },
       "airDelay": "Air answer delay",
       "chime": "Interphone chime before calls",
+      "prosimChime": {
+        "label": "Use ProSim's cabin chime (overhead CALLS button)",
+        "hint": "The app pushes the overhead CALLS button for a moment. ProSim then plays its own chime through ProSim audio. On the real aircraft this button calls the cabin, so the button light or the ATTND indication can show for a moment. If the push fails, the app's own chime plays."
+      },
+      "prosimChimeButton": {
+        "label": "CALLS button",
+        "hint": "The overhead CALLS button the app pushes for ProSim's chime.",
+        "fwd": "FWD",
+        "aft": "AFT"
+      },
       "dingStartup": {
         "label": "Ding on startup",
         "hint": "Cabin chime when the app starts."

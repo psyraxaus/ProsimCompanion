@@ -771,6 +771,16 @@ public static class ProsimDataRefNames
     public const string OhCallsMech = "system.switches.S_OH_CALLS_MECH"; // [0:Normal, 1:Pushed]
     public const string OhCallsFwd = "system.switches.S_OH_CALLS_FWD";  // [0:Normal, 1:Pushed]
 
+    /// <summary>ProSimAudio's sound state of the cabin call chimes and the three ACP CALL
+    /// lamps — read-only, watched for 2 s after the app's CALLS press so a flight shows
+    /// whether ProSim played the chime and lit the lamp (<c>cabin.chime</c> event,
+    /// 2026-12-19). Byte in ProSim; 0 = off. The values while on are unverified live.</summary>
+    public static readonly DataRef<int> AudioCabinCallFwd = new("system.audio.Cabin_call_fwd", DataRefTier.Frequent, 0);
+    public static readonly DataRef<int> AudioCabinCallAft = new("system.audio.Cabin_call_aft", DataRefTier.Frequent, 0);
+    public static readonly DataRef<int> AspCabCall = new("system.indicators.I_ASP_CAB_CALL", DataRefTier.Frequent, 0);
+    public static readonly DataRef<int> Asp2CabCall = new("system.indicators.I_ASP2_CAB_CALL", DataRefTier.Frequent, 0);
+    public static readonly DataRef<int> Asp3CabCall = new("system.indicators.I_ASP3_CAB_CALL", DataRefTier.Frequent, 0);
+
     // Fire test
     public const string FireApuTest = "system.switches.S_OH_FIRE_APU_TEST";
 

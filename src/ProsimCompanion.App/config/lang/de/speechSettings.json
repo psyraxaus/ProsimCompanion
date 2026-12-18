@@ -590,6 +590,16 @@
       },
       "airDelay": "Annahmeverzögerung in der Luft",
       "chime": "Interphone-Gong vor Rufen",
+      "prosimChime": {
+        "label": "Kabinengong von ProSim verwenden (CALLS-Taste im Overhead)",
+        "hint": "Die App drückt kurz die CALLS-Taste im Overhead. ProSim spielt dann seinen eigenen Gong über ProSim-Audio. Im echten Flugzeug ruft diese Taste die Kabine, daher kann das Tastenlicht oder die ATTND-Anzeige kurz erscheinen. Schlägt der Tastendruck fehl, spielt der Gong der App."
+      },
+      "prosimChimeButton": {
+        "label": "CALLS-Taste",
+        "hint": "Die CALLS-Taste im Overhead, die die App für den ProSim-Gong drückt.",
+        "fwd": "FWD",
+        "aft": "AFT"
+      },
       "dingStartup": {
         "label": "Gong beim Start",
         "hint": "Kabinengong, wenn die App startet."

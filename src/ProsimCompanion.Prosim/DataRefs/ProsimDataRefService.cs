@@ -191,28 +191,54 @@ public sealed class ProsimDataRefService : IProsimDataRefs, IDataRefSubscription
             }
 
             var options = _options.CurrentValue;
+            IDataRefBackend? pressedOn = null;
             try
             {
                 _logger.LogDebug("Momentary press on {DataRef}", request.Name);
                 var backend = RequireBackend();
                 await backend.WriteValueAsync(request.Name, 1, shutdownToken).ConfigureAwait(false);
+                pressedOn = backend;
                 await Task.Delay(options.MomentaryPressHoldMs, shutdownToken).ConfigureAwait(false);
                 await backend.WriteValueAsync(request.Name, 0, shutdownToken).ConfigureAwait(false);
+                pressedOn = null;
                 request.Completion.TrySetResult();
             }
             catch (OperationCanceledException) when (shutdownToken.IsCancellationRequested)
             {
+                await ReleaseAsync(pressedOn, request.Name).ConfigureAwait(false);
                 request.Completion.TrySetCanceled(shutdownToken);
                 throw;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Momentary press on {DataRef} failed", request.Name);
+                await ReleaseAsync(pressedOn, request.Name).ConfigureAwait(false);
                 request.Completion.TrySetException(ex);
             }
 
             // Gap between presses so consecutive presses can never blur together in ProSim.
             await Task.Delay(options.MomentaryPressGapMs, shutdownToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>A press that wrote 1 and then failed or was stopped must not leave the button
+    /// pushed (2026-12-19, with the CALLS press for ProSim's cabin chime): one more write of
+    /// 0, best effort — the link may be the thing that failed.</summary>
+    private async Task ReleaseAsync(IDataRefBackend? pressedOn, string name)
+    {
+        if (pressedOn is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await pressedOn.WriteValueAsync(name, 0, CancellationToken.None).ConfigureAwait(false);
+            _logger.LogWarning("Momentary press on {DataRef} did not finish — the switch was written back to 0", name);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Momentary press on {DataRef} did not finish and the write back to 0 failed — the switch may read pushed", name);
         }
     }
 

@@ -590,6 +590,16 @@
       },
       "airDelay": "空中での応答遅延",
       "chime": "呼び出し前のインターフォンチャイム",
+      "prosimChime": {
+        "label": "ProSim の客室チャイムを使う（オーバーヘッドの CALLS ボタン）",
+        "hint": "アプリがオーバーヘッドの CALLS ボタンを一瞬押します。すると ProSim が自分のチャイムを ProSim オーディオで鳴らします。実機ではこのボタンは客室を呼び出すため、ボタンのライトや ATTND 表示が一瞬出ることがあります。押下に失敗した場合は、アプリのチャイムが鳴ります。"
+      },
+      "prosimChimeButton": {
+        "label": "CALLS ボタン",
+        "hint": "ProSim のチャイムのためにアプリが押すオーバーヘッドの CALLS ボタン。",
+        "fwd": "FWD",
+        "aft": "AFT"
+      },
       "dingStartup": {
         "label": "起動時のチャイム",
         "hint": "アプリ起動時のキャビンチャイム。"

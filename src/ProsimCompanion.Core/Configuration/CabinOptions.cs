@@ -108,6 +108,17 @@ public sealed class CabinOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.cabin.chime", DependsOn = "Enabled")]
     public bool Chime { get; set; } = true;
 
+    /// <summary>ProSim's own cabin chime in place of the synthesized ding-dong (2026-12-19,
+    /// off by default): the app presses the overhead CALLS button for a moment and ProSim
+    /// plays its chime through ProSim audio. For the purser's call, the two dings and a spoken
+    /// line with the cabin chime. When the press fails the synthesized chime plays.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.cabin.prosimChime")]
+    public bool UseProsimChime { get; set; }
+
+    /// <summary>Which CALLS button the app presses for ProSim's chime: "FWD" or "AFT".</summary>
+    [OptionField(FieldKind.Select, "speechSettings.cabin.prosimChimeButton", Choices = "cabinCallsButton", DependsOn = "UseProsimChime", Advanced = true)]
+    public string ProsimChimeButton { get; set; } = "FWD";
+
     /// <summary>Optional ambient cabin events (boarding-delay call). Off by default.</summary>
     [OptionField(FieldKind.Bool, "speechSettings.cabin.ambient", DependsOn = "Enabled")]
     public bool AmbientEvents { get; set; }

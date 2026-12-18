@@ -36,6 +36,8 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton<ITtsProvider, Sapi5TtsProvider>();
         services.AddSingleton<TtsRouter>();
         services.AddSingleton<ISpeechPlayback, SpeechPlayback>();
+        // The one seam of the cabin chime: synthesized, or ProSim's own (cabin.useProsimChime).
+        services.AddSingleton<Cabin.ICabinChime, Cabin.CabinChime>();
         services.AddSingleton<IAudioDeviceCatalog, AudioDeviceCatalog>();
         services.AddSingleton<ISpeechDiagnostics, SpeechDiagnosticsService>();
         services.AddStartupModule<SpeechArbiterService>();

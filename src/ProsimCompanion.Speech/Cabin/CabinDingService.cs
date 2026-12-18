@@ -19,6 +19,7 @@ public sealed class CabinDingService : IHostedService, IDisposable
     private readonly ISpeechPlayback _playback;
     private readonly IOptionsMonitor<CabinOptions> _options;
     private readonly ILogger<CabinDingService> _logger;
+    private readonly ICabinChime? _cabinChime;
     private readonly CancellationTokenSource _shutdown = new();
     private LoadsheetSlotStatus _lastFinalStatus = LoadsheetSlotStatus.None;
     private IDisposable? _subscription;
@@ -27,8 +28,10 @@ public sealed class CabinDingService : IHostedService, IDisposable
         LoadsheetStore loadsheets,
         ISpeechPlayback playback,
         IOptionsMonitor<CabinOptions> options,
-        ILogger<CabinDingService> logger)
+        ILogger<CabinDingService> logger,
+        ICabinChime? cabinChime = null)
     {
+        _cabinChime = cabinChime;
         ArgumentNullException.ThrowIfNull(loadsheets);
         ArgumentNullException.ThrowIfNull(playback);
         ArgumentNullException.ThrowIfNull(options);
@@ -79,11 +82,23 @@ public sealed class CabinDingService : IHostedService, IDisposable
         {
             try
             {
-                await _playback.PlayChimeAsync("cabin", _shutdown.Token, "cabin ding: " + reason).ConfigureAwait(false);
+                // Through the one cabin-chime seam: the synthesized chime, or ProSim's own.
+                if (_cabinChime is not null)
+                {
+                    await _cabinChime.RingAsync("cabin ding: " + reason, _shutdown.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    await _playback.PlayChimeAsync("cabin", _shutdown.Token, "cabin ding: " + reason).ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {
                 // shutdown — fine
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Cabin ding ({Reason}) failed", reason);
             }
         });
 }

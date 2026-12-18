@@ -47,6 +47,12 @@ public static class ProsimWriteGate
         // when ground initiates an interphone call. Press-only via PressMomentaryAsync.
         ProsimDataRefNames.OhCallsMech,
 
+        // ProSim's own cabin chime (2026-12-19, option cabin.useProsimChime, off by default):
+        // momentary CALLS FWD or AFT press so ProSim's pipeline plays the cabin call chime
+        // through ProSim audio. Press-only via PressMomentaryAsync, like the MECH call.
+        ProsimDataRefNames.OhCallsFwd,
+        ProsimDataRefNames.OhCallsAft,
+
         // Planning / pax
         ProsimDataRefNames.EfbPlannedFuel.Name,
         ProsimDataRefNames.EfbPlannedCargoKg.Name,

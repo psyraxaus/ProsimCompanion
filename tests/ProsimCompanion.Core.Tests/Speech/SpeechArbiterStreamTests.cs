@@ -79,6 +79,63 @@ public sealed class SpeechArbiterStreamTests : IDisposable
         }
     }
 
+    // ---- ProSim's own cabin chime (2026-12-19): a line with the "cabin" chime goes through the seam ----
+
+    private SpeechArbiterService ArbiterWith(ISpeechPlayback playback, ProsimCompanion.Speech.Cabin.ICabinChime? chime)
+    {
+        var speech = SpeechTestSupport.SpeechMonitor(new SpeechOptions());
+        var voices = new Moq.Mock<Microsoft.Extensions.Options.IOptionsMonitor<VoicesOptions>>();
+        voices.SetupGet(m => m.CurrentValue).Returns(new VoicesOptions());
+        var store = new SpeechStatusStore();
+        return new SpeechArbiterService(
+            speech, voices.Object,
+            new TtsRouter([_provider], speech, store, NullLogger<TtsRouter>.Instance),
+            playback, _phases, store, SpeechTestSupport.TempEventLog(),
+            NullLogger<SpeechArbiterService>.Instance, new QuietState(), cabinChime: chime);
+    }
+
+    [Fact]
+    public async Task ALineWithTheCabinChime_RingsThroughTheSeam_WithoutASecondWaitForAtc_BeforeTheVoice()
+    {
+        var order = new List<string>();
+        var playback = new Moq.Mock<ISpeechPlayback>();
+        playback.Setup(p => p.PlayAsync(Moq.It.IsAny<byte[]>(), Moq.It.IsAny<CancellationToken>(), Moq.It.IsAny<bool?>()))
+            .Callback(() => order.Add("voice")).Returns(Task.CompletedTask);
+        var chime = new Moq.Mock<ProsimCompanion.Speech.Cabin.ICabinChime>();
+        chime.Setup(c => c.RingAsync(Moq.It.IsAny<string>(), Moq.It.IsAny<CancellationToken>(), Moq.It.IsAny<bool>()))
+            .Callback(() => order.Add("chime")).Returns(Task.CompletedTask);
+        using var arbiter = ArbiterWith(playback.Object, chime.Object);
+
+        await arbiter.EnqueueAsync(new SpeechRequest("Boarding complete.", Tag: "gsx.boarding-complete", Chime: "cabin", Role: SpeechRole.Purser));
+
+        chime.Verify(c => c.RingAsync("gsx.boarding-complete", Moq.It.IsAny<CancellationToken>(), false), Moq.Times.Once);
+        playback.Verify(p => p.PlayChimeAsync(Moq.It.IsAny<string>(), Moq.It.IsAny<CancellationToken>(), Moq.It.IsAny<string?>()), Moq.Times.Never);
+        Assert.Equal(["chime", "voice"], order);
+    }
+
+    [Fact]
+    public async Task TheCompanyChime_StaysSynthesized_AndWithNoSeamTheCabinChimeDoesToo()
+    {
+        var playback = new Moq.Mock<ISpeechPlayback>();
+        playback.Setup(p => p.PlayAsync(Moq.It.IsAny<byte[]>(), Moq.It.IsAny<CancellationToken>(), Moq.It.IsAny<bool?>())).Returns(Task.CompletedTask);
+        playback.Setup(p => p.PlayChimeAsync(Moq.It.IsAny<string>(), Moq.It.IsAny<CancellationToken>(), Moq.It.IsAny<string?>())).Returns(Task.CompletedTask);
+        var chime = new Moq.Mock<ProsimCompanion.Speech.Cabin.ICabinChime>();
+        using (var arbiter = ArbiterWith(playback.Object, chime.Object))
+        {
+            await arbiter.EnqueueAsync(new SpeechRequest("Company message.", Tag: "company.message", Chime: "company"));
+        }
+
+        playback.Verify(p => p.PlayChimeAsync("company", Moq.It.IsAny<CancellationToken>(), "company.message"), Moq.Times.Once);
+        chime.Verify(c => c.RingAsync(Moq.It.IsAny<string>(), Moq.It.IsAny<CancellationToken>(), Moq.It.IsAny<bool>()), Moq.Times.Never);
+
+        using (var arbiter = ArbiterWith(playback.Object, chime: null))
+        {
+            await arbiter.EnqueueAsync(new SpeechRequest("Boarding complete.", Tag: "gsx.boarding-complete", Chime: "cabin"));
+        }
+
+        playback.Verify(p => p.PlayChimeAsync("cabin", Moq.It.IsAny<CancellationToken>(), "gsx.boarding-complete"), Moq.Times.Once);
+    }
+
     private readonly EchoProvider _provider = new();
     private readonly RecordingPlayback _playback = new();
     private readonly FakePhaseSource _phases = new();

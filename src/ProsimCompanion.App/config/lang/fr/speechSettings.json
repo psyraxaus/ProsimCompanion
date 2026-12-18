@@ -590,6 +590,16 @@
       },
       "airDelay": "Délai de réponse en vol",
       "chime": "Carillon interphone avant les appels",
+      "prosimChime": {
+        "label": "Utiliser le carillon cabine de ProSim (bouton CALLS du panneau supérieur)",
+        "hint": "L'application appuie un instant sur le bouton CALLS du panneau supérieur. ProSim joue alors son propre carillon par l'audio ProSim. Sur l'avion réel, ce bouton appelle la cabine : le voyant du bouton ou l'indication ATTND peut donc s'afficher un instant. Si l'appui échoue, le carillon de l'application est joué."
+      },
+      "prosimChimeButton": {
+        "label": "Bouton CALLS",
+        "hint": "Le bouton CALLS du panneau supérieur sur lequel l'application appuie pour le carillon de ProSim.",
+        "fwd": "FWD",
+        "aft": "AFT"
+      },
       "dingStartup": {
         "label": "Carillon au démarrage",
         "hint": "Carillon cabine quand l'app démarre."

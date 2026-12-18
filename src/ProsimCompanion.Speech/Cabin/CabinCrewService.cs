@@ -89,6 +89,7 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
 
     // After the end of the duty day the cabin does not call (2026-12-12). Optional: tests without it.
     private readonly Core.Day.AfterDutyQuiet? _afterDuty;
+    private readonly ICabinChime? _cabinChime;
 
     public CabinCrewService(
         IProsimDataRefs dataRefs,
@@ -110,9 +111,11 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         ILegBoundaryEvents? legBoundary = null,
         IOptionsMonitor<GsxOptions>? gsxOptions = null,
         SayIntentions.HoldSignal? hold = null,
-        Core.Day.AfterDutyQuiet? afterDuty = null)
+        Core.Day.AfterDutyQuiet? afterDuty = null,
+        ICabinChime? cabinChime = null)
     {
         _afterDuty = afterDuty;
+        _cabinChime = cabinChime;
         _gsxOptions = gsxOptions;
         _hold = hold;
         ArgumentNullException.ThrowIfNull(dataRefs);
@@ -642,7 +645,15 @@ public sealed class CabinCrewService : Core.Hosting.IStartupModule, IDisposable,
         {
             try
             {
-                await _playback.PlayChimeAsync("cabin", _shutdown.Token, "cabin call").ConfigureAwait(false);
+                // Through the one cabin-chime seam: the synthesized chime, or ProSim's own.
+                if (_cabinChime is not null)
+                {
+                    await _cabinChime.RingAsync("cabin call", _shutdown.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    await _playback.PlayChimeAsync("cabin", _shutdown.Token, "cabin call").ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

@@ -38,6 +38,7 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
     private readonly Core.Diagnostics.Metrics.VoiceTurnTracker? _turns;
     private readonly Core.Persona.IFoRosterService? _roster;
     private readonly Recognition.IMicOwnership? _mic;
+    private readonly Cabin.ICabinChime? _cabinChime;
 
     private readonly SpeechArbiterCore _core;
     private volatile string? _lastRendered;
@@ -68,8 +69,10 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         Core.Persona.IFoRosterService? roster = null,
         Recognition.IMicOwnership? mic = null,
         SayIntentions.AtcRadioWatch? atcRadio = null,
-        IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null)
+        IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null,
+        Cabin.ICabinChime? cabinChime = null)
     {
+        _cabinChime = cabinChime;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(voices);
         ArgumentNullException.ThrowIfNull(router);
@@ -465,7 +468,16 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         {
             try
             {
-                await _playback.PlayChimeAsync(request.Chime!, token, request.Tag ?? "speech").ConfigureAwait(false);
+                // The cabin chime goes through its one seam (the synthesized chime, or
+                // ProSim's own); this slot already waited for ATC, so the chime does not.
+                if (_cabinChime is not null && string.Equals(request.Chime!.Trim(), "cabin", StringComparison.OrdinalIgnoreCase))
+                {
+                    await _cabinChime.RingAsync(request.Tag ?? "speech", token, waitForAtc: false).ConfigureAwait(false);
+                }
+                else
+                {
+                    await _playback.PlayChimeAsync(request.Chime!, token, request.Tag ?? "speech").ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

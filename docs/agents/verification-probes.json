@@ -7545,6 +7545,33 @@
         "assert-absent: a 'day.ended' without 'phase'."
       ],
       "notes": "Commit BW (2026-12-19, rc.19 fixes 2; working default, no option; unverified live). LOWW-EGLL 2026-11-15: the button was on Flight Status at 17,579 ft and at FL380. FlightStatusPresentation.ShowEndDutyDay(dayActive, flightLive, phase): Unknown, the gate phases (FlightPhase.IsAtGate) and Shutdown show; no live flight shows. Day.razor and the voice command 'end duty day' have no phase rule. day.ended gains phase (CompanyDayService.TryEndDay)."
+    },
+    {
+      "id": "cabin-chime-prosim-rc19",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "cabin.chime",
+        "fields": [
+          "source",
+          "reason",
+          "fallback"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Precondition: Settings -> Crew & Company -> Cabin Crew -> 'Use ProSim's cabin chime (overhead CALLS button)' is on (CALLS button FWD). With the option off every 'cabin.chime' has source 'synth' and fallback false: report 'option off', not a failure.",
+        "assert-present: with the option on and ProSim connected, a 'cabin.chime' with source 'prosim', button 'FWD' (or 'AFT' when chosen) and fallback false for each of: reason 'cabin ding: startup' (when 'Ding on startup' is on), 'cabin ding: final loadsheet', 'cabin call' (the purser's cabin-secure report, the cruise query), and a line tag such as 'gsx.boarding-complete'.",
+        "Session: report 'prosimSoundSeen' and 'acpCallLampSeen' of each 'prosim' event. Both false on every event = ProSim did not react to the push in 2 s, or the on-values of those datarefs are not as assumed: ask the pilot whether the chime was heard.",
+        "assert-absent: with the option on and ProSim connected, a 'cabin.chime' with source 'synth' and fallback true (the push failed), and an 'audio.chime' with chime 'cabin' within 2 s of a 'cabin.chime' with source 'prosim' (two chimes).",
+        "Human: ProSim's own chime was heard through ProSim audio, once per call; the purser's voice began after the chime, not over it; the overhead CALLS button did not stay pushed; whether the button light or an ATTND indication showed."
+      ],
+      "notes": "Commit BX (2026-12-19, rc.19 fixes 2; option cabin.useProsimChime, off by default; unverified live). Owner's observation on the hardware (ProSim 1.76b8): a push of the overhead CALLS button plays ProSim's cabin chime. CabinChime.RingAsync is the one seam of CabinCrewService.RingAndWaitAsync, CabinDingService.Play and the arbiter's Chime 'cabin' path; the press is ProsimDataRefs.PressMomentaryAsync on S_OH_CALLS_FWD / _AFT (write gate, press-only); after the press the call waits CabinChime.ProsimChimeSettle (500 ms). Fields confirmed against the Record calls in CabinChime.SynthAsync and ReportAfterSampleAsync; 'button' is absent on a synth event with the option off (null is not written), so it is not a required field."
     }
   ]
 }

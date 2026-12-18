@@ -590,6 +590,16 @@
       },
       "airDelay": "Antwoordvertraging in de lucht",
       "chime": "Interphone-gong voor oproepen",
+      "prosimChime": {
+        "label": "Cabinegong van ProSim gebruiken (CALLS-knop op het overhead)",
+        "hint": "De app drukt kort op de CALLS-knop op het overhead. ProSim speelt dan zijn eigen gong via ProSim-audio. In het echte vliegtuig roept deze knop de cabine, dus het knoplampje of de ATTND-indicatie kan kort verschijnen. Mislukt de druk, dan speelt de gong van de app."
+      },
+      "prosimChimeButton": {
+        "label": "CALLS-knop",
+        "hint": "De CALLS-knop op het overhead waarop de app drukt voor de gong van ProSim.",
+        "fwd": "FWD",
+        "aft": "AFT"
+      },
       "dingStartup": {
         "label": "Gong bij opstarten",
         "hint": "Cabinegong wanneer de app start."

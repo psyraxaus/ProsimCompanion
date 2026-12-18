@@ -590,6 +590,16 @@
       },
       "airDelay": "Retardo de respuesta en vuelo",
       "chime": "Timbre de interfono antes de las llamadas",
+      "prosimChime": {
+        "label": "Usar el timbre de cabina de ProSim (botón CALLS del panel superior)",
+        "hint": "La aplicación pulsa un momento el botón CALLS del panel superior. ProSim reproduce entonces su propio timbre por el audio de ProSim. En el avión real este botón llama a la cabina, así que la luz del botón o la indicación ATTND pueden verse un momento. Si la pulsación falla, suena el timbre de la aplicación."
+      },
+      "prosimChimeButton": {
+        "label": "Botón CALLS",
+        "hint": "El botón CALLS del panel superior que la aplicación pulsa para el timbre de ProSim.",
+        "fwd": "FWD",
+        "aft": "AFT"
+      },
       "dingStartup": {
         "label": "Timbre al arrancar",
         "hint": "Timbre de cabina cuando arranca la app."

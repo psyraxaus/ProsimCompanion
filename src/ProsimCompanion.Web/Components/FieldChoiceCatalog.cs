@@ -139,6 +139,9 @@ public static class FieldChoiceCatalog
                 ("afterFinalLoadsheet", T["gsxSettings.questions.tugPushbackOptions.afterFinalLoadsheet"].Value),
             ],
 
+            // ---- Cabin crew: the CALLS button pressed for ProSim's own chime ----
+            ["cabinCallsButton"] = T => [("FWD", T["speechSettings.cabin.prosimChimeButton.fwd"].Value), ("AFT", T["speechSettings.cabin.prosimChimeButton.aft"].Value)],
+
             // ---- Audio Control ----
             ["audioBackend"] = T => [("coreAudio", T["audioSettings.general.backend.coreAudio"].Value), ("voiceMeeter", T["audioSettings.general.backend.voiceMeeter"].Value)],
             ["coreAudioAcp"] = T => [("captain", T["audioSettings.coreAudio.acp.captain"].Value), ("firstOfficer", T["audioSettings.coreAudio.acp.firstOfficer"].Value), ("observer", T["audioSettings.coreAudio.acp.observer"].Value)],

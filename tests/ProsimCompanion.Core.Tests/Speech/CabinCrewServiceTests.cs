@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using ProsimCompanion.Core.Aircraft.Ofp;
+using ProsimCompanion.Core.Aircraft;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Flight;
 using ProsimCompanion.Core.State;
@@ -87,6 +88,68 @@ public sealed class CabinCrewServiceTests : IDisposable
         Assert.Equal(CabinSecureState.Secure, _store.Snapshot().CabinSecure);
         Assert.Equal(1, _secured);
         Assert.Contains("cabin.secure", _arbiter.Tags);
+    }
+
+    // ---- ProSim's own cabin chime (2026-12-19): the purser's call goes through the one seam ----
+
+    private CabinCrewService WithChime(ICabinChime chime, ISpeechPlayback playback)
+    {
+        _service.Dispose();                                           // the fixture's own service must not report too
+        _options.Chime = true;
+        var options = new Mock<IOptionsMonitor<CabinOptions>>();
+        options.SetupGet(o => o.CurrentValue).Returns(() => _options);
+        var service = new CabinCrewService(
+            _dataRefs, _flightData, _flight, _groundFacts, _arbiter, playback, options.Object,
+            SpeechTestSupport.TempEventLog(), _store, _gsx, _ofp,
+            NullLogger<CabinCrewService>.Instance, _signals, afterDuty: new AfterDutyQuiet(_dutyDay, _ofp), cabinChime: chime);
+        service.Attach();
+        return service;
+    }
+
+    [Fact]
+    public void ThePursersCall_RingsThroughTheChimeSeam_BeforeThePurserSpeaks()
+    {
+        var requestsAtRing = -1;
+        var chime = new Mock<ICabinChime>();
+        chime.Setup(c => c.RingAsync(It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))
+            .Callback(() => requestsAtRing = _arbiter.Requests.Count)
+            .Returns(Task.CompletedTask);
+        var playback = new Mock<ISpeechPlayback>();
+        using var service = WithChime(chime.Object, playback.Object);
+        _groundFacts.Facts = GroundFacts.None with { BeaconOn = true };
+
+        service.Tick();
+        WaitForReport("cabin.secure");
+
+        chime.Verify(c => c.RingAsync("cabin call", It.IsAny<CancellationToken>(), true), Times.Once); // it waits for ATC itself
+        Assert.Equal(0, requestsAtRing);                              // the chime and its settle come before the voice
+        playback.Verify(p => p.PlayChimeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<string?>()), Times.Never);
+        Assert.Contains("cabin.secure", _arbiter.Tags);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePursersCall_WithTheRealSeam_SynthWhenOff_CallsButtonWhenOn(bool useProsim)
+    {
+        _options.UseProsimChime = useProsim;
+        var playback = new Mock<ISpeechPlayback>();
+        playback.Setup(p => p.PlayChimeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>(), It.IsAny<string?>())).Returns(Task.CompletedTask);
+        var options = new Mock<IOptionsMonitor<CabinOptions>>();
+        options.SetupGet(o => o.CurrentValue).Returns(() => _options);
+        using var chime = new CabinChime(options.Object, playback.Object, _dataRefs, SpeechTestSupport.TempEventLog(), NullLogger<CabinChime>.Instance)
+        {
+            Delay = (_, _) => Task.CompletedTask,
+        };
+        using var service = WithChime(chime, playback.Object);
+        _groundFacts.Facts = GroundFacts.None with { BeaconOn = true };
+
+        service.Tick();
+        WaitForReport("cabin.secure");
+
+        var presses = _dataRefs.Writes.Count(w => w.Name == ProsimDataRefNames.OhCallsFwd && Equals(w.Value, "press"));
+        Assert.Equal(useProsim ? 1 : 0, presses);
+        playback.Verify(p => p.PlayChimeAsync("cabin", It.IsAny<CancellationToken>(), "cabin call"), useProsim ? Times.Never() : Times.Once());
     }
 
     [Fact]
