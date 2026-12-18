@@ -300,6 +300,10 @@ public static class SpeechServiceCollectionExtensions
         services.AddSingleton(p => Gsx.DeiceQuestionPhrases.Create(p.GetRequiredService<DeiceRequestStore>()));
         services.AddSingleton(Gsx.TurnaroundStartPhrases.Table);
         services.AddSingleton(Day.EndOfDutyPhrases.Table);
+        // The set-up warnings (2026-12-19): no SimBrief pilot ID, no duty day open.
+        services.AddSingleton(Day.StartDutyPhrases.Table);
+        services.AddSingleton<Day.IDutyDayStarter>(p => p.GetRequiredService<Day.CompanyDayService>());
+        services.AddStartupModule<Day.SetupWarningService>();
         // "Any other threats, captain?" after the emergency half of the takeoff briefing
         // (issue #180): free-text answer, noted on the Core store.
         services.AddSingleton<Gsx.CaptainsQuestionPhrases>(p => Briefings.ThreatsQuestionPhrases.Create(

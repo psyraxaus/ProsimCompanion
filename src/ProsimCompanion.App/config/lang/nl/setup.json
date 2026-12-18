@@ -25,6 +25,7 @@
         "hint": "Leest de IOS-opties waarvan deze app afhangt en toont welke afwijken. Verandert nooit iets uit zichzelf.",
         "more": "Deurlogica, automatische grondstroom, datalink-laden en het tanktempo. Rijen voor een functie die hierboven uitstaat worden niet getoond."
       },
+      "warnMissingSetup": { "label": "Waarschuwen bij ontbrekende instellingen (SimBrief-piloot-ID, dienstdag)", "hint": "Toont een waarschuwing op Vluchtstatus en op het GSX-statusbord wanneer ProSim geen SimBrief-piloot-ID heeft, of wanneer een vluchtplan is geladen en geen dienstdag open is. De eerste officier zegt het één keer en biedt aan de dienstdag te starten." },
       "off": "Uit. Er wordt niets gelezen.",
       "reading": "ProSims opties worden gelezen…",
       "waitConnect": "Verschijnt zodra ProSim verbonden is.",

@@ -123,7 +123,7 @@ public sealed class FlightProgressService : IDisposable
             var view = _flight.Snapshot();
             var inputs = new FlightProgressInputs(
                 view.Phase, view.IsLive, view.Data, _times.Snapshot(), ofp, _gateStatus.Snapshot().StdUtc,
-                airports.Origin, airports.Destination, airports.Alternate);
+                airports.Origin, airports.Destination, airports.Alternate, RawVnavDistance());
 
             FlightProgressSnapshot snapshot;
             TodApproaching? tod;
@@ -210,6 +210,12 @@ public sealed class FlightProgressService : IDisposable
                 leadMinutes = tod.LeadMinutes,
                 estimate = true,
                 method = "3:1 rule on the great-circle direct distance",
+                // For checks only (2026-12-19): the valid FMS route distance, and what the
+                // estimate would be on it. The estimate itself stays on the direct distance.
+                fmsDistanceToGoNm = tod.FmsDistanceToGoNm is { } fmsNm ? Math.Round(fmsNm, 1) : (double?)null,
+                minutesToTodOnFmsDistance = tod.FmsDistanceToGoNm is { } routeNm && tod.GroundSpeedKt > 0
+                    ? Math.Round(Math.Max(0, routeNm - tod.DescentDistanceNm) / tod.GroundSpeedKt * 60.0, 1)
+                    : (double?)null,
                 destination = snapshot.Destination?.Icao,
                 vnavDistanceRemainingRaw = RawVnavDistance(),
                 fmsTimeToDestSecRaw = RawFmsTimeToDestination(),

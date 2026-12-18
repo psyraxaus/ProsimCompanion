@@ -63,6 +63,10 @@
       "saved": "저장했습니다.",
       "saveFailed": "저장 실패: {0}"
     },
+    "setupWarnings": {
+      "noPilotId": { "title": "ProSim에 SimBrief 조종사 ID가 없습니다.", "text": "SimBrief에서 비행 계획을 불러올 수 없습니다. ProSim EFB에서 ID를 설정하십시오." },
+      "noDutyDay": { "title": "열려 있는 근무일이 없습니다.", "text": "이 비행은 로그북에 기록되지 않습니다." }
+    },
     "configProblems": {
       "failedOne": "설정 파일 {0}개를 불러오지 못했습니다",
       "failedMany": "설정 파일 {0}개를 불러오지 못했습니다",

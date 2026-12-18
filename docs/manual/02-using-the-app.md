@@ -248,6 +248,17 @@ row turns grey and Apply leaves it alone. The Flight Status page's *Getting Star
 points here while amber rows exist. **Check ProSim's options on connect** turns the whole
 card off.
 
+**Warn about missing set-up (SimBrief pilot ID, duty day)** is in the same card. It is off by
+default. Tick it and the app warns you about two things that are easy to miss:
+
+| Warning | When | What you get |
+|---|---|---|
+| **No SimBrief pilot ID in ProSim.** | ProSim is connected and its EFB has no SimBrief pilot ID (a ProSim reinstall clears it). | A banner on Flight Status and on the GSX Status board. The First Officer says it once when you have a plan in the MCDU and no OFP came. Set the ID in the ProSim EFB. |
+| **No duty day is open.** | A flight plan is loaded, or the boarding runs, and no duty day is open. The flight then does not go into the logbook. | The same banner, with the button **Start duty day**. The First Officer asks one time: *"Captain, no duty day is open. Shall I start the duty day?"* Say *"yes"* or *"no"*. |
+
+The app waits 20 seconds before it shows a warning. There is no duty day warning after you
+ended the duty day, while the plan of the last flight is still loaded.
+
 ## A typical flight
 
 1. **Cold & dark at the gate.** Ground prep runs automatically: reposition → GPU + chocks

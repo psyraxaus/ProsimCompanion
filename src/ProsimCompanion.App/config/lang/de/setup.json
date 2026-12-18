@@ -25,6 +25,7 @@
         "hint": "Liest die IOS-Optionen, von denen diese App abhängt, und zeigt, welche abweichen. Ändert nie etwas von selbst.",
         "more": "Türlogik, automatische Bodenstromversorgung, Datalink-Laden und die Betankungsrate. Zeilen für eine oben ausgeschaltete Funktion werden nicht gezeigt."
       },
+      "warnMissingSetup": { "label": "Bei fehlender Einrichtung warnen (SimBrief-Piloten-ID, Diensttag)", "hint": "Zeigt eine Warnung auf Flugstatus und auf der GSX-Statustafel, wenn ProSim keine SimBrief-Piloten-ID hat oder wenn ein Flugplan geladen ist und kein Diensttag offen ist. Der Erste Offizier sagt es einmal und bietet an, den Diensttag zu beginnen." },
       "off": "Aus. Nichts wird gelesen.",
       "reading": "ProSims Optionen werden gelesen…",
       "waitConnect": "Erscheint, sobald ProSim verbunden ist.",

@@ -25,6 +25,7 @@
         "hint": "Lit les options IOS dont cette application dépend et montre celles qui diffèrent. Ne change jamais rien de lui-même.",
         "more": "Logique des portes, alimentation sol automatique, chargement datalink et débit d'avitaillement. Les lignes d'une fonction désactivée ci-dessus ne sont pas affichées."
       },
+      "warnMissingSetup": { "label": "Avertir si la configuration est incomplète (ID pilote SimBrief, journée de service)", "hint": "Affiche un avertissement sur État du vol et sur le tableau d'état GSX quand ProSim n'a pas d'ID pilote SimBrief, ou quand un plan de vol est chargé sans journée de service ouverte. Le copilote le dit une fois et propose de commencer la journée." },
       "off": "Désactivé. Rien n'est lu.",
       "reading": "Lecture des options de ProSim…",
       "waitConnect": "Affiché une fois ProSim connecté.",

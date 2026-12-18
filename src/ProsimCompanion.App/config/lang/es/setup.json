@@ -25,6 +25,7 @@
         "hint": "Lee las opciones del IOS de las que depende esta app y muestra cuáles difieren. Nunca cambia nada por sí sola.",
         "more": "Lógica de puertas, energía de tierra automática, carga por datalink y la tasa de repostaje. Las filas de una función apagada arriba no se muestran."
       },
+      "warnMissingSetup": { "label": "Avisar si falta configuración (ID de piloto de SimBrief, jornada)", "hint": "Muestra un aviso en Estado del vuelo y en el panel de estado de GSX cuando ProSim no tiene ID de piloto de SimBrief, o cuando hay un plan de vuelo cargado y ninguna jornada abierta. El primer oficial lo dice una vez y ofrece iniciar la jornada." },
       "off": "Apagado. No se lee nada.",
       "reading": "Leyendo las opciones de ProSim…",
       "waitConnect": "Se muestra cuando ProSim esté conectado.",

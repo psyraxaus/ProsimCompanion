@@ -63,6 +63,10 @@
       "saved": "Opgeslagen.",
       "saveFailed": "Opslaan mislukt: {0}"
     },
+    "setupWarnings": {
+      "noPilotId": { "title": "Geen SimBrief-piloot-ID in ProSim.", "text": "Er kan geen vluchtplan uit SimBrief worden geladen. Stel de ID in de ProSim-EFB in." },
+      "noDutyDay": { "title": "Er is geen dienstdag open.", "text": "Deze vlucht komt niet in het logboek." }
+    },
     "configProblems": {
       "failedOne": "{0} configuratiebestand kon niet worden geladen",
       "failedMany": "{0} configuratiebestanden konden niet worden geladen",

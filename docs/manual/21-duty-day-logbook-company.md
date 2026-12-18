@@ -88,7 +88,7 @@ Open **Settings → Crew & Company → Company & Debrief**
 
 | Field | Default | What to do |
 |---|---|---|
-| **Track duty days automatically** | on | Leave it on. Off: *"start duty day"* and the page button still work by hand. |
+| **Track duty days automatically** | on | Leave it on. Off: *"start duty day"* and the page button still work by hand. With it off, no duty day opens by itself and your flights stay out of the logbook: tick **Warn about missing set-up** on Settings → Setup ([chapter 2](02-using-the-app.md#prosim-setup-check)) and the app tells you. |
 | **Speak the turnaround summary** | on | Untick if you do not want the line at on-blocks. |
 | **Auto-close after idle** | `300` min | The backstop. `0` = never. |
 | **FO offers to end the day after** | `10` min | `0` = the FO never asks. |

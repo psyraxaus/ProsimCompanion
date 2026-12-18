@@ -63,6 +63,10 @@
       "saved": "Saved.",
       "saveFailed": "Save failed: {0}"
     },
+    "setupWarnings": {
+      "noPilotId": { "title": "No SimBrief pilot ID in ProSim.", "text": "No flight plan can be loaded from SimBrief. Set the ID in the ProSim EFB." },
+      "noDutyDay": { "title": "No duty day is open.", "text": "This flight does not go into the logbook." }
+    },
     "configProblems": {
       "failedOne": "{0} config file failed to load",
       "failedMany": "{0} config files failed to load",

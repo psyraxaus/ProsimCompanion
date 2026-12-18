@@ -86,6 +86,7 @@
    written value is read back. "Keep as is" per row silences that row for good. *@
 <Section Title="@T["setup.setupCheck.title"]" DefaultFolded="true" Hint="@SetupCheckHint">
     <OptionField Draft="_prosim" For="o => o.SetupCheckEnabled" />
+    <OptionField Draft="_prosim" For="o => o.WarnMissingSetup" />
     @if (!_prosim.Value.SetupCheckEnabled)
     {
         <div class="field-hint">@T["setup.setupCheck.off"]</div>

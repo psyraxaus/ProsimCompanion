@@ -236,6 +236,11 @@ public static class CoreServiceCollectionExtensions
         // duty-day-ended seam the snapshot, the departure cycle and the roster subscribe to (#218).
         services.AddSingleton<EndOfDutyOfferStore>();
         services.AddSingleton<ICaptainsQuestionStore>(p => p.GetRequiredService<EndOfDutyOfferStore>());
+        // The set-up warnings (2026-12-19, prosim.warnMissingSetup): the flags the web banner
+        // shows and the "Shall I start the duty day?" question. Written by the Speech pillar.
+        services.AddSingleton<SetupWarningStore>();
+        services.AddSingleton<StartDutyOfferStore>();
+        services.AddSingleton<ICaptainsQuestionStore>(p => p.GetRequiredService<StartDutyOfferStore>());
         services.AddSingleton<Day.DutyDaySignals>();
         services.AddSingleton<Day.AfterDutyQuiet>();
         // The FO's MCDU check (D-I-F-S-R-I-P-P, 2026-11-15): the result for the web card and

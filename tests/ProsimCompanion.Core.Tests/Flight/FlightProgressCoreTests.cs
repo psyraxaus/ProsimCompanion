@@ -305,6 +305,64 @@ public sealed class FlightProgressCoreTests
         Assert.Equal(ProgressBasis.Time, snapshot.EtaBasis);
     }
 
+    // ---- the FMS route distance (2026-12-19) ----
+
+    [Theory]
+    [InlineData(225.7, 169.7, true)]    // ESSA 2026-12-18 03:42:04Z
+    [InlineData(262.2, 231.8, true)]    // EFHK 2026-12-12 03:42:58Z
+    [InlineData(36.0, 9.6, true)]       // 2026-10-31 01:12:07Z, on the approach
+    [InlineData(150.0, 169.7, false)]   // shorter than the straight line: not this route
+    [InlineData(662.8, 169.7, false)]   // far too long: another plan, or frozen in a hold
+    [InlineData(0.0, 169.7, false)]
+    [InlineData(-1.0, 169.7, false)]
+    [InlineData(double.NaN, 169.7, false)]
+    public void ValidFmsDistance_IsARouteDistanceThatFitsTheDirectDistance(double fms, double direct, bool valid)
+        => Assert.Equal(valid ? fms : null, FlightProgressCore.ValidFmsDistanceNm(fms, direct));
+
+    [Fact]
+    public void ValidFmsDistance_NeedsBothFigures()
+    {
+        Assert.Null(FlightProgressCore.ValidFmsDistanceNm(null, 169.7));
+        Assert.Null(FlightProgressCore.ValidFmsDistanceNm(225.7, null));
+    }
+
+    [Fact]
+    public void TodApproaching_StaysOnTheDirectDistance_AndCarriesTheValidFmsDistanceBesideIt()
+    {
+        // Owner decision 2026-12-19: SayIntentions ATC starts the descent before the 3:1
+        // point, so the moment on the direct distance comes at the right time.
+        var core = new FlightProgressCore();
+        FlightProgressInputs With(double lon, double? fms) => Inputs(FlightPhase.Cruise, Data(lon: lon)) with { FmsDistanceToGoNm = fms };
+
+        Assert.Null(core.Evaluate(With(14, 420), T0, 10).Tod);
+        var (snapshot, fired) = core.Evaluate(With(16.9, 246), T0, 10);
+
+        Assert.NotNull(fired);
+        Assert.Equal(9.5, fired.MinutesToTod, 1);
+        Assert.Equal(3.1 * DegreeNm, fired.DistanceToGoNm, 1);
+        Assert.Equal(246, fired.FmsDistanceToGoNm);
+        Assert.Equal(246, snapshot.FmsDistanceToGoNm);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0.0)]
+    [InlineData(100.0)]
+    [InlineData(900.0)]
+    public void TodApproaching_WithNoValidFmsDistance_CarriesNone(double? fms)
+    {
+        var core = new FlightProgressCore();
+        FlightProgressInputs With(double lon) => Inputs(FlightPhase.Cruise, Data(lon: lon)) with { FmsDistanceToGoNm = fms };
+
+        Assert.Null(core.Evaluate(With(14), T0, 10).Tod);
+        var (snapshot, fired) = core.Evaluate(With(16.9), T0, 10);
+
+        Assert.NotNull(fired);
+        Assert.Equal(9.5, fired.MinutesToTod, 1);
+        Assert.Null(fired.FmsDistanceToGoNm);
+        Assert.Null(snapshot.FmsDistanceToGoNm);
+    }
+
     [Fact]
     public void TodApproaching_FiresOnceOnTheDownwardCrossing()
     {

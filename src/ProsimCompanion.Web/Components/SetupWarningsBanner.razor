@@ -1,0 +1,50 @@
+@inherits StoreObserverComponent
+@inject SetupWarningStore Warnings
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+@inject IStringLocalizer T
+
+@* The two set-up warnings (2026-12-19, option prosim.warnMissingSetup): no SimBrief pilot ID
+   in ProSim, and no duty day open. On Flight Status and on the GSX Status board; invisible
+   while neither is active. Sibling of ConfigProblemsBanner - same warn-banner styling. *@
+
+@if (_warnings.Any)
+{
+    <div class="warn-banner" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <span>
+            @if (_warnings.NoSimbriefPilotId)
+            {
+                <strong>@T["fields.setupWarnings.noPilotId.title"]</strong>
+                <span> @T["fields.setupWarnings.noPilotId.text"]</span>
+            }
+            @if (_warnings.NoSimbriefPilotId && _warnings.NoDutyDay)
+            {
+                <br />
+            }
+            @if (_warnings.NoDutyDay)
+            {
+                <strong>@T["fields.setupWarnings.noDutyDay.title"]</strong>
+                <span> @T["fields.setupWarnings.noDutyDay.text"] </span>
+                @if (_dayControl is not null)
+                {
+                    <button type="button" class="btn" @onclick="StartDay">@T["day.start"]</button>
+                }
+            }
+        </span>
+    </div>
+}
+
+@code {
+    private SetupWarningsSnapshot _warnings = SetupWarningsSnapshot.None;
+    private Core.Day.IDayControl? _dayControl;
+
+    protected override void OnInitialized()
+    {
+        // Optional, like the Day page: the duty day is a Speech-pillar feature.
+        _dayControl = Services.GetService<Core.Day.IDayControl>();
+        Watch(Warnings, snapshot => _warnings = snapshot);
+    }
+
+    private void StartDay() => _dayControl?.StartDay();
+}

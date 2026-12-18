@@ -63,6 +63,10 @@
       "saved": "保存しました。",
       "saveFailed": "保存に失敗しました: {0}"
     },
+    "setupWarnings": {
+      "noPilotId": { "title": "ProSim に SimBrief パイロット ID がありません。", "text": "SimBrief からフライトプランを読み込めません。ProSim の EFB で ID を設定してください。" },
+      "noDutyDay": { "title": "勤務日が開始されていません。", "text": "このフライトはログブックに記録されません。" }
+    },
     "configProblems": {
       "failedOne": "{0} 件の設定ファイルを読み込めませんでした",
       "failedMany": "{0} 件の設定ファイルを読み込めませんでした",

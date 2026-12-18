@@ -59,6 +59,17 @@ public sealed class ProsimOptions : IOptionSection
     public bool SetupCheckEnabled { get; set; } = true;
 
     /// <summary>
+    /// Warn about missing set-up (2026-12-19, off by default): no SimBrief pilot ID in
+    /// ProSim's EFB (a ProSim reinstall clears it; no OFP can then be loaded), and no duty
+    /// day open when an OFP is loaded or the boarding runs (the leg is then not in the
+    /// logbook). A banner on Flight Status and on the GSX Status board, one spoken line for
+    /// the pilot ID when a plan is in the MCDU with no OFP, and the First Officer's one-time
+    /// offer to start the duty day.
+    /// </summary>
+    [OptionField(FieldKind.Bool, "setup.setupCheck.warnMissingSetup")]
+    public bool WarnMissingSetup { get; set; }
+
+    /// <summary>
     /// IOS options the pilot has decided to keep as they are, by dataref name (e.g.
     /// <c>system.config.Config.DOORS</c>). An ignored row shows greyed on the card and is never
     /// written by "Apply recommended". Edited with the per-row tick boxes on the Setup page.

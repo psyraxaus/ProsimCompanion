@@ -51,7 +51,7 @@ namespace ProsimCompanion.Speech.Day;
 /// and raises <see cref="DutyDaySignals.DayEnded"/> so the snapshot, the departure cycle and
 /// the roster let go of the old leg.</para>
 /// </summary>
-public sealed class CompanyDayService : IVoiceFeature, ISessionFinalizationStep, IDayControl, IDisposable
+public sealed class CompanyDayService : IVoiceFeature, ISessionFinalizationStep, IDayControl, IDutyDayStarter, IDisposable
 {
     private static readonly string[] StartPhrases = ["start duty day", "begin duty day", "start the duty day"];
     private static readonly string[] EndPhrases = ["end duty day", "close duty day", "end the duty day"];
@@ -1113,6 +1113,9 @@ public sealed class CompanyDayService : IVoiceFeature, ISessionFinalizationStep,
     }
 
     void IDayControl.StartDay() => TryStartDay("web");
+
+    /// <inheritdoc />
+    bool IDutyDayStarter.StartFromOffer() => TryStartDay("offer");
 
     void IDayControl.EndDay() => TryEndDay("web");
 

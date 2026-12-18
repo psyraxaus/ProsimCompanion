@@ -25,6 +25,7 @@
         "hint": "Reads the IOS options this app depends on and shows which ones differ. Never changes anything by itself.",
         "more": "Door logic, automatic ground power, datalink loading and the refuelling rate. Rows for a feature that is switched off above are not shown."
       },
+      "warnMissingSetup": { "label": "Warn about missing set-up (SimBrief pilot ID, duty day)", "hint": "Shows a warning on Flight Status and on the GSX Status board when ProSim has no SimBrief pilot ID, or when a flight plan is loaded and no duty day is open. The First Officer says it once and offers to start the duty day." },
       "off": "Off. Nothing is read.",
       "reading": "Reading ProSim's options…",
       "waitConnect": "Shown once ProSim is connected.",

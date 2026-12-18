@@ -63,6 +63,10 @@
       "saved": "Enregistré.",
       "saveFailed": "Échec de l'enregistrement : {0}"
     },
+    "setupWarnings": {
+      "noPilotId": { "title": "Pas d'ID pilote SimBrief dans ProSim.", "text": "Aucun plan de vol ne peut être chargé depuis SimBrief. Saisissez l'ID dans l'EFB de ProSim." },
+      "noDutyDay": { "title": "Aucune journée de service n'est ouverte.", "text": "Ce vol n'est pas inscrit au carnet de vol." }
+    },
     "configProblems": {
       "failedOne": "{0} fichier de configuration n'a pas pu être chargé",
       "failedMany": "{0} fichiers de configuration n'ont pas pu être chargés",

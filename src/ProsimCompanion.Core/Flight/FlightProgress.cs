@@ -69,6 +69,11 @@ public sealed record FlightProgressSnapshot
     /// distance): it errs early, because the real route is never shorter than the direct line.</summary>
     public double? DistanceToTodNm { get; init; }
     public double? MinutesToTod { get; init; }
+
+    /// <summary>The valid FMS along-route distance to the destination, nm, beside the
+    /// top-of-descent figures (which use the direct distance); null when ProSim gives no
+    /// valid one. For checks only (2026-12-19).</summary>
+    public double? FmsDistanceToGoNm { get; init; }
 }
 
 /// <summary>Live flight progress for every surface (Flight Monitor board, Flight Status, and
@@ -91,7 +96,8 @@ public sealed record FlightProgressInputs(
     DateTimeOffset? StdUtc,
     AirportLocation? Origin,
     AirportLocation? Destination,
-    AirportLocation? Alternate);
+    AirportLocation? Alternate,
+    double? FmsDistanceToGoNm = null);
 
 /// <summary>The once-per-flight "top of descent is close" moment.</summary>
 public sealed record TodApproaching(
@@ -102,7 +108,8 @@ public sealed record TodApproaching(
     double CruiseAltitudeFt,
     double? DestinationElevationFt,
     double GroundSpeedKt,
-    int LeadMinutes);
+    int LeadMinutes,
+    double? FmsDistanceToGoNm = null);
 
 /// <summary>
 /// Pure progress rules, clock passed in. Position-based when the flight is live, the
@@ -151,8 +158,15 @@ public sealed class FlightProgressCore
 
         var (fraction, fractionBasis) = Fraction(inputs, route, flown, toGo, nowUtc);
         var (eta, etaBasis) = Eta(inputs, data, toGo, nowUtc);
+        // The estimate stays on the straight-line distance (owner decision 2026-12-19). The
+        // FMS route distance is longer (ESSA 2026-12-18: 169.7 nm direct, 225.7 nm by the
+        // FMS), but SayIntentions ATC starts the descent about 50 nm before the 3:1 point:
+        // on 2026-12-18 the descent began 10.6 min after the 10-minute moment, on 2026-10-31
+        // 5.3 min after it. On the route distance the moment would come 1 to 3 min before
+        // the descent. The valid FMS figure is only carried beside the estimate, for checks.
+        var fmsToGo = ValidFmsDistanceNm(inputs.FmsDistanceToGoNm, toGo);
         var tod = TopOfDescent(inputs, data, toGo);
-        var approaching = TodLatch(inputs.Phase, data, toGo, tod, todLeadMinutes);
+        var approaching = TodLatch(inputs.Phase, data, toGo, tod, todLeadMinutes, fmsToGo);
 
         var snapshot = new FlightProgressSnapshot
         {
@@ -173,6 +187,7 @@ public sealed class FlightProgressCore
             DescentDistanceNm = Round1(tod?.DescentNm),
             DistanceToTodNm = Round1(tod?.ToTodNm),
             MinutesToTod = Round1(tod?.Minutes),
+            FmsDistanceToGoNm = tod is null ? null : Round1(fmsToGo),
         };
         return (snapshot, approaching);
     }
@@ -265,6 +280,22 @@ public sealed class FlightProgressCore
             : (null, ProgressBasis.None);
     }
 
+    /// <summary>
+    /// The FMS distance to the destination along the route (ProSim
+    /// <c>debug.vnav.distance.remaining</c>, nm) when it can be trusted, else null. Nothing
+    /// acts on it: it is recorded beside the estimate. What it measures was settled on three
+    /// flights (2026-10-31, 2026-12-12, 2026-12-18: it falls at the ground speed and is a
+    /// little above the direct distance, 36 nm at 9.6 nm direct on the approach). Trusted = a number, not
+    /// below the direct distance (5 % tolerance) and not above twice the direct distance
+    /// plus 60 nm (a plan for another airport, or a value frozen in a hold).
+    /// </summary>
+    public static double? ValidFmsDistanceNm(double? fmsDistanceNm, double? directDistanceNm)
+        => fmsDistanceNm is { } fms && directDistanceNm is { } direct
+            && double.IsFinite(fms) && fms > 0
+            && fms >= direct * 0.95 && fms <= (direct * 2) + 60
+            ? fms
+            : null;
+
     private static (double DescentNm, double ToTodNm, double Minutes, double CruiseAltFt, double? ElevationFt)? TopOfDescent(
         FlightProgressInputs inputs, FlightDataSnapshot? data, double? toGo)
     {
@@ -300,7 +331,8 @@ public sealed class FlightProgressCore
         FlightDataSnapshot? data,
         double? toGo,
         (double DescentNm, double ToTodNm, double Minutes, double CruiseAltFt, double? ElevationFt)? tod,
-        int leadMinutes)
+        int leadMinutes,
+        double? fmsToGo = null)
     {
         if (phase.IsBeforeTaxiOut() || phase is FlightPhase.TaxiOut or FlightPhase.TakeoffRoll)
         {
@@ -335,7 +367,7 @@ public sealed class FlightProgressCore
                 _todFired = true;
                 result = new TodApproaching(
                     t.Minutes, t.ToTodNm, g, t.DescentNm, t.CruiseAltFt,
-                    t.ElevationFt, data.GroundSpeedKt, leadMinutes);
+                    t.ElevationFt, data.GroundSpeedKt, leadMinutes, fmsToGo);
             }
         }
 

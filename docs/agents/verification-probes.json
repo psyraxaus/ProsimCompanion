@@ -7411,6 +7411,33 @@
         "D (de-icing): for each 'gsx-deice-policy' with source 'timeout' and verdict declined, look at the next 'gsx-question' with action 'de-icing offer' in that departure. Its reason starts with 'left for the user' and holds 'timeout'. assert-absent: a reason that starts with 'answered: No' and holds 'the captain declined de-icing (no answer within'."
       ],
       "notes": "Commit BN (2026-12-19, rc.19 fixes 2; working defaults, no option; unverified live). A: ParkingTokenResolver.ResolveCore ranks a Facility stand first; AtcGateTieBreak.Decide + ArrivalGateCoordinator.ConsiderAtcGateAsync (event 'arrival-gate-atc-match': pilotGate, atcGate, pilotStand, atcStand, phase, outcome none-recorded/same-stand/asked/atc-preferred/question-busy, then answered-atc/answered-pilot with source), called from SayIntentionsArrivalGateSource on PilotGateWins; the question uses GateChoiceStore (gsx.askPilotOnAmbiguousGate). B: CompanyChannelService.BuildCruiseMessage, 'company.message' gains 'gate'. C: FlightMonitorPresentation.DoorRows from DoorStateReader + GsxOptions.EffectiveCateringDoor. D: GsxQuestionCatalog.TimedOutUnanswered / IceWarningAnswer. Evidence: ESSA 2026-12-18 ('38' / 'TERMINAL 5 GATE F38'), 2026-12-15 01:41:10Z (company), 2026-12-17 (4R catering), 2026-12-15 01:05:39Z (offer answered No after a timeout)."
+    },
+    {
+      "id": "setup-warnings-rc19",
+      "issue": 0,
+      "state": "open",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "setup.warning",
+        "fieldsWhenPresent": [
+          "kind",
+          "active"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "Only with prosim.warnMissingSetup on (off by default: then assert-absent every 'setup.warning').",
+        "A (pilot ID): when the log has 'no pilot id in ProSim (efb.simbrief.id)', expect 'setup.warning' with kind 'noSimbriefPilotId' and active true within 30 s of the ProSim connection, and one with spoken true when an MCDU plan was present with no 'ofp.loaded' (one for each plan, not one each minute). Expect active false after the ID was set.",
+        "B (duty day): for each 'ofp.loaded' and each 'gsx-service' Boarding Active with dutyDayOpen false, expect 'setup.warning' kind 'noDutyDay' active true within 30 s, one with offered true, and a 'day.start-offer' raised. After an accepted answer: 'setup.warning' with dayStarted true and its source, and 'day.started' with source 'offer' (or 'web' from the banner button). assert-absent: kind 'noDutyDay' active true inside 10 minutes after 'day.ended' with no new 'ofp.loaded' between.",
+        "C (top of descent, CALIBRATION, no verdict): the estimate stays on the direct distance (owner decision 2026-12-19); method is unchanged. When vnavDistanceRemainingRaw is a valid route distance, fmsDistanceToGoNm equals it and minutesToTodOnFmsDistance is present. Report minutesToTod and minutesToTodOnFmsDistance beside the minutes from the event to the 'phase-changed' Cruise -> Descent (CALIBRATION, no verdict: with SayIntentions ATC the descent started about 50 nm before the 3:1 point on 2026-10-31 and 2026-12-18).",
+        "Owner check: did the banner show on Flight Status, and did the First Officer ask the duty day question one time only?"
+      ],
+      "notes": "Commit BO (2026-12-19, rc.19 fixes 2; unverified live). Option prosim.warnMissingSetup (off). SetupWarningCore (Core/State/SetupWarningStore.cs; 20 s settle), SetupWarningService (Speech/Day; 5 s timer; event 'setup.warning': kind, active, and by case spoken, offered, dayStarted, source, ofpLoaded, boarding, fmsPlan), StartDutyOfferStore + StartDutyPhrases (event 'day.start-offer'), SetupWarningsBanner.razor on Home and GsxStatusPanel. Evidence: 2026-12-15 00:29:30Z (no pilot ID, services from the MCDU plan), 2026-12-18 (day.enabled false in settings.json, no day.* event in the session). Top of descent: no behaviour change; FlightProgressCore.ValidFmsDistanceNm (debug.vnav.distance.remaining; valid = 0.95 x direct to 2 x direct + 60 nm) is carried on TodApproaching.FmsDistanceToGoNm and recorded."
     }
   ]
 }
