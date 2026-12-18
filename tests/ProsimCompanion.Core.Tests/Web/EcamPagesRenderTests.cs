@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -271,6 +273,176 @@ public sealed class EcamPagesRenderTests
         Assert.Contains("href=\"api/diagnostics/bundle?sessions=5\"", html, StringComparison.Ordinal);
         Assert.Contains("grp-ttl st-warning", html, StringComparison.Ordinal); // SIMCONNECT LOST is a warning, listed first
         Assert.Contains("SESSION START", html, StringComparison.OrdinalIgnoreCase) ;
+    }
+
+    // ---- issue #245: the scenario row stays above the memo strip's green rule ----
+
+    [Fact]
+    public async Task StatusPage_ScenarioRow_AndFullLists_StayAboveTheMemoRule_Issue245()
+    {
+        // The worst case: both lists full to their limit.
+        var full = Populated() with
+        {
+            Cautions = [.. Enumerable.Range(0, 12).Select(i => new DiagCaution(
+                "VOICE", $"CAUTION {i}", DiagState.Caution, [new DiagAction("CHECK", "IT"), new DiagAction("AND", "THIS")], T0))],
+            InopSystems = ["A", "B", "C", "D", "E", "F", "G"],
+            Degraded = ["H", "I", "J", "K", "L"],
+            Recent = [.. Enumerable.Range(0, 12).Select(i => new DiagEvent(T0.AddMinutes(i), $"EVENT {i}", DiagState.Normal))],
+        };
+        var html = await RenderAsync<EcamStatusPage>(new Dictionary<string, object?> { ["Snap"] = full });
+        var css = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "wwwroot", "css", "pages", "diagnostics.css"));
+
+        var rule = int.Parse(Regex.Match(css, @"\.ecam-memo-rule \{[^}]*top: (\d+)px").Groups[1].Value, CultureInfo.InvariantCulture);
+        var boxHeight = int.Parse(Regex.Match(css, @"\.svc-box\.scn-box \{[^}]*height: (\d+)px").Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.Equal(EcamStatusPage.MemoRuleTop, rule);
+
+        // The box: "FAILURES" and "CLEAR ALL" in the one-line variant, wholly above the rule.
+        var box = Regex.Match(html, @"class=""abs svc-box scn-box[^""]*"" style=""left:466px;top:(\d+)px""");
+        Assert.True(box.Success, "the scenario box has the scn-box class");
+        var boxTop = int.Parse(box.Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.True(boxTop + boxHeight <= rule, $"box {boxTop}+{boxHeight} must end above the rule at {rule}");
+
+        // Every text line of the page body (22 px at most) starts early enough to end above the rule.
+        var tops = Regex.Matches(html, @"class=""abs (?:grp-ttl|act|head-u|c-green)[^""]*"" style=""[^""]*?top:(\d+)px")
+            .Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
+        Assert.NotEmpty(tops);
+        Assert.All(tops, top => Assert.True(top + 22 <= rule, $"a line at top {top} crosses the rule at {rule}"));
+
+        // The lists stop above the scenario row: no list line begins inside it.
+        var listTops = Regex.Matches(html, @"class=""abs (?:grp-ttl st-|act (?!c-grey))[^""]*"" style=""left:(?:24|42|466)px;top:(\d+)px")
+            .Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
+        Assert.All(listTops, top => Assert.True(top + 22 <= EcamStatusPage.ScenarioRowTop, $"a list line at top {top} runs into the scenario row"));
+        Assert.Contains("SCENARIO", html, StringComparison.Ordinal);
+        Assert.Contains("CLEAR ALL", html, StringComparison.Ordinal);
+    }
+
+    // ---- owner report 2026-12-19: long caution lines ran across the divider ----
+
+    private static readonly DiagCaution LongCaution = new(
+        "VOICE", "Recognition server does not answer on the configured address and the fallback is off",
+        DiagState.Caution,
+        [new DiagAction("Check the recognition endpoint in Settings and the server", "No reply for 120 s"), new DiagAction("WOL", "SENT")],
+        T0);
+
+    [Fact]
+    public void CautionLayout_LongTitleAndAction_WrapInTheColumn_AndTheNextCautionStartsBelow()
+    {
+        var next = new DiagCaution("SIM", "SimConnect lost", DiagState.Warning, [], T0);
+        var layout = EcamPresentation.LayoutCautions([LongCaution, next], 24, 58, 454);
+
+        Assert.False(layout.Clipped);
+        var titles = layout.Lines.Where(l => l.CssClass.StartsWith("grp-ttl", StringComparison.Ordinal)).ToList();
+        var actions = layout.Lines.Where(l => l.CssClass.StartsWith("act", StringComparison.Ordinal)).ToList();
+        Assert.All(titles, l => Assert.True(l.Text.Length <= EcamPresentation.CautionTitleChars, l.Text));
+        Assert.All(actions, l => Assert.True(l.Text.Length <= EcamPresentation.CautionActionChars, l.Text));
+
+        // The long title takes more than one line; the lines after the first are indented.
+        var first = layout.Lines.TakeWhile(l => l.CssClass.StartsWith("grp-ttl", StringComparison.Ordinal)).ToList();
+        Assert.True(first.Count >= 2, "the long title wraps");
+        Assert.StartsWith("VOICE   RECOGNITION", first[0].Text, StringComparison.Ordinal);
+        Assert.All(first.Skip(1), l => Assert.StartsWith("  ", l.Text, StringComparison.Ordinal));
+        // The long action wraps too, indented under the action's start ("- ").
+        Assert.Contains(actions, l => l.Text.StartsWith("- CHECK THE RECOGNITION", StringComparison.Ordinal));
+        Assert.Contains(actions, l => l.Text.StartsWith("  ", StringComparison.Ordinal));
+        // No word is lost.
+        Assert.Equal(
+            "- CHECK THE RECOGNITION ENDPOINT IN SETTINGS AND THE SERVER .. NO REPLY FOR 120 S",
+            string.Join(" ", actions.TakeWhile(l => !l.Text.StartsWith("- WOL", StringComparison.Ordinal)).Select(l => l.Text.Trim())));
+
+        // Every line starts below the one before it, by at least a line of its own size.
+        for (var i = 1; i < layout.Lines.Count; i++)
+        {
+            var step = layout.Lines[i - 1].CssClass.StartsWith("act", StringComparison.Ordinal) ? 16 : 18;
+            Assert.True(layout.Lines[i].Top >= layout.Lines[i - 1].Top + step, $"line {i} overlaps the line above");
+        }
+
+        // The next caution starts below all the wrapped text of the first one.
+        var second = layout.Lines.Single(l => l.IsTitleStart && l.Text.StartsWith("SIM", StringComparison.Ordinal));
+        var lastOfFirst = layout.Lines[layout.Lines.ToList().IndexOf(second) - 1];
+        Assert.True(second.Top >= lastOfFirst.Top + 22 + 14, "the gap between two cautions stays");
+        Assert.Equal(58, layout.Lines[0].Top);
+        Assert.Equal(42, actions[0].Left);
+    }
+
+    [Fact]
+    public void CautionLayout_ShortLines_KeepTheOldPositions()
+    {
+        var layout = EcamPresentation.LayoutCautions(
+            [new DiagCaution("LLM", "Host not responding", DiagState.Caution, [new DiagAction("WOL magic pkt", "Sent 00:42")], T0),
+             new DiagCaution("SIM", "SimConnect lost", DiagState.Warning, [], T0)], 24, 58, 454);
+
+        Assert.Equal([58, 82, 118], layout.Lines.Select(l => l.Top));
+        Assert.Equal("LLM   HOST NOT RESPONDING", layout.Lines[0].Text);
+        Assert.Equal("grp-ttl st-warning", layout.Lines[2].CssClass);
+    }
+
+    [Fact]
+    public void CautionLayout_CutAtMaxY_KeepsTheFirstItems_AndEndsWithMore()
+    {
+        var cautions = Enumerable.Range(0, 12).Select(i => i == 1
+            ? LongCaution
+            : new DiagCaution("SYS", $"Caution {i}", i == 0 ? DiagState.Warning : DiagState.Caution, [new DiagAction("Check", "It")], T0)).ToList();
+        var layout = EcamPresentation.LayoutCautions(cautions, 24, 58, 454);
+
+        Assert.True(layout.Clipped);
+        Assert.Equal("SYS   CAUTION 0", layout.Lines[0].Text);                       // the first item always shows
+        Assert.Equal("grp-ttl st-warning", layout.Lines[0].CssClass);
+        Assert.All(layout.Lines, l => Assert.True(l.Top <= 454, $"a line starts at {l.Top}, below the limit"));
+        var shown = layout.Lines.Count(l => l.IsTitleStart);
+        Assert.InRange(shown, 2, 11);
+        Assert.Equal(12 - shown, layout.HiddenCautions);
+        Assert.Equal($"+{12 - shown} MORE", layout.Lines[^1].Text);
+        Assert.Equal("grp-ttl more-cue", layout.Lines[^1].CssClass);
+        Assert.True(layout.Lines[^1].Top > layout.Lines[^2].Top, "MORE is below the last shown line");
+
+        // Nothing hidden = no MORE line.
+        Assert.DoesNotContain(EcamPresentation.LayoutCautions([cautions[0]], 24, 58, 454).Lines, l => l.Text.Contains("MORE", StringComparison.Ordinal));
+        // Only action lines cut (the one caution's title shows): MORE with no count.
+        var tall = new DiagCaution("SYS", "One", DiagState.Caution, [.. Enumerable.Range(0, 30).Select(i => new DiagAction($"Step {i}", "Do"))], T0);
+        var cut = EcamPresentation.LayoutCautions([tall], 24, 58, 454);
+        Assert.Equal(0, cut.HiddenCautions);
+        Assert.Equal("MORE", cut.Lines[^1].Text);
+    }
+
+    [Fact]
+    public void Wrap_CutsAWordLongerThanALine_AndNeverReturnsNothing()
+    {
+        var lines = EcamPresentation.Wrap("AB " + new string('X', 30), 12);
+        Assert.All(lines, l => Assert.True(l.Length <= 12, l));
+        Assert.Equal("AB" + new string('X', 30), string.Concat(lines.Select(l => l.Trim())));
+        Assert.Equal([""], EcamPresentation.Wrap("", 12));
+        Assert.Equal(["SHORT"], EcamPresentation.Wrap("SHORT", 12));
+    }
+
+    [Fact]
+    public async Task StatusPage_LongCaution_IsDrawnAsBoundedLines_LeftOfTheDivider()
+    {
+        var snap = Populated() with { Cautions = [LongCaution, .. Enumerable.Range(0, 12).Select(i => new DiagCaution("SYS", $"Caution {i}", DiagState.Caution, [new DiagAction("Check", "It")], T0))] };
+        var html = await RenderAsync<EcamStatusPage>(new Dictionary<string, object?> { ["Snap"] = snap });
+
+        // Each line of the left column has a width that ends at 428, left of the divider at 440.
+        var lines = Regex.Matches(html, @"class=""abs (?:grp-ttl (?:st-|more-cue)|act c-(?:cyan|green))[^""]*"" style=""left:(24|42)px;top:(\d+)px;width:(\d+)px;white-space:pre;overflow:hidden"">([^<]*)<");
+        Assert.True(lines.Count > 6);
+        Assert.All(lines, m => Assert.Equal(428, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture)));
+        Assert.All(lines, m => Assert.True(System.Net.WebUtility.HtmlDecode(m.Groups[4].Value).Length <= EcamPresentation.CautionActionChars));
+        Assert.DoesNotContain("RECOGNITION SERVER DOES NOT ANSWER ON THE CONFIGURED ADDRESS", html, StringComparison.Ordinal); // not on one line
+        Assert.Contains("VOICE   RECOGNITION SERVER DOES NOT ANSWER", html, StringComparison.Ordinal);
+        Assert.Matches(@">\+\d+ MORE<", html);
+        Assert.All(lines, m => Assert.True(int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) + 22 <= EcamStatusPage.ScenarioRowTop));
+
+        // The right column's lines and the scenario lines are bounded too (466 + 240 = 706 of 720).
+        Assert.DoesNotMatch(@"class=""abs grp-ttl st-caution"" style=""left:466px;top:\d+px""", html);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ProsimCompanion.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("repo root not found");
     }
 
     [Fact]

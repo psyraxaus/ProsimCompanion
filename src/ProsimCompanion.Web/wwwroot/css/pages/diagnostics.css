@@ -144,6 +144,12 @@
 .svc-box .svc-val { font-size: 15px; line-height: 15px; margin-top: 3px; color: var(--st); }
 .svc-box .svc-detail { font-size: 10px; line-height: 11px; margin-top: 2px; max-height: 22px; color: var(--st); white-space: normal; overflow-wrap: anywhere; overflow: hidden; }
 .svc-box.right-side { text-align: right; }
+/* The STATUS page's scenario box (issue #245): one line "FAILURES CLEAR ALL" and one note
+   line, 44 px tall, so the row stays above the memo strip's green rule. */
+.svc-box.scn-box { width: 230px; height: 44px; padding: 5px 10px; white-space: nowrap; }
+.svc-box.scn-box .svc-title, .svc-box.scn-box .svc-val { display: inline-block; margin-top: 0; }
+.svc-box.scn-box .svc-val { margin-left: 10px; }
+.svc-box.scn-box .svc-detail { max-height: 11px; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
 .svc-box.top-box { width: 112px; height: 58px; padding: 3px 8px; }
 .svc-box.top-box .svc-val { margin-top: 1px; }
 .svc-box.top-box .svc-detail { margin-top: 1px; }
@@ -205,6 +211,8 @@
 /* STATUS page */
 .head-u { color: var(--ecam-white); font-size: 15px; border-bottom: 1px solid var(--ecam-white); padding-bottom: 1px; display: inline-block; }
 .grp-ttl { font-size: 15px; color: var(--st); white-space: nowrap; }
+/* The last line of a list that was cut (the STATUS page's caution column). */
+.grp-ttl.more-cue { color: var(--ecam-white); }
 .act { font-size: 13px; letter-spacing: 0.02em; white-space: pre; }
 .act.c-cyan { color: var(--ecam-cyan); }
 

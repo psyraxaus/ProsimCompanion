@@ -25,10 +25,10 @@
 }
 else
 {
-    <EcamCautionList Cautions="@Snap.Cautions" Left="24" Top="58" MaxY="500" />
+    <EcamCautionList Cautions="@Snap.Cautions" Left="24" Top="58" MaxY="@ListMaxY" />
 }
 
-<div class="abs vline" style="left:440px;top:52px;height:466px"></div>
+<div class="abs vline" style="left:440px;top:52px;height:@(ScenarioRowTop - 8 - 52)px"></div>
 
 <div class="abs head-u" style="left:466px;top:@(y)px">INOP SYS</div>
 @{ y += 24; }
@@ -39,7 +39,7 @@ else
 }
 @foreach (var item in inop.Take(6))
 {
-    <div class="abs grp-ttl st-caution" style="left:466px;top:@(y)px">@item.ToUpperInvariant()</div>
+    <div class="abs grp-ttl st-caution" style="left:466px;top:@(y)px;width:240px;overflow:hidden">@item.ToUpperInvariant()</div>
     y += 22;
 }
 @{ y += 14; }
@@ -52,7 +52,7 @@ else
 }
 @foreach (var item in degraded.Take(4))
 {
-    <div class="abs grp-ttl st-caution" style="left:466px;top:@(y)px">@item.ToUpperInvariant()</div>
+    <div class="abs grp-ttl st-caution" style="left:466px;top:@(y)px;width:240px;overflow:hidden">@item.ToUpperInvariant()</div>
     y += 22;
 }
 @{ y += 14; }
@@ -60,7 +60,7 @@ else
 @{ y += 24; }
 @foreach (var evt in recent)
 {
-    if (y > 500)
+    if (y > ListMaxY)
     {
         break;
     }
@@ -84,10 +84,13 @@ else
         ? planned + (scenario.FailureName is { } fn ? " · " + fn : "")
         : scenario.LastClear ?? (scenario.InjectorAvailable ? "" : "SDK FAILURE API N/A");
 }
-<div class="abs head-u" style="left:24px;top:520px">SCENARIO</div>
-<div class="abs grp-ttl @scenarioClass" style="left:150px;top:520px">@scenarioState</div>
-<div class="abs act c-grey" style="left:24px;top:544px;font-size:14px;width:400px;white-space:nowrap;overflow:hidden">@scenarioDetail.ToUpperInvariant()</div>
-<div class="abs svc-box @(control is null ? "c-grey" : "c-green clickable")" style="left:466px;top:516px"
+@* The whole row sits above the memo strip's green rule (issue #245: the box was 66 px tall
+   from 516 and the detail line began at 544, both across the rule at 540). The lists above
+   end at ListMaxY to make the room. *@
+<div class="abs head-u" style="left:24px;top:@(ScenarioRowTop + 2)px">SCENARIO</div>
+<div class="abs grp-ttl @scenarioClass" style="left:150px;top:@(ScenarioRowTop + 2)px;width:274px;overflow:hidden">@scenarioState</div>
+<div class="abs act c-grey" style="left:24px;top:@(ScenarioRowTop + 28)px;font-size:14px;line-height:16px;height:16px;width:400px;white-space:nowrap;overflow:hidden">@scenarioDetail.ToUpperInvariant()</div>
+<div class="abs svc-box scn-box @(control is null ? "c-grey" : "c-green clickable")" style="left:466px;top:@(ScenarioRowTop)px"
      title="@(control is null ? null : T["diagnostics.status.scenarioClearAll"].Value)"
      role="@(control is null ? null : "button")" tabindex="@(control is null ? null : "0")"
      @onclick="ClearAllAsync" @onkeydown="OnClearKeyAsync">
@@ -109,6 +112,17 @@ else
 
     /// <summary>The Logs page's bundle export link (relative, cookie-authenticated).</summary>
     [Parameter] public string? BundleHref { get; set; }
+
+    /// <summary>The green rule of the memo strip (diagnostics.css <c>.ecam-memo-rule</c>).</summary>
+    public const int MemoRuleTop = 540;
+
+    /// <summary>Top of the scenario row. With the 44 px box (<c>.scn-box</c>) and the 16 px
+    /// detail line from +28 the row ends at 528, above the rule (issue #245).</summary>
+    public const int ScenarioRowTop = 484;
+
+    /// <summary>The last line of the caution list and of the RECENT list starts here at the
+    /// latest (a line is 22 px), above the scenario row.</summary>
+    public const int ListMaxY = ScenarioRowTop - 30;
 
     private bool _clearBusy;
     private string? _clearNote;

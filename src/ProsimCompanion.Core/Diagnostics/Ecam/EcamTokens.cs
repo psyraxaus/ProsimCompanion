@@ -14,6 +14,9 @@ public static class EcamTokens
     /// <summary>Value of a node that is intentionally not in use: white.</summary>
     public const string NotApplicable = "- - -";
 
+    /// <summary>The last line of a list that was cut: more entries exist than the page shows.</summary>
+    public const string More = "MORE";
+
     public const string Conn = "CONN";
     public const string Reconn = "RECONN";
     public const string Off = "OFF";

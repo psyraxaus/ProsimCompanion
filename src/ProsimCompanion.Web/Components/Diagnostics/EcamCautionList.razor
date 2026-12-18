@@ -1,31 +1,12 @@
 @using ProsimCompanion.Core.Diagnostics.Ecam
 @* The STATUS page's left column: cautions grouped by system, each an amber (red, or green for
-   a note) title line with the dotted cyan action lines under it. Lines are 22 px apart; the
-   column is clipped at the memo strip, so the top items — warnings first — always show. *@
-@{
-    var y = Top;
-}
-@foreach (var caution in Cautions)
+   a note) title line with the dotted cyan action lines under it. A long title or action wraps
+   inside the column (EcamPresentation.LayoutCautions: the wrap is by letter count of the mono
+   face, and the lines below move down), so no line reaches the divider. The list is cut at
+   MaxY with a "MORE" line, so the top items — warnings first — always show. *@
+@foreach (var line in EcamPresentation.LayoutCautions(Cautions, Left, Top, MaxY).Lines)
 {
-    if (y > MaxY)
-    {
-        break;
-    }
-
-    <div class="abs grp-ttl @EcamPresentation.CautionClass(caution)" style="left:@(Left)px;top:@(y)px">@caution.System.ToUpperInvariant()&nbsp;&nbsp;&nbsp;@caution.Title.ToUpperInvariant()</div>
-    y += 24;
-    foreach (var action in caution.Actions)
-    {
-        if (y > MaxY)
-        {
-            break;
-        }
-
-        <div class="abs act @(caution.Severity == DiagState.Normal ? "c-green" : "c-cyan")" style="left:@(Left + 18)px;top:@(y)px">@EcamPresentation.DottedAction(action)</div>
-        y += 22;
-    }
-
-    y += 14;
+    <div class="abs @line.CssClass" style="left:@(line.Left)px;top:@(line.Top)px;width:@(Right - line.Left)px;white-space:pre;overflow:hidden">@line.Text</div>
 }
 
 @code {
@@ -35,5 +16,9 @@
 
     [Parameter] public int Top { get; set; } = 58;
 
+    /// <summary>The last line starts here at the latest.</summary>
     [Parameter] public int MaxY { get; set; } = 500;
+
+    /// <summary>Right edge of the column, px (the STATUS page's divider is at 440).</summary>
+    [Parameter] public int Right { get; set; } = 428;
 }

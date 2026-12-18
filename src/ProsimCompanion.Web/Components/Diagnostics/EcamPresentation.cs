@@ -67,6 +67,134 @@ public static class EcamPresentation
         return label + new string('.', dots) + value;
     }
 
+    /// <summary>Letters in one line of a caution title in the STATUS page's left column. The
+    /// column is 404 px (24 to 428, the divider is at 440); a 15 px letter is 8.7 px in the
+    /// page's face and 9.6 px in the widest fallback face, so 42 letters fit in both.</summary>
+    public const int CautionTitleChars = 42;
+
+    /// <summary>Letters in one action line (13 px, 386 px from the 18 px indent: 7.3 px a
+    /// letter, 8.1 px in the fallback face).</summary>
+    public const int CautionActionChars = 46;
+
+    /// <summary>Word wrap for the mono face: lines of at most <paramref name="width"/>
+    /// letters, each line after the first led by <paramref name="indent"/> spaces. A word
+    /// longer than a line is cut. Never an empty list.</summary>
+    public static IReadOnlyList<string> Wrap(string text, int width, int indent = 2)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        width = Math.Max(8, width);
+        indent = Math.Clamp(indent, 0, width / 2);
+        var lines = new List<string>();
+        var current = new System.Text.StringBuilder();
+        var lead = "";
+
+        void Flush()
+        {
+            lines.Add(current.ToString().TrimEnd());
+            current.Clear();
+            lead = new string(' ', indent);
+        }
+
+        foreach (var rawWord in text.Split(' '))
+        {
+            var word = rawWord;
+            while (true)
+            {
+                // Spaces of the source stay (the three between system and title) while the line has room.
+                var candidate = current.Length == 0 ? lead + word : current + " " + word;
+                if (candidate.Length <= width)
+                {
+                    current.Clear().Append(candidate);
+                    break;
+                }
+
+                if (current.ToString().Trim().Length > 0)
+                {
+                    Flush();
+                    continue;
+                }
+
+                // One word longer than a line: cut it.
+                var room = width - lead.Length;
+                current.Clear().Append(lead).Append(word, 0, room);
+                word = word[room..];
+                Flush();
+            }
+        }
+
+        if (current.ToString().Trim().Length > 0 || lines.Count == 0)
+        {
+            lines.Add(current.ToString().TrimEnd());
+        }
+
+        return lines;
+    }
+
+    /// <summary>The STATUS page's left column as positioned lines. A long title or action
+    /// wraps inside the column and the lines below move down by the wrapped line count (owner
+    /// report 2026-12-19: long lines ran across the divider into the right column). The list
+    /// is in the snapshot's order, warnings first, so the top items always show; when a line
+    /// would start below <paramref name="maxY"/> the list is cut and ends with a "MORE" line
+    /// (with the count of cautions not shown at all).</summary>
+    public static CautionLayout LayoutCautions(IReadOnlyList<DiagCaution> cautions, int left, int top, int maxY)
+    {
+        ArgumentNullException.ThrowIfNull(cautions);
+        var all = new List<(CautionLine Line, int Index, int Step)>();
+        var y = top;
+        for (var i = 0; i < cautions.Count; i++)
+        {
+            var caution = cautions[i];
+            var titleClass = "grp-ttl " + CautionClass(caution);
+            var title = Wrap(caution.System.ToUpperInvariant() + "   " + caution.Title.ToUpperInvariant(), CautionTitleChars);
+            for (var n = 0; n < title.Count; n++)
+            {
+                var step = n == title.Count - 1 ? 24 : 18;
+                all.Add((new CautionLine(title[n], titleClass, left, y, n == 0), i, step));
+                y += step;
+            }
+
+            var actionClass = "act " + (caution.Severity == DiagState.Normal ? "c-green" : "c-cyan");
+            foreach (var action in caution.Actions)
+            {
+                var lines = Wrap(DottedAction(action), CautionActionChars);
+                for (var n = 0; n < lines.Count; n++)
+                {
+                    var step = n == lines.Count - 1 ? 22 : 16;
+                    all.Add((new CautionLine(lines[n], actionClass, left + 18, y, false), i, step));
+                    y += step;
+                }
+            }
+
+            y += 14;
+        }
+
+        if (all.Count == 0 || all[^1].Line.Top <= maxY)
+        {
+            return new CautionLayout([.. all.Select(l => l.Line)], 0, false);
+        }
+
+        // Cut: the "MORE" line needs a place that starts at or above maxY.
+        var kept = all.TakeWhile(l => l.Line.Top <= maxY).ToList();
+        var cueTop = top;
+        while (kept.Count > 0)
+        {
+            cueTop = kept[^1].Line.Top + kept[^1].Step;
+            if (cueTop <= maxY)
+            {
+                break;
+            }
+
+            kept.RemoveAt(kept.Count - 1);
+            cueTop = top;
+        }
+
+        var hidden = cautions.Count - kept.Where(l => l.Line.IsTitleStart).Select(l => l.Index).Distinct().Count();
+        var cue = hidden > 0
+            ? "+" + hidden.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + EcamTokens.More
+            : EcamTokens.More;
+        return new CautionLayout([.. kept.Select(l => l.Line), new CautionLine(cue, "grp-ttl more-cue", left, cueTop, false)], hidden, true);
+    }
+
     /// <summary>The DIAG state class of a caution title (green notes stay green).</summary>
     public static string CautionClass(DiagCaution caution) => StateClass(caution.Severity);
 
@@ -119,6 +247,20 @@ public static class EcamPresentation
         return memo.CautionCount > 0 ? memo.CautionCount.ToString(CultureInfo.InvariantCulture) : null;
     }
 }
+
+/// <summary>One positioned line of the STATUS page's caution column.</summary>
+/// <param name="Text">The line as printed (a wrapped line starts with its indent).</param>
+/// <param name="CssClass">The classes beside <c>abs</c>.</param>
+/// <param name="Left">Stage x, px.</param>
+/// <param name="Top">Stage y, px.</param>
+/// <param name="IsTitleStart">True for the first line of a caution's title.</param>
+public sealed record CautionLine(string Text, string CssClass, int Left, int Top, bool IsTitleStart);
+
+/// <summary>The caution column laid out (<see cref="EcamPresentation.LayoutCautions"/>).</summary>
+/// <param name="Lines">The lines to draw; the last one is the "MORE" line when <paramref name="Clipped"/>.</param>
+/// <param name="HiddenCautions">Cautions with no line on the page.</param>
+/// <param name="Clipped">True when something was cut.</param>
+public sealed record CautionLayout(IReadOnlyList<CautionLine> Lines, int HiddenCautions, bool Clipped);
 
 /// <summary>Drawing data for one <c>EcamGauge</c>.</summary>
 /// <param name="ArcPath">The full green arc.</param>
