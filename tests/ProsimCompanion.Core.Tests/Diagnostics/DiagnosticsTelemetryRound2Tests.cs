@@ -335,7 +335,7 @@ public sealed class DiagnosticsTelemetryRound2Tests : IDisposable
         }
 
         using var recorder = new OfpEventRecorder(new OfpStore(), log, NullLogger<OfpEventRecorder>.Instance, day);
-        recorder.Record(new OfpData { RequestId = "197222255", OriginIcao = "EFHK", DestinationIcao = "ESSA" });
+        recorder.Record(new OfpData { RequestId = "100000001", OriginIcao = "EFHK", DestinationIcao = "ESSA" });
 
         var payload = Assert.Single(await PayloadsAsync(log, "ofp.loaded"));
         // With no day at all the store has no view, and the field is left out (not "false").

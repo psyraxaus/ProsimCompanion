@@ -67,7 +67,7 @@ public sealed class AtcTransmittingRuleTests
     {
         // 03:35:53.673 ATC text "climb Flight-level-160"; 03:35:53.973 the reply was spoken.
         var rig = new Rig();
-        rig.AtcText("Finnair-eight-zero-three, climb Flight-level-160");
+        rig.AtcText("Testair-four-two-one, climb Flight-level-160");
         rig.At(0.3).Enqueue("Engine anti-ice off, checked.", SpeechPriority.Normal, "crewCall");
 
         Assert.Null(rig.Take());            // the text is there, the audio has not started: wait for it
@@ -88,7 +88,7 @@ public sealed class AtcTransmittingRuleTests
     {
         // 03:53:40.016 ATC text (a long descent clearance); 03:53:40.487 "Descent Briefing".
         var rig = new Rig();
-        rig.AtcText("Finnair-eight-zero-three, Continue descent to FL220. Expect lower closer to destination. XILA6P arrival acknowledged");
+        rig.AtcText("Testair-four-two-one, Continue descent to FL220. Expect lower closer to destination. XILA6P arrival acknowledged");
         rig.At(0.2).AtcTalks(true);
         rig.At(0.47).Enqueue("Descent Briefing", SpeechPriority.Normal, "checklist");
         rig.At(0.6).Enqueue("Confirmed.", SpeechPriority.Normal, "checklist");
@@ -179,7 +179,7 @@ public sealed class AtcTransmittingRuleTests
     public void TextWithNoAudioAfterIt_HoldsForTheRiseWindowOnly()
     {
         var rig = new Rig();
-        rig.AtcText("Finnair-eight-zero-three, Turn left heading 330.");
+        rig.AtcText("Testair-four-two-one, Turn left heading 330.");
         rig.At(0.1).Enqueue("Flaps one.", SpeechPriority.Normal, "voice.command");
 
         Assert.Null(rig.Take());
@@ -194,7 +194,7 @@ public sealed class AtcTransmittingRuleTests
         var rig = new Rig();
         rig.AtcTalks(true);
         rig.At(3).AtcTalks(false);
-        rig.At(3.1).AtcText("Finnair-eight-zero-three, Turn left heading 330.");
+        rig.At(3.1).AtcText("Testair-four-two-one, Turn left heading 330.");
         rig.At(3.6).Enqueue("Flaps one.", SpeechPriority.Normal, "voice.command");
 
         Assert.Equal("Flaps one.", rig.Take());
@@ -228,7 +228,7 @@ public sealed class AtcTransmittingRuleTests
     public void OptionOff_NothingWaits()
     {
         var rig = new Rig { On = false };
-        rig.AtcText("Finnair-eight-zero-three, climb Flight-level-160");
+        rig.AtcText("Testair-four-two-one, climb Flight-level-160");
         rig.AtcTalks(true);
         rig.Enqueue("Engine anti-ice off, checked.", SpeechPriority.Normal, "crewCall");
 

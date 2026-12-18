@@ -8,7 +8,7 @@ namespace ProsimCompanion.Core.Tests.Speech;
 /// the ones of that flight's session log.</summary>
 public sealed class ReadbackPhrasingTests
 {
-    private const string Callsign = "Finnair-niner-six-two";
+    private const string Callsign = "Testair-niner-seven-two";
 
     private static string? Transmit(string atc, string? station = null)
         => ReadbackComposer.Compose($"{Callsign}, {atc}", Callsign, station)?.Transmit;
@@ -16,13 +16,13 @@ public sealed class ReadbackPhrasingTests
     // ---- 1: flight levels in words -----------------------------------------------------------
 
     [Theory]
-    [InlineData("descend Flight-level-1-hundred", "Descend FL100, Finnair-niner-six-two.")]            // 03:00:15Z
-    [InlineData("descend flight level one hundred", "Descend FL100, Finnair-niner-six-two.")]
-    [InlineData("descend FL one zero zero", "Descend FL100, Finnair-niner-six-two.")]
-    [InlineData("climb flight level three five zero", "Climb FL350, Finnair-niner-six-two.")]
-    [InlineData("climb Flight-level-three-niner-zero", "Climb FL390, Finnair-niner-six-two.")]
-    [InlineData("descend flight level two hundred", "Descend FL200, Finnair-niner-six-two.")]
-    [InlineData("climb Flight-level-140", "Climb FL140, Finnair-niner-six-two.")]                       // the digit form, as before
+    [InlineData("descend Flight-level-1-hundred", "Descend FL100, Testair-niner-seven-two.")]            // 03:00:15Z
+    [InlineData("descend flight level one hundred", "Descend FL100, Testair-niner-seven-two.")]
+    [InlineData("descend FL one zero zero", "Descend FL100, Testair-niner-seven-two.")]
+    [InlineData("climb flight level three five zero", "Climb FL350, Testair-niner-seven-two.")]
+    [InlineData("climb Flight-level-three-niner-zero", "Climb FL390, Testair-niner-seven-two.")]
+    [InlineData("descend flight level two hundred", "Descend FL200, Testair-niner-seven-two.")]
+    [InlineData("climb Flight-level-140", "Climb FL140, Testair-niner-seven-two.")]                       // the digit form, as before
     public void FlightLevelInWords_IsReadBackAsFl(string atc, string expected)
         => Assert.Equal(expected, Transmit(atc));
 
@@ -34,7 +34,7 @@ public sealed class ReadbackPhrasingTests
             "Cleared to LAKUT, maintain Flight-level-1-hundred, hold west as published, expect approach clearance before two zero four three.");
 
         Assert.Equal(
-            "Cleared to LAKUT, maintain FL100, hold west as published, expect approach clearance before two zero four three, Finnair-niner-six-two.",
+            "Cleared to LAKUT, maintain FL100, hold west as published, expect approach clearance before two zero four three, Testair-niner-seven-two.",
             transmit);
         Assert.DoesNotContain("Flight-level-", transmit, StringComparison.OrdinalIgnoreCase);
     }
@@ -54,7 +54,7 @@ public sealed class ReadbackPhrasingTests
 
     [Fact]
     public void ClearedLevel_ReadsAFlightLevelInWords()
-        => Assert.Equal("FL100", ClearedLevelParser.Parse("Finnair-niner-six-two, descend Flight-level-1-hundred"));
+        => Assert.Equal("FL100", ClearedLevelParser.Parse("Testair-niner-seven-two, descend Flight-level-1-hundred"));
 
     // ---- 2: "notify if" / "advise when" are not instructions ---------------------------------
 
@@ -67,7 +67,7 @@ public sealed class ReadbackPhrasingTests
             Callsign, "Helsinki Control");
 
         // rc.19: the "Expect ..." message itself is not read back either - the callsign only.
-        Assert.Equal("Finnair-niner-six-two.", readback!.Transmit);
+        Assert.Equal("Testair-niner-seven-two.", readback!.Transmit);
         Assert.DoesNotContain("notify if", readback.Transmit, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -80,12 +80,12 @@ public sealed class ReadbackPhrasingTests
         var readback = ReadbackComposer.Compose($"{Callsign}, {atc}", Callsign, null);
 
         Assert.Equal(ReadbackKind.Acknowledge, readback!.Kind);
-        Assert.Equal("Roger, Finnair-niner-six-two.", readback.Transmit);
+        Assert.Equal("Roger, Testair-niner-seven-two.", readback.Transmit);
     }
 
     [Fact]
     public void AdviseReady_WithNoIfOrWhen_StaysAnInstruction()
-        => Assert.Equal("Descend FL100, advise ready for the approach, Finnair-niner-six-two.",
+        => Assert.Equal("Descend FL100, advise ready for the approach, Testair-niner-seven-two.",
             Transmit("descend FL100, advise ready for the approach"));
 
     // ---- 3: "You're cleared" / "your arrival" ------------------------------------------------
@@ -96,14 +96,14 @@ public sealed class ReadbackPhrasingTests
         // 03:14:32Z: read back as "You're cleared to leave the hold at LAKUT. Resume your arrival, …".
         var transmit = Transmit("We've got things all sorted out. You're cleared to leave the hold at LAKUT. Resume your arrival.");
 
-        Assert.Equal("Cleared to leave the hold at LAKUT. Resume the arrival, Finnair-niner-six-two.", transmit);
+        Assert.Equal("Cleared to leave the hold at LAKUT. Resume the arrival, Testair-niner-seven-two.", transmit);
     }
 
     [Theory]
-    [InlineData("You are cleared for takeoff runway 15.", "Cleared for takeoff runway 15, Finnair-niner-six-two.")]
-    [InlineData("You’re cleared to land runway 15.", "Cleared to land runway 15, Finnair-niner-six-two.")]
-    [InlineData("Runway 15, you're cleared to land.", "Runway 15, cleared to land, Finnair-niner-six-two.")]
-    [InlineData("Descend FL100 at your discretion.", "Descend FL100 at your discretion, Finnair-niner-six-two.")]
+    [InlineData("You are cleared for takeoff runway 15.", "Cleared for takeoff runway 15, Testair-niner-seven-two.")]
+    [InlineData("You’re cleared to land runway 15.", "Cleared to land runway 15, Testair-niner-seven-two.")]
+    [InlineData("Runway 15, you're cleared to land.", "Runway 15, cleared to land, Testair-niner-seven-two.")]
+    [InlineData("Descend FL100 at your discretion.", "Descend FL100 at your discretion, Testair-niner-seven-two.")]
     public void YouAre_AtTheFrontOrAfterAComma_IsDropped(string atc, string expected)
         => Assert.Equal(expected, Transmit(atc));
 
@@ -117,22 +117,22 @@ public sealed class ReadbackPhrasingTests
             $"{Callsign}, Taxi to Terminal 2 Gate W46 via Y, AC, AV, AT. Good evening.", Callsign, "Helsinki Ground");
 
         Assert.Equal(
-            "Taxi to Terminal 2 Gate Whiskey-four-six via Yankee, Alpha-Charlie, Alpha-Victor, Alpha-Tango, Finnair-niner-six-two.",
+            "Taxi to Terminal 2 Gate Whiskey-four-six via Yankee, Alpha-Charlie, Alpha-Victor, Alpha-Tango, Testair-niner-seven-two.",
             readback!.Transmit);
         Assert.Contains("via Yankee, Alpha Charlie, Alpha Victor, Alpha Tango", readback.Spoken, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("Taxi to holding point runway 22R via AV2, Y and AC.",
-        "Taxi to holding point runway 22R via Alpha-Victor-two, Yankee and Alpha-Charlie, Finnair-niner-six-two.")]
+        "Taxi to holding point runway 22R via Alpha-Victor-two, Yankee and Alpha-Charlie, Testair-niner-seven-two.")]
     [InlineData("Taxi via AC AV, hold short of runway 15.",
-        "Taxi via Alpha-Charlie Alpha-Victor, hold short of runway 15, Finnair-niner-six-two.")]
+        "Taxi via Alpha-Charlie Alpha-Victor, hold short of runway 15, Testair-niner-seven-two.")]
     // Never outside the "via" list: ILS, QNH, ATC, RNAV, a runway designator, a level.
-    [InlineData("Cleared ILS approach runway 22R, QNH 1013.", "Cleared ILS approach runway 22R, QNH 1013, Finnair-niner-six-two.")]
+    [InlineData("Cleared ILS approach runway 22R, QNH 1013.", "Cleared ILS approach runway 22R, QNH 1013, Testair-niner-seven-two.")]
     [InlineData("Cleared RNAV approach runway 04L via LAKUT, maintain FL100.",
-        "Cleared RNAV approach runway 04L via LAKUT, maintain FL100, Finnair-niner-six-two.")]
+        "Cleared RNAV approach runway 04L via LAKUT, maintain FL100, Testair-niner-seven-two.")]
     [InlineData("Taxi via Y, contact ATC on the ground frequency for runway 22R.",
-        "Taxi via Yankee, contact ATC on the ground frequency for runway 22R, Finnair-niner-six-two.")]
+        "Taxi via Yankee, contact ATC on the ground frequency for runway 22R, Testair-niner-seven-two.")]
     public void TaxiRoute_OnlyTheViaListIsSpelled(string atc, string expected)
         => Assert.Equal(expected, Transmit(atc));
 
@@ -164,7 +164,7 @@ public sealed class ReadbackPhrasingTests
 
         Assert.Equal("the ILS runway 15", state.CheckInPhrase("15"));
         Assert.Equal(
-            "Good evening, Finnair-niner-six-two, descending through 2,100 for 2,000 feet on the ILS runway 15.",
+            "Good evening, Testair-niner-seven-two, descending through 2,100 for 2,000 feet on the ILS runway 15.",
             CheckInComposer.Compose(Arrival(state.CheckInPhrase("15")))!.Transmit);
     }
 
@@ -177,7 +177,7 @@ public sealed class ReadbackPhrasingTests
 
         Assert.Equal("vectors for the ILS runway 15", state.CheckInPhrase("15"));
         Assert.Equal(
-            "Good evening, Finnair-niner-six-two, descending through 2,100 for 2,000 feet on vectors for the ILS runway 15.",
+            "Good evening, Testair-niner-seven-two, descending through 2,100 for 2,000 feet on vectors for the ILS runway 15.",
             CheckInComposer.Compose(Arrival(state.CheckInPhrase("15")))!.Transmit);
     }
 
@@ -187,7 +187,7 @@ public sealed class ReadbackPhrasingTests
         Assert.Null(ArrivalApproach.None.CheckInPhrase("15"));
         Assert.Null(ArrivalApproach.None.After($"{Callsign}, expect the ILS runway 15 approach.").CheckInPhrase("15"));
         Assert.Equal(
-            "Good evening, Finnair-niner-six-two, descending through 2,100 for 2,000 feet on Lakut eight Mike, inbound runway 15.",
+            "Good evening, Testair-niner-seven-two, descending through 2,100 for 2,000 feet on Lakut eight Mike, inbound runway 15.",
             CheckInComposer.Compose(Arrival(null))!.Transmit);
     }
 

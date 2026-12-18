@@ -10,37 +10,37 @@ namespace ProsimCompanion.Core.Tests.Speech;
 /// corrections (winds calm, thousands separators, broadcasts).</summary>
 public sealed class FoRadiosComposerTests
 {
-    private const string Callsign = "Finnair-niner-six-two";
+    private const string Callsign = "Testair-niner-seven-two";
 
     [Theory]
-    [InlineData("Finnair-niner-six-two, Taxi to holding point runway 22R via Yankee, Alpha, hold-short-of runway 12.", "Kastrup Ground",
-        "Taxi to holding point runway 22R via Yankee, Alpha, hold short of runway 12, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, cross-runway one-two, then continue taxi via A1", "Kastrup Ground",
-        "Cross runway one-two, then continue taxi via Alpha-one, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Kastrup Tower, Runway 22R, winds 160 at 28 gusting 40, cleared for takeoff.", "Kastrup Tower",
-        "Runway 22R, cleared for takeoff, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Kastrup Departure, Identified. climb FL070", "Kastrup Departure",
-        "Climb FL70, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, climb Flight-level-140", "Kastrup Departure",
-        "Climb FL140, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Copenhagen Control, Identified. Hej, climb FL290", "Copenhagen Control",
-        "Climb FL290, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Push and start approved. Face North-East.", "Kastrup Ground",
-        "Push and start approved. Face North-East, Finnair-niner-six-two.")]
+    [InlineData("Testair-niner-seven-two, Taxi to holding point runway 22R via Yankee, Alpha, hold-short-of runway 12.", "Kastrup Ground",
+        "Taxi to holding point runway 22R via Yankee, Alpha, hold short of runway 12, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, cross-runway one-two, then continue taxi via A1", "Kastrup Ground",
+        "Cross runway one-two, then continue taxi via Alpha-one, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Kastrup Tower, Runway 22R, winds 160 at 28 gusting 40, cleared for takeoff.", "Kastrup Tower",
+        "Runway 22R, cleared for takeoff, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Kastrup Departure, Identified. climb FL070", "Kastrup Departure",
+        "Climb FL70, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, climb Flight-level-140", "Kastrup Departure",
+        "Climb FL140, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Copenhagen Control, Identified. Hej, climb FL290", "Copenhagen Control",
+        "Climb FL290, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Push and start approved. Face North-East.", "Kastrup Ground",
+        "Push and start approved. Face North-East, Testair-niner-seven-two.")]
     // EGLL 2026-10-29 (Speedbird 850): "Winds calm" is winds too, and 6,000 keeps its comma.
-    [InlineData("Finnair-niner-six-two, Runway 27R, Winds calm, cleared for takeoff.", "Heathrow Tower",
-        "Runway 27R, cleared for takeoff, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Heathrow Radar, climb altitude 6,000", "Heathrow Radar",
-        "Climb altitude 6,000, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, London Control, Good morning, climb FL330", "London Control",
-        "Climb FL330, Finnair-niner-six-two.")]
+    [InlineData("Testair-niner-seven-two, Runway 27R, Winds calm, cleared for takeoff.", "Heathrow Tower",
+        "Runway 27R, cleared for takeoff, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Heathrow Radar, climb altitude 6,000", "Heathrow Radar",
+        "Climb altitude 6,000, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, London Control, Good morning, climb FL330", "London Control",
+        "Climb FL330, Testair-niner-seven-two.")]
     // LKPR/EGLL 2026-10-31 (Speedbird 861): bare taxiway letters are spelled like the glued ones.
-    [InlineData("Finnair-niner-six-two, Taxi to holding point runway 24 via Z, T, A.", "Ruzyne Ground",
-        "Taxi to holding point runway 24 via Zulu, Tango, Alpha, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Taxi to Terminal 5A Gate 506 via A. Good day.", "Heathrow Ground",
-        "Taxi to Terminal 5A Gate 506 via Alpha, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, taxi via B2 and C, hold short of A3", "Heathrow Ground",
-        "Taxi via Bravo-two and Charlie, hold short of Alpha-three, Finnair-niner-six-two.")]
+    [InlineData("Testair-niner-seven-two, Taxi to holding point runway 24 via Z, T, A.", "Ruzyne Ground",
+        "Taxi to holding point runway 24 via Zulu, Tango, Alpha, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Taxi to Terminal 5A Gate 506 via A. Good day.", "Heathrow Ground",
+        "Taxi to Terminal 5A Gate 506 via Alpha, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, taxi via B2 and C, hold short of A3", "Heathrow Ground",
+        "Taxi via Bravo-two and Charlie, hold short of Alpha-three, Testair-niner-seven-two.")]
     public void Readback_MatchesTheCopilotsOwnLine_AndEndsWithTheCallsign(string atc, string station, string expected)
     {
         var readback = ReadbackComposer.Compose(atc, Callsign, station);
@@ -55,9 +55,9 @@ public sealed class FoRadiosComposerTests
         => Assert.Equal("Climb FL140.", ReadbackComposer.Compose("climb Flight-level-140", null, null)!.Transmit);
 
     [Theory]
-    [InlineData("Finnair-niner-six-two, Contact Tower on 119.355 . Have a Good evening", "Tower", 119_355, "Contacting Tower on 119.355, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Contact Kastrup Departure on 120.255", "Kastrup Departure", 120_255, "Contacting Kastrup Departure on 120.255, Finnair-niner-six-two.")]
-    [InlineData("Finnair-niner-six-two, Contact Copenhagen Control on 119.555.", "Copenhagen Control", 119_555, "Contacting Copenhagen Control on 119.555, Finnair-niner-six-two.")]
+    [InlineData("Testair-niner-seven-two, Contact Tower on 119.355 . Have a Good evening", "Tower", 119_355, "Contacting Tower on 119.355, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Contact Kastrup Departure on 120.255", "Kastrup Departure", 120_255, "Contacting Kastrup Departure on 120.255, Testair-niner-seven-two.")]
+    [InlineData("Testair-niner-seven-two, Contact Copenhagen Control on 119.555.", "Copenhagen Control", 119_555, "Contacting Copenhagen Control on 119.555, Testair-niner-seven-two.")]
     public void Handoff_IsContacting_WithStationAndKhz(string atc, string station, int khz, string expected)
     {
         var readback = ReadbackComposer.Compose(atc, Callsign, "Kastrup Ground");
@@ -70,10 +70,10 @@ public sealed class FoRadiosComposerTests
     }
 
     [Theory]
-    [InlineData("Finnair-niner-six-two, Identified. Good evening")]
-    [InlineData("Finnair-niner-six-two, Sweden Control, Identified. God kvall")]
-    [InlineData("Finnair-niner-six-two, Kastrup Departure, Identified.")]
-    [InlineData("Finnair-niner-six-two, Heathrow Tower, Roger")]
+    [InlineData("Testair-niner-seven-two, Identified. Good evening")]
+    [InlineData("Testair-niner-seven-two, Sweden Control, Identified. God kvall")]
+    [InlineData("Testair-niner-seven-two, Kastrup Departure, Identified.")]
+    [InlineData("Testair-niner-seven-two, Heathrow Tower, Roger")]
     // Broadcasts (EGLL 2026-10-29: both were read back as "QNH 1028").
     [InlineData("All aircraft be advised, information Sierra is now current. QNH 1028.")]
     [InlineData("Attention all aircraft, Uniform now current QNH 1028.")]
@@ -103,21 +103,21 @@ public sealed class FoRadiosComposerTests
         Assert.Equal("Contacting Tower on one one niner decimal three five five.", RadioSpeech.Spoken("Contacting Tower on 119.355."));
         Assert.Equal("Runway two two right, cleared for takeoff.", RadioSpeech.Spoken("Runway 22R, cleared for takeoff."));
         Assert.Equal("Squawk seven three five six.", RadioSpeech.Spoken("Squawk 7356."));
-        Assert.Equal("Good evening, Finnair niner six two, maintaining flight level three seven zero.",
-            RadioSpeech.Spoken("Good evening, Finnair-niner-six-two, maintaining FL370."));
+        Assert.Equal("Good evening, Testair niner seven two, maintaining flight level three seven zero.",
+            RadioSpeech.Spoken("Good evening, Testair-niner-seven-two, maintaining FL370."));
     }
 
     [Theory]
-    [InlineData("Finnair-niner-six-two, Kastrup Departure, Identified. climb FL070", "FL70")]
-    [InlineData("Finnair-niner-six-two, climb Flight-level-140", "FL140")]
-    [InlineData("Finnair-niner-six-two, descend to 5,000 feet, QNH 1013", "5,000 feet")]
+    [InlineData("Testair-niner-seven-two, Kastrup Departure, Identified. climb FL070", "FL70")]
+    [InlineData("Testair-niner-seven-two, climb Flight-level-140", "FL140")]
+    [InlineData("Testair-niner-seven-two, descend to 5,000 feet, QNH 1013", "5,000 feet")]
     [InlineData("Cleared to Helsinki Vantaa via the KEMA5C departure. Initial climb to FL070. Departure on 120.255. Squawk 7356.", "FL70")]
-    [InlineData("Finnair-niner-six-two, Contact Tower on 119.355", null)]
+    [InlineData("Testair-niner-seven-two, Contact Tower on 119.355", null)]
     // EGLL 2026-10-31: altitude clearances and "continue descent" cleared nothing, so the
     // tower check-in at 1,200 ft was still "for FL70".
-    [InlineData("Finnair-niner-six-two, descend altitude 6,000 feet. QNH 1031.", "6,000 feet")]
-    [InlineData("Finnair-niner-six-two, descend altitude 3,500 feet", "3,500 feet")]
-    [InlineData("Finnair-niner-six-two, Good afternoon. Continue descent to FL070", "FL70")]
+    [InlineData("Testair-niner-seven-two, descend altitude 6,000 feet. QNH 1031.", "6,000 feet")]
+    [InlineData("Testair-niner-seven-two, descend altitude 3,500 feet", "3,500 feet")]
+    [InlineData("Testair-niner-seven-two, Good afternoon. Continue descent to FL070", "FL70")]
     public void ClearedLevel_IsReadFromTheInstruction(string atc, string? expected)
         => Assert.Equal(expected, ClearedLevelParser.Parse(atc));
 
@@ -135,13 +135,13 @@ public sealed class FoRadiosComposerTests
     public void CheckIn_OmitsAClearedLevelAlreadyPassed()
     {
         // On final at 1,200 ft the last flight-level clearance is behind us: no "for FL70".
-        Assert.Equal("Good evening, Finnair-niner-six-two, descending through 1,200 on LAKU8M, inbound runway 15.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, descending through 1,200 on LAKU8M, inbound runway 15.",
             CheckInComposer.Compose(Context(FlightPhase.Approach, false, 1_230, "FL70"))!.Transmit);
         // Climbing through FL180 cleared FL100 is a level-off already passed — not "for FL100".
-        Assert.Equal("Good evening, Finnair-niner-six-two, climbing through FL180 on KEMA5C.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, climbing through FL180 on KEMA5C.",
             CheckInComposer.Compose(Context(FlightPhase.Climb, false, 18_040, "FL100"))!.Transmit);
         // A cleared altitude still below us in the descent is read as before.
-        Assert.Equal("Good evening, Finnair-niner-six-two, descending through 4,000 for 3,500 feet on LAKU8M, inbound runway 15.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, descending through 4,000 for 3,500 feet on LAKU8M, inbound runway 15.",
             CheckInComposer.Compose(Context(FlightPhase.Approach, false, 4_030, "3,500 feet"))!.Transmit);
     }
 
@@ -151,11 +151,11 @@ public sealed class FoRadiosComposerTests
     [Fact]
     public void CheckIn_Climb_MatchesTheCopilot()
     {
-        Assert.Equal("Good evening, Finnair-niner-six-two, climbing through 2,500 on KEMA5C.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, climbing through 2,500 on KEMA5C.",
             CheckInComposer.Compose(Context(FlightPhase.InitialClimb, false, 2_480, null))!.Transmit);
-        Assert.Equal("Good evening, Finnair-niner-six-two, climbing through FL180 for FL210 on KEMA5C.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, climbing through FL180 for FL210 on KEMA5C.",
             CheckInComposer.Compose(Context(FlightPhase.Climb, false, 18_040, "FL210"))!.Transmit);
-        Assert.Equal("Good evening, Finnair-niner-six-two, climbing through FL250 for FL370 on KEMA5C.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, climbing through FL250 for FL370 on KEMA5C.",
             CheckInComposer.Compose(Context(FlightPhase.Climb, false, 25_200, "FL370"))!.Transmit);
     }
 
@@ -164,40 +164,40 @@ public sealed class FoRadiosComposerTests
     {
         // EHAM 2026-11-01: level at FL240 with "when ready descend FL160" in hand, phase still Climb.
         var level = Context(FlightPhase.Climb, false, 24_010, "FL160") with { VerticalSpeedFpm = -40 };
-        Assert.Equal("Good evening, Finnair-niner-six-two, maintaining FL240.", CheckInComposer.Compose(level)!.Transmit);
+        Assert.Equal("Good evening, Testair-niner-seven-two, maintaining FL240.", CheckInComposer.Compose(level)!.Transmit);
 
         // Already going down on that clearance before the phase engine says Descent.
         var descending = Context(FlightPhase.Cruise, false, 23_400, "FL160") with { VerticalSpeedFpm = -1_800 };
-        Assert.Equal("Good evening, Finnair-niner-six-two, descending through FL230 for FL160 on LAKU8M.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, descending through FL230 for FL160 on LAKU8M.",
             CheckInComposer.Compose(descending)!.Transmit);
 
         // A climb in progress keeps the climb wording; an unknown vertical speed keeps the phase's.
         var climbing = Context(FlightPhase.Climb, false, 18_040, "FL210") with { VerticalSpeedFpm = 1_500 };
-        Assert.Equal("Good evening, Finnair-niner-six-two, climbing through FL180 for FL210 on KEMA5C.", CheckInComposer.Compose(climbing)!.Transmit);
+        Assert.Equal("Good evening, Testair-niner-seven-two, climbing through FL180 for FL210 on KEMA5C.", CheckInComposer.Compose(climbing)!.Transmit);
     }
 
     [Fact]
     public void CheckIn_Cruise_MaintainsTheLevel()
-        => Assert.Equal("Good evening, Finnair-niner-six-two, maintaining FL370.",
+        => Assert.Equal("Good evening, Testair-niner-seven-two, maintaining FL370.",
             CheckInComposer.Compose(Context(FlightPhase.Cruise, false, 37_010, "FL370"))!.Transmit);
 
     [Fact]
     public void CheckIn_DescentAndApproach_UseTheStarAndRunway()
     {
-        Assert.Equal("Good evening, Finnair-niner-six-two, descending through FL200 for FL120 on LAKU8M.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, descending through FL200 for FL120 on LAKU8M.",
             CheckInComposer.Compose(Context(FlightPhase.Descent, false, 20_100, "FL120"))!.Transmit);
-        Assert.Equal("Good evening, Finnair-niner-six-two, descending through 4,000 for 3,000 feet on LAKU8M, inbound runway 15.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, descending through 4,000 for 3,000 feet on LAKU8M, inbound runway 15.",
             CheckInComposer.Compose(Context(FlightPhase.Approach, false, 4_030, "3,000 feet"))!.Transmit);
     }
 
     [Fact]
     public void CheckIn_Ground_TaxiOutAndTaxiIn()
     {
-        Assert.Equal("Good evening, Finnair-niner-six-two, taxiing to holding point runway 22R.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, taxiing to holding point runway 22R.",
             CheckInComposer.Compose(Context(FlightPhase.TaxiOut, true, 20, null))!.Transmit);
-        Assert.Equal("Good evening, Finnair-niner-six-two, runway 15 vacated, request taxi to stand Bravo-one-six.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, runway 15 vacated, request taxi to stand Bravo-one-six.",
             CheckInComposer.Compose(Context(FlightPhase.TaxiIn, true, 180, null))!.Transmit);
-        Assert.Equal("Good evening, Finnair niner six two, runway one five vacated, request taxi to stand Bravo one six.", // rc.19: two digits, spoken
+        Assert.Equal("Good evening, Testair niner seven two, runway one five vacated, request taxi to stand Bravo one six.", // rc.19: two digits, spoken
             CheckInComposer.Compose(Context(FlightPhase.TaxiIn, true, 180, null))!.Spoken);
     }
 
@@ -205,7 +205,7 @@ public sealed class FoRadiosComposerTests
     public void CheckIn_NoGreeting_NoCallsign()
     {
         var noGreeting = CheckInComposer.Compose(Context(FlightPhase.Cruise, false, 37_000, null) with { Greeting = null });
-        Assert.Equal("Finnair-niner-six-two, maintaining FL370.", noGreeting!.Transmit);
+        Assert.Equal("Testair-niner-seven-two, maintaining FL370.", noGreeting!.Transmit);
         Assert.Null(CheckInComposer.Compose(Context(FlightPhase.Cruise, false, 37_000, null) with { Callsign = "" }));
     }
 
@@ -224,22 +224,22 @@ public sealed class FoRadiosComposerTests
     public void CheckIn_TaxiOut_ReportsTheHoldingPoint_ByDistanceAndSpeed()
     {
         var far = Context(FlightPhase.TaxiOut, true, 20, null) with { DistanceToDepartureRunwayNm = 1.2, GroundSpeedKt = 12 };
-        Assert.Equal("Good evening, Finnair-niner-six-two, taxiing to holding point runway 22R.", CheckInComposer.Compose(far)!.Transmit);
+        Assert.Equal("Good evening, Testair-niner-seven-two, taxiing to holding point runway 22R.", CheckInComposer.Compose(far)!.Transmit);
 
         var rolling = far with { DistanceToDepartureRunwayNm = 0.2 };
-        Assert.Equal("Good evening, Finnair-niner-six-two, approaching holding point runway 22R.", CheckInComposer.Compose(rolling)!.Transmit);
+        Assert.Equal("Good evening, Testair-niner-seven-two, approaching holding point runway 22R.", CheckInComposer.Compose(rolling)!.Transmit);
 
         var stopped = rolling with { GroundSpeedKt = 0 };
-        Assert.Equal("Good evening, Finnair-niner-six-two, at holding point runway 22R.", CheckInComposer.Compose(stopped)!.Transmit);
+        Assert.Equal("Good evening, Testair-niner-seven-two, at holding point runway 22R.", CheckInComposer.Compose(stopped)!.Transmit);
 
         // The hand-over rule's own figure decides "within".
-        Assert.Equal("Good evening, Finnair-niner-six-two, taxiing to holding point runway 22R.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, taxiing to holding point runway 22R.",
             CheckInComposer.Compose(stopped with { HoldingPointDistanceNm = 0.1 })!.Transmit);
 
         // No geometry (no FMS airport, no DFD): the old wording, never a guess.
-        Assert.Equal("Good evening, Finnair-niner-six-two, taxiing to holding point runway 22R.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, taxiing to holding point runway 22R.",
             CheckInComposer.Compose(stopped with { DistanceToDepartureRunwayNm = null })!.Transmit);
-        Assert.Equal("Good evening, Finnair-niner-six-two, at the holding point.",
+        Assert.Equal("Good evening, Testair-niner-seven-two, at the holding point.",
             CheckInComposer.Compose(stopped with { DepartureRunway = null })!.Transmit);
     }
 
@@ -335,9 +335,9 @@ public sealed class FoRadiosComposerTests
         Assert.Equal(ReadbackKind.Readback, readback.Kind);
     }
 
-    // ---- LGTS-EFHK 2026-12-12 on rc.16 (FIN1898, session-20261212-003340) ----
+    // ---- LGTS-EFHK 2026-12-12 on rc.16 ----
 
-    private const string Finnair = "Finnair-one-eight-niner-eight";
+    private const string Testair = "Testair-one-niner-two-niner";
 
     // The check-in of the flight said "... on Intor niner Bravo"; the read-backs said "INTO9B".
     private static SpokenProcedures FlightProcedures(string star = "INTOR9B")
@@ -366,16 +366,16 @@ public sealed class FoRadiosComposerTests
     // 03:37:31Z
     // rc.19: the "Expect the INTO9B arrival" of 03:37:31Z is not read back any more (the
     // callsign only); the STAR in words is shown on the clearance that names it.
-    [InlineData("Finnair-one-eight-niner-eight, Cleared for the INTO9B arrival.",
-        "Cleared for the INTO9B arrival, Finnair-one-eight-niner-eight.",
-        "Cleared for the Intor niner Bravo arrival, Finnair one eight niner eight.")]
+    [InlineData("Testair-one-niner-two-niner, Cleared for the INTO9B arrival.",
+        "Cleared for the INTO9B arrival, Testair-one-niner-two-niner.",
+        "Cleared for the Intor niner Bravo arrival, Testair one niner two niner.")]
     // 03:57:06Z
-    [InlineData("Finnair-one-eight-niner-eight, When ready descend Flight-level-3-hundred. Cleared for the INTO9B arrival.",
-        "When ready descend FL300. Cleared for the INTO9B arrival, Finnair-one-eight-niner-eight.",
-        "When ready descend flight level three zero zero. Cleared for the Intor niner Bravo arrival, Finnair one eight niner eight.")]
+    [InlineData("Testair-one-niner-two-niner, When ready descend Flight-level-3-hundred. Cleared for the INTO9B arrival.",
+        "When ready descend FL300. Cleared for the INTO9B arrival, Testair-one-niner-two-niner.",
+        "When ready descend flight level three zero zero. Cleared for the Intor niner Bravo arrival, Testair one niner two niner.")]
     public void TheFlightsStar_IsSpokenInWords_AndTransmittedAsWritten(string atc, string transmit, string spoken)
     {
-        var readback = ReadbackComposer.Compose(atc, Finnair, "Helsinki Control", procedures: FlightProcedures());
+        var readback = ReadbackComposer.Compose(atc, Testair, "Helsinki Control", procedures: FlightProcedures());
 
         Assert.NotNull(readback);
         Assert.Equal(transmit, readback.Transmit);   // SayIntentions gets the identifier
@@ -386,22 +386,22 @@ public sealed class FoRadiosComposerTests
     public void TheFlightsStar_WithTheSameSpellingAsAtc_IsSpokenInItsOwnWords()
     {
         var readback = ReadbackComposer.Compose(
-            "Finnair-one-eight-niner-eight, Cleared for the INTO9B arrival.", Finnair, null, procedures: FlightProcedures("INTO9B"));
+            "Testair-one-niner-two-niner, Cleared for the INTO9B arrival.", Testair, null, procedures: FlightProcedures("INTO9B"));
 
-        Assert.Equal("Cleared for the Into niner Bravo arrival, Finnair one eight niner eight.", readback!.Spoken);
+        Assert.Equal("Cleared for the Into niner Bravo arrival, Testair one niner two niner.", readback!.Spoken);
     }
 
     [Theory]
     // Another procedure than the flight's, named before "arrival" / "departure": the shared procedure speech.
-    [InlineData("Finnair-one-eight-niner-eight, Cleared for the LAKUT2M arrival.", "Cleared for the Lakut two Mike arrival, Finnair one eight niner eight.")]
-    [InlineData("Finnair-one-eight-niner-eight, Cleared the ARGES1G departure, climb FL140.", "Cleared the Arges one Golf departure, climb flight level one four zero, Finnair one eight niner eight.")]
+    [InlineData("Testair-one-niner-two-niner, Cleared for the LAKUT2M arrival.", "Cleared for the Lakut two Mike arrival, Testair one niner two niner.")]
+    [InlineData("Testair-one-niner-two-niner, Cleared the ARGES1G departure, climb FL140.", "Cleared the Arges one Golf departure, climb flight level one four zero, Testair one niner two niner.")]
     // The flight's own SID, wherever it stands.
-    [InlineData("Finnair-one-eight-niner-eight, Cleared to Helsinki via NEPO1F, squawk 2471.", "Cleared to Helsinki via Nepo one Foxtrot, squawk two four seven one, Finnair one eight niner eight.")]
+    [InlineData("Testair-one-niner-two-niner, Cleared to Helsinki via NEPO1F, squawk 2471.", "Cleared to Helsinki via Nepo one Foxtrot, squawk two four seven one, Testair one niner two niner.")]
     // The same shape and no procedure: untouched.
-    [InlineData("Finnair-one-eight-niner-eight, Cleared the ILS CAT3 approach runway 04L.", "Cleared the ILS CAT3 approach runway zero four left, Finnair one eight niner eight.")]
+    [InlineData("Testair-one-niner-two-niner, Cleared the ILS CAT3 approach runway 04L.", "Cleared the ILS CAT3 approach runway zero four left, Testair one niner two niner.")]
     public void OtherProcedureShapedTokens_AreWordsOnlyBeforeAProcedureWord(string atc, string spoken)
     {
-        var readback = ReadbackComposer.Compose(atc, Finnair, null, procedures: FlightProcedures());
+        var readback = ReadbackComposer.Compose(atc, Testair, null, procedures: FlightProcedures());
 
         Assert.Equal(spoken, readback!.Spoken);
         Assert.DoesNotContain("niner Bravo", readback.Transmit, StringComparison.Ordinal);
@@ -410,9 +410,9 @@ public sealed class FoRadiosComposerTests
     [Fact]
     public void WithoutProcedureWords_TheReadbackIsSpokenAsBefore()
     {
-        var readback = ReadbackComposer.Compose("Finnair-one-eight-niner-eight, Cleared for the INTO9B arrival.", Finnair, null);
+        var readback = ReadbackComposer.Compose("Testair-one-niner-two-niner, Cleared for the INTO9B arrival.", Testair, null);
 
-        Assert.Equal("Cleared for the INTO9B arrival, Finnair one eight niner eight.", readback!.Spoken);
+        Assert.Equal("Cleared for the INTO9B arrival, Testair one niner two niner.", readback!.Spoken);
     }
 
     [Theory]
@@ -428,23 +428,23 @@ public sealed class FoRadiosComposerTests
 
     // 01:25:01Z: the read-back was "Hold short of runway 34, landing traffic, an ATR 1 mile final, ...".
     [Theory]
-    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, landing traffic, an ATR 1 mile final",
-        "Hold short of runway 34, Finnair-one-eight-niner-eight.")]
-    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, traffic on short final.",
-        "Hold short of runway 34, Finnair-one-eight-niner-eight.")]
-    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, an Airbus 2 mile final",
-        "Hold short of runway 34, Finnair-one-eight-niner-eight.")]
-    [InlineData("Finnair-one-eight-niner-eight, Taxi to holding point runway 34 via Alpha, hold-short-of runway 28, landing traffic, a company Airbus.",
-        "Taxi to holding point runway 34 via Alpha, hold short of runway 28, Finnair-one-eight-niner-eight.")]
+    [InlineData("Testair-one-niner-two-niner, hold-short-of runway 34, landing traffic, an ATR 1 mile final",
+        "Hold short of runway 34, Testair-one-niner-two-niner.")]
+    [InlineData("Testair-one-niner-two-niner, hold-short-of runway 34, traffic on short final.",
+        "Hold short of runway 34, Testair-one-niner-two-niner.")]
+    [InlineData("Testair-one-niner-two-niner, hold-short-of runway 34, an Airbus 2 mile final",
+        "Hold short of runway 34, Testair-one-niner-two-niner.")]
+    [InlineData("Testair-one-niner-two-niner, Taxi to holding point runway 34 via Alpha, hold-short-of runway 28, landing traffic, a company Airbus.",
+        "Taxi to holding point runway 34 via Alpha, hold short of runway 28, Testair-one-niner-two-niner.")]
     // An instruction after the traffic stays.
-    [InlineData("Finnair-one-eight-niner-eight, hold-short-of runway 34, landing traffic, an ATR 1 mile final, expect departure in 2 minutes",
-        "Hold short of runway 34, expect departure in 2 minutes, Finnair-one-eight-niner-eight.")]
+    [InlineData("Testair-one-niner-two-niner, hold-short-of runway 34, landing traffic, an ATR 1 mile final, expect departure in 2 minutes",
+        "Hold short of runway 34, expect departure in 2 minutes, Testair-one-niner-two-niner.")]
     // No traffic: as before.
-    [InlineData("Finnair-one-eight-niner-eight, Taxi to Terminal 2 Gate 10B via Alpha, hold-short-of runway 28.",
-        "Taxi to Terminal 2 Gate one-zero-Bravo via Alpha, hold short of runway 28, Finnair-one-eight-niner-eight.")]
+    [InlineData("Testair-one-niner-two-niner, Taxi to Terminal 2 Gate 10B via Alpha, hold-short-of runway 28.",
+        "Taxi to Terminal 2 Gate one-zero-Bravo via Alpha, hold short of runway 28, Testair-one-niner-two-niner.")]
     public void TrafficInformationAfterAHoldShort_IsNotReadBack(string atc, string transmit)
     {
-        var readback = ReadbackComposer.Compose(atc, Finnair, "Makedonia Ground");
+        var readback = ReadbackComposer.Compose(atc, Testair, "Makedonia Ground");
 
         Assert.NotNull(readback);
         Assert.Equal(transmit, readback.Transmit);
@@ -456,11 +456,11 @@ public sealed class FoRadiosComposerTests
     public void AnOlderAtisLetter_IsAnsweredHonestly_WithThePickup()
     {
         var readback = ReadbackComposer.Compose(
-            "Finnair-one-eight-niner-eight, Helsinki Radar, Identified. Expect the ILS runway 04L approach. Confirm you have information Oscar",
-            Finnair, "Helsinki Radar", "N");
+            "Testair-one-niner-two-niner, Helsinki Radar, Identified. Expect the ILS runway 04L approach. Confirm you have information Oscar",
+            Testair, "Helsinki Radar", "N");
 
         Assert.Equal(
-            "Negative, we have information November, will pick up Oscar, Finnair-one-eight-niner-eight.",
+            "Negative, we have information November, will pick up Oscar, Testair-one-niner-two-niner.",
             readback!.Transmit);
     }
 }

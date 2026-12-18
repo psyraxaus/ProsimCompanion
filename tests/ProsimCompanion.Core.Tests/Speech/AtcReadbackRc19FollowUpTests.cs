@@ -13,8 +13,8 @@ namespace ProsimCompanion.Core.Tests.Speech;
 /// </summary>
 public sealed class AtcReadbackRc19FollowUpTests
 {
-    private const string Fin803 = "Finnair-eight-zero-three";
-    private const string Fin546 = "Finnair-five-four-six";
+    private const string Testair421 = "Testair-four-two-one";
+    private const string Testair357 = "Testair-three-five-seven";
 
     private static Readback Compose(string atc, string callsign)
         => ReadbackComposer.Compose(atc, callsign, null)!;
@@ -25,41 +25,41 @@ public sealed class AtcReadbackRc19FollowUpTests
     public void ExpectLower_AndArrivalAcknowledged_AreNotReadBack()
     {
         var readback = Compose(
-            "Finnair-eight-zero-three, Continue descent to FL220. Expect lower closer to destination. XILA6P arrival acknowledged", Fin803);
+            "Testair-four-two-one, Continue descent to FL220. Expect lower closer to destination. XILA6P arrival acknowledged", Testair421);
 
         Assert.Equal(ReadbackKind.Readback, readback.Kind);
-        Assert.Equal("Continue descent FL220, Finnair-eight-zero-three.", readback.Transmit);
-        Assert.Equal("Continue descent flight level two two zero, Finnair eight zero three.", readback.Spoken);
+        Assert.Equal("Continue descent FL220, Testair-four-two-one.", readback.Transmit);
+        Assert.Equal("Continue descent flight level two two zero, Testair four two one.", readback.Spoken);
     }
 
     [Theory]
-    [InlineData("Descend to FL120. Expect further clearance at 25.", "Descend FL120. Expect further clearance at 25, Finnair-eight-zero-three.")]
-    [InlineData("Hold short of runway 22L. Expect departure in 2 minutes.", "Hold short of runway 22L. Expect departure in 2 minutes, Finnair-eight-zero-three.")]
-    [InlineData("Climb FL100, expect higher in 5 minutes.", "Climb FL100, expect higher in 5 minutes, Finnair-eight-zero-three.")]
+    [InlineData("Descend to FL120. Expect further clearance at 25.", "Descend FL120. Expect further clearance at 25, Testair-four-two-one.")]
+    [InlineData("Hold short of runway 22L. Expect departure in 2 minutes.", "Hold short of runway 22L. Expect departure in 2 minutes, Testair-four-two-one.")]
+    [InlineData("Climb FL100, expect higher in 5 minutes.", "Climb FL100, expect higher in 5 minutes, Testair-four-two-one.")]
     public void AnExpectWithATimeOrALimit_StaysInTheReadBack(string atc, string transmit)
-        => Assert.Equal(transmit, Compose($"{Fin803}, {atc}", Fin803).Transmit);
+        => Assert.Equal(transmit, Compose($"{Testair421}, {atc}", Testair421).Transmit);
 
     [Theory]
-    [InlineData("Descend FL100. Expect vectors for the ILS runway 22L.", "Descend FL100, Finnair-eight-zero-three.")]
-    [InlineData("Turn left heading 250. Gate F38 confirmed.", "Turn left heading 250, Finnair-eight-zero-three.")]
-    [InlineData("Okay. Descend FL110.", "Descend FL110, Finnair-eight-zero-three.")]
+    [InlineData("Descend FL100. Expect vectors for the ILS runway 22L.", "Descend FL100, Testair-four-two-one.")]
+    [InlineData("Turn left heading 250. Gate F38 confirmed.", "Turn left heading 250, Testair-four-two-one.")]
+    [InlineData("Okay. Descend FL110.", "Descend FL110, Testair-four-two-one.")]
     public void InformationBesideAClearance_IsDropped(string atc, string transmit)
-        => Assert.Equal(transmit, Compose($"{Fin803}, {atc}", Fin803).Transmit);
+        => Assert.Equal(transmit, Compose($"{Testair421}, {atc}", Testair421).Transmit);
 
     [Theory]
     [InlineData("XILA6P arrival acknowledged.")]
     [InlineData("Okay.")]
     public void InformationAlone_IsRogerOrNothing(string atc)
     {
-        var readback = ReadbackComposer.Compose($"{Fin803}, {atc}", Fin803, null);
+        var readback = ReadbackComposer.Compose($"{Testair421}, {atc}", Testair421, null);
         Assert.True(readback is null || readback.Kind == ReadbackKind.Acknowledge, readback?.Transmit);
     }
 
     [Fact]
     public void AClearanceThatEndsWithConfirmed_IsStillReadBack()
         => Assert.Equal(
-            "Cleared ILS approach runway 22L confirmed, Finnair-eight-zero-three.",
-            Compose($"{Fin803}, Cleared ILS approach runway 22L confirmed.", Fin803).Transmit);
+            "Cleared ILS approach runway 22L confirmed, Testair-four-two-one.",
+            Compose($"{Testair421}, Cleared ILS approach runway 22L confirmed.", Testair421).Transmit);
 
     // ---- 2: 2026-12-18 04:20:37Z ----
 
@@ -67,58 +67,58 @@ public sealed class AtcReadbackRc19FollowUpTests
     public void TheExplanationOfAWrongTurn_IsNotReadBack_OnlyTheNewInstruction()
     {
         var readback = Compose(
-            "Finnair-eight-zero-three, That's not the route. Zulu-Juliet was a left turn, toward Yankee, but you turned onto Zulu-Foxtrot. Okay. New instructions: taxi to Terminal 5 Gate F38 via ZF, Z, U, Y, X, ZQ",
-            Fin803);
+            "Testair-four-two-one, That's not the route. Zulu-Juliet was a left turn, toward Yankee, but you turned onto Zulu-Foxtrot. Okay. New instructions: taxi to Terminal 5 Gate F38 via ZF, Z, U, Y, X, ZQ",
+            Testair421);
 
         Assert.Equal(ReadbackKind.Readback, readback.Kind);
         Assert.Equal(
-            "Taxi to Terminal 5 Gate Foxtrot-three-eight via Zulu-Foxtrot, Zulu, Uniform, Yankee, X-ray, Zulu-Quebec, Finnair-eight-zero-three.",
+            "Taxi to Terminal 5 Gate Foxtrot-three-eight via Zulu-Foxtrot, Zulu, Uniform, Yankee, X-ray, Zulu-Quebec, Testair-four-two-one.",
             readback.Transmit);
         Assert.DoesNotContain("left turn", readback.Spoken, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("instructions", readback.Spoken, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
-    [InlineData("You missed the turn onto Yankee. Hold position.", "Hold position, Finnair-eight-zero-three.")]
-    [InlineData("That was the wrong taxiway. Turn right on Zulu, hold short of runway 22L.", "Turn right on Zulu, hold short of runway 22L, Finnair-eight-zero-three.")]
+    [InlineData("You missed the turn onto Yankee. Hold position.", "Hold position, Testair-four-two-one.")]
+    [InlineData("That was the wrong taxiway. Turn right on Zulu, hold short of runway 22L.", "Turn right on Zulu, hold short of runway 22L, Testair-four-two-one.")]
     public void AnExplanationWithoutTheMarker_IsDropped_TheInstructionStays(string atc, string transmit)
-        => Assert.Equal(transmit, Compose($"{Fin803}, {atc}", Fin803).Transmit);
+        => Assert.Equal(transmit, Compose($"{Testair421}, {atc}", Testair421).Transmit);
 
     [Fact]
     public void OnlyAnExplanation_IsRoger()
         => Assert.Equal(
-            "Roger, Finnair-eight-zero-three.",
-            Compose($"{Fin803}, Zulu-Juliet was a left turn, toward Yankee, but you turned onto Zulu-Foxtrot.", Fin803).Transmit);
+            "Roger, Testair-four-two-one.",
+            Compose($"{Testair421}, Zulu-Juliet was a left turn, toward Yankee, but you turned onto Zulu-Foxtrot.", Testair421).Transmit);
 
     [Theory]
     [InlineData("Turn left heading 250.")]
     [InlineData("Taxi to holding point runway 22L via Alpha, Bravo.")]
     [InlineData("Cross runway 15, turn right on Yankee.")]
     public void AnInstructionWithTurnInIt_IsNotAnExplanation(string atc)
-        => Assert.Equal(ReadbackKind.Readback, Compose($"{Fin803}, {atc}", Fin803).Kind);
+        => Assert.Equal(ReadbackKind.Readback, Compose($"{Testair421}, {atc}", Testair421).Kind);
 
     // ---- 3: 2026-12-15 02:08:44Z, Helsinki Radar ----
 
     [Fact]
     public void YouNeedToBeBelow250Knots_IsReadBackAsASpeedInstruction()
     {
-        var readback = Compose("Finnair-five-four-six, You need to be below 250 knots", Fin546);
+        var readback = Compose("Testair-three-five-seven, You need to be below 250 knots", Testair357);
 
         Assert.Equal(ReadbackKind.Readback, readback.Kind);
-        Assert.Equal("Speed below 250 knots, Finnair-five-four-six.", readback.Transmit);
-        Assert.Equal(readback.Spoken, RadioSpeech.Spoken(readback.Transmit, RadioPhraseology.Icao, Fin546));
+        Assert.Equal("Speed below 250 knots, Testair-three-five-seven.", readback.Transmit);
+        Assert.Equal(readback.Spoken, RadioSpeech.Spoken(readback.Transmit, RadioPhraseology.Icao, Testair357));
     }
 
     [Theory]
-    [InlineData("You need to be at 210 knots or less.", "Speed 210 knots or less, Finnair-five-four-six.")]
-    [InlineData("I need you below 220 knots.", "Speed below 220 knots, Finnair-five-four-six.")]
-    [InlineData("You should be under 250 knots.", "Speed under 250 knots, Finnair-five-four-six.")]
+    [InlineData("You need to be at 210 knots or less.", "Speed 210 knots or less, Testair-three-five-seven.")]
+    [InlineData("I need you below 220 knots.", "Speed below 220 knots, Testair-three-five-seven.")]
+    [InlineData("You should be under 250 knots.", "Speed under 250 knots, Testair-three-five-seven.")]
     public void OtherStatementForms_OfASpeedLimit(string atc, string transmit)
-        => Assert.Equal(transmit, Compose($"{Fin546}, {atc}", Fin546).Transmit);
+        => Assert.Equal(transmit, Compose($"{Testair357}, {atc}", Testair357).Transmit);
 
     [Fact]
     public void TheInstructionForm_IsAsBefore()
         => Assert.Equal(
-            "Reduce speed below 250 knots, Finnair-five-four-six.",
-            Compose("Finnair-five-four-six, Reduce speed below 250 knots", Fin546).Transmit);
+            "Reduce speed below 250 knots, Testair-three-five-seven.",
+            Compose("Testair-three-five-seven, Reduce speed below 250 knots", Testair357).Transmit);
 }

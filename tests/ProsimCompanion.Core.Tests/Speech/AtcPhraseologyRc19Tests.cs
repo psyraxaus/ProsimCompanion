@@ -12,13 +12,13 @@ namespace ProsimCompanion.Core.Tests.Speech;
 /// </summary>
 public sealed class AtcPhraseologyRc19Tests
 {
-    private const string Finnair = "Finnair-five-three-four";
+    private const string Testair = "Testair-two-four-six";
 
     // ---- 1: runway designators ----
 
     [Theory]
-    [InlineData("Tower, Finnair-five-three-four, holding point runway 3, ready for departure", "Tower, Finnair five three four, holding point runway zero three, ready for departure")]
-    [InlineData("Tower, Finnair-five-three-four, holding point runway 03, ready for departure", "Tower, Finnair five three four, holding point runway zero three, ready for departure")]
+    [InlineData("Tower, Testair-two-four-six, holding point runway 3, ready for departure", "Tower, Testair two four six, holding point runway zero three, ready for departure")]
+    [InlineData("Tower, Testair-two-four-six, holding point runway 03, ready for departure", "Tower, Testair two four six, holding point runway zero three, ready for departure")]
     [InlineData("holding point runway 4R.", "holding point runway zero four right.")]
     [InlineData("holding point runway 04R.", "holding point runway zero four right.")]
     [InlineData("runway 22 vacated, request taxi.", "runway two two vacated, request taxi.")]
@@ -59,10 +59,10 @@ public sealed class AtcPhraseologyRc19Tests
     [Fact]
     public void TheTextSentToSayIntentions_IsNotChanged()
     {
-        var readback = ReadbackComposer.Compose($"{Finnair}, line up and wait runway 4R.", Finnair, null)!;
+        var readback = ReadbackComposer.Compose($"{Testair}, line up and wait runway 4R.", Testair, null)!;
 
-        Assert.Equal("Line up and wait runway 4R, Finnair-five-three-four.", readback.Transmit);
-        Assert.Equal("Line up and wait runway zero four right, Finnair five three four.", readback.Spoken);
+        Assert.Equal("Line up and wait runway 4R, Testair-two-four-six.", readback.Transmit);
+        Assert.Equal("Line up and wait runway zero four right, Testair two four six.", readback.Spoken);
     }
 
     // ---- 2: "Expect ..." ----
@@ -76,10 +76,10 @@ public sealed class AtcPhraseologyRc19Tests
     [InlineData("Expect the INTO9B arrival. I'll call your descent in roughly twenty minutes.")]
     public void AMessageThatIsOnlyExpect_GetsTheCallsignOnly(string atc)
     {
-        var readback = ReadbackComposer.Compose($"{Finnair}, {atc}", Finnair, "Rovaniemi Tower")!;
+        var readback = ReadbackComposer.Compose($"{Testair}, {atc}", Testair, "Rovaniemi Tower")!;
 
-        Assert.Equal("Finnair-five-three-four.", readback.Transmit);
-        Assert.Equal("Finnair five three four.", readback.Spoken);
+        Assert.Equal("Testair-two-four-six.", readback.Transmit);
+        Assert.Equal("Testair two four six.", readback.Spoken);
         Assert.Equal(ReadbackKind.Acknowledge, readback.Kind);
     }
 
@@ -87,13 +87,13 @@ public sealed class AtcPhraseologyRc19Tests
     // An instruction in the same message: the whole read-back is as before.
     // Changed by commit BM (2026-12-19): a separate "Expect ..." sentence with no time or
     // limit is not read back beside a clearance.
-    [InlineData("Descend FL100. Expect the ILS approach runway 03.", "Descend FL100, Finnair-five-three-four.")]
-    [InlineData("Hold at LAKUT. Expect further clearance at 25.", "Hold at LAKUT. Expect further clearance at 25, Finnair-five-three-four.")]
-    [InlineData("Climb FL100, expect higher in 5 minutes.", "Climb FL100, expect higher in 5 minutes, Finnair-five-three-four.")]
-    [InlineData("Hold short of runway 34, expect departure in 2 minutes.", "Hold short of runway 34, expect departure in 2 minutes, Finnair-five-three-four.")]
+    [InlineData("Descend FL100. Expect the ILS approach runway 03.", "Descend FL100, Testair-two-four-six.")]
+    [InlineData("Hold at LAKUT. Expect further clearance at 25.", "Hold at LAKUT. Expect further clearance at 25, Testair-two-four-six.")]
+    [InlineData("Climb FL100, expect higher in 5 minutes.", "Climb FL100, expect higher in 5 minutes, Testair-two-four-six.")]
+    [InlineData("Hold short of runway 34, expect departure in 2 minutes.", "Hold short of runway 34, expect departure in 2 minutes, Testair-two-four-six.")]
     public void ExpectInsideAClearance_IsReadBackWithIt_AsBefore(string atc, string transmit)
     {
-        var readback = ReadbackComposer.Compose($"{Finnair}, {atc}", Finnair, null)!;
+        var readback = ReadbackComposer.Compose($"{Testair}, {atc}", Testair, null)!;
 
         Assert.Equal(transmit, readback.Transmit);
         Assert.Equal(ReadbackKind.Readback, readback.Kind);
@@ -103,9 +103,9 @@ public sealed class AtcPhraseologyRc19Tests
     public void ExpectOnly_WithAnAtisQuestion_AnswersTheQuestionOnly()
     {
         var readback = ReadbackComposer.Compose(
-            $"{Finnair}, Expect the ILS approach runway 03. Have you got information Kilo?", Finnair, null, ourAtisLetter: "K")!;
+            $"{Testair}, Expect the ILS approach runway 03. Have you got information Kilo?", Testair, null, ourAtisLetter: "K")!;
 
-        Assert.Equal("Information Kilo, Finnair-five-three-four.", readback.Transmit);
+        Assert.Equal("Information Kilo, Testair-two-four-six.", readback.Transmit);
     }
 
     [Fact]
@@ -122,9 +122,9 @@ public sealed class AtcPhraseologyRc19Tests
     {
         foreach (var ours in new[] { null, "J" })
         {
-            var readback = ReadbackComposer.Compose($"{Finnair}, {atc}", Finnair, null, ourAtisLetter: ours)!;
+            var readback = ReadbackComposer.Compose($"{Testair}, {atc}", Testair, null, ourAtisLetter: ours)!;
 
-            Assert.Equal("Taxi to holding point runway 03 via Alpha, Finnair-five-three-four.", readback.Transmit);
+            Assert.Equal("Taxi to holding point runway 03 via Alpha, Testair-two-four-six.", readback.Transmit);
             Assert.DoesNotContain("Kilo", readback.Spoken, StringComparison.Ordinal);
         }
     }
@@ -135,40 +135,40 @@ public sealed class AtcPhraseologyRc19Tests
     public void TheLetterTheAppHolds_IsReadBack(string ours)
     {
         var readback = ReadbackComposer.Compose(
-            $"{Finnair}, taxi to holding point runway 03 via A, information Kilo.", Finnair, null, ourAtisLetter: ours)!;
+            $"{Testair}, taxi to holding point runway 03 via A, information Kilo.", Testair, null, ourAtisLetter: ours)!;
 
-        Assert.Equal("Taxi to holding point runway 03 via Alpha, information Kilo, Finnair-five-three-four.", readback.Transmit);
+        Assert.Equal("Taxi to holding point runway 03 via Alpha, information Kilo, Testair-two-four-six.", readback.Transmit);
     }
 
     [Fact]
     public void TheLetterTheAppHolds_IsReadBackWithoutIsCurrent()
     {
         var readback = ReadbackComposer.Compose(
-            $"{Finnair}, cleared to Helsinki via the OSMAK1A departure, squawk 4521, information Kilo is current.", Finnair, null, ourAtisLetter: "K")!;
+            $"{Testair}, cleared to Helsinki via the OSMAK1A departure, squawk 4521, information Kilo is current.", Testair, null, ourAtisLetter: "K")!;
 
-        Assert.EndsWith("squawk 4521, information Kilo, Finnair-five-three-four.", readback.Transmit, StringComparison.Ordinal);
+        Assert.EndsWith("squawk 4521, information Kilo, Testair-two-four-six.", readback.Transmit, StringComparison.Ordinal);
     }
 
     [Fact]
     public void OnlyANewAtisLetter_TheAppDoesNotHold_IsRoger()
     {
-        var readback = ReadbackComposer.Compose($"{Finnair}, information Lima is now current.", Finnair, null, ourAtisLetter: "K")!;
+        var readback = ReadbackComposer.Compose($"{Testair}, information Lima is now current.", Testair, null, ourAtisLetter: "K")!;
 
-        Assert.Equal("Roger, Finnair-five-three-four.", readback.Transmit);
+        Assert.Equal("Roger, Testair-two-four-six.", readback.Transmit);
         Assert.Equal(ReadbackKind.Acknowledge, readback.Kind);
     }
 
     [Theory]
-    [InlineData("Startup approved, advise you have information Kilo.", null, "Startup approved, negative, request information Kilo, Finnair-five-three-four.")]
-    [InlineData("Startup approved, advise when you have information Kilo.", "K", "Startup approved, information Kilo, Finnair-five-three-four.")]
+    [InlineData("Startup approved, advise you have information Kilo.", null, "Startup approved, negative, request information Kilo, Testair-two-four-six.")]
+    [InlineData("Startup approved, advise when you have information Kilo.", "K", "Startup approved, information Kilo, Testair-two-four-six.")]
     public void AdviseYouHaveInformation_IsTheAtisQuestion_NoWordIsLeftBehind(string atc, string? ours, string transmit)
-        => Assert.Equal(transmit, ReadbackComposer.Compose($"{Finnair}, {atc}", Finnair, null, ourAtisLetter: ours)!.Transmit);
+        => Assert.Equal(transmit, ReadbackComposer.Compose($"{Testair}, {atc}", Testair, null, ourAtisLetter: ours)!.Transmit);
 
     [Fact]
     public void TrafficInformation_IsNotAnAtisLetter()
     {
         // "information" followed by a word that is no letter stays as it was.
-        var readback = ReadbackComposer.Compose($"{Finnair}, contact Rovaniemi information service on 118.700.", Finnair, null);
+        var readback = ReadbackComposer.Compose($"{Testair}, contact Rovaniemi information service on 118.700.", Testair, null);
 
         Assert.NotNull(readback);
     }
