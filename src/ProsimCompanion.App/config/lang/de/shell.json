@@ -78,6 +78,9 @@
       "hint": "Tipp ein Wort: die Karten und Leisteneinträge, deren Texte es enthalten. Enter öffnet den ersten Treffer.",
       "noResults": "Keine Treffer"
     },
+    "hub": {
+      "title": "Was möchten Sie einrichten?"
+    },
     "cards": {
       "collapseAll": "Alle einklappen",
       "expandAll": "Alle ausklappen"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "Einrichtung",
+      "setup.connections": "Verbindungen",
+      "beforeFlight": "Vor dem Flug",
+      "radio": "Funk & ATC",
+      "voiceCrew": "Stimme & Crew",
+      "llm": "Sprachmodell (LLM)",
+      "devices": "Audio, Bildschirm & Hardware",
+      "diagnosticsLogs": "Diagnose & Protokolle",
       "cockpit": "Cockpit-Schalter",
       "display": "Bildschirm & FOV",
       "display.displays": "Bildschirme",

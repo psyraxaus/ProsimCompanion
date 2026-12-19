@@ -1,0 +1,49 @@
+@* The one routed settings page since rc.20 (2026-12-19): every page of the rail has the
+   address settings/{group}/{page}, and SettingsNav says which component renders it (and
+   which Section of it). Two pages of one component keep the one instance — and so its
+   unsaved edits — exactly as when the component owned the route. An address that moved is
+   sent on (SettingsNav.Redirect); an unknown one goes to the hub. *@
+@page "/settings/{A}/{B}"
+@page "/settings/{A}/{B}/{C}"
+@layout SettingsLayout
+@inject NavigationManager Nav
+
+@if (_item is not null)
+{
+    <DynamicComponent Type="_item.Component" Parameters="_parameters" />
+}
+
+@code {
+    private SettingsNavItem? _item;
+    private Dictionary<string, object?> _parameters = [];
+
+    [Parameter] public string? A { get; set; }
+
+    [Parameter] public string? B { get; set; }
+
+    [Parameter] public string? C { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var relative = Nav.ToBaseRelativePath(Nav.Uri);
+        var path = SettingsNav.NormalizePath(relative);
+        _item = SettingsNav.FindPage(path)?.Item;
+        if (_item is null)
+        {
+            Nav.NavigateTo(SettingsNav.Redirect(relative) ?? SettingsNav.HubHref, replace: true);
+            return;
+        }
+
+        _parameters = [];
+        if (_item.Section is not null)
+        {
+            _parameters["Section"] = _item.Section;
+        }
+
+        // What follows the page's own address is its tab (the voice provider tabs).
+        if (_item.Component == typeof(SpeechSettings))
+        {
+            _parameters["Tab"] = path.Length > _item.Href.Length ? path[(_item.Href.Length + 1)..] : null;
+        }
+    }
+}

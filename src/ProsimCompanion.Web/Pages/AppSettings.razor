@@ -1,5 +1,3 @@
-@page "/settings/app"
-@layout SettingsLayout
 @inherits SettingsPageBase
 @using ProsimCompanion.Core.Flight
 @inject IOptionsMonitor<WebUiOptions> WebUiMonitor
@@ -22,7 +20,7 @@
 
 <Section Title="@T["appSettings.theme.title"]" Hint="@T["appSettings.theme.hint"]">
     <div class="field-hint" style="max-width:640px;">
-        @T["appSettings.theme.movedBefore"] <a href="settings/appearance">@T["appSettings.theme.movedLink"]</a> @T["appSettings.theme.movedAfter"]
+        @T["appSettings.theme.movedBefore"] <a href="@(SettingsNav.HrefOf<AppearanceSettings>())">@T["appSettings.theme.movedLink"]</a> @T["appSettings.theme.movedAfter"]
     </div>
 </Section>
 

@@ -78,6 +78,9 @@
       "hint": "Tape un mot : les cartes et entrées du rail dont les textes le contiennent. Entrée ouvre le premier résultat.",
       "noResults": "Aucun résultat"
     },
+    "hub": {
+      "title": "Que voulez-vous configurer ?"
+    },
     "cards": {
       "collapseAll": "Tout replier",
       "expandAll": "Tout déplier"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "Configuration",
+      "setup.connections": "Connexions",
+      "beforeFlight": "Avant le vol",
+      "radio": "Radio et ATC",
+      "voiceCrew": "Voix et équipage",
+      "llm": "Modèle de langage (LLM)",
+      "devices": "Audio, écran et matériel",
+      "diagnosticsLogs": "Diagnostic et journaux",
       "cockpit": "Interrupteurs du cockpit",
       "display": "Écran et FOV",
       "display.displays": "Écrans",

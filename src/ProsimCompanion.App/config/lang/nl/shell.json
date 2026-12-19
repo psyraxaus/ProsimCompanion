@@ -78,6 +78,9 @@
       "hint": "Typ een woord: de kaarten en railitems waarvan de tekst het bevat. Enter opent de eerste treffer.",
       "noResults": "Geen treffers"
     },
+    "hub": {
+      "title": "Wat wilt u instellen?"
+    },
     "cards": {
       "collapseAll": "Alles inklappen",
       "expandAll": "Alles uitklappen"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "Setup",
+      "setup.connections": "Verbindingen",
+      "beforeFlight": "Voor de vlucht",
+      "radio": "Radio & ATC",
+      "voiceCrew": "Stem & crew",
+      "llm": "Taalmodel (LLM)",
+      "devices": "Audio, scherm & hardware",
+      "diagnosticsLogs": "Diagnose & logboeken",
       "cockpit": "Cockpitschakelaars",
       "display": "Scherm & FOV",
       "display.displays": "Schermen",

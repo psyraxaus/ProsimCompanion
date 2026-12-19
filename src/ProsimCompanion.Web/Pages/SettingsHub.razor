@@ -1,0 +1,24 @@
+@* The settings overview (rc.20, 2026-12-19): one tile for each rail group, with its pages
+   as links. The Setup page that was at this address is settings/setup/connections. *@
+@page "/settings"
+@layout SettingsLayout
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer T
+
+<PageTitle>@T["settings.title"]</PageTitle>
+
+<h1 class="settings-hub-title">@T["settings.hub.title"]</h1>
+<div class="settings-hub">
+    @foreach (var group in SettingsNav.Groups)
+    {
+        <section class="settings-hub-tile">
+            <a class="settings-hub-group" href="@group.Href">@T[group.LabelTextId]</a>
+            <ul class="settings-hub-pages">
+                @foreach (var item in group.Items)
+                {
+                    <li><a href="@item.Href">@SettingsLayout.LabelOf(T, item)</a></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

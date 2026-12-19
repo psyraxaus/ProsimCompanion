@@ -1,11 +1,12 @@
 using System.Collections.Concurrent;
 using ProsimCompanion.Core.Localization;
+using ProsimCompanion.Web.Pages;
 
 namespace ProsimCompanion.Web.Layout;
 
 /// <summary>One thing the settings search can land on: a rail entry, or a card of a page.</summary>
 /// <param name="Group">The rail group.</param>
-/// <param name="Item">The rail item, or null for a single-page group.</param>
+/// <param name="Item">The rail page, or null for the group's own entry.</param>
 /// <param name="Title">What to show: the card title, else the rail label.</param>
 /// <param name="Href">Where to go.</param>
 /// <param name="Haystack">Every text of the card (or the label), lower-cased, for matching.</param>
@@ -29,25 +30,27 @@ public sealed record SettingsSearchEntry(
 /// </summary>
 public static class SettingsSearch
 {
-    /// <summary>Pack root → the page's route base and (for single pages) its rail location.
-    /// Roots with sections resolve the item per block; the others land on the page.</summary>
-    public static readonly IReadOnlyList<(string Root, string RouteBase, string? GroupId, string? ItemId)> Roots =
+    /// <summary>Pack root → the component that renders its texts, and the one section of it
+    /// for a root that belongs to a single section. A component with several pages resolves
+    /// the page per block; a one-page component lands on its page. The rail place comes from
+    /// <see cref="SettingsNav"/>, so a page that moves on the rail needs no change here.</summary>
+    public static readonly IReadOnlyList<(string Root, Type Component, string? Section)> Roots =
     [
-        ("setup", "settings", "setup", null),
-        ("gsxSettings", "settings/gsx", null, null),
-        ("speechSettings", "settings/speech", null, null),
-        ("speechStatus", "settings/speech", null, "status"),
-        ("audioSettings", "settings/audio", null, null),
-        ("cockpit", "settings/cockpit", "cockpit", null),
-        ("display", "settings/display", null, null),
-        ("skalarkiSettings", "settings/hardware/skalarki", "hardware", "skalarki"),
-        ("appSettings", "settings/app", "app", null),
-        ("appearance", "settings/appearance", "appearance", null),
-        ("notifications", "settings/notifications", "notifications", null),
-        ("profiles", "settings/profiles", "profiles", null),
-        ("flightPhase", "settings/flight-phase", "advanced", "flightPhase"),
-        ("logs", "settings/logs", "advanced", "logs"),
-        ("diagnostics", "settings/diagnostics", "advanced", "diagnostics"),
+        ("setup", typeof(SetupSettings), null),
+        ("gsxSettings", typeof(GsxSettings), null),
+        ("speechSettings", typeof(SpeechSettings), null),
+        ("speechStatus", typeof(SpeechSettings), "status"),
+        ("audioSettings", typeof(AudioSettings), null),
+        ("cockpit", typeof(CockpitSettings), null),
+        ("display", typeof(DisplaySettings), null),
+        ("skalarkiSettings", typeof(SkalarkiSettings), null),
+        ("appSettings", typeof(AppSettings), null),
+        ("appearance", typeof(AppearanceSettings), null),
+        ("notifications", typeof(NotificationSettings), null),
+        ("profiles", typeof(Profiles), null),
+        ("flightPhase", typeof(FlightPhaseSettings), null),
+        ("logs", typeof(Logs), null),
+        ("diagnostics", typeof(DiagnosticsSettings), null),
     ];
 
     /// <summary>Pack blocks whose name is not the section that renders them
@@ -130,10 +133,10 @@ public static class SettingsSearch
         {
             var groupLabel = Text(strings, group.LabelTextId, group.Label);
             entries.Add(new SettingsSearchEntry(group, null, groupLabel, group.Href, groupLabel.ToLowerInvariant(), true));
-            // A one-page group is on the rail once, so it is in the index once.
-            foreach (var item in group.ShowsItems ? group.Items : [])
+            foreach (var item in group.Items)
             {
-                var label = Text(strings, item.LabelTextId, item.Label);
+                var own = Text(strings, item.LabelTextId, item.Label);
+                var label = item.PrefixTextId is null ? own : $"{Text(strings, item.PrefixTextId, "")} · {own}";
                 entries.Add(new SettingsSearchEntry(group, item, label, item.Href, label.ToLowerInvariant(), true));
             }
         }
@@ -199,28 +202,17 @@ public static class SettingsSearch
             return null;
         }
 
-        if (entry.GroupId is not null)
-        {
-            // A single page, or a page that is one item of a group (Skalarki, the Advanced trio).
-            var group = SettingsNav.Groups.First(g => g.Key == entry.GroupId);
-            var item = entry.ItemId is null ? null : group.Items.FirstOrDefault(i => i.Key == entry.ItemId);
-            return (group, item, item?.Href ?? group.Href);
-        }
+        // The pages of the component, in the component's own order (its landing section first).
+        var pages = SettingsNav.AllItems.Where(i => i.Component == entry.Component)
+            .OrderBy(i => i.Section == "status" ? 0 : 1)
+            .ToList();
 
-        // A sectioned page: the mapped section, else a block named after its section (case-insensitive).
-        var itemId = entry.ItemId
-            ?? (BlockSections.TryGetValue(block, out var mapped) ? mapped : null)
-            ?? SettingsNav.Groups
-                .SelectMany(g => g.Items)
-                .FirstOrDefault(i => i.Href.StartsWith(entry.RouteBase + "/", StringComparison.OrdinalIgnoreCase)
-                                     && i.Key.Equals(name, StringComparison.OrdinalIgnoreCase))?.Key;
-        if (itemId is not null && SettingsNav.FindItem(entry.RouteBase + "/" + itemId) is { } found)
-        {
-            return (found.Group, found.Item, found.Item.Href);
-        }
-
-        // A block that names no known section lands on the page itself.
-        return SettingsNav.GroupFor(entry.RouteBase) is { } owner ? (owner, owner.ActiveItem(entry.RouteBase), entry.RouteBase) : null;
+        // The root's own section, else the mapped section, else a block named after its
+        // section (case-insensitive); a block that names no section lands on the first page.
+        var section = entry.Section ?? (BlockSections.TryGetValue(block, out var mapped) ? mapped : name);
+        var page = pages.FirstOrDefault(i => string.Equals(i.Section, section, StringComparison.OrdinalIgnoreCase)) ?? pages[0];
+        var group = SettingsNav.Groups.First(g => g.Items.Contains(page));
+        return (group, page, page.Href);
     }
 
     /// <summary>The entries matching every word of <paramref name="query"/>, rail labels and

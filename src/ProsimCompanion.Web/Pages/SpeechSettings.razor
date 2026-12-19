@@ -1,6 +1,3 @@
-@page "/settings/speech/{Section?}/{Tab?}"
-@page "/speech"
-@layout SettingsLayout
 @using ProsimCompanion.Core.Speech
 @using ProsimCompanion.Web.Settings
 @inherits SettingsPageBase
@@ -347,7 +344,7 @@ else if (CurrentSection == "groundCrew")
 {
     @* Every ground-service voice also sits in one list under Ground Services → Voices (2026-11-14). *@
     <div class="field-hint" style="max-width:640px; margin-bottom:10px;">
-        @T["speechSettings.groundCrew.allVoicesBefore"] <a href="settings/gsx/voices">@T["speechSettings.groundCrew.allVoicesLink"]</a>
+        @T["speechSettings.groundCrew.allVoicesBefore"] <a href="@(SettingsNav.HrefOf<GsxSettings>("voices"))">@T["speechSettings.groundCrew.allVoicesLink"]</a>
     </div>
     <Section Title="@T["speechSettings.groundCrew.title"]" Hint="@T["speechSettings.groundCrew.hint"]">
         <OptionField Draft="_groundCrew" For="o => o.Enabled" />
@@ -781,7 +778,7 @@ else if (CurrentSection == "briefing")
         <OptionField Draft="_briefing" For="o => o.VerifyNumbers" />
         <OptionField Draft="_briefing" For="o => o.AskForQuestions" />
         <div class="field-hint" style="max-width:640px;">
-            @T["speechSettings.briefing.dfdBefore"] <a href="settings">@T["speechSettings.briefing.dfdLink"]</a>@T["speechSettings.briefing.dfdAfter"]
+            @T["speechSettings.briefing.dfdBefore"] <a href="@(SettingsNav.HrefOf<SetupSettings>())">@T["speechSettings.briefing.dfdLink"]</a>@T["speechSettings.briefing.dfdAfter"]
         </div>
     </Section>
 
@@ -863,7 +860,7 @@ else if (CurrentSection == "briefing")
             <OptionField Draft="_briefing" For="o => o.LlmTimeoutSeconds" />
         </AdvancedFields>
         <div class="field-hint" style="max-width:640px;">
-            @T["speechSettings.briefing.llm.testBefore"] <a href="settings/speech/status">@T["speechSettings.briefing.llm.testLink"]</a>@T["speechSettings.briefing.llm.testAfter"]
+            @T["speechSettings.briefing.llm.testBefore"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("status"))">@T["speechSettings.briefing.llm.testLink"]</a>@T["speechSettings.briefing.llm.testAfter"]
         </div>
     </Section>
 
@@ -904,7 +901,7 @@ else if (CurrentSection == "briefing")
     <Section Title="@T["speechSettings.briefing.wol.title"]" Hint="@T["speechSettings.briefing.wol.hint"]" Advanced="true">
         <div class="field-hint" style="max-width:640px;">
             @T["speechSettings.briefing.wol.before"]
-            <a href="settings">@T["speechSettings.briefing.wol.link"]</a>@T["speechSettings.briefing.wol.after"]
+            <a href="@(SettingsNav.HrefOf<SetupSettings>())">@T["speechSettings.briefing.wol.link"]</a>@T["speechSettings.briefing.wol.after"]
         </div>
     </Section>
 }
@@ -1179,7 +1176,7 @@ else if (CurrentSection == "abnormals")
     private void OpenProviderTab(string id)
     {
         ProviderTab = id;
-        Nav.NavigateTo($"settings/speech/providers/{id}", replace: true);
+        Nav.NavigateTo($"{SettingsNav.HrefOf<SpeechSettings>("providers")}/{id}", replace: true);
     }
 
     private bool IsProviderConfigured(string provider) => provider switch

@@ -1,5 +1,3 @@
-@page "/settings/appearance"
-@layout SettingsLayout
 @using Microsoft.Extensions.Logging
 @using ProsimCompanion.Core.Theming
 @using ProsimCompanion.Web.Theming
@@ -116,7 +114,7 @@
                            More="@WakeMore" />
                 @if (_wake?.State == "needs-https")
                 {
-                    <div class="field-hint">@T["appearance.screen.keepAwake.needsHttps"] <a href="settings">@T["appearance.screen.keepAwake.httpsSetup"]</a> @T["appearance.screen.keepAwake.needsHttpsWhere"]</div>
+                    <div class="field-hint">@T["appearance.screen.keepAwake.needsHttps"] <a href="@(SettingsNav.HrefOf<SetupSettings>())">@T["appearance.screen.keepAwake.httpsSetup"]</a> @T["appearance.screen.keepAwake.needsHttpsWhere"]</div>
                 }
             </label>
             <div class="field-control">

@@ -64,12 +64,13 @@
                 @foreach (var group in SettingsNav.Groups)
                 {
                     var isActive = group == _group;
-                    <a class="rail-group @(isActive ? "active" : null)" href="@group.Href">@T[group.LabelTextId]</a>
-                    @if (isActive && group.ShowsItems)
+                    @* Only the group of the open page shows its pages (owner review 2026-12-19). *@
+                    <a class="rail-group @(isActive ? "active" : null)" href="@group.Href" aria-expanded="@(isActive ? "true" : "false")">@T[group.LabelTextId]</a>
+                    @if (isActive)
                     {
                         @foreach (var item in group.Items)
                         {
-                            <a class="rail-item @(item == _item ? "active" : null)" href="@item.Href">@T[item.LabelTextId]</a>
+                            <a class="rail-item @(item == _item ? "active" : null)" href="@item.Href">@LabelOf(T, item)</a>
                         }
                     }
                 }
@@ -86,11 +87,11 @@
                 {
                     <a class="settings-heading-group" href="settings">@T["settings.title"]</a>
                     <span class="settings-heading-sep" aria-hidden="true">›</span>
-                    @if (_item is not null && _group.ShowsItems)
+                    @if (_item is not null)
                     {
                         <a class="settings-heading-group" href="@_group.Href">@T[_group.LabelTextId]</a>
                         <span class="settings-heading-sep" aria-hidden="true">›</span>
-                        <span class="settings-heading-item">@T[_item.LabelTextId]</span>
+                        <span class="settings-heading-item">@LabelOf(T, _item)</span>
                     }
                     else
                     {
@@ -107,18 +108,18 @@
             {
                 <div class="info-banner" role="status">
                     <span aria-hidden="true">ⓘ</span>
-                    <span>@notice <a href="settings">@T["settings.pillarOff.turnOn"]</a></span>
+                    <span>@notice <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SetupSettings>())">@T["settings.pillarOff.turnOn"]</a></span>
                 </div>
             }
 
-            @if (_group?.Key == "gsx" && Profiles.ActiveProfile is { } profile)
+            @if (_item?.Pillar == "gsx" && Profiles.ActiveProfile is { } profile)
             {
                 <div class="info-banner" role="status">
                     <span aria-hidden="true">ⓘ</span>
                     <span>
                         @T["settings.profileBanner.active", profile.Name]
                         @T["settings.profileBanner.saves"]
-                        <a href="settings/profiles">@T["settings.profileBanner.manage"]</a>
+                        <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.Profiles>())">@T["settings.profileBanner.manage"]</a>
                     </span>
                 </div>
             }
@@ -143,25 +144,34 @@
 
     private string Breadcrumb => _group is null
         ? T["settings.title"]
-        : _item is null || _group.Items.Count == 0 ? T[_group.LabelTextId] : $"{T[_group.LabelTextId]} › {T[_item.LabelTextId]}";
+        : _item is null ? T[_group.LabelTextId] : $"{T[_group.LabelTextId]} › {LabelOf(T, _item)}";
 
     /// <summary>A pillar's pages stay reachable while it is switched off (degrade, not fail),
     /// but a user tuning a dead pillar deserves one line saying why nothing happens.</summary>
-    private string? PillarOffNotice => _group?.Key switch
+    private string? PillarOffNotice => _item?.Pillar switch
     {
         "gsx" when !GsxOptions.CurrentValue.Enabled => T["settings.pillarOff.gsx"].Value,
-        _ when SettingsNav.IsSpeechGroup(_group) && !SpeechOptions.CurrentValue.Enabled => T["settings.pillarOff.speech"].Value,
+        "speech" when !SpeechOptions.CurrentValue.Enabled => T["settings.pillarOff.speech"].Value,
         "audio" when !AudioOptions.CurrentValue.Enabled => T["settings.pillarOff.audio"].Value,
         _ => null,
     };
+
+    /// <summary>A page's label as the rail, the heading, the hub and the search show it:
+    /// "Audio Control · Status" for a page that carries a prefix, else its own label.</summary>
+    public static string LabelOf(IStringLocalizer text, SettingsNavItem item)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(item);
+        return item.PrefixTextId is null ? text[item.LabelTextId].Value : $"{text[item.PrefixTextId].Value} · {text[item.LabelTextId].Value}";
+    }
 
     private string Language => (T as UiText)?.Language ?? LanguagePackCatalog.DefaultCode;
 
     /// <summary>"Flight Deck › Callouts & Placards" under a hit, so a card title alone makes sense.</summary>
     private string Where(SettingsSearchEntry hit)
-        => hit.Item is null || hit.Group.Items.Count == 0
+        => hit.Item is null
             ? T[hit.Group.LabelTextId].Value
-            : $"{T[hit.Group.LabelTextId].Value} › {T[hit.Item.LabelTextId].Value}";
+            : $"{T[hit.Group.LabelTextId].Value} › {LabelOf(T, hit.Item)}";
 
     protected override void OnInitialized()
     {
@@ -197,8 +207,9 @@
     private void Resolve()
     {
         var path = SettingsNav.NormalizePath(Nav.ToBaseRelativePath(Nav.Uri));
-        _group = SettingsNav.GroupFor(path);
-        _item = _group?.ActiveItem(path);
+        var page = SettingsNav.FindPage(path);
+        _group = page?.Group;
+        _item = page?.Item;
         Folds.Page = path;
     }
 

@@ -1459,6 +1459,34 @@ split-flap { display: inline-flex; align-items: center; justify-content: center;
   max-width: 1080px;
 }
 
+/* The settings overview (rc.20): one tile for each rail group, its pages as links. */
+.settings-hub-title { margin: 0 0 16px; font-size: 20px; font-weight: 600; color: var(--text-primary); }
+/* The router puts the focus on the page's h1 after a navigation: no box around a heading. */
+.settings-hub-title:focus { outline: none; }
+.settings-hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.settings-hub-tile {
+  background: var(--panel-gradient);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--panel-shadow);
+  padding: 14px 16px;
+}
+.settings-hub-group {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--accent-gold);
+}
+.settings-hub-pages { list-style: none; margin: 0; padding: 0; }
+.settings-hub-pages a { display: block; padding: 3px 0; font-size: 13px; text-decoration: none; color: var(--text-secondary); }
+.settings-hub-group:hover, .settings-hub-pages a:hover { color: var(--accent); }
+:lang(ja) .settings-hub-group, :lang(ko) .settings-hub-group { letter-spacing: 0.04em; text-transform: none; }
+
 /* Pages that render a .panel keep working inside the hub without double padding. */
 .settings-content .panel { padding: 0; margin: 0; max-width: none; }
 

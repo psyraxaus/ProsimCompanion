@@ -23,7 +23,7 @@
         @if (_view.Agents.Count == 0)
         {
             <div class="empty" style="margin-top:8px;">
-                @T["audioSettings.mixer.agent.empty"] <a href="settings/audio/mixer">@T["audioSettings.remoteMixer.emptyLink"]</a>@T["audioSettings.remoteMixer.emptyAfter"]
+                @T["audioSettings.mixer.agent.empty"] <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.AudioSettings>("mixer"))">@T["audioSettings.remoteMixer.emptyLink"]</a>@T["audioSettings.remoteMixer.emptyAfter"]
             </div>
         }
 
@@ -61,7 +61,7 @@
                 @if (rows.Count == 0)
                 {
                     <div class="empty" style="margin-top:8px;">
-                        @T["audioSettings.remoteMixer.emptyBefore"] <a href="settings/audio/mixer">@T["audioSettings.remoteMixer.emptyLink"]</a>@T["audioSettings.remoteMixer.emptyAfter"]
+                        @T["audioSettings.remoteMixer.emptyBefore"] <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.AudioSettings>("mixer"))">@T["audioSettings.remoteMixer.emptyLink"]</a>@T["audioSettings.remoteMixer.emptyAfter"]
                     </div>
                 }
                 else

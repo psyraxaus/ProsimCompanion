@@ -1,0 +1,26 @@
+@* Every settings address of the layout before rc.20 (bookmarks, the manual, Stream Deck
+   docs, the short /gsx, /speech, /audio, /profiles and /logs) and the bare group addresses
+   (settings/ground): none is a page; each is sent to where it lives now, with its query and
+   fragment (SettingsNav.Redirect). The templates are explicit — never a catch-all, which
+   breaks the static files. *@
+@page "/gsx"
+@page "/speech"
+@page "/audio"
+@page "/profiles"
+@page "/logs"
+@page "/settings/{A}"
+@page "/settings/gsx/{A}"
+@page "/settings/speech/{A}"
+@page "/settings/speech/{A}/{B}"
+@page "/settings/audio/{A}"
+@page "/settings/display/{A}"
+@inject NavigationManager Nav
+
+@code {
+    [Parameter] public string? A { get; set; }
+
+    [Parameter] public string? B { get; set; }
+
+    protected override void OnParametersSet()
+        => Nav.NavigateTo(SettingsNav.Redirect(Nav.ToBaseRelativePath(Nav.Uri)) ?? SettingsNav.HubHref, replace: true);
+}

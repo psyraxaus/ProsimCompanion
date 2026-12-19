@@ -78,6 +78,9 @@
       "hint": "단어를 입력하세요: 그 단어가 포함된 카드와 레일 항목이 표시됩니다. Enter를 누르면 첫 번째 항목이 열립니다.",
       "noResults": "일치하는 항목 없음"
     },
+    "hub": {
+      "title": "무엇을 설정하시겠습니까?"
+    },
     "cards": {
       "collapseAll": "모두 접기",
       "expandAll": "모두 펼치기"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "설정 마법사",
+      "setup.connections": "연결",
+      "beforeFlight": "비행 전",
+      "radio": "무선 및 ATC",
+      "voiceCrew": "음성 및 승무원",
+      "llm": "언어 모델(LLM)",
+      "devices": "오디오, 화면 및 하드웨어",
+      "diagnosticsLogs": "진단 및 로그",
       "cockpit": "조종석 스위치",
       "display": "화면 및 FOV",
       "display.displays": "디스플레이",

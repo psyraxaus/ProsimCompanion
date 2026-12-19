@@ -1,5 +1,3 @@
-@page "/settings/display/{Section?}"
-@layout SettingsLayout
 @using System.Globalization
 @using ProsimCompanion.Core.Airports.Parking
 @using ProsimCompanion.Core.Display
@@ -87,7 +85,7 @@ else if (CurrentSection == "apply")
             <span>
                 <strong>@T["display.apply.cpWarning"]</strong>
                 @(Plan() is { } cpPlan ? T["display.apply.cpWarningTarget", Text(cpPlan.ExpectedFovRadians, 3)].Value : "")
-                <a href="settings/display/chaseplane">@T["display.cp.title"]</a>
+                <a href="@(SettingsNav.HrefOf<DisplaySettings>("chaseplane"))">@T["display.cp.title"]</a>
             </span>
         </div>
     }

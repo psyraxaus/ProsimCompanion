@@ -78,6 +78,9 @@
       "hint": "Escribe una palabra: las tarjetas y entradas del carril cuyos textos la contienen. Intro abre el primer resultado.",
       "noResults": "Sin coincidencias"
     },
+    "hub": {
+      "title": "¿Qué quiere configurar?"
+    },
     "cards": {
       "collapseAll": "Contraer todo",
       "expandAll": "Expandir todo"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "Configuración",
+      "setup.connections": "Conexiones",
+      "beforeFlight": "Antes del vuelo",
+      "radio": "Radio y ATC",
+      "voiceCrew": "Voz y tripulación",
+      "llm": "Modelo de lenguaje (LLM)",
+      "devices": "Audio, pantalla y hardware",
+      "diagnosticsLogs": "Diagnóstico y registros",
       "cockpit": "Interruptores de cabina",
       "display": "Pantalla y FOV",
       "display.displays": "Pantallas",

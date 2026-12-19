@@ -12,7 +12,7 @@
         <span aria-hidden="true">⚠</span>
         <span>
             @Message
-            <a href="settings/speech/briefing">@T["fields.llmHealth.openSettings"]</a>
+            <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SpeechSettings>("briefing"))">@T["fields.llmHealth.openSettings"]</a>
         </span>
     </div>
 }

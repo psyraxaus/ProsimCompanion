@@ -78,6 +78,9 @@
       "hint": "単語を入力: その語を含むカードとレールの項目が表示されます。Enter で最初の候補を開きます。",
       "noResults": "一致なし"
     },
+    "hub": {
+      "title": "何を設定しますか？"
+    },
     "cards": {
       "collapseAll": "すべて折りたたむ",
       "expandAll": "すべて展開"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "セットアップ",
+      "setup.connections": "接続",
+      "beforeFlight": "フライト前",
+      "radio": "無線とATC",
+      "voiceCrew": "音声とクルー",
+      "llm": "言語モデル（LLM）",
+      "devices": "オーディオ・画面・ハードウェア",
+      "diagnosticsLogs": "診断とログ",
       "cockpit": "コックピットスイッチ",
       "display": "画面と FOV",
       "display.displays": "ディスプレイ",

@@ -1,6 +1,3 @@
-@page "/settings/gsx/{Section?}"
-@page "/gsx"
-@layout SettingsLayout
 @using System.Globalization
 @using ProsimCompanion.Core.Aircraft
 @using ProsimCompanion.Core.Aircraft.Switches
@@ -383,14 +380,14 @@ else if (CurrentSection == "voices")
         <OptionField Draft="_groundCrew" For="o => o.CallOnDeiceComplete" Disabled="voicesOff" />
         <OptionField Draft="_groundCrew" For="o => o.PushbackCrew.Enabled" Disabled="voicesOff" />
         <div class="field-hint" style="max-width:640px;">
-            @T["gsxSettings.voicesGround.moreBefore"] <a href="settings/speech/groundCrew">@T["gsxSettings.voicesGround.moreLink"]</a>
+            @T["gsxSettings.voicesGround.moreBefore"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("groundCrew"))">@T["gsxSettings.voicesGround.moreLink"]</a>
         </div>
     </Section>
     <Section Title="@T["gsxSettings.voicesCabin.title"]" Hint="@T["gsxSettings.voicesCabin.hint"]">
         <OptionField Draft="_cabin" For="o => o.BoardingCompleteReport" Disabled="voicesOff" />
         <OptionField Draft="_cabin" For="o => o.CabinEmptyReport" Disabled="voicesOff" />
         <div class="field-hint" style="max-width:640px;">
-            @T["gsxSettings.voicesCabin.moreBefore"] <a href="settings/speech/cabin">@T["gsxSettings.voicesCabin.moreLink"]</a>
+            @T["gsxSettings.voicesCabin.moreBefore"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("cabin"))">@T["gsxSettings.voicesCabin.moreLink"]</a>
         </div>
     </Section>
     <Section Title="@T["gsxSettings.voicesFo.title"]" Hint="@T["gsxSettings.voicesFo.hint"]">

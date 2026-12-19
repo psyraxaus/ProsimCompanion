@@ -7,79 +7,228 @@ using Xunit;
 namespace ProsimCompanion.Core.Tests.Web;
 
 /// <summary>
-/// The hub-usability pass (issue #199): three rail groups over the one Voice First Officer
-/// route, the pack-driven rail search, and the per-browser card folds.
+/// The settings rail (nine groups, every page at settings/{group}/{page}, the old addresses
+/// redirected: rc.20, B1), the pack-driven rail search and the per-browser card folds
+/// (hub-usability pass, issue #199).
 /// </summary>
 public sealed partial class SettingsHubTests
 {
-    // ---- SettingsNav: three groups, one route ----
+    // ---- SettingsNav: nine groups, every page at settings/{group}/{page} (rc.20, B1) ----
 
     [Theory]
-    [InlineData("settings/speech", "speech", "status")]
-    [InlineData("settings/speech/general", "speech", "general")]
-    [InlineData("settings/speech/providers/kokoro", "speech", "providers")]
-    [InlineData("settings/speech/callouts", "flightDeck", "callouts")]
-    [InlineData("settings/speech/sayIntentions", "sayIntentions", "sayIntentions")]
-    [InlineData("settings/speech/mcdu", "flightDeck", "mcdu")]
-    [InlineData("settings/speech/groundCrew", "crew", "groundCrew")]
-    [InlineData("settings/speech/techlog", "crew", "techlog")]
-    [InlineData("settings/speech/no-such-section", "speech", "status")]
-    [InlineData("settings/gsx/pushback", "gsx", "pushback")]
-    [InlineData("settings", "setup", null)]
-    public void GroupFor_PrefersTheGroupThatListsTheItem(string path, string group, string? item)
+    [InlineData("settings/crew/status", "voiceCrew", "status")]
+    [InlineData("settings/crew/first-officer", "voiceCrew", "general")]
+    [InlineData("settings/crew/providers/kokoro", "voiceCrew", "providers")]
+    [InlineData("settings/flight-deck/callouts", "flightDeck", "callouts")]
+    [InlineData("settings/radio/link", "radio", "sayIntentions")]
+    [InlineData("settings/flight-deck/mcdu", "flightDeck", "mcdu")]
+    [InlineData("settings/crew/ground-crew", "voiceCrew", "groundCrew")]
+    [InlineData("settings/before-flight/techlog", "beforeFlight", "techlog")]
+    [InlineData("settings/llm/model", "llm", "briefing")]
+    [InlineData("settings/ground/pushback", "gsx", "pushback")]
+    [InlineData("settings/hardware/audio/mixer", "devices", "mixer")]
+    [InlineData("settings/hardware/screen/apply", "devices", "apply")]
+    [InlineData("settings/hardware/skalarki", "devices", null)]
+    [InlineData("settings/setup/connections", "setup", null)]
+    public void FindPage_GivesTheGroupAndTheSectionOfTheComponent(string path, string group, string? section)
     {
-        var owner = SettingsNav.GroupFor(path);
+        var page = SettingsNav.FindPage(path);
 
-        Assert.NotNull(owner);
-        Assert.Equal(group, owner.Key);
-        Assert.Equal(item, owner.ActiveItem(path)?.Key);
+        Assert.NotNull(page);
+        Assert.Equal(group, page.Value.Group.Key);
+        Assert.Equal(section, page.Value.Item.Section);
+        Assert.Same(page.Value.Group, SettingsNav.GroupFor(path));
     }
 
     [Fact]
-    public void SpeechSections_AreTheFourGroupsJoined_WithNoDuplicates()
+    public void TheHub_AndAnUnknownAddress_AreNoPage()
     {
-        var keys = SettingsNav.SpeechSections.Select(s => s.Key).ToList();
+        Assert.Null(SettingsNav.FindPage("settings"));
+        Assert.Null(SettingsNav.GroupFor("settings"));
+        Assert.Null(SettingsNav.FindPage("settings/ground"));
+        Assert.Null(SettingsNav.FindPage("settings/speech/callouts"));
+        Assert.Null(SettingsNav.FindPage("flight"));
+    }
 
-        Assert.Equal(keys.Count, keys.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(16, keys.Count);
-        Assert.All(SettingsNav.SpeechSections, s => Assert.StartsWith("settings/speech/", s.Href, StringComparison.Ordinal));
-        Assert.All(SettingsNav.SpeechSections, s => Assert.StartsWith("settings.nav.speech.", s.LabelTextId, StringComparison.Ordinal));
+    [Fact]
+    public void TheRail_IsNineGroups_InTheOrderOfAFlightDay()
+    {
+        Assert.Equal(
+            ["setup", "beforeFlight", "gsx", "flightDeck", "radio", "voiceCrew", "llm", "devices", "diagnosticsLogs"],
+            SettingsNav.Groups.Select(g => g.Key));
+        Assert.All(SettingsNav.Groups, g => Assert.NotEmpty(g.Items));
+        Assert.All(SettingsNav.Groups, g => Assert.Equal(g.Items[0].Href, g.Href));
+    }
+
+    [Fact]
+    public void EveryPage_HasItsOwnAddress_UnderSettings_AndAComponent()
+    {
+        var hrefs = SettingsNav.AllItems.Select(i => i.Href).ToList();
+
+        Assert.Equal(hrefs.Count, hrefs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(SettingsNav.AllItems, i => Assert.Matches("^settings/[a-z-]+/[a-z-]+(/[a-z-]+)?$", i.Href));
+        Assert.All(SettingsNav.AllItems, i => Assert.True(typeof(Microsoft.AspNetCore.Components.IComponent).IsAssignableFrom(i.Component), i.Href));
+        // One address never lies under another page's address (a tab is a sub-path of its page).
+        Assert.DoesNotContain(hrefs, a => hrefs.Any(b => b.StartsWith(a + "/", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>No two lines of one group read the same (naming rule 1 of the layout proposal):
+    /// "Status" and "General" of the audio pages carry the page name in the mixed group.</summary>
+    [Fact]
+    public void NoTwoPagesOfOneGroup_ShowTheSameLabel()
+    {
+        var english = English().Strings;
+        foreach (var group in SettingsNav.Groups)
+        {
+            var labels = group.Items
+                .Select(i => i.PrefixTextId is null ? english[i.LabelTextId] : english[i.PrefixTextId] + " · " + english[i.LabelTextId])
+                .ToList();
+            Assert.True(labels.Count == labels.Distinct(StringComparer.OrdinalIgnoreCase).Count(), group.Key + ": " + string.Join(", ", labels));
+        }
+    }
+
+    [Fact]
+    public void AComponentWithSeveralPages_ResolvesItsSection_StatusFirst()
+    {
+        var sections = SettingsNav.SpeechSections.Select(s => s.Section).ToList();
+
+        Assert.Equal(sections.Count, sections.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(16, sections.Count);
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, null));
+        Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "no-such-section"));
         Assert.Equal("callouts", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "CALLOUTS"));
+        Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.GsxSections, null));
+        Assert.Equal(11, SettingsNav.GsxSections.Length);
+        Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.AudioSections, null));
+        Assert.Equal("displays", SettingsNav.ResolveSection(SettingsNav.DisplaySections, null));
     }
 
     [Fact]
-    public void TheSpeechPillarNotice_CoversAllFourGroups()
+    public void ThePillarOffNotice_FollowsTheComponent_NotTheGroup()
     {
-        Assert.True(SettingsNav.IsSpeechGroup(SettingsNav.GroupFor("settings/speech/sayIntentions")));
-        Assert.True(SettingsNav.IsSpeechGroup(SettingsNav.GroupFor("settings/speech")));
-        Assert.True(SettingsNav.IsSpeechGroup(SettingsNav.GroupFor("settings/speech/callouts")));
-        Assert.True(SettingsNav.IsSpeechGroup(SettingsNav.GroupFor("settings/speech/cabin")));
-        Assert.False(SettingsNav.IsSpeechGroup(SettingsNav.GroupFor("settings/audio")));
-        Assert.False(SettingsNav.IsSpeechGroup(null));
+        Assert.All(SettingsNav.SpeechSections, i => Assert.Equal("speech", i.Pillar));
+        Assert.All(SettingsNav.GsxSections, i => Assert.Equal("gsx", i.Pillar));
+        Assert.All(SettingsNav.AudioSections, i => Assert.Equal("audio", i.Pillar));
+        Assert.Null(SettingsNav.FindPage("settings/hardware/screen/displays")!.Value.Item.Pillar);
+        Assert.Null(SettingsNav.FindPage("settings/before-flight/loadsheet")!.Value.Item.Pillar);
+        // The speech component's pages are in five groups now; each still says "switched off".
+        Assert.Equal("speech", SettingsNav.FindPage("settings/before-flight/company")!.Value.Item.Pillar);
+        Assert.Equal("speech", SettingsNav.FindPage("settings/radio/link")!.Value.Item.Pillar);
     }
 
-    /// <summary>SayIntentions is its own rail group over a section of the shared route
-    /// (owner request 2026-11-16): one line on the rail and in the heading, after Flight Deck,
-    /// at the address it always had. Hardware keeps its item line (Skalarki Panels).</summary>
-    [Fact]
-    public void SayIntentions_IsItsOwnRailGroup_AfterFlightDeck_ShownAsOneLine_AtTheOldAddress()
+    // ---- The old addresses (bookmarks, the manual, Stream Deck docs) ----
+
+    [Theory]
+    [InlineData("gsx", "settings/ground/status")]
+    [InlineData("speech", "settings/crew/status")]
+    [InlineData("audio", "settings/hardware/audio/status")]
+    [InlineData("profiles", "settings/setup/profiles")]
+    [InlineData("logs", "settings/diagnostics/logs")]
+    [InlineData("settings/gsx", "settings/ground/status")]
+    [InlineData("settings/gsx/pushback", "settings/ground/pushback")]
+    [InlineData("settings/gsx/voices", "settings/ground/voices")]
+    [InlineData("settings/gsx/no-such-section", "settings/ground/status")]
+    [InlineData("settings/speech", "settings/crew/status")]
+    [InlineData("settings/speech/general", "settings/crew/first-officer")]
+    [InlineData("settings/speech/callouts", "settings/flight-deck/callouts")]
+    [InlineData("settings/speech/sterile", "settings/flight-deck/sterile")]
+    [InlineData("settings/speech/sayIntentions", "settings/radio/link")]
+    [InlineData("settings/speech/briefing", "settings/llm/model")]
+    [InlineData("settings/speech/groundCrew", "settings/crew/ground-crew")]
+    [InlineData("settings/speech/company", "settings/before-flight/company")]
+    [InlineData("settings/speech/techlog", "settings/before-flight/techlog")]
+    [InlineData("settings/speech/providers/kokoro", "settings/crew/providers/kokoro")]
+    [InlineData("settings/speech/crew", "settings/crew/voices")]
+    [InlineData("settings/speech/elevenlabs", "settings/crew/providers")]
+    [InlineData("settings/speech/no-such-section", "settings/crew/status")]
+    [InlineData("settings/audio/mixer", "settings/hardware/audio/mixer")]
+    [InlineData("settings/display", "settings/hardware/screen/displays")]
+    [InlineData("settings/display/chaseplane", "settings/hardware/screen/chaseplane")]
+    [InlineData("settings/cockpit", "settings/hardware/cockpit")]
+    [InlineData("settings/hardware", "settings/hardware/skalarki")]
+    [InlineData("settings/hardware/audio", "settings/hardware/audio/status")]
+    [InlineData("settings/app", "settings/before-flight/loadsheet")]
+    [InlineData("settings/appearance", "settings/setup/appearance")]
+    [InlineData("settings/profiles", "settings/setup/profiles")]
+    [InlineData("settings/notifications", "settings/setup/notifications")]
+    [InlineData("settings/flight-phase", "settings/diagnostics/phase-engine")]
+    [InlineData("settings/logs", "settings/diagnostics/logs")]
+    [InlineData("settings/diagnostics", "settings/diagnostics/pages")]
+    [InlineData("settings/ground", "settings/ground/status")]
+    [InlineData("settings/flight-deck", "settings/flight-deck/callouts")]
+    [InlineData("settings/llm", "settings/llm/model")]
+    [InlineData("settings/no-such-page", "settings")]
+    [InlineData("settings/no/such/page", "settings")]
+    [InlineData("settings/logs?level=debug", "settings/diagnostics/logs?level=debug")]
+    [InlineData("/settings/gsx/doors/#jetway", "settings/ground/doors#jetway")]
+    public void Redirect_SendsAnOldAddressToItsPage(string old, string expected)
     {
-        var keys = SettingsNav.Groups.Select(g => g.Key).ToList();
-        var group = SettingsNav.Groups.Single(g => g.Key == "sayIntentions");
+        Assert.Equal(expected, SettingsNav.Redirect(old));
+    }
 
-        Assert.Equal(keys.IndexOf("flightDeck") + 1, keys.IndexOf("sayIntentions"));
-        Assert.Equal("settings/speech/sayIntentions", group.Href);
-        Assert.False(group.ShowsItems);
-        Assert.DoesNotContain(SettingsNav.FlightDeckSections, s => s.Key == "sayIntentions");
-        Assert.True(SettingsNav.Groups.Single(g => g.Key == "hardware").ShowsItems);
-        Assert.True(SettingsNav.Groups.Single(g => g.Key == "flightDeck").ShowsItems);
-        Assert.False(SettingsNav.Groups.Single(g => g.Key == "setup").ShowsItems);
+    [Theory]
+    [InlineData("settings")]
+    [InlineData("settings/ground/pushback")]
+    [InlineData("settings/crew/providers/kokoro")]
+    [InlineData("settings/hardware/skalarki")]
+    [InlineData("settings/setup/connections?x=1")]
+    [InlineData("flight")]
+    [InlineData("diagnostics/ecam")]
+    public void Redirect_LeavesACurrentAddress_AndANonSettingsAddress_Alone(string path)
+    {
+        Assert.Null(SettingsNav.Redirect(path));
+    }
 
-        var labels = SettingsSearch.Find(SettingsSearch.Build(English().Strings), "sayintentions").Where(h => h.IsNavLabel).ToList();
-        var label = Assert.Single(labels);
-        Assert.Equal("settings/speech/sayIntentions", label.Href);
-        Assert.Equal("sayIntentions", label.Group.Key);
+    /// <summary>The walk over every address the layout before rc.20 had: each page's own old
+    /// address lands on that page, and a redirect never points at another redirect.</summary>
+    [Fact]
+    public void EveryOldAddress_LandsOnARealPage_InOneStep()
+    {
+        var old = SettingsNav.AllItems.Where(i => i.OldHref.Length > 0).ToList();
+        Assert.Equal(SettingsNav.AllItems.Length - 1, old.Count); // only the Setup page had the hub's address
+
+        foreach (var item in old)
+        {
+            var target = SettingsNav.Redirect(item.OldHref) ?? item.OldHref;
+            Assert.Same(item, SettingsNav.FindPage(target)?.Item);
+            Assert.Null(SettingsNav.Redirect(target));
+        }
+    }
+
+    /// <summary>The routes against the sources: the settings components have no route of their
+    /// own (SettingsPage hosts them), and no link in the web project names an address that
+    /// needs a redirect — a link uses SettingsNav.HrefOf or a current address.</summary>
+    [Fact]
+    public void NoSettingsComponent_HasARoute_AndNoLink_NamesAnOldAddress()
+    {
+        var web = Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web");
+        var problems = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(web, "*.razor", SearchOption.AllDirectories))
+        {
+            if (file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var name = Path.GetFileName(file);
+            var source = File.ReadAllText(file);
+            if (name is not ("SettingsPage.razor" or "SettingsRedirect.razor" or "SettingsHub.razor")
+                && SettingsRoute().IsMatch(source))
+            {
+                problems.Add($"{name}: has a settings route of its own");
+            }
+
+            foreach (Match m in SettingsLink().Matches(source))
+            {
+                if (SettingsNav.Redirect(m.Groups["href"].Value) is { } moved)
+                {
+                    problems.Add($"{name}: links to {m.Groups["href"].Value}, which is {moved} now");
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join('\n', problems));
+        Assert.All(SettingsNav.AllItems, i => Assert.DoesNotContain("@page", File.ReadAllText(Path.Combine(web, "Pages", i.Component.Name + ".razor")), StringComparison.Ordinal));
     }
 
     // ---- SettingsSearch ----
@@ -92,7 +241,7 @@ public sealed partial class SettingsHubTests
         var hits = SettingsSearch.Find(index, "transition reminders");
 
         var first = Assert.Single(hits.Take(1));
-        Assert.Equal("settings/speech/callouts", first.Href);
+        Assert.Equal("settings/flight-deck/callouts", first.Href);
         Assert.Equal("flightDeck", first.Group.Key);
         Assert.Equal("Transition Reminders", first.Title);
     }
@@ -105,7 +254,7 @@ public sealed partial class SettingsHubTests
         var cabin = SettingsSearch.Find(index, "cabin crew");
         Assert.True(cabin.Count > 0);
         Assert.True(cabin[0].IsNavLabel);
-        Assert.Equal("settings/speech/cabin", cabin[0].Href);
+        Assert.Equal("settings/crew/cabin", cabin[0].Href);
 
         Assert.Empty(SettingsSearch.Find(index, "c"));
         Assert.Empty(SettingsSearch.Find(index, ""));
@@ -114,24 +263,24 @@ public sealed partial class SettingsHubTests
     }
 
     [Theory]
-    [InlineData("setup.prosim", "setup", null, "settings")]
-    [InlineData("cockpit.general", "cockpit", null, "settings/cockpit")]
-    [InlineData("flightPhase.speeds", "advanced", "flightPhase", "settings/flight-phase")]
-    [InlineData("logs.capture", "advanced", "logs", "settings/logs")]
-    [InlineData("skalarkiSettings.link", "hardware", "skalarki", "settings/hardware/skalarki")]
-    [InlineData("speechStatus.fo", "speech", "status", "settings/speech/status")]
-    [InlineData("speechSettings.smallTalk", "flightDeck", "briefing", "settings/speech/briefing")]
-    [InlineData("speechSettings.techLog", "crew", "techlog", "settings/speech/techlog")]
-    [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/gsx/status")]
-    [InlineData("audioSettings.housekeeping", "audio", "advanced", "settings/audio/advanced")]
-    [InlineData("display.multi", "display", "multiwindow", "settings/display/multiwindow")]
-    public void Locate_MapsBlocksToTheirRailPlace(string block, string group, string? item, string href)
+    [InlineData("setup.prosim", "setup", null, "settings/setup/connections")]
+    [InlineData("cockpit.general", "devices", null, "settings/hardware/cockpit")]
+    [InlineData("flightPhase.speeds", "diagnosticsLogs", null, "settings/diagnostics/phase-engine")]
+    [InlineData("logs.capture", "diagnosticsLogs", null, "settings/diagnostics/logs")]
+    [InlineData("skalarkiSettings.link", "devices", null, "settings/hardware/skalarki")]
+    [InlineData("speechStatus.fo", "voiceCrew", "status", "settings/crew/status")]
+    [InlineData("speechSettings.smallTalk", "llm", "briefing", "settings/llm/model")]
+    [InlineData("speechSettings.techLog", "beforeFlight", "techlog", "settings/before-flight/techlog")]
+    [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/ground/status")]
+    [InlineData("audioSettings.housekeeping", "devices", "advanced", "settings/hardware/audio/advanced")]
+    [InlineData("display.multi", "devices", "multiwindow", "settings/hardware/screen/multiwindow")]
+    public void Locate_MapsBlocksToTheirRailPlace(string block, string group, string? section, string href)
     {
         var location = SettingsSearch.Locate(block);
 
         Assert.NotNull(location);
         Assert.Equal(group, location.Value.Group.Key);
-        Assert.Equal(item, location.Value.Item?.Key);
+        Assert.Equal(section, location.Value.Item?.Section);
         Assert.Equal(href, location.Value.Href);
     }
 
@@ -147,11 +296,11 @@ public sealed partial class SettingsHubTests
     /// it — a card moved to another section, or a new block, fails here rather than sending a
     /// search hit to the wrong page.</summary>
     [Theory]
-    [InlineData("SpeechSettings.razor", "speechSettings", "settings/speech")]
-    [InlineData("GsxSettings.razor", "gsxSettings", "settings/gsx")]
-    [InlineData("AudioSettings.razor", "audioSettings", "settings/audio")]
-    [InlineData("DisplaySettings.razor", "display", "settings/display")]
-    public void EveryBlockOfASectionedPage_LocatesToASectionThatRendersIt(string page, string root, string routeBase)
+    [InlineData("SpeechSettings.razor", "speechSettings")]
+    [InlineData("GsxSettings.razor", "gsxSettings")]
+    [InlineData("AudioSettings.razor", "audioSettings")]
+    [InlineData("DisplaySettings.razor", "display")]
+    public void EveryBlockOfASectionedPage_LocatesToASectionThatRendersIt(string page, string root)
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", page));
         var markup = source[..source.IndexOf("@code", StringComparison.Ordinal)];
@@ -197,12 +346,12 @@ public sealed partial class SettingsHubTests
             }
 
             var location = SettingsSearch.Locate(block);
-            if (location is null || location.Value.Item is null || !sections.Contains(location.Value.Item.Key))
+            if (location is null || location.Value.Item?.Section is null || !sections.Contains(location.Value.Item.Section))
             {
                 problems.Add($"{block}: located at {location?.Href ?? "nowhere"}, rendered in {string.Join("/", sections)}");
             }
 
-            if (location is not null && !location.Value.Href.StartsWith(routeBase, StringComparison.Ordinal))
+            if (location is not null && location.Value.Item?.Component.Name + ".razor" != page)
             {
                 problems.Add($"{block}: off the page ({location.Value.Href})");
             }
@@ -272,6 +421,12 @@ public sealed partial class SettingsHubTests
 
         throw new InvalidOperationException("repo root not found");
     }
+
+    [GeneratedRegex(@"^@page\s+""/(settings|gsx|speech|audio|profiles|logs)\b", RegexOptions.Multiline)]
+    private static partial Regex SettingsRoute();
+
+    [GeneratedRegex(@"(?:href=""|NavigateTo\(\$?"")(?<href>settings(?:/[A-Za-z-]+)*)[""?#/{]")]
+    private static partial Regex SettingsLink();
 
     [GeneratedRegex(@"CurrentSection\s*==\s*""(\w+)""")]
     private static partial Regex SectionBranch();

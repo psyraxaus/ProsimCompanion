@@ -78,6 +78,9 @@
       "hint": "Type a word: the cards and rail entries whose texts contain it. Enter opens the first hit.",
       "noResults": "Nothing matches"
     },
+    "hub": {
+      "title": "What do you want to set up?"
+    },
     "cards": {
       "collapseAll": "Collapse all",
       "expandAll": "Expand all"
@@ -95,6 +98,13 @@
     },
     "nav": {
       "setup": "Setup",
+      "setup.connections": "Connections",
+      "beforeFlight": "Before Flight",
+      "radio": "Radio & ATC",
+      "voiceCrew": "Voice & Crew",
+      "llm": "Language Model (LLM)",
+      "devices": "Audio, Screen & Hardware",
+      "diagnosticsLogs": "Diagnostics & Logs",
       "cockpit": "Cockpit Switches",
       "display": "Screen & FOV",
       "display.displays": "Displays",

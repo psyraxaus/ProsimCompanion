@@ -1,234 +1,325 @@
+using ProsimCompanion.Web.Pages;
+
 namespace ProsimCompanion.Web.Layout;
 
-/// <summary>One entry of the settings rail: a page (or a section of a page) at a URL.
-/// <paramref name="Label"/> is the English text; the rendered label comes from the language
-/// pack under <see cref="LabelTextId"/> (ADR-0014), and the pack guard test keeps the two equal.</summary>
+/// <summary>One page of the settings rail at a URL. <paramref name="Label"/> is the English
+/// text; the rendered label comes from the language pack under <see cref="LabelTextId"/>
+/// (ADR-0014), and the pack guard test keeps the two equal.</summary>
 public sealed record SettingsNavItem(string Key, string Label, string Href)
 {
-    /// <summary>Language-pack text id of this item's label: <c>settings.nav.{group}.{item}</c>.</summary>
+    /// <summary>Language-pack text id of this item's label.</summary>
     public string LabelTextId { get; init; } = "";
+
+    /// <summary>The component that renders this page (<see cref="SettingsPage"/> hosts it).</summary>
+    public Type Component { get; init; } = typeof(object);
+
+    /// <summary>The section of <see cref="Component"/> this page shows, for a component that
+    /// holds more than one page (its <c>Section</c> parameter); null for a one-page component.</summary>
+    public string? Section { get; init; }
+
+    /// <summary>The address this page had before the rail was grouped by what the pilot does
+    /// (rc.20, 2026-12-19). <see cref="SettingsNav.Redirect"/> sends it to <see cref="Href"/>.</summary>
+    public string OldHref { get; init; } = "";
+
+    /// <summary>The feature switch this page depends on ("gsx", "speech", "audio"), or null.
+    /// The layout shows one line while that feature is off.</summary>
+    public string? Pillar { get; init; }
+
+    /// <summary>Text id of a name shown before the label ("Audio Control · Status"), for a
+    /// page whose own label says too little in a mixed group; null for most pages.</summary>
+    public string? PrefixTextId { get; init; }
 }
 
-/// <summary>
-/// One group of the settings rail. A group with items expands to show them while it is
-/// active; a group without items is a single page.
-/// </summary>
-public sealed record SettingsNavGroup(string Key, string Label, string Href, IReadOnlyList<SettingsNavItem> Items)
+/// <summary>One group of the settings rail. The rail shows a group's pages only while one of
+/// them is open.</summary>
+public sealed record SettingsNavGroup(string Key, string Label, IReadOnlyList<SettingsNavItem> Items)
 {
     /// <summary>Language-pack text id of this group's label: <c>settings.nav.{group}</c>.</summary>
     public string LabelTextId => "settings.nav." + Key;
 
-    /// <summary>True when the rail and the heading show this group's items under it. A group
-    /// whose only item carries the group's own name is one page that happens to be a section
-    /// of a shared route (SayIntentions on the Voice First Officer route, 2026-11-16): it
-    /// lists the item so it owns the path, and shows one line, not "SayIntentions ›
-    /// SayIntentions".</summary>
-    public bool ShowsItems
-        => Items.Count > 1 || (Items.Count == 1 && !Items[0].Key.Equals(Key, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Where a click on the group goes: its first page.</summary>
+    public string Href => Items[0].Href;
 
-    /// <summary>True when <paramref name="path"/> (base-relative, no query) is this group or
-    /// one of its items. Only a group WITH items owns its sub-paths — the single-page Setup
-    /// group at "settings" must not swallow "settings/gsx/…".</summary>
-    public bool Matches(string path)
-        => path.Equals(Href, StringComparison.OrdinalIgnoreCase)
-           || Items.Any(item => item.Href.Equals(path, StringComparison.OrdinalIgnoreCase))
-           || (Items.Count > 0 && path.StartsWith(Href + "/", StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>True when one of this group's items is exactly <paramref name="path"/> (or
-    /// a sub-path of it, e.g. a provider tab). The hub-usability split (issue #199) put three
-    /// rail groups over one page route, so the owner of a path is the group that LISTS it,
-    /// never the one whose base path merely prefixes it.</summary>
-    public bool ListsItem(string path)
-        => Items.Any(item => item.Href.Equals(path, StringComparison.OrdinalIgnoreCase)
-                             || path.StartsWith(item.Href + "/", StringComparison.OrdinalIgnoreCase));
-
-    /// <summary>The active item for <paramref name="path"/>: an exact href match, else the
-    /// first item (the group's landing section).</summary>
+    /// <summary>The page of this group at <paramref name="path"/> (or above it: a provider
+    /// tab is a sub-path of its page), or null.</summary>
     public SettingsNavItem? ActiveItem(string path)
-        => Items.FirstOrDefault(item => item.Href.Equals(path, StringComparison.OrdinalIgnoreCase)
-                                        || path.StartsWith(item.Href + "/", StringComparison.OrdinalIgnoreCase))
-           ?? (Items.Count > 0 ? Items[0] : null);
+        => Items
+            .Where(item => item.Href.Equals(path, StringComparison.OrdinalIgnoreCase)
+                           || path.StartsWith(item.Href + "/", StringComparison.OrdinalIgnoreCase))
+            .MaxBy(item => item.Href.Length);
 }
 
 /// <summary>
-/// The single settings hub (settings UX pass 2026-09-19, ADR-0010): every configuration
-/// page hangs off one rail, grouped by pillar, and each section has its own URL so a page
-/// refresh, the Back button and links from banners all land on the right section. The
-/// section key lists double as the pages' valid <c>{Section?}</c> route values.
+/// The settings hub (ADR-0010). Since rc.20 (2026-12-19, owner-approved layout proposal) the
+/// rail is nine groups that follow what the pilot is doing, and every page has the address
+/// <c>settings/{group}/{page}</c>. This is step B1: the pages are still the components of the
+/// old layout (one component can hold several pages — its <c>Section</c>), only their place
+/// on the rail and their address are new. <see cref="SettingsPage"/> renders the component of
+/// the page at the address; <see cref="Redirect"/> keeps every old address working.
 /// </summary>
 public static class SettingsNav
 {
-    private static SettingsNavItem[] Items(string basePath, params (string Key, string Label)[] sections)
-    {
-        var group = basePath[(basePath.LastIndexOf('/') + 1)..];
-        return [.. sections.Select(s => new SettingsNavItem(s.Key, s.Label, $"{basePath}/{s.Key}")
+    /// <summary>The overview page: one tile for each group.</summary>
+    public const string HubHref = "settings";
+
+    private static SettingsNavItem Page<TComponent>(string group, string page, string label, string labelTextId, string oldHref,
+        string? section = null, string? pillar = null, string? prefixTextId = null)
+        => new(page, label, $"settings/{group}/{page}")
         {
-            LabelTextId = $"settings.nav.{group}.{s.Key}",
-        })];
-    }
+            LabelTextId = labelTextId,
+            Component = typeof(TComponent),
+            Section = section,
+            OldHref = oldHref,
+            Pillar = pillar,
+            PrefixTextId = prefixTextId,
+        };
 
-    public static readonly SettingsNavItem[] GsxSections = Items("settings/gsx",
-        ("status", "Status"),
-        ("doors", "Doors & Jetway"),
-        ("equipment", "Ground Equipment"),
-        ("departure", "Departure Services"),
-        ("refuel", "Refuel & Boarding"),
-        ("pushback", "Pushback"),
-        ("arrival", "Arrival"),
-        ("operators", "Operators & Hubs"),
-        ("questions", "GSX Questions"),
-        // Every ground-service voice in one list (2026-11-14).
-        ("voices", "Voices"),
-        ("connection", "Connection & Timeouts"));
+    private static SettingsNavItem Gsx(string section, string label)
+        => Page<GsxSettings>("ground", section, label, "settings.nav.gsx." + section, "settings/gsx/" + section, section, "gsx");
 
-    // The Voice First Officer page (one route, settings/speech/{section}) is three rail groups
-    // since the hub-usability pass (issue #199, owner request 2026-11-01): sixteen items under
-    // one heading were too long to scan. The pack ids keep the "speech" group segment
-    // (settings.nav.speech.{section}) because Items() derives it from the route, so no text
-    // moved — only the headings are new.
+    private static SettingsNavItem Speech(string group, string page, string section, string label)
+        => Page<SpeechSettings>(group, page, label, "settings.nav.speech." + section, "settings/speech/" + section, section, "speech");
 
-    /// <summary>The First Officer themselves: on/off, seat, persona, listening, voices.</summary>
-    public static readonly SettingsNavItem[] SpeechCoreSections = Items("settings/speech",
-        ("status", "Status"),
-        ("general", "General"),
-        ("persona", "FO Persona"),
-        ("listening", "Listening & PTT"),
-        ("sterile", "Sterile Cockpit"),
-        ("voices", "Voices"),
-        ("providers", "Voice Providers"));
+    private static SettingsNavItem Audio(string section, string label)
+        => Page<AudioSettings>("hardware", "audio/" + section, label, "settings.nav.audio." + section, "settings/audio/" + section, section, "audio", "settings.nav.audio");
 
-    /// <summary>What the FO does at the controls and on the radios.</summary>
-    public static readonly SettingsNavItem[] FlightDeckSections = Items("settings/speech",
-        ("callouts", "Callouts & Placards"),
-        ("abnormals", "Abnormals & Drills"),
-        ("briefing", "Briefings & LLM"),
-        ("mcdu", "MCDU"));
+    private static SettingsNavItem Screen(string section, string label)
+        => Page<DisplaySettings>("hardware", "screen/" + section, label, "settings.nav.display." + section, "settings/display/" + section, section, null, "settings.nav.display");
 
-    /// <summary>SayIntentions: its own rail group since 2026-11-16 (owner request — a product
-    /// of its own with four cards, and nobody looked for it under Flight Deck). Still a section
-    /// of the Voice First Officer route, so the address settings/speech/sayIntentions and the
-    /// text id settings.nav.speech.sayIntentions did not move.</summary>
-    public static readonly SettingsNavItem[] SayIntentionsSections = Items("settings/speech",
-        ("sayIntentions", "SayIntentions"));
-
-    /// <summary>The other voices: ground crew, cabin crew, company, the paperwork.</summary>
-    public static readonly SettingsNavItem[] CrewSections = Items("settings/speech",
-        ("groundCrew", "Ground Crew"),
-        ("cabin", "Cabin Crew"),
-        ("company", "Company & Debrief"),
-        ("techlog", "Tech Log & Logbook"));
-
-    /// <summary>Every section the Voice First Officer page route accepts — the four rail
-    /// groups' lists joined, in rail order (the page resolves <c>{Section?}</c> against it).</summary>
-    public static readonly SettingsNavItem[] SpeechSections = [.. SpeechCoreSections, .. FlightDeckSections, .. SayIntentionsSections, .. CrewSections];
-
-    public static readonly SettingsNavItem[] AudioSections = Items("settings/audio",
-        ("status", "Status"),
-        ("general", "General"),
-        ("coreaudio", "CoreAudio"),
-        ("voicemeeter", "VoiceMeeter"),
-        // Remote mixer (VoicemeeterBridge on another PC, 2026-10-10).
-        ("mixer", "Remote Mixer"),
-        ("advanced", "Housekeeping"));
-
-    // Screen & FOV (2026-10-28): the pilot's physical screens, the one-button cameras.cfg
-    // rewrite, and the Multi Window / ChasePlane read-outs. The group key stays "display"
-    // (route settings/display); the label says "Screen" so the rail does not read as a twin
-    // of "Display & Flight Data" two lines down.
-    public static readonly SettingsNavItem[] DisplaySections = Items("settings/display",
-        ("displays", "Displays"),
-        ("apply", "Apply FOV"),
-        ("multiwindow", "Multi Window"),
-        ("chaseplane", "ChasePlane"));
-
+    /// <summary>The rail: nine groups, in the order of a flight day. The page labels are the
+    /// labels of the old layout until each page is rebuilt (B2 to B6); only the group names and
+    /// "Connections" are new texts.</summary>
     public static readonly SettingsNavGroup[] Groups =
     [
-        new("setup", "Setup", "settings", []),
-        new("gsx", "Ground Services", "settings/gsx", GsxSections),
-        new("speech", "Voice First Officer", "settings/speech", SpeechCoreSections),
-        new("flightDeck", "Flight Deck", "settings/speech/callouts", FlightDeckSections),
-        new("sayIntentions", "SayIntentions", "settings/speech/sayIntentions", SayIntentionsSections),
-        new("crew", "Crew & Company", "settings/speech/groundCrew", CrewSections),
-        new("audio", "Audio Control", "settings/audio", AudioSections),
-        // Cockpit switches (2026-10-24): the Stream Deck's Korry buttons, toggles and knobs.
-        new("cockpit", "Cockpit Switches", "settings/cockpit", []),
-        new("display", "Screen & FOV", "settings/display", DisplaySections),
-        // Hardware (2026-10-27): the Skalarki Profiler link behind the PANELS diagnostics page.
-        new("hardware", "Hardware", "settings/hardware/skalarki",
+        new("setup", "Setup",
         [
-            new("skalarki", "Skalarki Panels", "settings/hardware/skalarki") { LabelTextId = "settings.nav.hardware.skalarki" },
+            // Was at "settings", which is the overview now: no old address to send on.
+            Page<SetupSettings>("setup", "connections", "Connections", "settings.nav.setup.connections", ""),
+            Page<AppearanceSettings>("setup", "appearance", "Appearance", "settings.nav.appearance", "settings/appearance"),
+            Page<Profiles>("setup", "profiles", "Aircraft Profiles", "settings.nav.profiles", "settings/profiles"),
+            Page<NotificationSettings>("setup", "notifications", "Notifications", "settings.nav.notifications", "settings/notifications"),
         ]),
-        new("app", "Display & Flight Data", "settings/app", []),
-        new("appearance", "Appearance", "settings/appearance", []),
-        new("notifications", "Notifications", "settings/notifications", []),
-        new("profiles", "Aircraft Profiles", "settings/profiles", []),
-        // The group link must land on a real page: there is no /settings/advanced route, so
-        // the header opens the first section (clicking it gave a 404 until 2026-09-26).
-        new("advanced", "Advanced", "settings/flight-phase",
+        new("beforeFlight", "Before Flight",
         [
-            new("flightPhase", "Flight Phase Engine", "settings/flight-phase") { LabelTextId = "settings.nav.advanced.flightPhase" },
-            new("logs", "Logs", "settings/logs") { LabelTextId = "settings.nav.advanced.logs" },
-            // The ECAM diagnostics pages' two knobs (ADR-0016).
-            new("diagnostics", "Diagnostics", "settings/diagnostics") { LabelTextId = "settings.nav.advanced.diagnostics" },
+            // Loadsheets, fuel decision, checklists, limits and units share this page until B2.
+            Page<AppSettings>("before-flight", "loadsheet", "Display & Flight Data", "settings.nav.app", "settings/app"),
+            Speech("before-flight", "company", "company", "Company & Debrief"),
+            Speech("before-flight", "techlog", "techlog", "Tech Log & Logbook"),
+        ]),
+        new("gsx", "Ground Services",
+        [
+            Gsx("status", "Status"),
+            Gsx("connection", "Connection & Timeouts"),
+            Gsx("operators", "Operators & Hubs"),
+            Gsx("departure", "Departure Services"),
+            Gsx("refuel", "Refuel & Boarding"),
+            Gsx("doors", "Doors & Jetway"),
+            Gsx("equipment", "Ground Equipment"),
+            Gsx("questions", "GSX Questions"),
+            Gsx("pushback", "Pushback"),
+            Gsx("arrival", "Arrival"),
+            // Every ground-service voice in one list (2026-11-14).
+            Gsx("voices", "Voices"),
+        ]),
+        new("flightDeck", "Flight Deck",
+        [
+            Speech("flight-deck", "callouts", "callouts", "Callouts & Placards"),
+            Speech("flight-deck", "abnormals", "abnormals", "Abnormals & Drills"),
+            Speech("flight-deck", "mcdu", "mcdu", "MCDU"),
+            Speech("flight-deck", "sterile", "sterile", "Sterile Cockpit"),
+        ]),
+        new("radio", "Radio & ATC",
+        [
+            Speech("radio", "link", "sayIntentions", "SayIntentions"),
+        ]),
+        new("voiceCrew", "Voice & Crew",
+        [
+            Speech("crew", "status", "status", "Status"),
+            Speech("crew", "first-officer", "general", "General"),
+            Speech("crew", "persona", "persona", "FO Persona"),
+            Speech("crew", "listening", "listening", "Listening & PTT"),
+            Speech("crew", "voices", "voices", "Voices"),
+            Speech("crew", "providers", "providers", "Voice Providers"),
+            Speech("crew", "cabin", "cabin", "Cabin Crew"),
+            Speech("crew", "ground-crew", "groundCrew", "Ground Crew"),
+        ]),
+        new("llm", "Language Model (LLM)",
+        [
+            // The briefings share this page with the language model until B4 / B5.
+            Speech("llm", "model", "briefing", "Briefings & LLM"),
+        ]),
+        new("devices", "Audio, Screen & Hardware",
+        [
+            Audio("status", "Status"),
+            Audio("general", "General"),
+            Audio("coreaudio", "CoreAudio"),
+            Audio("voicemeeter", "VoiceMeeter"),
+            // Remote mixer (VoicemeeterBridge on another PC, 2026-10-10).
+            Audio("mixer", "Remote Mixer"),
+            Audio("advanced", "Housekeeping"),
+            // Screen & FOV (2026-10-28): the pilot's physical screens, the one-button cameras.cfg
+            // rewrite, and the Multi Window / ChasePlane read-outs.
+            Screen("displays", "Displays"),
+            Screen("apply", "Apply FOV"),
+            Screen("multiwindow", "Multi Window"),
+            Screen("chaseplane", "ChasePlane"),
+            // Cockpit switches (2026-10-24): the Stream Deck's Korry buttons, toggles and knobs.
+            Page<CockpitSettings>("hardware", "cockpit", "Cockpit Switches", "settings.nav.cockpit", "settings/cockpit"),
+            // The Skalarki Profiler link behind the PANELS diagnostics page (2026-10-27). Its
+            // address did not move.
+            Page<SkalarkiSettings>("hardware", "skalarki", "Skalarki Panels", "settings.nav.hardware.skalarki", "settings/hardware/skalarki"),
+        ]),
+        new("diagnosticsLogs", "Diagnostics & Logs",
+        [
+            Page<Logs>("diagnostics", "logs", "Logs", "settings.nav.advanced.logs", "settings/logs"),
+            // The ECAM diagnostics pages' knobs (ADR-0016) and the steering probe.
+            Page<DiagnosticsSettings>("diagnostics", "pages", "Diagnostics", "settings.nav.advanced.diagnostics", "settings/diagnostics"),
+            Page<FlightPhaseSettings>("diagnostics", "phase-engine", "Flight Phase Engine", "settings.nav.advanced.flightPhase", "settings/flight-phase"),
         ]),
     ];
 
-    /// <summary>The groups that share the Voice First Officer page and its pillar switch.</summary>
-    public static bool IsSpeechGroup(SettingsNavGroup? group)
-        => group?.Key is "speech" or "flightDeck" or "sayIntentions" or "crew";
+    /// <summary>Every page of the rail, in rail order.</summary>
+    public static readonly SettingsNavItem[] AllItems = [.. Groups.SelectMany(group => group.Items)];
 
-    /// <summary>Old routes that still resolve (bookmarks, the manual, Stream Deck docs) mapped
-    /// onto their hub location so the rail highlights correctly.</summary>
-    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["gsx"] = "settings/gsx",
-        ["speech"] = "settings/speech",
-        ["audio"] = "settings/audio",
-        ["profiles"] = "settings/profiles",
-        ["logs"] = "settings/logs",
-    };
+    private static SettingsNavItem[] PagesOf<TComponent>() => [.. AllItems.Where(item => item.Component == typeof(TComponent))];
 
-    /// <summary>Base-relative path with query/fragment stripped and aliases resolved.</summary>
-    public static string NormalizePath(string relativePath)
+    /// <summary>The pages each many-page component renders (its valid <c>Section</c> values).</summary>
+    public static readonly SettingsNavItem[] GsxSections = PagesOf<GsxSettings>();
+
+    /// <summary>The Voice First Officer component: status first (its landing section).</summary>
+    public static readonly SettingsNavItem[] SpeechSections =
+        [.. PagesOf<SpeechSettings>().OrderBy(item => item.Section == "status" ? 0 : 1)];
+
+    public static readonly SettingsNavItem[] AudioSections = PagesOf<AudioSettings>();
+
+    public static readonly SettingsNavItem[] DisplaySections = PagesOf<DisplaySettings>();
+
+    /// <summary>Addresses that are not a page of their own, old and new: the old page roots
+    /// (their landing section), the short old routes, the old single pages, and the roots of
+    /// the new groups. A page's own old address comes from <see cref="SettingsNavItem.OldHref"/>.</summary>
+    private static readonly Dictionary<string, string> Moved = BuildMoved();
+
+    private static Dictionary<string, string> BuildMoved()
     {
-        var path = relativePath;
-        var cut = path.IndexOfAny(['?', '#']);
-        if (cut >= 0)
+        var moved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            path = path[..cut];
-        }
-
-        path = path.Trim('/');
-        return Aliases.TryGetValue(path, out var mapped) ? mapped : path;
-    }
-
-    /// <summary>The group owning <paramref name="path"/>, or null outside the hub. A group
-    /// that lists the path as an item wins over one whose base path merely prefixes it
-    /// (three groups share the settings/speech route since issue #199).</summary>
-    public static SettingsNavGroup? GroupFor(string path)
-        => Groups.FirstOrDefault(group => group.ListsItem(path))
-           ?? Groups.FirstOrDefault(group => group.Matches(path));
-
-    /// <summary>The group and item at exactly <paramref name="href"/>, or null.</summary>
-    public static (SettingsNavGroup Group, SettingsNavItem Item)? FindItem(string href)
-    {
-        foreach (var group in Groups)
+            // The short routes of the predecessor apps and the old page roots.
+            ["gsx"] = "settings/ground/status",
+            ["speech"] = "settings/crew/status",
+            ["audio"] = "settings/hardware/audio/status",
+            ["profiles"] = "settings/setup/profiles",
+            ["logs"] = "settings/diagnostics/logs",
+            ["settings/gsx"] = "settings/ground/status",
+            ["settings/speech"] = "settings/crew/status",
+            ["settings/audio"] = "settings/hardware/audio/status",
+            ["settings/display"] = "settings/hardware/screen/displays",
+            ["settings/hardware"] = "settings/hardware/skalarki",
+            ["settings/hardware/audio"] = "settings/hardware/audio/status",
+            ["settings/hardware/screen"] = "settings/hardware/screen/displays",
+            // The old "crew" and "elevenlabs" sections (manual, bookmarks, 2026-10-12).
+            ["settings/speech/crew"] = "settings/crew/voices",
+            ["settings/speech/elevenlabs"] = "settings/crew/providers",
+        };
+        foreach (var item in Groups.SelectMany(group => group.Items))
         {
-            foreach (var item in group.Items)
+            if (item.OldHref.Length > 0 && !item.OldHref.Equals(item.Href, StringComparison.OrdinalIgnoreCase))
             {
-                if (item.Href.Equals(href, StringComparison.OrdinalIgnoreCase))
-                {
-                    return (group, item);
-                }
+                moved[item.OldHref] = item.Href;
             }
         }
 
-        return null;
+        // A group's own address opens its first page (settings/ground, settings/flight-deck, …).
+        foreach (var group in Groups)
+        {
+            var first = group.Items[0].Href;
+            var root = first[..first.IndexOf('/', "settings/".Length)];
+            moved.TryAdd(root, first);
+        }
+
+        return moved;
     }
 
-    /// <summary>Resolves a page's <c>{Section?}</c> route value against its section list —
-    /// unknown or missing keys land on the first (Status) section.</summary>
+    /// <summary>The old roots whose unknown sub-paths land on the root's landing page
+    /// (settings/speech/no-such-section showed Status before, and still does).</summary>
+    private static readonly string[] OldRoots = ["settings/gsx", "settings/speech", "settings/audio", "settings/display"];
+
+    /// <summary>Base-relative path with query and fragment cut off, and no outer slashes.</summary>
+    public static string NormalizePath(string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(relativePath);
+        var cut = relativePath.IndexOfAny(['?', '#']);
+        return (cut >= 0 ? relativePath[..cut] : relativePath).Trim('/');
+    }
+
+    /// <summary>
+    /// Where <paramref name="relativePath"/> lives now, or null when it is a current address
+    /// (or not a settings address at all). The query and the fragment are kept, and so is a
+    /// sub-path under a moved page (a provider tab). An unknown address under
+    /// <c>settings/</c> goes to the hub.
+    /// </summary>
+    public static string? Redirect(string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(relativePath);
+        var path = NormalizePath(relativePath);
+        var cut = relativePath.IndexOfAny(['?', '#']);
+        var tail = cut >= 0 ? relativePath[cut..] : "";
+        if (path.Equals(HubHref, StringComparison.OrdinalIgnoreCase) || FindPage(path) is not null)
+        {
+            return null;
+        }
+
+        if (Moved.TryGetValue(path, out var exact))
+        {
+            return exact + tail;
+        }
+
+        // The longest moved address above the path: settings/speech/providers/kokoro.
+        var parent = Moved.Keys
+            .Where(old => path.StartsWith(old + "/", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(old => old.Length)
+            .FirstOrDefault();
+        if (parent is not null)
+        {
+            var isUnknownSection = OldRoots.Contains(parent, StringComparer.OrdinalIgnoreCase);
+            return (isUnknownSection ? Moved[parent] : Moved[parent] + path[parent.Length..]) + tail;
+        }
+
+        return path.StartsWith("settings/", StringComparison.OrdinalIgnoreCase) ? HubHref + tail : null;
+    }
+
+    /// <summary>The group and page at <paramref name="path"/> (or above it), or null for the
+    /// hub and for anything outside the rail.</summary>
+    public static (SettingsNavGroup Group, SettingsNavItem Item)? FindPage(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        (SettingsNavGroup Group, SettingsNavItem Item)? best = null;
+        foreach (var group in Groups)
+        {
+            if (group.ActiveItem(path) is { } item && (best is null || item.Href.Length > best.Value.Item.Href.Length))
+            {
+                best = (group, item);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The group owning <paramref name="path"/>, or null on the hub.</summary>
+    public static SettingsNavGroup? GroupFor(string path) => FindPage(path)?.Group;
+
+    /// <summary>The current address of the page that renders <paramref name="section"/> of
+    /// <typeparamref name="TComponent"/> — for links, so a link never names an old address.</summary>
+    public static string HrefOf<TComponent>(string? section = null)
+        => AllItems.First(item => item.Component == typeof(TComponent)
+                                  && (section is null || string.Equals(item.Section, section, StringComparison.OrdinalIgnoreCase))).Href;
+
+    /// <summary>Resolves a component's <c>Section</c> value against its pages — an unknown or
+    /// missing value lands on the first (Status) section.</summary>
     public static string ResolveSection(IReadOnlyList<SettingsNavItem> sections, string? requested)
-        => sections.FirstOrDefault(s => s.Key.Equals(requested, StringComparison.OrdinalIgnoreCase))?.Key
-           ?? sections[0].Key;
+    {
+        ArgumentNullException.ThrowIfNull(sections);
+        return sections.FirstOrDefault(s => string.Equals(s.Section, requested, StringComparison.OrdinalIgnoreCase))?.Section
+               ?? sections[0].Section
+               ?? "";
+    }
 }

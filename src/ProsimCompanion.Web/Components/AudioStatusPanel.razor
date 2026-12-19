@@ -46,7 +46,7 @@
     <Section Title="@T["audioSettings.status.appMappings.title"]" Hint="@T["audioSettings.status.appMappings.hint"]">
         @if (_view.Mappings.Count == 0)
         {
-            <div class="empty">@T["audioSettings.status.appMappings.emptyBefore"] <a href="settings/audio/coreaudio">@T["audioSettings.status.appMappings.emptyLink"]</a>@T["audioSettings.status.appMappings.emptyAfter"]</div>
+            <div class="empty">@T["audioSettings.status.appMappings.emptyBefore"] <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.AudioSettings>("coreaudio"))">@T["audioSettings.status.appMappings.emptyLink"]</a>@T["audioSettings.status.appMappings.emptyAfter"]</div>
         }
         else
         {
@@ -83,7 +83,7 @@ else
     <Section Title="@T["audioSettings.status.voiceMeeterTargets.title"]" Hint="@T["audioSettings.status.voiceMeeterTargets.hint"]">
         @if (_view.VoiceMeeterBindings.Count == 0)
         {
-            <div class="empty">@T["audioSettings.status.voiceMeeterTargets.emptyBefore"] <a href="settings/audio/voicemeeter">@T["audioSettings.status.voiceMeeterTargets.emptyLink"]</a>@T["audioSettings.status.voiceMeeterTargets.emptyAfter"]</div>
+            <div class="empty">@T["audioSettings.status.voiceMeeterTargets.emptyBefore"] <a href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.AudioSettings>("voicemeeter"))">@T["audioSettings.status.voiceMeeterTargets.emptyLink"]</a>@T["audioSettings.status.voiceMeeterTargets.emptyAfter"]</div>
         }
         else
         {
