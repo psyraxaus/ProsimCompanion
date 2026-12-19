@@ -1075,10 +1075,10 @@
         }
       },
       "foRadios": {
-        "title": "FO bedient den Funk",
+        "title": "First Officer bedient den Funk",
         "hint": "Eine Stimme am Funk: der FO liest zurück, rastet und meldet sich statt des SayIntentions-Copiloten",
         "enabled": {
-          "label": "FO bedient den Funk",
+          "label": "First Officer bedient den Funk",
           "hint": "Der SayIntentions-Copilot wird abgeschaltet. Der FO liest jede ATC-Anweisung mit eigener Stimme zurück und sendet sie an ATC.",
           "more": "Nach dem Muster des Copiloten: „Climb FL140.“, „Contacting Tower on 119.355.“, dann „Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.“ Sage „I have the radios“, um ATC selbst zu antworten, und „you have the radios“, um zurückzugeben. Die Funkübergabe oben wird ignoriert, solange dies an ist. Noch nicht im Flug geprüft."
         },

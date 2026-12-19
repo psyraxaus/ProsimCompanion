@@ -1075,10 +1075,10 @@
         }
       },
       "foRadios": {
-        "title": "FO가 무선 담당",
+        "title": "First Officer가 무선 담당",
         "hint": "무선은 한 목소리로: SayIntentions 코파일럿 대신 FO가 리드백, 주파수 설정, 체크인을 합니다",
         "enabled": {
-          "label": "FO가 무선 담당",
+          "label": "First Officer가 무선 담당",
           "hint": "SayIntentions 코파일럿을 끕니다. FO가 모든 ATC 지시를 자기 목소리로 리드백하고 ATC에 전송합니다.",
           "more": "코파일럿의 실제 콜을 본떴습니다: “Climb FL140.”, “Contacting Tower on 119.355.”, 이어서 “Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.” 직접 ATC에 응답하려면 “I have the radios”, 돌려주려면 “you have the radios”라고 말하세요. 이 설정이 켜져 있으면 위의 통신 인계는 무시됩니다. 비행 검증은 아직입니다."
         },

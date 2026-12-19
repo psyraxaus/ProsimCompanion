@@ -724,6 +724,20 @@ split-flap { display: inline-flex; align-items: center; justify-content: center;
    own rule for the hidden attribute: without this line a folded card showed everything
    (found 2026-12-19, rc.20 B3; so on main since the card fold of issue #199). */
 .section-body[hidden] { display: none; }
+/* The setting that the settings search opened (rc.20, B7): the element after its anchor has
+   a frame for some seconds. The anchor has no size (hidden attribute). */
+.setting-found + * {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+  animation: setting-found-pulse 1.2s ease-in-out 3;
+}
+@keyframes setting-found-pulse {
+  50% { outline-color: var(--accent-muted); box-shadow: var(--glow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setting-found + * { animation: none; }
+}
 /* The card chevron (issue #199): the title is the button, the body hides but stays rendered. */
 .section-fold {
   appearance: none;

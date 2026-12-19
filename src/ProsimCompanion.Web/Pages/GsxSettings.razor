@@ -61,6 +61,7 @@
         <OptionField Draft="_gsx" For="o => o.ConnectGpuWithApuRunning" />
         @* pcaMode shows the legacy autoPca bool while unset (GsxPageRules.EffectivePcaMode), so
            this one select keeps its own getter rather than the plain draft binding. *@
+        <SettingAnchor Name="GsxOptions.PcaMode" />
         <SelectField Label="@T["gsxSettings.equipment.pca.label"]" Hint="@T["gsxSettings.equipment.pca.hint"]" More="@T["gsxSettings.equipment.pca.more"]" Options="PcaModeOptions"
                      @bind-Value="PcaMode" />
         <AdvancedFields>

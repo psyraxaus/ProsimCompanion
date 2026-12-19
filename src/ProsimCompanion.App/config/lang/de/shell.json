@@ -75,7 +75,7 @@
     "showAdvanced.title": "Die Feinabstimmungsfelder (Timeouts, Intervalle, Schwellen) auf jeder Einstellungsseite einblenden",
     "search": {
       "placeholder": "Einstellungen durchsuchen…",
-      "hint": "Tipp ein Wort: die Karten und Leisteneinträge, deren Texte es enthalten. Enter öffnet den ersten Treffer.",
+      "hint": "Tipp ein Wort: die Einstellungen, Karten und Seiten, deren Texte es enthalten. Ein alter Name einer Einstellung geht auch. Ein Treffer auf eine Einstellung öffnet ihre Karte und markiert das Feld. Enter öffnet den ersten Treffer.",
       "noResults": "Keine Treffer"
     },
     "hub": {

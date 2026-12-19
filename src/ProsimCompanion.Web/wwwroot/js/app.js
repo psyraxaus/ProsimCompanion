@@ -23,6 +23,70 @@
     if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
+  // Settings search, jump to one setting (rc.20, B7). The page has an element with no size
+  // before each field (SettingAnchor, data-setting = the setting's name). This waits a short
+  // time for the page to show it, opens each closed card and each closed fold around it (the
+  // card by its own button, so the server knows the card is open), brings the field into
+  // view and marks it for some seconds. The answer is false when the page does not show the
+  // setting: the server then switches "Show advanced settings" on and asks one more time.
+  let settingFoundTimer = null;
+  window.prosimCompanion.findSetting = async function (name) {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const selector = '[data-setting="' + CSS.escape(name) + '"]';
+    let anchor = null;
+    for (let i = 0; i < 15 && !(anchor = document.querySelector(selector)); i++) await wait(100);
+    if (!anchor) return false;
+
+    // Opens the first closed card around the element by the card's own button, then waits
+    // until the page shows the card open (one click only: a second click closes it again).
+    // At most five clicks for one jump: a card that does not open after its click is not
+    // clicked again and again (each click would open and close it in turn).
+    let clicksLeft = 5;
+    const openCard = async () => {
+      if (clicksLeft <= 0) return false;
+      const current = document.querySelector(selector);
+      for (let body = current && current.closest(".section-body"); body; body = body.parentElement.closest(".section-body")) {
+        if (!body.hidden) continue;
+        const fold = body.parentElement.querySelector(":scope > .section-header .section-fold");
+        if (!fold) continue;
+        clicksLeft--;
+        fold.click();
+        for (let i = 0; i < 20 && body.isConnected && body.hidden; i++) await wait(100);
+        return true;
+      }
+      return false;
+    };
+    const show = () => {
+      const current = document.querySelector(selector);
+      if (!current) return;
+      for (let fold = current.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+      document.querySelectorAll(".setting-found").forEach((el) => { if (el !== current) el.classList.remove("setting-found"); });
+      current.classList.add("setting-found");
+      const field = current.nextElementSibling || current.parentElement;
+      field.scrollIntoView({ block: "center", behavior: "smooth" });
+      // Focus only with a mouse: on a tablet or a phone the focus opens the keyboard or the
+      // picker over the marked field.
+      const input = window.matchMedia("(pointer: fine)").matches ? field.querySelector("input, select, textarea") : null;
+      if (input) input.focus({ preventScroll: true });
+    };
+
+    for (let round = 0; round < 5 && await openCard(); round++) { /* the next closed card around it */ }
+    show();
+    // After a change of page the server draws the page a second time, and a card that this
+    // browser closed before is closed only then (seen on the running app, 2026-12-19): look
+    // for a short time more and open it.
+    (async () => {
+      for (let i = 0; i < 12; i++) {
+        await wait(150);
+        if (await openCard()) show();
+      }
+    })();
+    // One timer: a second jump inside the time of the first keeps its own mark.
+    clearTimeout(settingFoundTimer);
+    settingFoundTimer = setTimeout(() => document.querySelectorAll(".setting-found").forEach((el) => el.classList.remove("setting-found")), 8000);
+    return true;
+  };
+
   // Screen keep-awake (issue #150, ADR-0013): the Screen Wake Lock API, a per-DEVICE choice
   // kept in this browser's localStorage — whether a tablet's screen stays on is that tablet's
   // business, not a server setting. The lock exists only in a secure context (https://, or

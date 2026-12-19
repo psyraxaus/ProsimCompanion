@@ -75,7 +75,7 @@
     "showAdvanced.title": "Toon de fijnafstelvelden (time-outs, intervallen, drempels) op elke instellingenpagina",
     "search": {
       "placeholder": "Instellingen zoeken…",
-      "hint": "Typ een woord: de kaarten en railitems waarvan de tekst het bevat. Enter opent de eerste treffer.",
+      "hint": "Typ een woord: de instellingen, kaarten en pagina’s waarvan de tekst het bevat. Een oude naam van een instelling werkt ook. Een treffer op een instelling opent de kaart en markeert het veld. Enter opent de eerste treffer.",
       "noResults": "Geen treffers"
     },
     "hub": {

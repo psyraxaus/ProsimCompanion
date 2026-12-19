@@ -1,0 +1,12 @@
+@* The place of one setting on a page (rc.20, B7): an element with no size before the field.
+   The settings search sends the pilot to settings/…?find=Name; the browser finds this
+   element by the name, opens the card around it and marks the field after it
+   (prosimCompanion.findSetting). OptionField puts one before each field it renders; a page
+   puts one before a field that it renders by hand. *@
+<span class="setting-anchor" data-setting="@Name" hidden></span>
+
+@code {
+    /// <summary>The setting, as the search index names it: <c>BriefingOptions.LlmModel</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+}

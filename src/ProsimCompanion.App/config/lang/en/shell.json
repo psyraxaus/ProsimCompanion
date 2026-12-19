@@ -75,7 +75,7 @@
     "showAdvanced.title": "Reveal the tuning fields (timeouts, intervals, thresholds) on every settings page",
     "search": {
       "placeholder": "Search settings…",
-      "hint": "Type a word: the cards and rail entries whose texts contain it. Enter opens the first hit.",
+      "hint": "Type a word: the settings, cards and pages whose texts contain it. An old name of a setting works too. A hit on a setting opens its card and marks the field. Enter opens the first hit.",
       "noResults": "Nothing matches"
     },
     "hub": {

@@ -138,6 +138,9 @@
     private SettingsNavGroup? _group;
     private SettingsNavItem? _item;
     private bool _railOpen;
+
+    /// <summary>The setting of the address (?find=Name) that the page has to open and mark.</summary>
+    private string? _find;
     private bool _showAdvanced;
     private string _query = "";
     private IReadOnlyList<SettingsSearchEntry> _results = [];
@@ -196,25 +199,64 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (firstRender)
         {
-            return;
+            try
+            {
+                var saved = await JS.InvokeAsync<Dictionary<string, bool>>("prosimCompanion.settingsFolds.load");
+                Folds.Load(saved);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+            {
+                // Prerender or a dropped circuit: every card shows its default; nothing else changes.
+                Logger.LogDebug(ex, "Settings card fold state not read from the browser");
+            }
         }
 
+        // After the folds of this browser are known, so a card the search opens stays open.
+        if (_find is { } find)
+        {
+            _find = null;
+            await FindSettingAsync(find);
+        }
+    }
+
+    /// <summary>The jump of the settings search (rc.20, B7): the browser opens the card around
+    /// the setting and marks it. A setting that the page does not show is behind "Show
+    /// advanced settings": that switch goes on (as the link "Show" of the fold does) and the
+    /// browser looks one more time; it goes back when the setting is not there then either.
+    /// The address loses its ?find part, so a reload or a second click starts fresh.</summary>
+    private async Task FindSettingAsync(string name)
+    {
         try
         {
-            var saved = await JS.InvokeAsync<Dictionary<string, bool>>("prosimCompanion.settingsFolds.load");
-            Folds.Load(saved);
+            var found = await JS.InvokeAsync<bool>("prosimCompanion.findSetting", name);
+            if (!found && !Advanced.ShowAdvanced)
+            {
+                Advanced.Set(true);
+                StateHasChanged();
+                found = await JS.InvokeAsync<bool>("prosimCompanion.findSetting", name);
+                if (!found)
+                {
+                    Advanced.Set(false);
+                }
+            }
+
+            var relative = Nav.ToBaseRelativePath(Nav.Uri);
+            if (SettingsNav.FindSetting(relative) == name)
+            {
+                Nav.NavigateTo(SettingsNav.WithoutFind(relative), replace: true);
+            }
         }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
         {
-            // Prerender or a dropped circuit: every card shows its default; nothing else changes.
-            Logger.LogDebug(ex, "Settings card fold state not read from the browser");
+            Logger.LogDebug(ex, "Settings search could not open the setting on the page");
         }
     }
 
     private void Resolve()
     {
+        _find = SettingsNav.FindSetting(Nav.ToBaseRelativePath(Nav.Uri)) ?? _find;
         var path = SettingsNav.NormalizePath(Nav.ToBaseRelativePath(Nav.Uri));
         var page = SettingsNav.FindPage(path);
         _group = page?.Group;

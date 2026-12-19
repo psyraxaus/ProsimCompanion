@@ -1,23 +1,32 @@
 using System.Collections.Concurrent;
+using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Localization;
+using ProsimCompanion.Web.Components;
 using ProsimCompanion.Web.Pages;
 
 namespace ProsimCompanion.Web.Layout;
 
-/// <summary>One thing the settings search can land on: a rail entry, or a card of a page.</summary>
+/// <summary>One thing the settings search can land on: a rail entry, a card of a page, or
+/// one setting of a card (rc.20, B7).</summary>
 /// <param name="Group">The rail group.</param>
 /// <param name="Item">The rail page, or null for the group's own entry.</param>
 /// <param name="Title">What to show: the card title, else the rail label.</param>
 /// <param name="Href">Where to go.</param>
 /// <param name="Haystack">Every text of the card (or the label), lower-cased, for matching.</param>
 /// <param name="IsNavLabel">True for the rail entry itself (ranked above a card hit).</param>
+/// <param name="Field">For one setting: its name (<c>BriefingOptions.LlmModel</c>), which the
+/// address carries as <c>?find=</c> so the page opens its card and marks the field.</param>
+/// <param name="Names">The title and the old names of the entry (lower-cased): a word here
+/// ranks as a hit on the name, so a setting is found by the label it had before a rename.</param>
 public sealed record SettingsSearchEntry(
     SettingsNavGroup Group,
     SettingsNavItem? Item,
     string Title,
     string Href,
     string Haystack,
-    bool IsNavLabel);
+    bool IsNavLabel,
+    string? Field = null,
+    string Names = "");
 
 /// <summary>
 /// The settings rail search (hub-usability pass, issue #199): data-driven over the language
@@ -27,6 +36,14 @@ public sealed record SettingsSearchEntry(
 /// rail item that renders the block. A block whose name is not a section key is mapped in
 /// <see cref="BlockSections"/>; a source-scanning test keeps that table honest against the
 /// Razor pages' <c>CurrentSection == "…"</c> branches. No markup is parsed at runtime.
+/// <para>
+/// Since rc.20 (B7) the index also has one entry for each setting: every property with an
+/// <c>[OptionField]</c> description, by its label, hint and "More" text and by its old names
+/// (<see cref="Aliases"/>). Its place is the place of its texts (<see cref="Locate"/>, with
+/// the longest id prefix that the tables name), or the one <see cref="FieldPlaces"/> gives
+/// it. A test reads the Razor pages and fails for a setting that the index puts on another
+/// page than the one that shows it.
+/// </para>
 /// </summary>
 public static class SettingsSearch
 {
@@ -55,8 +72,14 @@ public static class SettingsSearch
         ("diagnostics", typeof(DiagnosticsSettings), null),
     ];
 
+    /// <summary>The name of the address part and of the cascading value that carry the
+    /// setting to open and mark: <c>settings/llm/model?find=BriefingOptions.LlmModel</c>.</summary>
+    public const string FindParameter = "find";
+
     /// <summary>Pack blocks whose name is not the section that renders them
-    /// (<c>root.block</c> → section key). Blocks named after their section need no entry.</summary>
+    /// (<c>root.block</c> → section key). Blocks named after their section need no entry.
+    /// A longer id (<c>root.block.card</c>, <c>root.block.card.field</c>) is its own entry when
+    /// that card or field is on another page than its block; the longest entry wins.</summary>
     public static readonly IReadOnlyDictionary<string, string> BlockSections = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // Setup (SetupSettings.razor): blocks not named here are on Connections
@@ -71,6 +94,25 @@ public static class SettingsSearch
         // Voice First Officer (SpeechSettings.razor)
         ["speechSettings.techLog"] = "techlog",
         ["speechSettings.smallTalk"] = "llm",
+        // Cards and fields that are on another page than their block (B3 to B5).
+        ["speechSettings.briefing.llm"] = "llm",
+        ["speechSettings.briefing.ask"] = "llm",
+        ["speechSettings.briefing.regionFacts"] = "llm",
+        ["speechSettings.briefing.wol"] = "llm",
+        ["speechSettings.briefing.verify"] = "llm",
+        ["speechSettings.listening.intentTier"] = "llm",
+        ["speechSettings.company.debrief.style"] = "llm",
+        ["speechSettings.cabin.wording"] = "cabinWording",
+        ["appSettings.loadsheets.simbriefAttempts"] = "ofp",
+        ["speechSettings.sayIntentions.handover"] = "handover",
+        ["speechSettings.sayIntentions.foRadios"] = "foRadios",
+        ["speechSettings.sayIntentions.waitForAtc"] = "foRadios",
+        ["speechSettings.sayIntentions.weather"] = "weather",
+        ["speechSettings.callouts.placards"] = "placards",
+        ["speechSettings.callouts.gear"] = "placards",
+        ["speechSettings.callouts.advisories"] = "placards",
+        ["speechSettings.callouts.gates"] = "placards",
+        ["speechSettings.callouts.monitoring"] = "flow",
         // The callout, flow-monitor and weather cards of Flight Deck (flightDeck.json)
         ["flightDeck.takeoff"] = "callouts",
         ["flightDeck.altitude"] = "callouts",
@@ -142,12 +184,97 @@ public static class SettingsSearch
         // The vJoy relay card is on the page of the cockpit switches (B6).
         ["setup.inputRelay"] = typeof(CockpitSettings),
         ["appSettings.flightStatus"] = typeof(AppearanceSettings),
+        // The SayIntentions weather card is with the weather sources (B5).
+        ["speechSettings.sayIntentions.weather"] = typeof(SetupSettings),
         // The SimBrief and fuel-memory cards of the Ground Services pages are on Before Flight.
         // The wind limits are a card of the placards page (B4); the steering page is its own component.
         ["appSettings.aircraftLimits"] = typeof(SpeechSettings),
         ["flightDeck.steering"] = typeof(SteeringSettings),
         ["gsxSettings.simbrief"] = typeof(AppSettings),
         ["gsxSettings.fuelMemory"] = typeof(AppSettings),
+    };
+
+    /// <summary>The provider tab of a block of the Voices page: the address of a hit there is
+    /// the page's address and the tab.</summary>
+    public static readonly IReadOnlyDictionary<string, string> BlockTabs = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["speechSettings.providers.kokoro"] = "kokoro",
+        ["speechSettings.providers.elevenLabs"] = "elevenlabs",
+        ["speechSettings.providers.google"] = "google",
+        ["speechSettings.providers.windows"] = "windows",
+        ["speechSettings.providers.cache"] = "windows",
+    };
+
+    /// <summary>A setting whose texts do not say where it is (a shared label, a text in a
+    /// block of another page): its name → a pack id that <see cref="Locate"/> puts on the
+    /// right page. SettingsFieldSearchTests names each setting that needs a line here.</summary>
+    public static readonly IReadOnlyDictionary<string, string> FieldPlaces = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        // The shared label "Enabled" (speechSettings.common.enabled): the card says which one.
+        ["CabinOptions.Enabled"] = "speechSettings.cabin",
+        ["CompanyOptions.Enabled"] = "speechSettings.company",
+        ["DebriefOptions.Enabled"] = "speechSettings.company.debrief",
+        ["TechLogOptions.Enabled"] = "speechSettings.techLog",
+        ["LogbookOptions.Enabled"] = "speechSettings.techLog.logbook",
+        ["PlacardAdvisoryOptions.Enabled"] = "speechSettings.callouts.advisories",
+        ["SayIntentionsOptions.WeatherEnabled"] = "speechSettings.sayIntentions.weather",
+        // Other shared labels
+        ["GrossErrorCheckOptions.VSpeedToleranceKt"] = "speechSettings.callouts.monitoring",
+        ["ReadbackOptions.VSpeedToleranceKt"] = "speechSettings.callouts.monitoring",
+        ["GroundCrewOptions.CallOnCateringComplete"] = "speechSettings.groundCrew",
+        ["GroundCrewOptions.CateringCompleteText"] = "speechSettings.groundCrew",
+        ["GroundCrewOptions.HailReplyText"] = "speechSettings.groundCrew",
+        ["SpeechOptions.KokoroModel"] = "speechSettings.providers.kokoro",
+        ["BriefingOptions.LlmModel"] = "languageModel.server",
+        // Its texts are with the gear placards; the field is with the other flow checks (B4).
+        ["FlowMonitorOptions.GearUpAboveAglFt"] = "flightDeck.checks",
+    };
+
+    /// <summary>Settings that a page shows but that are no hit of their own (a line of a table
+    /// that has the name of its row, not of the setting).</summary>
+    public static readonly IReadOnlySet<string> NotASearchHit = new HashSet<string>(StringComparer.Ordinal)
+    {
+        // The rows of the switch table, of the camera view table and of the screen table:
+        // the card is the hit.
+        "CockpitSwitchRow.Id", "CockpitSwitchRow.Name", "CockpitSwitchRow.UpperLegend", "CockpitSwitchRow.LowerLegend",
+        "CockpitSwitchRow.UpperIndicator", "CockpitSwitchRow.LowerIndicator", "CockpitSwitchRow.LowerLitAtZero",
+        "CockpitSwitchRow.ShowUnlitLegend",
+        "InputViewButton.Name", "InputViewButton.Button",
+        "DisplayEntry.Name", "DisplayEntry.Role", "DisplayEntry.DiagonalInches", "DisplayEntry.AspectWidth",
+        "DisplayEntry.AspectHeight", "DisplayEntry.DistanceMetres", "DisplayEntry.YawDegrees", "DisplayEntry.CentreAboveEyeMetres",
+        // The remote mixer of before the agents (one host): no page shows these three; the
+        // page shows the same fields of each agent.
+        "MixerOptions.Host", "MixerOptions.Port", "MixerOptions.Token",
+    };
+
+    /// <summary>Old names: a setting (by its name), a card (by its pack id) or a rail page (by
+    /// its address) is found by the name it had before a rename. English: the old names were
+    /// the English labels of the manual and of the forum posts.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Aliases = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        // Pages (rc.20, B1 to B6)
+        ["settings/flight-deck/callouts"] = ["Callouts & Placards"],
+        ["settings/flight-deck/placards"] = ["Callouts & Placards", "Aircraft limits"],
+        ["settings/flight-deck/briefings"] = ["Briefings & LLM"],
+        ["settings/llm/model"] = ["Briefings & LLM", "LLM Styling"],
+        ["settings/flight-deck/mcdu"] = ["MCDU"],
+        ["settings/before-flight/loadsheet"] = ["Display & Flight Data"],
+        ["settings/before-flight/company"] = ["Company & Debrief"],
+        ["settings/radio/link"] = ["SayIntentions"],
+        ["settings/hardware/audio"] = ["Audio Control Status", "Remote Mixer", "Housekeeping"],
+        ["settings/hardware/cockpit"] = ["Cockpit Switches", "vJoy relay"],
+        ["settings/diagnostics/logs"] = ["Logs"],
+        ["settings/diagnostics/pages"] = ["Diagnostics"],
+        // Cards
+        ["speechSettings.sayIntentions"] = ["SayIntentions"],
+        ["languageModel.server"] = ["LLM Styling"],
+        ["speechSettings.sayIntentions.foRadios"] = ["FO works the radios"],
+        ["audioSettings.coreAudio.mappings"] = ["App Mappings"],
+        ["audioSettings.coreAudio.blacklist"] = ["Device Blacklist"],
+        ["audioSettings.mixer"] = ["Remote Mixer"],
+        ["audioSettings.housekeeping"] = ["Housekeeping"],
+        // Settings
+        ["FoRadiosOptions.Enabled"] = ["FO works the radios"],
     };
 
     /// <summary>Blocks that are shared wording or choice lists, not a card — never a hit.</summary>
@@ -169,12 +296,13 @@ public static class SettingsSearch
         foreach (var group in SettingsNav.Groups)
         {
             var groupLabel = Text(strings, group.LabelTextId, group.Label);
-            entries.Add(new SettingsSearchEntry(group, null, groupLabel, group.Href, groupLabel.ToLowerInvariant(), true));
+            entries.Add(new SettingsSearchEntry(group, null, groupLabel, group.Href, groupLabel.ToLowerInvariant(), true, Names: groupLabel.ToLowerInvariant()));
             foreach (var item in group.Items)
             {
                 var own = Text(strings, item.LabelTextId, item.Label);
                 var label = item.PrefixTextId is null ? own : $"{Text(strings, item.PrefixTextId, "")} · {own}";
-                entries.Add(new SettingsSearchEntry(group, item, label, item.Href, label.ToLowerInvariant(), true));
+                var names = NamesOf(label, item.Href);
+                entries.Add(new SettingsSearchEntry(group, item, label, item.Href, names, true, Names: names));
             }
         }
 
@@ -208,9 +336,11 @@ public static class SettingsSearch
             entry.Texts.Add(text);
         }
 
-        foreach (var (card, (block, texts)) in cards.OrderBy(c => c.Key, StringComparer.Ordinal))
+        foreach (var (card, (_, texts)) in cards.OrderBy(c => c.Key, StringComparer.Ordinal))
         {
-            if (Locate(block) is not { } location)
+            // By the card's own id: a card that is on another page than its block has a line
+            // of its own in the tables (the cabin wording, the cards of the language model).
+            if (Locate(card) is not { } location)
             {
                 continue;
             }
@@ -219,20 +349,115 @@ public static class SettingsSearch
             var title = strings.TryGetValue(card + ".title", out var t) && t.Length > 0 ? t
                 : strings.TryGetValue(card + ".label", out var l) && l.Length > 0 ? l
                 : item is null ? Text(strings, group.LabelTextId, group.Label) : Text(strings, item.LabelTextId, item.Label);
-            var haystack = string.Join('\n', texts.Prepend(title)).ToLowerInvariant();
-            entries.Add(new SettingsSearchEntry(group, item, title, href, haystack, false));
+            var names = NamesOf(title, card);
+            var haystack = string.Join('\n', texts.Prepend(names)).ToLowerInvariant();
+            entries.Add(new SettingsSearchEntry(group, item, title, href, haystack, false, Names: names));
+        }
+
+        // The settings: one entry for each described property.
+        foreach (var description in DescribedFields.Value)
+        {
+            var ids = OptionFieldTexts.Resolve(description, strings.ContainsKey);
+            if (NotASearchHit.Contains(description.Name) || LocateField(description, ids) is not { } place || !strings.TryGetValue(ids.Label, out var label) || label.Length == 0)
+            {
+                continue;
+            }
+
+            // A shared label ("Enabled", "Model") says nothing alone: the card's name is before it.
+            if (FieldPlaces.TryGetValue(description.Name, out var placeId) && strings.TryGetValue(placeId + ".title", out var cardTitle) && cardTitle.Length > 0)
+            {
+                label = cardTitle + ": " + label;
+            }
+
+            var names = NamesOf(label, description.Name);
+            var texts = new[] { ids.Hint, ids.More }
+                .Select(id => id is not null && strings.TryGetValue(id, out var text) ? text : "")
+                .Prepend(names);
+            var href = place.Href + "?" + FindParameter + "=" + Uri.EscapeDataString(description.Name);
+            entries.Add(new SettingsSearchEntry(place.Group, place.Item, label, href, string.Join('\n', texts).ToLowerInvariant(), false, description.Name, names));
         }
 
         return entries;
     }
 
-    /// <summary>The rail location of a pack block, or null for a root that is not a settings page.</summary>
+    /// <summary>Every property with an <c>[OptionField]</c> description (the upper bound of a
+    /// range is a part of its lower bound's field).</summary>
+    private static readonly Lazy<IReadOnlyList<OptionFieldDescription>> DescribedFields = new(() =>
+        [.. typeof(OptionFieldAttribute).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsPublic: true })
+            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .SelectMany(OptionFieldCatalog.Describe)
+            .Where(description => description.Kind != FieldKind.RangeUpper)]);
+
+    /// <summary>The described settings, for the tests that hold each to its page.</summary>
+    public static IReadOnlyList<OptionFieldDescription> Fields => DescribedFields.Value;
+
+    /// <summary>The title and the old names of an entry, lower-cased.</summary>
+    private static string NamesOf(string title, string aliasId)
+        => (Aliases.TryGetValue(aliasId, out var old) ? string.Join('\n', old.Prepend(title)) : title).ToLowerInvariant();
+
+    /// <summary>The rail place of one setting: the line <see cref="FieldPlaces"/> has for it,
+    /// else the place of the first of its text ids that names a card of a settings page (the
+    /// description's own id, then its hint, then its label: a shared label such as "Base URL"
+    /// names no card).</summary>
+    public static (SettingsNavGroup Group, SettingsNavItem? Item, string Href)? LocateField(OptionFieldDescription description, OptionFieldTextIds ids)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        ArgumentNullException.ThrowIfNull(ids);
+        var candidates = FieldPlaces.TryGetValue(description.Name, out var given)
+            ? [given]
+            : new[] { description.TextId, ids.Hint, ids.Label };
+        foreach (var id in candidates)
+        {
+            if (string.IsNullOrEmpty(id) || BlockOf(id) is not { } block || SkippedBlocks.Contains(block) || Locate(id) is not { } place)
+            {
+                continue;
+            }
+
+            return LongestPrefix(BlockTabs, id) is { } tab ? (place.Group, place.Item, place.Href + "/" + tab) : place;
+        }
+
+        return null;
+    }
+
+    /// <summary><c>root.block</c> of a pack id, or null for an id with one part.</summary>
+    private static string? BlockOf(string id)
+    {
+        var first = id.IndexOf('.');
+        if (first < 0)
+        {
+            return null;
+        }
+
+        var second = id.IndexOf('.', first + 1);
+        return second < 0 ? id : id[..second];
+    }
+
+    /// <summary>The value of the longest prefix of <paramref name="id"/> (whole parts, two or
+    /// more) that <paramref name="table"/> names.</summary>
+    private static TValue? LongestPrefix<TValue>(IReadOnlyDictionary<string, TValue> table, string id)
+        where TValue : class
+    {
+        for (var end = id.Length; end > 0; end = id.LastIndexOf('.', end - 1))
+        {
+            if (table.TryGetValue(id[..end], out var value))
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The rail location of a pack block, card or text id, or null for a root that is
+    /// not a settings page.</summary>
     public static (SettingsNavGroup Group, SettingsNavItem? Item, string Href)? Locate(string block)
     {
         ArgumentNullException.ThrowIfNull(block);
         var dot = block.IndexOf('.');
         var root = dot < 0 ? block : block[..dot];
-        var name = dot < 0 ? "" : block[(dot + 1)..];
+        var next = dot < 0 ? -1 : block.IndexOf('.', dot + 1);
+        var name = dot < 0 ? "" : next < 0 ? block[(dot + 1)..] : block[(dot + 1)..next];
         var entry = Roots.FirstOrDefault(r => r.Root.Equals(root, StringComparison.Ordinal));
         if (entry.Root is null)
         {
@@ -240,14 +465,14 @@ public static class SettingsSearch
         }
 
         // The pages of the component, in the component's own order (its landing section first).
-        var component = BlockComponents.TryGetValue(block, out var moved) ? moved : entry.Component;
+        var component = LongestPrefix(BlockComponents, block) ?? entry.Component;
         var pages = SettingsNav.AllItems.Where(i => i.Component == component)
             .OrderBy(i => i.Section == "status" ? 0 : 1)
             .ToList();
 
         // The root's own section, else the mapped section, else a block named after its
         // section (case-insensitive); a block that names no section lands on the first page.
-        var section = entry.Section ?? (BlockSections.TryGetValue(block, out var mapped) ? mapped : name);
+        var section = entry.Section ?? LongestPrefix(BlockSections, block) ?? name;
         var page = pages.FirstOrDefault(i => i.Renders(section)) ?? pages[0];
         var group = SettingsNav.Groups.First(g => g.Items.Contains(page));
         return (group, page, page.Href);
@@ -274,8 +499,12 @@ public static class SettingsSearch
                 continue;
             }
 
-            var title = entry.Title.ToLowerInvariant();
-            var rank = entry.IsNavLabel ? 0 : words.All(w => title.Contains(w, StringComparison.Ordinal)) ? 1 : 2;
+            // A rail page first; then a setting by its name (or an old name); then a card by
+            // its name; then a setting by its hint; last a card by any text of it.
+            var named = words.All(w => entry.Names.Contains(w, StringComparison.Ordinal));
+            var rank = entry.IsNavLabel ? 0
+                : entry.Field is not null ? (named ? 1 : 3)
+                : named ? 2 : 4;
             hits.Add((entry, rank));
         }
 

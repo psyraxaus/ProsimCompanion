@@ -1075,10 +1075,10 @@
         }
       },
       "foRadios": {
-        "title": "FO bedient de radio",
+        "title": "First Officer bedient de radio",
         "hint": "Eén stem op de radio: de FO leest terug, stemt af en meldt zich in plaats van de SayIntentions-copiloot",
         "enabled": {
-          "label": "FO bedient de radio",
+          "label": "First Officer bedient de radio",
           "hint": "De SayIntentions-copiloot gaat uit. De FO leest elke ATC-instructie terug met zijn eigen stem en stuurt die naar ATC.",
           "more": "Naar het voorbeeld van de copiloot zelf: “Climb FL140.”, “Contacting Tower on 119.355.”, dan “Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.” Zeg “I have the radios” om zelf ATC te beantwoorden en “you have the radios” om terug te geven. De comms-overdracht hierboven wordt genegeerd zolang dit aan staat. Nog niet in de vlucht gecontroleerd."
         },

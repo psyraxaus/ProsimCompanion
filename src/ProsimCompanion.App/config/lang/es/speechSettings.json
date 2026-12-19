@@ -1075,10 +1075,10 @@
         }
       },
       "foRadios": {
-        "title": "El FO maneja las radios",
+        "title": "El First Officer maneja las radios",
         "hint": "Una sola voz en la radio: el FO colaciona, sintoniza y se presenta en lugar del copiloto de SayIntentions",
         "enabled": {
-          "label": "El FO maneja las radios",
+          "label": "El First Officer maneja las radios",
           "hint": "El copiloto de SayIntentions se apaga. El FO colaciona cada instrucción de ATC con su propia voz y la envía a ATC.",
           "more": "Según las llamadas del propio copiloto: «Climb FL140.», «Contacting Tower on 119.355.», luego «Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.» Di «I have the radios» para responder tú a ATC y «you have the radios» para devolverlas. El traspaso de comunicaciones de arriba se ignora mientras esto está activo. Aún no verificado en vuelo."
         },

@@ -898,6 +898,7 @@
            last line of the list, and the plain field when the server gives no list. *@
         @if (ModelListShown)
         {
+            <SettingAnchor Name="BriefingOptions.LlmModel" />
             <SelectField Label="@T["speechSettings.common.model"]" Hint="@T["languageModel.model.hint"]"
                          Value="@LlmModelPicker.Picked(_briefing.Value.LlmModel, _servedModels)"
                          ValueChanged="PickModel" Options="ModelLines()" Disabled="@(!_briefing.Value.LlmEnabled)" />

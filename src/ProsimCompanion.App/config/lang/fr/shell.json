@@ -75,7 +75,7 @@
     "showAdvanced.title": "Révèle les champs de réglage fin (délais, intervalles, seuils) sur chaque page de réglages",
     "search": {
       "placeholder": "Rechercher un réglage…",
-      "hint": "Tape un mot : les cartes et entrées du rail dont les textes le contiennent. Entrée ouvre le premier résultat.",
+      "hint": "Tape un mot : les réglages, cartes et pages dont les textes le contiennent. L’ancien nom d’un réglage fonctionne aussi. Un résultat sur un réglage ouvre sa carte et marque le champ. Entrée ouvre le premier résultat.",
       "noResults": "Aucun résultat"
     },
     "hub": {

@@ -16,6 +16,8 @@
 @inject LanguagePackCatalog Packs
 @inject IStringLocalizer T
 
+@* Where the settings search lands (B7): no size, so the field's own DOM is as before. *@
+<SettingAnchor Name="@Description.Name" />
 @switch (Description.Kind)
 {
     case FieldKind.Bool:

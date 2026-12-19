@@ -297,6 +297,50 @@ public static class SettingsNav
         return (cut >= 0 ? relativePath[..cut] : relativePath).Trim('/');
     }
 
+    /// <summary>The setting that an address of the settings search names
+    /// (<c>settings/llm/model?find=BriefingOptions.LlmModel</c>), or null. Only letters, digits
+    /// and dots: the name goes to the browser as a part of a selector.</summary>
+    public static string? FindSetting(string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(relativePath);
+        var prefix = SettingsSearch.FindParameter + "=";
+        var query = relativePath.IndexOf('?');
+        if (query < 0)
+        {
+            return null;
+        }
+
+        var end = relativePath.IndexOf('#', query);
+        foreach (var part in relativePath[(query + 1)..(end < 0 ? relativePath.Length : end)].Split('&'))
+        {
+            if (part.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var name = Uri.UnescapeDataString(part[prefix.Length..]);
+                return name.Length is > 0 and <= 120 && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '.') ? name : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The address without its <c>find</c> part (other parts stay).</summary>
+    public static string WithoutFind(string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(relativePath);
+        var query = relativePath.IndexOf('?');
+        if (query < 0)
+        {
+            return relativePath;
+        }
+
+        var end = relativePath.IndexOf('#', query);
+        var fragment = end < 0 ? "" : relativePath[end..];
+        var kept = relativePath[(query + 1)..(end < 0 ? relativePath.Length : end)].Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(part => !part.StartsWith(SettingsSearch.FindParameter + "=", StringComparison.Ordinal))
+            .ToArray();
+        return relativePath[..query] + (kept.Length > 0 ? "?" + string.Join('&', kept) : "") + fragment;
+    }
+
     /// <summary>
     /// Where <paramref name="relativePath"/> lives now, or null when it is a current address
     /// (or not a settings address at all). The query and the fragment are kept, and so is a

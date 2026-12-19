@@ -1075,10 +1075,10 @@
         }
       },
       "foRadios": {
-        "title": "FO が無線を担当",
+        "title": "First Officer が無線を担当",
         "hint": "無線は一つの声で: SayIntentions のコパイロットの代わりに FO がリードバック、周波数設定、チェックインを行います",
         "enabled": {
-          "label": "FO が無線を担当",
+          "label": "First Officer が無線を担当",
           "hint": "SayIntentions のコパイロットをオフにします。FO がすべての ATC 指示を自分の声でリードバックし、ATC に送信します。",
           "more": "コパイロット自身のコールを手本にしています: 「Climb FL140.」「Contacting Tower on 119.355.」、続いて「Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.」。自分で ATC に応答するには「I have the radios」、戻すには「you have the radios」と言います。これがオンの間、上のコムズ引き継ぎは無視されます。飛行での検証はまだです。"
         },

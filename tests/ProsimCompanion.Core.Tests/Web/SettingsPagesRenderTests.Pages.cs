@@ -331,7 +331,7 @@ public sealed partial class SettingsPagesRenderTests
     [Theory]
     [InlineData("sayIntentions", "Link &amp; Frequency Monitor", "Wrong-frequency report")]
     [InlineData("handover", "Comms hand-over", "Hand the radios over by flight phase")]
-    [InlineData("foRadios", "FO works the radios", "Tune COM1 on a hand-off")]
+    [InlineData("foRadios", "First Officer Works the Radios", "Tune COM1 on a hand-off")]
     public async Task RadioPages_EachHasItsOwnCard(string section, string card, string field)
     {
         var html = await RenderSpeechAsync(section, null, "configured");

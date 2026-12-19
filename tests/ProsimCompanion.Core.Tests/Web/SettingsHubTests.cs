@@ -426,10 +426,75 @@ public sealed partial class SettingsHubTests
 
         var hits = SettingsSearch.Find(index, "transition reminders");
 
-        var first = Assert.Single(hits.Take(1));
-        Assert.Equal("settings/flight-deck/callouts", first.Href);
-        Assert.Equal("flightDeck", first.Group.Key);
-        Assert.Equal("Transition Reminders", first.Title);
+        // The card is a hit, and each hit before it is a setting of the same page (B7).
+        var card = Assert.Single(hits, h => h.Field is null && h.Title == "Transition Reminders");
+        Assert.Equal("settings/flight-deck/callouts", card.Href);
+        Assert.Equal("flightDeck", card.Group.Key);
+        Assert.All(hits.TakeWhile(h => h != card), h => Assert.StartsWith("settings/flight-deck/callouts?find=", h.Href, StringComparison.Ordinal));
+    }
+
+    // ---- SettingsSearch at field level (rc.20, B7) ----
+
+    [Theory]
+    // A field under "Advanced" of its card.
+    [InlineData("server timeout", "SpeechOptions.AsrTimeoutMs", "settings/crew/listening")]
+    // One of the 22 cabin sentences: on Cabin Wording, not on Cabin Crew.
+    [InlineData("purser arm doors", "CabinOptions.PaArmDoorsText", "settings/crew/cabin-wording")]
+    [InlineData("turbulence severe", "CabinOptions.TurbulenceSevereText", "settings/crew/cabin-wording")]
+    // The switches that are only on the Language Model page.
+    [InlineData("free wording", "SpeechOptions.IntentTier", "settings/llm/model")]
+    [InlineData("server model", "BriefingOptions.LlmModel", "settings/llm/model")]
+    // A provider tab of the Voices page.
+    [InlineData("kokoro model", "SpeechOptions.KokoroModel", "settings/crew/voices/kokoro")]
+    public void Search_FindsOneSetting_OnThePageThatShowsIt(string query, string field, string page)
+    {
+        var index = SettingsSearch.Build(English().Strings);
+
+        var hit = Assert.Single(SettingsSearch.Find(index, query, max: 200), h => h.Field == field);
+
+        Assert.Equal($"{page}?find={field}", hit.Href);
+        Assert.Equal(field, SettingsNav.FindSetting(hit.Href));
+        Assert.NotNull(SettingsNav.FindPage(SettingsNav.NormalizePath(hit.Href)));
+    }
+
+    [Fact]
+    public void Search_FindsARenamedSetting_ByItsOldName_AndShowsTheNewName()
+    {
+        var index = SettingsSearch.Build(English().Strings);
+
+        var hits = SettingsSearch.Find(index, "FO works the radios");
+
+        var setting = Assert.Single(hits, h => h.Field == "FoRadiosOptions.Enabled");
+        Assert.Equal("First Officer works the radios", setting.Title);
+        Assert.Equal("settings/radio/fo-radio?find=FoRadiosOptions.Enabled", setting.Href);
+        // An old name is a hit on the name: before the hits on a hint.
+        Assert.True(hits.ToList().IndexOf(setting) < 3, "the renamed setting is not among the first hits");
+        // An old page name finds the page.
+        Assert.Contains(SettingsSearch.Find(index, "briefings & llm"), h => h.IsNavLabel && h.Href == "settings/llm/model");
+    }
+
+    [Fact]
+    public void Search_SharedLabel_HasTheCardNameBeforeIt()
+    {
+        var index = SettingsSearch.Build(English().Strings);
+
+        var cabin = Assert.Single(index, e => e.Field == "CabinOptions.Enabled");
+
+        Assert.Equal("Cabin Crew: Enabled", cabin.Title);
+        Assert.StartsWith("settings/crew/cabin?", cabin.Href, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("settings/llm/model?find=BriefingOptions.LlmModel", "BriefingOptions.LlmModel", "settings/llm/model")]
+    [InlineData("settings/llm/model?a=1&find=X.Y#top", "X.Y", "settings/llm/model?a=1#top")]
+    [InlineData("settings/llm/model", null, "settings/llm/model")]
+    [InlineData("settings/llm/model?find=", null, "settings/llm/model")]
+    // The name goes into a selector in the browser: letters, digits and dots only.
+    [InlineData("settings/llm/model?find=a%22%5D%2Cbody", null, "settings/llm/model")]
+    public void FindSetting_ReadsTheNameFromTheAddress_AndWithoutFindRemovesIt(string address, string? name, string without)
+    {
+        Assert.Equal(name, SettingsNav.FindSetting(address));
+        Assert.Equal(without, SettingsNav.WithoutFind(address));
     }
 
     [Fact]

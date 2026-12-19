@@ -75,7 +75,7 @@
     "showAdvanced.title": "Muestra los campos de ajuste fino (tiempos de espera, intervalos, umbrales) en cada página de ajustes",
     "search": {
       "placeholder": "Buscar ajustes…",
-      "hint": "Escribe una palabra: las tarjetas y entradas del carril cuyos textos la contienen. Intro abre el primer resultado.",
+      "hint": "Escribe una palabra: los ajustes, tarjetas y páginas cuyos textos la contienen. También sirve el nombre antiguo de un ajuste. Un resultado de un ajuste abre su tarjeta y marca el campo. Intro abre el primer resultado.",
       "noResults": "Sin coincidencias"
     },
     "hub": {
