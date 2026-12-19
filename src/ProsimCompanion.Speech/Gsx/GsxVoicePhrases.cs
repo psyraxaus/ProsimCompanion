@@ -113,6 +113,11 @@ public static class GsxVoicePhrases
         table["fuel figure confirmed"] = fuelConfirmed;
         table["confirm fuel figure"] = fuelConfirmed;
         table["fuel is confirmed"] = fuelConfirmed;
+        // ESSA 2026-12-18 (rc.20, CF): "Fuel quantity confirmed." was no phrase and took
+        // 2.5 s through the language model to reach "fuel confirmed".
+        table["fuel quantity confirmed"] = fuelConfirmed;
+        table["fuel quantity is confirmed"] = fuelConfirmed;
+        table["confirm fuel quantity"] = fuelConfirmed;
         // Ground power (issue #170, 2026-10-11 EGCC turnaround: "please connect the ground
         // power unit" through a hail earned "Standing by."). gsx.requestGpu calls GSX's
         // GPU, or the ProSim unit when GSX offers none at the stand; the existing

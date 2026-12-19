@@ -44,6 +44,7 @@ public sealed class Com1TuneOfferService : IDisposable
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<Com1TuneOfferService> _logger;
     private readonly IRadioTuner? _tuner;
+    private readonly RadioStore? _radios;
     private readonly TuneOfferMemory _memory = new();
     private readonly object _gate = new();
     private (WrongFrequencyReport Report, string Subject)? _pending;
@@ -56,8 +57,10 @@ public sealed class Com1TuneOfferService : IDisposable
         ISpeechArbiter arbiter,
         JsonlEventLog eventLog,
         ILogger<Com1TuneOfferService> logger,
-        IRadioTuner? tuner = null)
+        IRadioTuner? tuner = null,
+        RadioStore? radios = null)
     {
+        _radios = radios;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(gsxOptions);
         ArgumentNullException.ThrowIfNull(store);
@@ -245,11 +248,22 @@ public sealed class Com1TuneOfferService : IDisposable
             offered,
         });
 
+    /// <summary>COM1 as it is read now; null when it is not read (no store, ProSim gone).</summary>
+    private int? Com1KhzNow()
+        => _radios?.Snapshot() is { Com1Live: true } radio ? radio.Com1ActiveKhz : null;
+
     private void RecordOffer(WrongFrequencyReport report, bool accepted, string outcome, string answeredBy)
-        => _eventLog.Record(OfferEventName, new
+    {
+        // com1Khz is COM1 when the question was asked. A minute later it may be another
+        // frequency (ESSA 2026-12-18: the captain tuned Ground on the Radios tile 14 s before
+        // the timeout, and the event still read 124.850): com1KhzNow says what it is now.
+        var now = Com1KhzNow();
+        _eventLog.Record(OfferEventName, new
         {
             assignedKhz = report.Assigned.Khz,
             com1Khz = report.Com1Khz,
+            com1KhzNow = now,
+            onAssignedNow = now is { } khz ? khz == report.Assigned.Khz : (bool?)null,
             com1Station = report.Com1Station,
             station = report.Assigned.Station,
             trigger = report.Trigger,
@@ -258,6 +272,7 @@ public sealed class Com1TuneOfferService : IDisposable
             outcome,
             answeredBy,
         });
+    }
 }
 
 /// <summary>

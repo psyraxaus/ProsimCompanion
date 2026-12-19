@@ -623,6 +623,59 @@ public sealed class Com1TuneOfferTests : IDisposable
         Assert.Equal("none", monitor.HandleAtcPtt(Tallinn));
     }
 
+    // ---- rc.20, CF: the walkaround, and COM1 at the timeout ----
+
+    [Fact]
+    public void WhileTheFoIsOnTheWalkaround_NothingIsJudged_AndAfterItTheQuestionComes()
+    {
+        var phases = new FakePhaseSource();
+        phases.SetPhase(FlightPhase.TaxiOut);
+        var radio = new RadioStore();
+        radio.Update(_ => Radio(119_100));
+        var fo = new FoAvailabilityStore();
+        using var monitor = new SayIntentionsFrequencyMonitor(
+            Monitor(_options), phases, _service, SpeechTestSupport.TempEventLog(),
+            NullLogger<SayIntentionsFrequencyMonitor>.Instance, radio, foAvailability: fo);
+
+        fo.SetAway(FoAvailabilityStore.WalkaroundReason, DateTimeOffset.UtcNow);
+        Assert.Equal("none", monitor.HandleAtcPtt(Tallinn));
+        Assert.Null(_store.Asking.Question);
+
+        fo.Clear();
+        Assert.Equal("question", monitor.HandleAtcPtt(Tallinn));
+    }
+
+    [Fact]
+    public async Task TheTimeoutEvent_SaysWhatCom1IsOnNow()
+    {
+        var radio = new RadioStore();
+        radio.Update(_ => Radio(124_850));
+        using var store = new Com1TuneOfferStore(_signals);
+        var log = SpeechTestSupport.TempEventLog();
+        using var service = new Com1TuneOfferService(
+            Monitor(_options), Monitor(_gsx), store, _signals, _arbiter, log,
+            NullLogger<Com1TuneOfferService>.Instance, _tuner.Object, radio);
+        var ground = new AssignedFrequency(121_705, "GROUND", AssignedFrequencySource.CorrectFrequency);
+        Assert.Equal("question", service.Report(Report(ground, 124_850)));
+
+        radio.Update(_ => Radio(121_705));                       // the captain tunes it on the Radios tile
+        store.ExpireOverdue(DateTimeOffset.UtcNow.AddSeconds(61));
+
+        await log.DisposeAsync();
+        var offer = Assert.Single(File.ReadAllLines(log.Path)
+            .Select(line => System.Text.Json.JsonDocument.Parse(line).RootElement)
+            .Where(e => e.GetProperty("type").GetString() == Com1TuneOfferService.OfferEventName)
+            .Select(e => e.GetProperty("payload")));
+        Assert.Equal("timeout", offer.GetProperty("outcome").GetString());
+        Assert.Equal(124_850, offer.GetProperty("com1Khz").GetInt32());        // when it was asked
+        Assert.Equal(121_705, offer.GetProperty("com1KhzNow").GetInt32());     // now
+        Assert.True(offer.GetProperty("onAssignedNow").GetBoolean());
+    }
+
+    [Fact]
+    public void TuneGround_WorksWhileTheFoIsAway()
+        => Assert.True(CorrectFrequencyVoiceFeature.Declared.AvailableWhileFoAway);
+
     [Fact]
     public void AtcPtt_OnTheRightFrequency_OrUnknown_OrOptionOff_DoesNothing()
     {

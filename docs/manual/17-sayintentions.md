@@ -116,6 +116,10 @@ The question card is on the **OFP** page and in the Status section of **Settings
 The FO asks once for the same pair of frequencies. It asks again when COM1 or the frequency
 ATC expects changes.
 
+**While the FO is on the walkaround.** The FO does not ask: there is nobody in the right
+seat to ask. The check starts again when the FO is back. *"Tune ground"* and *"set the
+correct frequency"* work during the walkaround, as the Radios tile does.
+
 **When you press your ATC button.** If you press your ATC push-to-talk while COM1 is on a
 wrong frequency, the FO asks at once and does not wait. For this the app must know your ATC
 button: see "Push-to-talk from the cockpit" below, or bind **ATC push-to-talk (mute)** on

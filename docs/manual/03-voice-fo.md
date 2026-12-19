@@ -21,6 +21,10 @@
 - The FO ignores the microphone while it speaks and drops a transcript that repeats what it
   said in the last 15 seconds (**Own-words window**, advanced) — your answer to a "did you
   mean" and the open checklist line's reply are never dropped.
+- When you repeat the FO's last line (the FO says *"De-icing complete — packs on, ditching
+  off"* and you answer *"packs on, ditching off"*), the FO takes it and says nothing. This
+  is for words that are no command, up to 15 seconds after the FO's line. Before, the FO
+  said *"Didn't catch that"*.
 - A separate binding, **ATC push-to-talk (mute)**, silences the FO while you transmit to
   online ATC; **ATC mute from a ProSim switch** does the same from a sidestick or hand-mic
   switch in ProSim.
@@ -719,7 +723,7 @@ fallback rules and the troubleshooting table: see [chapter 10](10-voices.md).
 
 Hail the ground crew with "cockpit to ground" — or "flight deck to ground", "ground from
 cockpit", "ground, cockpit" or "ground crew" — and ask for anything the ground side does:
-boarding, refueling (or "fuel confirmed"), catering, ground power ("connect ground power",
+boarding, refueling (or "fuel confirmed" / "fuel quantity confirmed"), catering, ground power ("connect ground power",
 "connect the GPU", "request ground power", "connect external power"; "disconnect ground
 power" / "remove the GPU" takes it away, never while EXT PWR still feeds the aircraft),
 pushback or de-icing. Where GSX offers no GPU at the stand, the ProSim ground power unit is

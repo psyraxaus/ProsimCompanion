@@ -55,6 +55,7 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `gsx.service-stuck` | a departure service has been requested in GSX for `gsx.stuckServiceMinutes` and is not active (rc.20; only with `gsx.stuckServiceNotice` on); once per request. The board row reads "on its way for N minutes — GSX may be stuck …" and the First Officer says it (`speech.spoken` with tag `fo.service-stuck`) | `service`, `minutes`, `requestedAtUtc` |
 | `gsx.service-skipped` | the pilot skipped a departure service (the board's Skip button or the command `gsx.skipService`) (rc.20). Nothing was sent to GSX; a `gsx-decision` `skip <Service>` with reason "skipped by the pilot — GSX not touched" follows | `service`, `source` (`web`, `api`, …), `stage` (the board stage before the skip), `stuckMinutes` (when a notice stood, else absent) |
 | `pushback-question` | the First Officer's "which way?" question. Voiced: `prompt`, `options` (the menu lines). An utterance that was heard and was no answer (rc.20): `outcome` = `unrecognised`, `heard` (the text), `listen` (1 or 2). Nobody answered: `outcome` = `unanswered`. An answer is a `pushback-choice` event | see left |
+| `voice.pilot-echo` | the captain repeated a line the First Officer finished in the last 15 s, in words no feature understood (rc.20; `PilotEchoRule`: letters only, 75 % fit inside the line, 10 letters or more). Nothing is said; a `voice.unmatched` with context `pilot-echo` and `suppressed: true` goes with it | `heard`, `line`, `similarity`, `ageMs` |
 
 ## What they answer
 

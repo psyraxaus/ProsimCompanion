@@ -198,7 +198,8 @@ public sealed class UtteranceRouterTests
             advisoryDecline: _advisories,
             eventLog: _routerEvents,
             cabinLateAnswer: _cabinLate,
-            seatbeltAnswer: _seatbelts);
+            seatbeltAnswer: _seatbelts,
+            speechStatus: _speechStatus);
         if (_definitions is { } definitions)
         {
             router.DefinitionSource = () => definitions;
@@ -612,6 +613,47 @@ public sealed class UtteranceRouterTests
 
         Assert.Single(feature.Handled);
         Assert.Empty(questions.Asked);
+    }
+
+    // ---- rc.20, CF: the captain repeats the FO's last line ----
+
+    /// <summary>What the FO said lately, as the arbiter publishes it — empty by default.</summary>
+    private readonly SpeechStatusStore _speechStatus = new();
+
+    private void FoSaid(string text, TimeSpan ago, string outcome = "Spoken")
+        => _speechStatus.Update(s => s with
+        {
+            RecentUtterances = [.. s.RecentUtterances, new UtteranceView(DateTimeOffset.UtcNow - ago, text, "Normal", "test", outcome)],
+        });
+
+    [Fact]
+    public async Task TheCaptainsRepeatOfTheFoLine_IsTakenSilently_AndLogged()
+    {
+        _routerEvents = SpeechTestSupport.TempEventLog();
+        var questions = new ScriptedQuestions(take: false);
+        using var router = CreateRouter(questions, new ScriptedFeature("request refueling"));
+        FoSaid("De-icing complete — packs on, ditching off.", TimeSpan.FromSeconds(9));
+
+        _window.Hear("Paxson Ditchingoff.");
+
+        Assert.Empty(_arbiter.Requests);          // no "Didn't catch that."
+        Assert.Empty(questions.Asked);            // and the language model is not asked
+        var echo = Assert.Single((await RouterEvents()).Where(e => e.GetProperty("type").GetString() == "voice.pilot-echo"));
+        Assert.Equal("Paxson Ditchingoff.", echo.GetProperty("payload").GetProperty("heard").GetString());
+        Assert.Equal("De-icing complete — packs on, ditching off.", echo.GetProperty("payload").GetProperty("line").GetString());
+    }
+
+    [Fact]
+    public void ARepeatOfAnOldLine_OrOtherWords_StillGetsTheDidNotCatchLine()
+    {
+        using var router = CreateRouter(new ScriptedFeature("request refueling"));
+        FoSaid("De-icing complete — packs on, ditching off.", TimeSpan.FromSeconds(40));
+        _window.Hear("Paxson Ditchingoff.");
+        Assert.Single(_arbiter.Requests);
+
+        FoSaid("Flaps one set.", TimeSpan.FromSeconds(2));
+        _window.Hear("umm what was that noise");
+        Assert.Equal(2, _arbiter.Requests.Count);
     }
 
     [Fact]

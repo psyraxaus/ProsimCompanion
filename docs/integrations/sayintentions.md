@@ -123,7 +123,9 @@ by design, COM1 read 0, and the report was a statement with no offer.
   source, waitedSec, trigger: wait|ptt, atGate, offered} when the report fires (question or
   statement); `fo.wrong-frequency-question` from the dialogue (raised / accepted / declined /
   unanswered, with `subject` = `assignedKhz|com1Khz|station|com1Station`); `fo.wrong-frequency-offer`
-  {assignedKhz, com1Khz, com1Station, station, trigger, atGate, accepted, outcome, answeredBy} with outcome
+  {assignedKhz, com1Khz (COM1 when the question was asked), com1KhzNow and onAssignedNow (COM1
+  when the event is written, rc.20; null when COM1 is not read), com1Station, station, trigger,
+  atGate, accepted, outcome, answeredBy} with outcome
   `Tuned|NotConnected|OutOfBand|Failed|Unverified` after a yes, `declined` or `timeout`; the
   tune itself is a `radio.tile-tune` with reason `fo-offer`. Probe `si-wrong-frequency-offer`.
 - **Radios tile**: unknown verdict with an assignment reads "PROSIM OFFLINE" only when ProSim

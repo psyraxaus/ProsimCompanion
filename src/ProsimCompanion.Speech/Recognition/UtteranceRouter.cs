@@ -117,6 +117,7 @@ public sealed class UtteranceRouter : IDisposable
     // The FO out of the cockpit (issue #196): features that are not declared available while
     // the FO is away are skipped, and the idle miss answers with the one away line instead.
     private readonly Core.State.FoAvailabilityStore? _foAvailability;
+    private readonly SpeechStatusStore? _speechStatus;
     private bool _skippedWhileAway;
     private readonly Persona.PhraseBank _phrases;
     private readonly Persona.PersonaService _persona;
@@ -181,8 +182,10 @@ public sealed class UtteranceRouter : IDisposable
         Monitoring.IFlowAdvisoryDecline? advisoryDecline = null,
         Core.EventLog.JsonlEventLog? eventLog = null,
         Cabin.ICabinLateAnswer? cabinLateAnswer = null,
-        Cabin.ISeatbeltAnswer? seatbeltAnswer = null)
+        Cabin.ISeatbeltAnswer? seatbeltAnswer = null,
+        SpeechStatusStore? speechStatus = null)
     {
+        _speechStatus = speechStatus;
         _seatbeltAnswer = seatbeltAnswer;
         _cabinLateAnswer = cabinLateAnswer;
         _advisoryDecline = advisoryDecline;
@@ -841,6 +844,14 @@ public sealed class UtteranceRouter : IDisposable
     /// handler. True when one of them took it.</summary>
     private bool TryIdleMissFirstTiers(string rawText, double score, UnmatchedReason reason)
     {
+        // The captain repeats the FO's last line (rc.20, CF: "Paxson Ditchingoff." 9 s after
+        // "De-icing complete — packs on, ditching off." got "Didn't catch that."): taken
+        // silently, before the language model gets a text that is no command.
+        if (TryPilotEcho(rawText, score, reason))
+        {
+            return true;
+        }
+
         // "Read back …" is a read-back, whatever the figure parser made of it (issue #148,
         // 2026-10-10: "Read back altimeter 1013." went to the language model, which had
         // nothing to say). The value parsers get one more look at it here, and it never
@@ -883,6 +894,31 @@ public sealed class UtteranceRouter : IDisposable
         }
 
         return false;
+    }
+
+    /// <summary>True when the utterance repeats a line the FO finished moments ago
+    /// (<see cref="PilotEchoRule"/>): nothing is said, the session gets <c>voice.pilot-echo</c>
+    /// and the unmatched trail keeps the text as suppressed.</summary>
+    private bool TryPilotEcho(string rawText, double score, UnmatchedReason reason)
+    {
+        if (_speechStatus is null
+            || PilotEchoRule.Match(rawText, _speechStatus.Snapshot().RecentUtterances, _time.GetUtcNow()) is not { } echo)
+        {
+            return false;
+        }
+
+        _logger.LogInformation(
+            "Heard \"{Heard}\" — the captain repeats the FO's line \"{Line}\" ({Similarity:P0}, {AgeSec:F0} s after it): taken silently",
+            rawText, echo.Line, echo.Similarity, echo.Age.TotalSeconds);
+        _eventLog?.Record("voice.pilot-echo", new
+        {
+            heard = rawText,
+            line = echo.Line,
+            similarity = Math.Round(echo.Similarity, 2),
+            ageMs = (int)echo.Age.TotalMilliseconds,
+        });
+        _unmatched?.Record(rawText, score, "pilot-echo", reason, suppressed: true);
+        return true;
     }
 
     /// <summary>The idle miss nobody took: absorbed silently in a sterile phase or on short

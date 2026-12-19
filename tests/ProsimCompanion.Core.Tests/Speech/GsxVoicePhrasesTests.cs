@@ -48,6 +48,9 @@ public sealed class GsxVoicePhrasesTests
     [InlineData("request ground power", "gsx.requestGpu")]
     [InlineData("send the gpu", "gsx.requestGpu")]
     [InlineData("fuel confirmed", "gsx.confirmFuel")]
+    [InlineData("fuel quantity confirmed", "gsx.confirmFuel")]      // rc.20, CF (ESSA 2026-12-18)
+    [InlineData("fuel quantity is confirmed", "gsx.confirmFuel")]
+    [InlineData("confirm fuel quantity", "gsx.confirmFuel")]
     [InlineData("no de-icing", "gsx.declineDeice")]
     [InlineData("next service", "gsx.forceNextService")]
     public void TheGrid_CoversEveryOldPhrase_AndTheNewVerbs(string phrase, string command)

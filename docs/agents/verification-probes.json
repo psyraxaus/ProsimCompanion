@@ -7711,6 +7711,64 @@
         "Human: the FO's question named the stand's lines; the answer by line name was taken on the first try."
       ],
       "notes": "Commit CE (rc.20; working default, no option; unverified live). Flight 2026-12-18 ESSA Stand 12: ATC 'Push and start approved. Face North-West.' -> PushbackChoice.Facing(315, atc); the stand's lines end facing 152 (Real life pushback procedure), 220 (K1), 109 (K2), 38 (L1), 109 (L2), so PushbackAdvisor.Match (45 degree limit) found none - the geometry was read and used, the nearest line L1 is 83 degrees off. The FO asked 'which way? GSX offers Real life pushback procedure, or Drop point K1, or Drop point K2' (three of five), the answers at 23:40:02Z and 23:40:12Z were not understood and their text was not recorded, the say-again asked for 'tail left, tail right, or facing which way?'. Fix: PushbackChoiceStore.Prompt(options, choice) (no-fit wording, Closest, MaxOfferedLines 5), PushbackLineMatcher (line by full text or by the words only it has; NATO letters and number words; never a guess), PushbackQuestionPhrases.Grammar / UnclearPrompt per question, CaptainsQuestionPhrases.UnrecognisedPayload recorded by CaptainsQuestionDialogue (only the pushback table sets it). Events confirmed against the Record calls: 'pushback-question' { prompt, options } / { outcome: unrecognised, heard, listen } / { outcome: unanswered } in CaptainsQuestionDialogue; 'pushback-choice' { choice, Source, Reason, readback } in PushbackDirectionVoiceFeature.Apply. Not changed: the 45 degree limit; the read-back of the ATC clearance does not yet say that no line fits."
+    },
+    {
+      "id": "wrong-frequency-walkaround-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Take the walkaround window from the walkaround events of the session (FO leaves, walkaround report). No walkaround: report 'not exercised'.",
+        "assert-absent inside the window: 'fo.wrong-frequency-advisory', and 'voice.question-deferred' with topic 'com1TuneOffer' and reason 'fo-away'.",
+        "A 'voice.unmatched' with normalized text 'tune ground' / 'tune tower' / 'tune it' / 'set the correct frequency' and context 'fo-away' is a FAIL: these work during the walkaround. assert-present instead: 'fo.tune-correct-frequency' for that utterance.",
+        "When COM1 is still wrong after the walkaround report: one 'fo.wrong-frequency-advisory' follows, not sooner than sayIntentions.frequencyMonitorWaitSeconds after the report (the wait starts again).",
+        "Every 'fo.wrong-frequency-offer' has 'com1KhzNow' (or null with ProSim gone). With outcome 'timeout' and a 'radio.tile-tune' or 'fo.tune-correct-frequency' Tuned to assignedKhz inside the question's minute: com1KhzNow = assignedKhz and onAssignedNow = true."
+      ],
+      "notes": "Commit CF part 1 (rc.20; working default, no option; unverified live). Flight 2026-12-18 ESSA: advisories at 23:01:29Z and 23:03:19Z during the walkaround, each deferred 'fo-away' 62-67 s and withdrawn; 'Tune ground.' at 23:03:23Z got the away line (voice.unmatched context fo-away); the captain tuned on the tile at 23:04:10Z and the offer event at 23:04:24Z still read com1Khz 124850. Fix: SayIntentionsFrequencyMonitor.JudgeWrongNow returns null while FoAvailabilityStore.IsAway (wait and push-to-talk), CorrectFrequencyVoiceFeature.Declared.AvailableWhileFoAway = true, Com1TuneOfferService.RecordOffer adds com1KhzNow / onAssignedNow from RadioStore (com1Khz keeps its meaning: COM1 when asked). The confirm line 'Ground tuned.' is spoken as before, also during the walkaround."
+    },
+    {
+      "id": "fuel-quantity-confirmed-phrase-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'voice.intent' whose heard text normalizes to 'fuel quantity confirmed', 'fuel quantity is confirmed' or 'confirm fuel quantity' (the intent tier is not needed for a direct phrase).",
+        "When one of these was said (asr transcript): the gsx.confirmFuel command ran - a 'gsx-decision' 'fuel confirmed' or the FO line 'Fuel figure confirmed — refueling requested.' follows within 3 s. Not said: report 'not exercised'."
+      ],
+      "notes": "Commit CF part 2 (rc.20). Flight 2026-12-18 23:08:33Z: 'Fuel quantity confirmed.' reached 'fuel confirmed' only through the confirm tier of the language model (2,472 ms). GsxVoicePhrases now binds the three phrases to gsx.confirmFuel."
+    },
+    {
+      "id": "pilot-echo-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "voice.pilot-echo",
+        "fields": [
+          "heard",
+          "line",
+          "similarity",
+          "ageMs"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "No 'voice.pilot-echo' in the session: report 'not exercised' (the captain repeated no FO line in words the app did not understand).",
+        "For every 'voice.pilot-echo': ageMs <= 15000, similarity >= 0.75, 'line' is the text of a 'speech.spoken' that ended at most 15 s before it. assert-absent within 5 s after it: a 'speech.spoken' with tag 'reject' and a 'voice.intent' for the same heard text. assert-present: a 'voice.unmatched' with context 'pilot-echo' and suppressed true.",
+        "Review each 'heard': it must read as a repeat of 'line'. A command or a question of the captain that was taken as an echo is a FAIL - quote both texts.",
+        "Also: a 'voice.unmatched' with reason 'reject', not suppressed, within 15 s after a 'speech.spoken' whose letters it shares at 75 % or more, is a miss of the rule - report it."
+      ],
+      "notes": "Commit CF part 3 (rc.20; working default, no option; unverified live). Flight 2026-12-18 23:38:15Z: FO 'De-icing complete — packs on, ditching off.'; 23:38:24Z the captain's repeat was transcribed 'Paxson Ditchingoff.', the intent tier answered NONE and the FO said 'Didn't catch that.'. PilotEchoRule.Match (letters only, approximate match inside the line, MinSimilarity 0.75, MinLetters 10, Window 15 s, lines with outcome Spoken / Segment) runs first in UtteranceRouter.TryIdleMissFirstTiers, before the language model. It is not the SelfEchoGuard (the FO's own voice at the microphone). Event confirmed against the Record call: 'voice.pilot-echo' { heard, line, similarity, ageMs } in UtteranceRouter.TryPilotEcho."
     }
   ]
 }

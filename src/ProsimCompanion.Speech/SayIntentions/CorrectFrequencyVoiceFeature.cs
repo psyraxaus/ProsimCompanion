@@ -89,6 +89,10 @@ public sealed class CorrectFrequencyVoiceFeature : IVoiceFeature
     public static VoiceFeatureDeclaration Declared { get; } = new()
     {
         Precedence = 205,
+        // The captain's own radio: "tune ground" works with the FO on the walkaround, as the
+        // Radios tile does (rc.20, CF; ESSA 2026-12-18: "Tune ground." got "The First
+        // Officer is on the walkaround, captain." and the captain used the tile).
+        AvailableWhileFoAway = true,
         Gate = VoiceFeatureGate.ByOption("sayIntentions.enabled", VoiceReferenceTextIds.OffSayIntentions),
         Description = new DescribedVoiceReference(
             "correctFrequency", "voiceReference.group.correctFrequency.title", VoiceReferenceTab.FirstOfficer, VoiceSpeaker.FirstOfficer,

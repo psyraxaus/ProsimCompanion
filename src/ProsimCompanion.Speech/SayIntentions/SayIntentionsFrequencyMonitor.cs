@@ -68,6 +68,7 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
 
     private readonly Com1TuneOfferService _reports;
     private readonly FoHandoffTuneWindow? _handoffWindow;
+    private readonly Core.State.FoAvailabilityStore? _foAvailability;
 
     // The airport the aircraft departs from (rc.19, DepartureAirportRule): after an arrival
     // and before the next plan it is not the plan's origin. Null = the plan's origin.
@@ -132,8 +133,10 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
         IEnumerable<Recognition.IAtcPttSignal>? pttSignals = null,
         FoHandoffTuneWindow? handoffWindow = null,
         IDepartureAirportSource? departureAirport = null,
-        AtcRadioWatch? atcRadio = null)
+        AtcRadioWatch? atcRadio = null,
+        Core.State.FoAvailabilityStore? foAvailability = null)
     {
+        _foAvailability = foAvailability;
         _atcRadio = atcRadio;
         _handoffWindow = handoffWindow;
         _departureAirport = departureAirport;
@@ -366,6 +369,14 @@ public sealed class SayIntentionsFrequencyMonitor : Core.Hosting.IStartupModule,
     {
         // The FO is tuning a hand-off itself: nothing to judge until it is done.
         if (_handoffWindow?.IsOpen(DateTimeOffset.UtcNow) == true)
+        {
+            return null;
+        }
+
+        // The FO is out of the cockpit (rc.20, CF; ESSA 2026-12-18: two questions were raised
+        // during the walkaround, each waited a minute for the FO and was withdrawn unvoiced).
+        // Nothing is judged; the wait starts again when the FO is back.
+        if (_foAvailability?.IsAway == true)
         {
             return null;
         }
