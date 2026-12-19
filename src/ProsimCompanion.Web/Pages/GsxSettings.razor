@@ -107,6 +107,10 @@ else if (CurrentSection == "departure")
         <OptionField Draft="_gsx" For="o => o.TurnaroundAutoStartDelaySeconds" />
         <OptionField Draft="_gsx" For="o => o.TurnaroundAskFirst" />
         <OptionField Draft="_gsx" For="o => o.RequireOfpBeforeDeparture" />
+        <OptionField Draft="_gsx" For="o => o.StuckServiceNotice" />
+        <AdvancedFields>
+            <OptionField Draft="_gsx" For="o => o.StuckServiceMinutes" />
+        </AdvancedFields>
     </Section>
 
     <Section Title="@T["gsxSettings.simbrief.title"]" Hint="@T["gsxSettings.simbrief.hint"]">

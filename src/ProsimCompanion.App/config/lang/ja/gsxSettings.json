@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "自動（セッション開始）", "voice": "音声コマンド / 開始ボタン", "voiceThenAuto": "コールドスタートは音声、ターンアラウンドは自動" },
       "turnaroundDelay": { "label": "ターンアラウンド自動開始の遅延", "hint": "ターンアラウンドが自動で始まる前に、次のフライトプランがスポットで読み込まれていなければならない時間。", "more": "上のターンアラウンドオプションのときのみ。SimBrief のインポートが落ち着く時間と、あなたが異議を唱える余裕を与えます。" },
       "turnaroundAsk": { "label": "ターンアラウンド開始前に確認", "hint": "副操縦士が \"Next plan loaded — commence ground services?\" と尋ね、yes で開始します。", "more": "上のターンアラウンドオプションのときのみ。答えがなければあなたに任されます: \"commence ground services\" と言うか、開始を押してください。" },
-      "requireOfp": { "label": "出発サービスの前に OFP を待つ", "hint": "サービスを呼ぶ前に SimBrief のフライトプランを待ちます。" }
+      "requireOfp": { "label": "出発サービスの前に OFP を待つ", "hint": "サービスを呼ぶ前に SimBrief のフライトプランを待ちます。" },
+      "stuckNotice": { "label": "サービスが到着せず止まったら知らせる", "hint": "GSXが出発サービスを下の時間より長く「要求済み」と表示したとき（車両が来ない）、出発ボードがそれを表示して「スキップ」ボタンを出し、First Officerが一度だけ言います。", "more": "スキップすると次のサービスが続行します。GSXには何も送りません。車両が後から来た場合、そのサービスは通常どおり行われます。First Officerの発話には「地上サービスの音声」がオンである必要があります。" },
+      "stuckMinutes": { "label": "通知までの分数", "hint": "GSXでサービスが「要求済み」のまま、通知までに待つ時間。" }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "出発サービスを開始",
       "callNext": "次のサービスを今呼ぶ",
       "callNextTitle": "起動条件を飛ばして次の出発サービスを今呼びます — INT/RAD スマートボタン。手動の項目にも使えます。",
+      "skip": "{0} をスキップ",
+      "skipTitle": "このサービスをスキップ済みとして数え、次のサービスを続行させます。GSXには何も送りません。APIコマンド gsx.skipService と同じです。",
+      "skipped": "{0} をスキップしました。次のサービスが続行します。GSXには触れていません。",
+      "skipRefused": "{0} は今スキップできません：実行中、完了済み、またはスキップ済みです。",
       "reloadSimbrief": "GSX の SimBrief を再読み込み",
       "reloadingSimbrief": "SimBrief を再読み込み中…",
       "reloadSimbriefTitle": "GSX 自身のゲートメニューの 'SimBrief' 行をクリックし、VDGS にこのフライトを表示させます — ゲートで GSX が準備完了のときのみ。API コマンド gsx.reloadSimbrief と同じです。",

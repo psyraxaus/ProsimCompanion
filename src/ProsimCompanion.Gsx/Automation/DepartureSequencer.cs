@@ -1,4 +1,5 @@
 using ProsimCompanion.Core.Configuration;
+using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx.Mirror;
 using ProsimCompanion.Gsx.Protocol;
 
@@ -9,12 +10,15 @@ namespace ProsimCompanion.Gsx.Automation;
 /// a trigger merely sent is the sequencer's <c>awaitingConfirmation</c> input instead.</summary>
 /// <param name="Aborted">The pilot aborted the service in GSX before it started and nobody
 /// has called it again (rc.20, CC).</param>
+/// <param name="RequestedSinceUtc">When GSX took the request, while it is only requested
+/// (rc.20, CD); else null.</param>
 public readonly record struct DepartureCycleView(
     bool Called,
     bool ReachedRequested,
     bool ReachedActive,
     bool Completed,
-    bool Aborted = false);
+    bool Aborted = false,
+    DateTimeOffset? RequestedSinceUtc = null);
 
 /// <summary>One evaluation's outcome: at most ONE service to trigger now (GSX drops rapid-fire
 /// requests — dispatch is strictly one confirmed call at a time), services holding and skipped
@@ -63,8 +67,12 @@ public static class DepartureSequencer
 
     /// <summary>Hold reason of a step the pilot aborted in GSX. Probed by
     /// <c>gsx-service-aborted-rc20</c> — keep the wording stable.</summary>
+    /// <summary>Skip reason of a step the pilot skipped (rc.20, CD). Probed by
+    /// <c>gsx-service-stuck-rc20</c> — keep the wording stable.</summary>
+    internal const string PilotSkipReason = "skipped by the pilot — GSX not touched";
+
     internal const string AbortedHoldReason =
-        "aborted in GSX — waiting for your call (voice, the web button or the GSX menu); other services continue";
+        GsxStuckServiceRule.AbortedDetailStart + " — waiting for your call (voice, the web button or the GSX menu); other services continue";
 
     public static DeparturePlan Next(
         IReadOnlyList<DepartureServiceStep> steps,
@@ -79,7 +87,8 @@ public static class DepartureSequencer
         TimeSpan? plannedFlightDuration = null,
         Func<string, string?>? preSkip = null,
         Func<string, string?>? preHold = null,
-        Func<string, string?>? incomplete = null)
+        Func<string, string?>? incomplete = null,
+        Func<string, bool>? pilotSkip = null)
     {
         ArgumentNullException.ThrowIfNull(steps);
         ArgumentNullException.ThrowIfNull(services);
@@ -171,6 +180,16 @@ public static class DepartureSequencer
             if (info.State == GsxServiceState.Bypassed)
             {
                 skipped.Add((id, "bypassed"));
+                settled++;
+                continue;
+            }
+
+            // "Skip <service>" (rc.20, CD): the pilot's own note, for a step that GSX never
+            // got going (stuck on its way) or that was aborted. Settled like every skip; an
+            // ACTIVE service is really being done and is never skipped this way.
+            if (info.State != GsxServiceState.Active && pilotSkip?.Invoke(id) == true)
+            {
+                skipped.Add((id, PilotSkipReason));
                 settled++;
                 continue;
             }

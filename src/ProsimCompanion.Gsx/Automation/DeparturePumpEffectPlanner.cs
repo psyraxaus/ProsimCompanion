@@ -135,7 +135,20 @@ internal static class DeparturePumpEffectPlanner
                 plan.Trigger is not null ? $"calling {plan.Trigger}" : "nothing eligible to force right now"));
         }
 
-        effects.Add(new PublishBoardEffect(BoardRows(inputs.Steps, plan, inputs.MirrorServices, inputs.Cycle, inputs.InFlightServiceId)));
+        // "Stuck on its way" (rc.20, CD): always published, so a notice ends when its request
+        // ends; the applier logs each new request once. Before the board: the page reads both.
+        effects.Add(new PublishStuckServicesEffect(reading.Stuck));
+        foreach (var id in reading.PilotSkipped)
+        {
+            // The vehicles came after all: the service is really running, the skip is over.
+            if (inputs.MirrorServices.TryGetValue(id, out var skippedInfo) && skippedInfo.State == GsxServiceState.Active)
+            {
+                effects.Add(new RecordDecisionEffect($"skip {id} lifted", "GSX reports the service active — the pilot's skip no longer applies"));
+                effects.Add(new LiftPilotSkipEffect(id));
+            }
+        }
+
+        effects.Add(new PublishBoardEffect(BoardRows(inputs.Steps, plan, inputs.MirrorServices, inputs.Cycle, inputs.InFlightServiceId, reading.Stuck)));
 
         var tankeringPrelimRaised = latches.TankeringPrelimRaised;
         foreach (var (serviceId, reason) in plan.Skipped)
@@ -207,7 +220,8 @@ internal static class DeparturePumpEffectPlanner
         DeparturePlan plan,
         IReadOnlyDictionary<string, GsxServiceInfo> services,
         Func<string, DepartureCycleView> cycle,
-        string? inFlight)
+        string? inFlight,
+        IReadOnlyList<GsxStuckServiceView>? stuck = null)
     {
         ArgumentNullException.ThrowIfNull(steps);
         ArgumentNullException.ThrowIfNull(plan);
@@ -230,7 +244,11 @@ internal static class DeparturePumpEffectPlanner
             // of the block fuel stays open) - the stage stays Completed, the board shows why.
             var row = view.Completed ? new GsxServiceBoardRow(id, GsxServiceStage.Completed, holds.GetValueOrDefault(id))
                 : info?.State == GsxServiceState.Active ? new GsxServiceBoardRow(id, GsxServiceStage.Active, info.ProgressText)
-                : info?.State == GsxServiceState.Requested ? new GsxServiceBoardRow(id, GsxServiceStage.Requested, null)
+                // The pilot's skip wins over a request that still stands in GSX (rc.20, CD).
+                : skips.TryGetValue(id, out var pilotSkipReason) && pilotSkipReason == DepartureSequencer.PilotSkipReason
+                    ? new GsxServiceBoardRow(id, GsxServiceStage.Skipped, pilotSkipReason)
+                : info?.State == GsxServiceState.Requested
+                    ? new GsxServiceBoardRow(id, GsxServiceStage.Requested, StuckDetail(stuck, id))
                 : called ? new GsxServiceBoardRow(id, GsxServiceStage.Called, holds.GetValueOrDefault(id))
                 : skips.TryGetValue(id, out var skipReason) ? new GsxServiceBoardRow(id, GsxServiceStage.Skipped, skipReason)
                 : holds.TryGetValue(id, out var holdReason) ? new GsxServiceBoardRow(id, GsxServiceStage.Held, holdReason)
@@ -240,6 +258,11 @@ internal static class DeparturePumpEffectPlanner
 
         return rows;
     }
+
+    private static string? StuckDetail(IReadOnlyList<GsxStuckServiceView>? stuck, string id)
+        => stuck?.FirstOrDefault(s => s.ServiceId.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } notice
+            ? GsxStuckServiceRule.BoardDetail(notice.Minutes)
+            : null;
 
     /// <summary>Board shown before sequencing runs: every non-completed service Waiting with
     /// one shared reason (sequence not started / ground prep).</summary>

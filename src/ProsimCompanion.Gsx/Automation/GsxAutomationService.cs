@@ -51,6 +51,7 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
     private readonly DepartureCycleLatches _latches;
     private readonly GsxPaxTargetArmer _paxTarget;
     private readonly LockedPumpRunner _runner = new();
+    private readonly GsxServiceSkipStore? _skips;
 
     /// <summary>The "next service" smart-button subscriptions (configurable since 2026-10-17,
     /// <see cref="GsxOptions.SmartButtonDataRef"/>): both INT/RAD rockers by default, else the
@@ -106,8 +107,10 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
         IGsxDecisionLog decisions,
         CompanionTrackingLvars tracking,
         ILogger<GsxAutomationService> logger,
-        Core.Day.DutyDaySignals? dutyDay = null)
+        Core.Day.DutyDaySignals? dutyDay = null,
+        GsxServiceSkipStore? skips = null)
     {
+        _skips = skips;
         ArgumentNullException.ThrowIfNull(tracking);
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(slot);
@@ -180,6 +183,12 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
         // coordinator marking PrepComplete) do the same.
         _slot.Changed += Pump;
         _cycle.Changed += Pump;
+        // "Skip <service>" (rc.20, CD) lets the next services continue at once.
+        if (_skips is not null)
+        {
+            _skips.Changed += Pump;
+        }
+
         // A fuel confirmation releases the Refueling hold at once, not on the next 3 s pump.
         _fuelConfirmationObserver = _fuelConfirmation.Observe(_ => Pump());
         // The de-icing verdict / the captain's answer reshapes the step list at once.
@@ -459,6 +468,11 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
         _optionsChange?.Dispose();
         _fuelConfirmationObserver.Dispose();
         _deiceObserver.Dispose();
+        if (_skips is not null)
+        {
+            _skips.Changed -= Pump;
+        }
+
         _turnaroundStart.Answered -= OnTurnaroundStartAnswered;
         _applier.SimbriefImported -= Pump;
         _legBoundary.LegBegan -= OnLegBegan;

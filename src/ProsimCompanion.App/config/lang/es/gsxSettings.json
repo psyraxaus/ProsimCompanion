@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "Automático (inicio de sesión)", "voice": "Comando de voz / botón Iniciar", "voiceThenAuto": "Voz en arranque en frío, automático en escala" },
       "turnaroundDelay": { "label": "Retardo del autoinicio de escala", "hint": "Cuánto tiempo debe llevar cargado el siguiente plan de vuelo en el puesto antes de que una escala arranque sola.", "more": "Solo con la opción de escala de arriba. Da tiempo a que la importación de SimBrief se asiente y a ti un momento para objetar." },
       "turnaroundAsk": { "label": "Preguntar antes de que empiece una escala", "hint": "El primer oficial pregunta \"Next plan loaded — commence ground services?\" y arranca con un sí.", "more": "Solo con la opción de escala de arriba. Sin respuesta, queda en tus manos: di \"commence ground services\" o pulsa Iniciar." },
-      "requireOfp": { "label": "Esperar el OFP antes de los servicios de salida", "hint": "Esperar al plan de vuelo de SimBrief antes de llamar a ningún servicio." }
+      "requireOfp": { "label": "Esperar el OFP antes de los servicios de salida", "hint": "Esperar al plan de vuelo de SimBrief antes de llamar a ningún servicio." },
+      "stuckNotice": { "label": "Avisarme cuando un servicio se queda atascado en camino", "hint": "Cuando GSX muestra un servicio de salida como solicitado durante más tiempo que el indicado abajo (los vehículos no llegan), el panel de salida lo dice y muestra un botón Omitir, y el First Officer lo dice una vez.", "more": "Omitir deja continuar los servicios siguientes; no se envía nada a GSX. Si los vehículos llegan al final, el servicio funciona con normalidad. La frase del First Officer necesita 'Voces de los servicios de tierra' activado." },
+      "stuckMinutes": { "label": "Minutos antes del aviso", "hint": "Cuánto tiempo puede estar un servicio 'solicitado' en GSX antes del aviso." }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "Iniciar servicios de salida",
       "callNext": "Llamar al siguiente servicio ahora",
       "callNextTitle": "Llamar ahora al siguiente servicio de salida, saltando su regla de activación — el botón inteligente INT/RAD. Funciona también con entradas manuales.",
+      "skip": "Omitir {0}",
+      "skipTitle": "Contar este servicio como omitido para que los servicios siguientes continúen. No se envía nada a GSX. Igual que el comando de API gsx.skipService.",
+      "skipped": "{0} omitido. Los servicios siguientes continúan. No se tocó GSX.",
+      "skipRefused": "{0} no se puede omitir ahora: está en curso, terminado o ya omitido.",
       "reloadSimbrief": "Recargar SimBrief en GSX",
       "reloadingSimbrief": "Recargando SimBrief…",
       "reloadSimbriefTitle": "Pulsar la línea 'SimBrief' del menú de puerta propio de GSX para que su VDGS muestre este vuelo — solo en la puerta con GSX listo. Igual que el comando de API gsx.reloadSimbrief.",

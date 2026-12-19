@@ -155,6 +155,18 @@ public sealed class GsxOptions : IOptionSection, IOptionNormalize
     [OptionField(FieldKind.Bool, "gsxSettings.automation.requireOfp")]
     public bool RequireOfpBeforeDeparture { get; set; } = true;
 
+    /// <summary>Tell the pilot when a departure service stays "requested" in GSX for
+    /// <see cref="StuckServiceMinutes"/> (rc.20, CD: catering and refuelling sat "on their way"
+    /// for 19 and 11 minutes at ESSA, the vehicles never came). The departure board shows it
+    /// with a Skip button, and the First Officer says it once per request (with
+    /// <see cref="GroundVoicesEnabled"/>). Off by default.</summary>
+    [OptionField(FieldKind.Bool, "gsxSettings.automation.stuckNotice")]
+    public bool StuckServiceNotice { get; set; }
+
+    /// <summary>Minutes in "requested" before the notice.</summary>
+    [OptionField(FieldKind.Number, "gsxSettings.automation.stuckMinutes", Suffix = "min", Min = "2", Max = "60", Advanced = true, DependsOn = "StuckServiceNotice")]
+    public int StuckServiceMinutes { get; set; } = 8;
+
     // ---- Aircraft state check (issue #63) ----
 
     /// <summary>Verify the aircraft against the expected cold-and-dark switch set once per

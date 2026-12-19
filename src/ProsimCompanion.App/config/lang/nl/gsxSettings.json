@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "Automatisch (sessiestart)", "voice": "Spraakopdracht / knop Start", "voiceThenAuto": "Spraak bij koude start, automatisch bij turnaround" },
       "turnaroundDelay": { "label": "Vertraging automatische turnaround-start", "hint": "Hoe lang het volgende vliegplan op de positie geladen moet zijn voordat een turnaround vanzelf start.", "more": "Alleen met de turnaround-optie hierboven. Geeft de SimBrief-import tijd om te settelen en jou een moment om bezwaar te maken." },
       "turnaroundAsk": { "label": "Vragen voordat een turnaround start", "hint": "De First Officer vraagt \"Next plan loaded — commence ground services?\" en start bij ja.", "more": "Alleen met de turnaround-optie hierboven. Geen antwoord laat het aan jou: zeg \"commence ground services\" of druk op Start." },
-      "requireOfp": { "label": "Wachten op OFP voor de vertrekservices", "hint": "Wachten op het SimBrief-vliegplan voordat een service wordt opgeroepen." }
+      "requireOfp": { "label": "Wachten op OFP voor de vertrekservices", "hint": "Wachten op het SimBrief-vliegplan voordat een service wordt opgeroepen." },
+      "stuckNotice": { "label": "Melden als een service onderweg blijft hangen", "hint": "Als GSX een vertrekservice langer dan de tijd hieronder als aangevraagd toont (de voertuigen komen niet), zegt het vertrekbord dat en toont het een knop Overslaan, en de First Officer zegt het één keer.", "more": "Overslaan laat de volgende services doorgaan; er wordt niets naar GSX gestuurd. Komen de voertuigen toch nog, dan loopt de service normaal. De zin van de First Officer heeft 'Stemmen van de gronddiensten' aan nodig." },
+      "stuckMinutes": { "label": "Minuten tot de melding", "hint": "Hoe lang een service in GSX 'aangevraagd' mag zijn voordat de melding komt." }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "Vertrekservices starten",
       "callNext": "Volgende service nu oproepen",
       "callNextTitle": "De volgende vertrekservice nu oproepen, met omzeiling van zijn activeringsregel — de INT/RAD-smartknop. Werkt ook bij handmatige regels.",
+      "skip": "{0} overslaan",
+      "skipTitle": "Deze service als overgeslagen tellen, zodat de volgende services doorgaan. Er wordt niets naar GSX gestuurd. Gelijk aan het API-commando gsx.skipService.",
+      "skipped": "{0} overgeslagen. De volgende services gaan door. GSX is niet aangeraakt.",
+      "skipRefused": "{0} kan nu niet worden overgeslagen: de service loopt, is klaar of is al overgeslagen.",
       "reloadSimbrief": "SimBrief in GSX herladen",
       "reloadingSimbrief": "SimBrief wordt herladen…",
       "reloadSimbriefTitle": "GSX's eigen gate-menuregel 'SimBrief' aanklikken zodat zijn VDGS deze vlucht toont — alleen bij de gate met GSX gereed. Hetzelfde als de API-opdracht gsx.reloadSimbrief.",

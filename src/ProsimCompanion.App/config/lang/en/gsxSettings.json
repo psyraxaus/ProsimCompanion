@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "Automatic (session start)", "voice": "Voice command / Start button", "voiceThenAuto": "Voice on a cold start, automatic on a turnaround" },
       "turnaroundDelay": { "label": "Turnaround auto-start delay", "hint": "How long the next flight plan must have been loaded at the stand before a turnaround starts itself.", "more": "Only with the turnaround option above. Gives the SimBrief import time to settle and you a moment to object." },
       "turnaroundAsk": { "label": "Ask before a turnaround starts", "hint": "The First Officer asks \"Next plan loaded — commence ground services?\" and starts on yes.", "more": "Only with the turnaround option above. No answer leaves it to you: say \"commence ground services\" or press Start." },
-      "requireOfp": { "label": "Wait for OFP before departure services", "hint": "Wait for the SimBrief flight plan before calling any service." }
+      "requireOfp": { "label": "Wait for OFP before departure services", "hint": "Wait for the SimBrief flight plan before calling any service." },
+      "stuckNotice": { "label": "Tell me when a service is stuck on its way", "hint": "When GSX shows a departure service as requested for longer than the time below (the vehicles do not come), the departure board says so and shows a Skip button, and the First Officer says it once.", "more": "Skip lets the next services continue; it sends nothing to GSX. If the vehicles come after all, the service runs as normal. The First Officer line needs 'Ground service voices' on." },
+      "stuckMinutes": { "label": "Minutes before the notice", "hint": "How long a service may be 'requested' in GSX before the notice." }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "Start departure services",
       "callNext": "Call next service now",
       "callNextTitle": "Call the next departure service now, bypassing its activation rule — the INT/RAD smart button. Works on Manual entries too.",
+      "skip": "Skip {0}",
+      "skipTitle": "Count this service as skipped so the next services can continue. Nothing is sent to GSX. Same as the API command gsx.skipService.",
+      "skipped": "{0} skipped. The next services continue. GSX was not touched.",
+      "skipRefused": "{0} cannot be skipped now: it is running, finished or already skipped.",
       "reloadSimbrief": "Reload SimBrief in GSX",
       "reloadingSimbrief": "Reloading SimBrief…",
       "reloadSimbriefTitle": "Click GSX's own 'SimBrief' gate-menu line so its VDGS shows this flight — at the gate with GSX ready only. Same as the API command gsx.reloadSimbrief.",

@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "Automatisch (Sitzungsstart)", "voice": "Sprachbefehl / Schaltfläche Start", "voiceThenAuto": "Sprache bei Kaltstart, automatisch beim Turnaround" },
       "turnaroundDelay": { "label": "Verzögerung Turnaround-Autostart", "hint": "Wie lange der nächste Flugplan an der Position geladen sein muss, bevor ein Turnaround von selbst startet.", "more": "Nur mit der Turnaround-Option oben. Gibt dem SimBrief-Import Zeit, sich zu setzen, und dir einen Moment zum Widersprechen." },
       "turnaroundAsk": { "label": "Vor dem Start eines Turnarounds fragen", "hint": "Der Erste Offizier fragt \"Next plan loaded — commence ground services?\" und startet bei Ja.", "more": "Nur mit der Turnaround-Option oben. Keine Antwort überlässt es dir: sage \"commence ground services\" oder drücke Start." },
-      "requireOfp": { "label": "Vor den Abflugdiensten auf den OFP warten", "hint": "Auf den SimBrief-Flugplan warten, bevor ein Dienst gerufen wird." }
+      "requireOfp": { "label": "Vor den Abflugdiensten auf den OFP warten", "hint": "Auf den SimBrief-Flugplan warten, bevor ein Dienst gerufen wird." },
+      "stuckNotice": { "label": "Melden, wenn ein Service unterwegs hängen bleibt", "hint": "Wenn GSX einen Abflug-Service länger als die Zeit unten als angefordert zeigt (die Fahrzeuge kommen nicht), sagt es die Abflugtafel und zeigt eine Schaltfläche 'Überspringen', und der First Officer sagt es einmal.", "more": "Überspringen lässt die nächsten Services weiterlaufen; an GSX wird nichts gesendet. Kommen die Fahrzeuge doch noch, läuft der Service normal. Die Ansage des First Officer braucht 'Stimmen der Bodendienste' an." },
+      "stuckMinutes": { "label": "Minuten bis zur Meldung", "hint": "Wie lange ein Service in GSX 'angefordert' sein darf, bevor die Meldung kommt." }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "Abflugdienste starten",
       "callNext": "Nächsten Dienst jetzt rufen",
       "callNextTitle": "Den nächsten Abflugdienst jetzt rufen, unter Umgehung seiner Aktivierungsregel — die INT/RAD-Smart-Taste. Funktioniert auch bei manuellen Einträgen.",
+      "skip": "{0} überspringen",
+      "skipTitle": "Diesen Service als übersprungen zählen, damit die nächsten Services weiterlaufen. An GSX wird nichts gesendet. Wie der API-Befehl gsx.skipService.",
+      "skipped": "{0} übersprungen. Die nächsten Services laufen weiter. GSX wurde nicht angefasst.",
+      "skipRefused": "{0} kann jetzt nicht übersprungen werden: Der Service läuft, ist fertig oder schon übersprungen.",
       "reloadSimbrief": "SimBrief in GSX neu laden",
       "reloadingSimbrief": "SimBrief wird neu geladen…",
       "reloadSimbriefTitle": "GSXs eigene Gate-Menüzeile 'SimBrief' anklicken, damit sein VDGS diesen Flug zeigt — nur am Gate mit bereitem GSX. Entspricht dem API-Befehl gsx.reloadSimbrief.",

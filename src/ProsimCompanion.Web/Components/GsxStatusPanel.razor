@@ -9,6 +9,7 @@
 @inject IGsxGateControl GateControl
 @inject IGsxDepartureControl DepartureControl
 @inject IGsxSimbriefReloadControl SimbriefReload
+@inject GsxServiceSkipControl SkipControl
 @inject IStringLocalizer T
 
 <Section Title="@T["gsxSettings.status.title"]">
@@ -113,6 +114,20 @@
                the hover title carries the whole thing. *@
             <span class="row-detail" title="@row.Detail">@(row.Detail ?? "")</span>
         </div>
+        @if (row.OffersSkip)
+        {
+            @* "Skip <service>" (rc.20, CD): the sequencer counts the step as settled; GSX is not touched. *@
+            <div style="display:flex; justify-content:flex-end; margin:2px 0 6px;">
+                <button type="button" class="btn secondary" @onclick="@(() => Skip(row.ServiceId))"
+                        title="@T["gsxSettings.departureBoard.skipTitle"]">
+                    @T["gsxSettings.departureBoard.skip", row.ServiceId]
+                </button>
+            </div>
+        }
+    }
+    @if (_skipResult is { } skipResult)
+    {
+        <div class="field-hint" style="margin-top:6px;">@skipResult</div>
     }
 </Section>
 
@@ -254,6 +269,16 @@
     private string _gateInput = "";
     private bool _reloading;
     private DisplayText? _reloadResult;
+    private string? _skipResult;
+
+    /// <summary>"Skip &lt;service&gt;" (rc.20, CD). The outcome line stays under the board.</summary>
+    private void Skip(string serviceId)
+    {
+        var outcome = SkipControl.Skip(serviceId, "web");
+        _skipResult = outcome.Status == GsxServiceSkipStatus.Skipped
+            ? T["gsxSettings.departureBoard.skipped", outcome.ServiceId]
+            : T["gsxSettings.departureBoard.skipRefused", outcome.ServiceId];
+    }
 
     /// <summary>A presentation text in the page's language.</summary>
     private string Text(DisplayText text) => text.Resolve(T);

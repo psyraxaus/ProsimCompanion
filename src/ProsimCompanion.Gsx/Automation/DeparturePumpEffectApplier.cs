@@ -32,6 +32,7 @@ public sealed class DeparturePumpEffectApplier : IDeparturePumpEffectApplier
     private readonly ISimbriefImporter _simbrief;
     private readonly GsxPaxTargetArmer _paxTarget;
     private readonly ILogger<GsxAutomationService> _logger;
+    private readonly GsxServiceSkipStore? _skips;
 
     public DeparturePumpEffectApplier(
         DepartureCycleState cycle,
@@ -44,8 +45,10 @@ public sealed class DeparturePumpEffectApplier : IDeparturePumpEffectApplier
         GsxDiagnosticsStore diagnostics,
         ISimbriefImporter simbrief,
         GsxPaxTargetArmer paxTarget,
-        ILogger<GsxAutomationService> logger)
+        ILogger<GsxAutomationService> logger,
+        GsxServiceSkipStore? skips = null)
     {
+        _skips = skips;
         ArgumentNullException.ThrowIfNull(cycle);
         ArgumentNullException.ThrowIfNull(latches);
         ArgumentNullException.ThrowIfNull(decisions);
@@ -123,6 +126,32 @@ public sealed class DeparturePumpEffectApplier : IDeparturePumpEffectApplier
                 break;
             case AskTurnaroundStartEffect ask:
                 _turnaroundStart.Ask(ask.Prompt);
+                break;
+            case PublishStuckServicesEffect stuck:
+                var known = _diagnostics.Snapshot().StuckServices;
+                foreach (var notice in GsxStuckServiceRule.NewNotices(known, stuck.Stuck))
+                {
+                    _decisions.Record(
+                        $"notice {notice.ServiceId}",
+                        $"requested {notice.Minutes} minutes ago and not active — GSX may be stuck (gsx.stuckServiceNotice)");
+                    _decisions.RecordEvent("gsx.service-stuck", new
+                    {
+                        service = notice.ServiceId,
+                        minutes = notice.Minutes,
+                        requestedAtUtc = notice.RequestedSinceUtc,
+                    });
+                }
+
+                // The store keeps the minutes of the first notice: the board row is rebuilt
+                // with the live minutes, the FO line is said once per request.
+                if (!GsxStuckServiceRule.SameRequests(known, stuck.Stuck))
+                {
+                    _diagnostics.UpdateStuckServices(stuck.Stuck);
+                }
+
+                break;
+            case LiftPilotSkipEffect lift:
+                _skips?.Unskip(lift.ServiceId);
                 break;
             case PublishBoardEffect board:
                 _diagnostics.UpdateServiceBoard(board.Rows);

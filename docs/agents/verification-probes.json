@@ -7652,6 +7652,33 @@
         "Human: the wording was understood ('refueling stopped at N tonnes, M tonnes short')."
       ],
       "notes": "Commit CC (rc.20; working default, no option; wordings groundCrew.refuelShortText and groundCrew.fuelShortWarningText; unverified live). Flight 2026-12-18: 'refueling complete, 4.2 tonnes on board' at fob 4,176 kg against a block of 5,200 kg (the completion was a false one, see gsx-service-aborted-rc20; this check is the safety net for a completion with no fuel). GsxRefuelSync.CheckShortfall on the Completed edge: fuel on board after the core's snap against EffectiveBlockFuel.Resolve (sources Override and Ofp only; the EFB planned fuel alone can be the previous leg's, #118), RefuelShortfallRule.ToleranceKg 100, latched in RefuelShortfallStore (cleared on Refueling Requested / Active and on the flight-cycle reset). DeparturePumpGatherer.RefuelShortReason -> DepartureSequencer 'incomplete' (the step stays open, the board row stays Completed with the reason as detail). GroundCrewUpcallService: the RefuelComplete call uses refuelShortText and GroundUpcallCore.OnRefuelEndedShort re-arms the started / complete calls; OnBoardingCompleted warns once per cycle. Events confirmed against the Record calls: 'refuel.short' in GsxRefuelSync.CheckShortfall, 'fuel.short-warning' in GroundCrewUpcallService.Tick, 'ground.upcall' { call, text } in RunUpcallAsync."
+    },
+    {
+      "id": "gsx-service-stuck-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "gsx.service-stuck",
+        "fields": [
+          "service",
+          "minutes",
+          "requestedAtUtc"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Precondition: Settings -> Ground Services -> Departure Services -> 'Tell me when a service is stuck on its way' is on (default off; minutes default 8). With the option off: assert-absent 'gsx.service-stuck' and report 'option off', not a failure.",
+        "For every departure service with 'gsx-service' Requested and no Active, Completed or Aborted for it within the configured minutes: assert-present one 'gsx.service-stuck' with that service, minutes >= the setting and requestedAtUtc = the time of the Requested event (within 2 s), a 'gsx-decision' with action 'notice <Service>', and a 'speech.spoken' with tag 'fo.service-stuck' whose text is '<Service name> has been on its way for N minutes - GSX may be stuck.' (absent when 'Ground service voices' is off).",
+        "assert-absent: a second 'gsx.service-stuck' for the same service and the same requestedAtUtc; a 'gsx.service-stuck' for a service that went Active before the minutes passed; a 'gsx.service-stuck' after 'gsx-departure-complete'.",
+        "Skip: every 'gsx.service-skipped' (fields service, source, stage) is followed within 5 s by a 'gsx-decision' 'skip <Service>' with reason 'skipped by the pilot — GSX not touched'. assert-absent between the skip and the next event: a GSX command for that service in the wire log (no 'service.trigger', no 'menu.pick'). When boarding was held by that service: 'trigger Boarding' follows. When the skipped service goes Active later: a 'gsx-decision' 'skip <Service> lifted'.",
+        "Human: the board row showed 'on its way for N minutes — GSX may be stuck ...' with a 'Skip <service>' button; the button was also on a row that read 'aborted in GSX ...'."
+      ],
+      "notes": "Commit CD (rc.20; new option gsx.stuckServiceNotice, off by default, advanced gsx.stuckServiceMinutes 8; the Skip button and gsx.skipService work with the option off; unverified live). Flight 2026-12-18 ESSA: Catering Requested 23:00:21 and Refueling Requested 23:08:39, no Active until the pilot aborted both at 23:19. GsxServiceLifecycleTracker stamps RequestedSinceUtc on the Requested edge; DeparturePumpGatherer.StuckServices (mirror state Requested, not skipped, GsxStuckServiceRule.StuckMinutes) runs on the 3 s pump while the sequence is started and not complete; DeparturePumpEffectApplier logs each new request once (PublishStuckServicesEffect -> GsxDiagnosticsSnapshot.StuckServices); StuckServiceAdvisoryService says it. Skip: GsxServiceSkipControl.Skip (board row stage Waiting / Held / Called / Requested only) -> GsxServiceSkipStore -> DepartureSequencer pilotSkip (settled; never for an Active service; LiftPilotSkipEffect when the service goes Active); cleared on the flight-cycle reset. Events confirmed against the Record calls: 'gsx.service-stuck' { service, minutes, requestedAtUtc } in DeparturePumpEffectApplier, 'gsx.service-skipped' { service, source, stage, stuckMinutes } in GsxServiceSkipControl. No voice phrase for the skip in this commit."
     }
   ]
 }

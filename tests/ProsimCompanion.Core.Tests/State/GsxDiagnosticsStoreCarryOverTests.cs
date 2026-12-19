@@ -127,7 +127,7 @@ public sealed class GsxDiagnosticsStoreCarryOverTests
         var names = SnapshotProperties().Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
 
         Assert.Empty(MirrorDerived.Where(name => !names.Contains(name)));
-        Assert.Equal(25, names.Count); // a new property: decide above whose it is, then raise this
+        Assert.Equal(26, names.Count); // a new property: decide above whose it is, then raise this
     }
 
     [Fact]

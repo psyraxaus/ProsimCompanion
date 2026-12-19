@@ -17,7 +17,9 @@ public sealed record DepartureBoardView(
     IReadOnlyList<BoardRowView> Rows);
 
 /// <summary>One departure-board row: the service, its lamp, its stage word and the hold reason.</summary>
-public sealed record BoardRowView(string ServiceId, string Lamp, string StageTextId, string? Detail);
+/// <param name="OffersSkip">The row shows "Skip": the service is stuck on its way or was
+/// aborted in GSX (rc.20, CD).</param>
+public sealed record BoardRowView(string ServiceId, string Lamp, string StageTextId, string? Detail, bool OffersSkip = false);
 
 /// <summary>The de-icing section (2026-10-09): the verdict row, the inputs line, the open
 /// question (null when none stands) and the raw LVAR line.</summary>
@@ -205,7 +207,9 @@ public static class GsxPresentation
             StartDisabled: started,
             CallNextDisabled: !started || complete,
             SimbriefVerdict: simbrief,
-            Rows: [.. view.ServiceBoard.Select(row => new BoardRowView(row.ServiceId, StageLamp(row.Stage), StageTextId(row.Stage), row.Detail))]);
+            Rows: [.. view.ServiceBoard.Select(row => new BoardRowView(
+                row.ServiceId, StageLamp(row.Stage), StageTextId(row.Stage), row.Detail,
+                GsxStuckServiceRule.OffersSkip(row, view.StuckServices)))]);
     }
 
     /// <summary>The manual SimBrief reload's outcome line (2026-10-09), shown under the

@@ -127,6 +127,16 @@ When the services start, in which order, and what the cockpit "next service" swi
 | **Auto-start departure services** | off | See "Set it up" above. |
 | **Ground preparation start** | **Automatic (session start)** | **Voice command / Start button** holds everything, also ground power and the jetway, until you say *"commence ground services"* or press Start. |
 | **Wait for OFP before departure services** | on | No flight plan, no services. |
+| **Tell me when a service is stuck on its way** | off | Tick it to get a notice when GSX shows a departure service as requested for too long and the vehicles do not come. The **Departure Status Board** then reads "on its way for 8 minutes — GSX may be stuck …" on that row and shows a **Skip** button, and the First Officer says it once: *"Catering has been on its way for 8 minutes — GSX may be stuck."* The First Officer line needs **Ground service voices** on. |
+| **Minutes before the notice** (advanced) | 8 | How long a service may be requested before the notice. 2 to 60. |
+
+**Skip a service.** The **Skip <service>** button is on the board row of a service that is
+stuck on its way, and on the row of a service that you aborted in the GSX menu. It tells
+the app to count the service as skipped, so the next services (boarding, for example) can
+continue. It sends nothing to GSX: a request that still stands in GSX stays there. If the
+vehicles come after all and the service starts, the skip ends and the service runs as
+normal. A skip is for this departure only. The API command `gsx.skipService` does the same
+and works on each service that is not running and not finished.
 
 **Departure Service Order**, lower on the page, is the call order from top to bottom. Each
 row waits for the row above it, as set in its **Activation** column. The default order is the
@@ -451,9 +461,10 @@ page. The texts below are what you will read there, or hear.
 | "waiting for a manual call (INT/RAD, web button, or the GSX menu)" | The row's **Activation** is **Manual by user**. | Press **Call next service now**, or change the row. |
 | A row is **Skipped**: "turnaround only (this is the first leg)" | Cleaning and Lavatory run on turnarounds only by default. | Nothing. To change it, set **Runs on** to **Every leg**. |
 | The decision log reads "skip Refueling — FOB … already meets planned … (tankering) — GSX refuel not called" | The aircraft already carries the planned fuel. | Nothing; this is intended. To force the truck, untick **Skip refuel when FOB exceeds plan**. |
-| A row is **Holding**: "aborted in GSX — waiting for your call (voice, the web button or the GSX menu); other services continue" | You aborted the service in the GSX menu before it started. The app does not count it as done and does not call it again by itself. Boarding waits for it when it runs "after all services". | Call the service again (voice, the web button or the GSX menu). To go on without it, press **Call next service now**: the next service is called and the aborted one stays open. |
+| A row is **Holding**: "aborted in GSX — waiting for your call (voice, the web button or the GSX menu); other services continue" | You aborted the service in the GSX menu before it started. The app does not count it as done and does not call it again by itself. Boarding waits for it when it runs "after all services". | Call the service again (voice, the web button or the GSX menu). To go on without it, press **Skip <service>** on that row. |
 | The ground crew says "refueling stopped at 4.2 tonnes, 1.0 tonnes short", and the Refueling row reads "refuelling ended at … kg, … kg short of the … kg block fuel — waiting for your call …" | GSX ended the refuelling, but the fuel on board is more than 100 kg below the block fuel (your INIT FUEL RAMP figure, else the OFP). Refueling stays open. | Say "request refueling" for the truck. If the fuel on board is what you want, set the INIT FUEL RAMP figure to it. |
 | The ground crew says "before the doors close: fuel on board is … tonnes, … tonnes below the fuel order" | Boarding is complete, the fuel on board is still more than 100 kg below the block fuel and no fuel truck is on its way. | Call the fuel truck, or go with the fuel you have. It is said once. |
+| A row reads **Requested** for many minutes and no vehicle comes | GSX is stuck: it took the request, but the vehicles do not move. | Abort the service in the GSX menu and call it again, or press **Skip <service>** to go on without it. Tick **Tell me when a service is stuck on its way** to get the notice and the button after 8 minutes; without it, use the command `gsx.skipService`. |
 | You ask for a service and get "No flight plan loaded yet — load the OFP first." | There is no flight plan, so no passenger count for GSX. | Load the plan first. |
 | The FO says "Captain, ground did not pick up the … call. Check the GSX menu and call it again." | GSX dropped the call, often because one of its menus was open. | Close the GSX menu. Call the service again. |
 | The FO says "Captain, GSX has not found our stand yet, and its menu won't open for me." | GSX names your stand only once its menu has been opened. | Open the GSX menu once from the MSFS toolbar. |

@@ -47,7 +47,8 @@ internal static class DepartureAutomationCore
         bool VoiceActivationMode = false,
         Func<string, string?>? PreHold = null,
         TurnaroundStartInputs? Turnaround = null,
-        Func<string, string?>? Incomplete = null);
+        Func<string, string?>? Incomplete = null,
+        Func<string, bool>? PilotSkip = null);
 
     /// <summary>The voiceThenAuto turnaround start (issue #169). All times UTC.</summary>
     /// <param name="Enabled"><c>gsx.groundPrepActivation = voiceThenAuto</c>.</param>
@@ -199,7 +200,8 @@ internal static class DepartureAutomationCore
             inputs.EstimatedEnroute,
             inputs.PreSkip,
             inputs.PreHold,
-            inputs.Incomplete);
+            inputs.Incomplete,
+            inputs.PilotSkip);
 
         return new PumpOutcome(
             AutoStarted: autoStarted,

@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "자동 (세션 시작)", "voice": "음성 명령 / 시작 버튼", "voiceThenAuto": "콜드 스타트는 음성, 턴어라운드는 자동" },
       "turnaroundDelay": { "label": "턴어라운드 자동 시작 지연", "hint": "턴어라운드가 스스로 시작되기 전에 다음 비행 계획이 스탠드에서 로드된 상태로 있어야 하는 시간.", "more": "위의 턴어라운드 옵션에서만. SimBrief 가져오기가 안정될 시간과 당신이 이의를 제기할 여유를 줍니다." },
       "turnaroundAsk": { "label": "턴어라운드 시작 전 묻기", "hint": "부기장이 \"Next plan loaded — commence ground services?\"라고 묻고 yes에 시작합니다.", "more": "위의 턴어라운드 옵션에서만. 답이 없으면 당신에게 맡깁니다: \"commence ground services\"라고 말하거나 시작을 누르세요." },
-      "requireOfp": { "label": "출발 서비스 전 OFP 대기", "hint": "서비스를 호출하기 전에 SimBrief 비행 계획을 기다립니다." }
+      "requireOfp": { "label": "출발 서비스 전 OFP 대기", "hint": "서비스를 호출하기 전에 SimBrief 비행 계획을 기다립니다." },
+      "stuckNotice": { "label": "서비스가 오는 중에 멈추면 알림", "hint": "GSX가 출발 서비스를 아래 시간보다 오래 '요청됨'으로 표시하면(차량이 오지 않음) 출발 보드가 이를 알리고 '건너뛰기' 버튼을 표시하며, First Officer가 한 번 말합니다.", "more": "건너뛰기를 하면 다음 서비스가 계속됩니다. GSX에는 아무것도 보내지 않습니다. 차량이 나중에 오면 서비스는 정상적으로 진행됩니다. First Officer의 말은 '지상 서비스 음성'이 켜져 있어야 합니다." },
+      "stuckMinutes": { "label": "알림까지의 분", "hint": "GSX에서 서비스가 '요청됨' 상태로 있을 수 있는 시간." }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "출발 서비스 시작",
       "callNext": "다음 서비스 지금 호출",
       "callNextTitle": "활성화 규칙을 건너뛰고 다음 출발 서비스를 지금 호출합니다 — INT/RAD 스마트 버튼. 수동 항목에도 작동합니다.",
+      "skip": "{0} 건너뛰기",
+      "skipTitle": "이 서비스를 건너뛴 것으로 계산하여 다음 서비스가 계속되게 합니다. GSX에는 아무것도 보내지 않습니다. API 명령 gsx.skipService와 같습니다.",
+      "skipped": "{0}을(를) 건너뛰었습니다. 다음 서비스가 계속됩니다. GSX는 건드리지 않았습니다.",
+      "skipRefused": "{0}은(는) 지금 건너뛸 수 없습니다: 진행 중이거나 완료되었거나 이미 건너뛰었습니다.",
       "reloadSimbrief": "GSX의 SimBrief 다시 불러오기",
       "reloadingSimbrief": "SimBrief 다시 불러오는 중…",
       "reloadSimbriefTitle": "GSX 자체 게이트 메뉴의 'SimBrief' 줄을 클릭해 VDGS가 이 비행을 표시하게 합니다 — 게이트에서 GSX가 준비된 경우에만. API 명령 gsx.reloadSimbrief와 같습니다.",

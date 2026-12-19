@@ -22,7 +22,15 @@ internal sealed record DeparturePumpReading(
     double FuelOnBoardKg,
     int TurnaroundAutoStartDelaySeconds,
     bool TurnaroundAskFirst,
-    DateTimeOffset Now);
+    DateTimeOffset Now)
+{
+    /// <summary>The departure steps GSX has shown as requested for at least
+    /// <c>gsx.stuckServiceMinutes</c>, with <c>gsx.stuckServiceNotice</c> on (rc.20, CD).</summary>
+    internal IReadOnlyList<GsxStuckServiceView> Stuck { get; init; } = [];
+
+    /// <summary>The pilot's skips as the store holds them (rc.20, CD).</summary>
+    internal IReadOnlyList<string> PilotSkipped { get; init; } = [];
+}
 
 /// <summary>
 /// The departure pump's inputs gatherer: the one module that reads the live collaborators
@@ -65,6 +73,37 @@ public sealed class DeparturePumpGatherer : IDisposable
     private readonly FoAvailabilityStore? _foAvailability;
 
     private readonly RefuelShortfallStore? _refuelShortfall;
+    private readonly GsxServiceSkipStore? _skips;
+
+    /// <summary>The steps of <paramref name="steps"/> that GSX shows as requested, that were
+    /// not skipped by the pilot, and whose request is at least <paramref name="thresholdMinutes"/>
+    /// old (rc.20, CD). Pure.</summary>
+    internal static IReadOnlyList<GsxStuckServiceView> StuckServices(
+        IReadOnlyList<DepartureServiceStep> steps,
+        IReadOnlyDictionary<string, Mirror.GsxServiceInfo> services,
+        Func<string, DepartureCycleView> cycle,
+        IReadOnlyList<string> pilotSkipped,
+        DateTimeOffset now,
+        int thresholdMinutes)
+    {
+        var stuck = new List<GsxStuckServiceView>();
+        foreach (var id in steps.Select(step => step.Service).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(id)
+                || !services.TryGetValue(id, out var info)
+                || info.State != Protocol.GsxServiceState.Requested
+                || pilotSkipped.Contains(id, StringComparer.OrdinalIgnoreCase)
+                || cycle(id).RequestedSinceUtc is not { } since
+                || GsxStuckServiceRule.StuckMinutes(since, now, thresholdMinutes) is not { } minutes)
+            {
+                continue;
+            }
+
+            stuck.Add(new GsxStuckServiceView(info.Id, minutes, since));
+        }
+
+        return stuck;
+    }
 
     /// <summary>Hold reason of a Refueling that GSX completed short of the block fuel (rc.20,
     /// CC), or null: no shortfall is latched, or the crew has since lowered the figure to what
@@ -96,7 +135,8 @@ public sealed class DeparturePumpGatherer : IDisposable
         IOptionsMonitor<GsxOptions> options,
         IProsimDataRefs prosim,
         FoAvailabilityStore? foAvailability = null,
-        RefuelShortfallStore? refuelShortfall = null)
+        RefuelShortfallStore? refuelShortfall = null,
+        GsxServiceSkipStore? skips = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(slot);
@@ -114,6 +154,7 @@ public sealed class DeparturePumpGatherer : IDisposable
         _api = api;
         _foAvailability = foAvailability;
         _refuelShortfall = refuelShortfall;
+        _skips = skips;
         _slot = slot;
         _lifecycle = lifecycle;
         _cycle = cycle;
@@ -160,7 +201,8 @@ public sealed class DeparturePumpGatherer : IDisposable
                 ReachedRequested: c.Requested || c.Active || c.Completed,
                 ReachedActive: c.Active || c.Completed,
                 Completed: c.Completed,
-                Aborted: c.Aborted);
+                Aborted: c.Aborted,
+                RequestedSinceUtc: c.RequestedSinceUtc);
         }
 
         // The de-icing policy (2026-10-09) shapes the step list for THIS cycle: a requested
@@ -175,6 +217,7 @@ public sealed class DeparturePumpGatherer : IDisposable
         var skipOnTankering = options.SkipRefuelOnTankering;
         // The crew's INIT FUEL RAMP override is the plan when set (2026-09-19).
         var planKg = EffectiveBlockFuel.PlanKg(_initOverrides.Snapshot(), ofp);
+        var pilotSkipped = _skips?.Snapshot() ?? [];
         var refuelHeldForConfirmation = GsxOptions.IsRefuelOnFuelConfirmed(options.RefuelCall)
             && !_fuelConfirmation.Confirmed;
         // The fuel check behind a completed Refueling (rc.20, CC): latched on the Completed
@@ -242,7 +285,8 @@ public sealed class DeparturePumpGatherer : IDisposable
                 Declined: latches.TurnaroundDeclined),
             Incomplete: id => id.Equals(GsxServiceIds.Refueling, StringComparison.OrdinalIgnoreCase)
                 ? refuelShortReason
-                : null);
+                : null,
+            PilotSkip: id => pilotSkipped.Contains(id, StringComparer.OrdinalIgnoreCase));
 
         return new DeparturePumpReading(
             Inputs: inputs,
@@ -252,7 +296,13 @@ public sealed class DeparturePumpGatherer : IDisposable
             FuelOnBoardKg: fuelOnBoard,
             TurnaroundAutoStartDelaySeconds: Math.Max(0, options.TurnaroundAutoStartDelaySeconds),
             TurnaroundAskFirst: options.TurnaroundAskFirst,
-            Now: now);
+            Now: now)
+        {
+            Stuck = options.StuckServiceNotice && _cycle.Started && !_cycle.Complete
+                ? StuckServices(steps, _api.Mirror.Services, Cycle, pilotSkipped, now, options.StuckServiceMinutes)
+                : [],
+            PilotSkipped = pilotSkipped,
+        };
     }
 
     /// <summary>True once the OFP store holds a plan other than the one the aircraft arrived

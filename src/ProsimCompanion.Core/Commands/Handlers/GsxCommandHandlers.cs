@@ -10,6 +10,13 @@ public sealed record GsxRequestGateRequest
     public string? Gate { get; init; }
 }
 
+/// <summary>Request DTO for <c>gsx.skipService</c> (rc.20, CD).</summary>
+public sealed record GsxSkipServiceRequest
+{
+    /// <summary>The service as the departure board names it, e.g. "Catering".</summary>
+    public string? Service { get; init; }
+}
+
 /// <summary>
 /// <c>gsx.*</c> command handlers over the existing web-UI control seams. The seams are nullable
 /// because the GSX pillar is optional (degrade-not-fail): with the pillar absent the commands
@@ -21,9 +28,14 @@ public static class GsxCommandHandlers
         CommandRegistry registry,
         IGsxDepartureControl? departureControl,
         IGsxGateControl? gateControl,
-        IGsxSimbriefReloadControl? simbriefReload = null)
+        IGsxSimbriefReloadControl? simbriefReload = null,
+        GsxServiceSkipControl? skipControl = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
+
+        registry.Register<GsxSkipServiceRequest, CommandResult>(
+            "gsx.skipService",
+            (request, _) => Task.FromResult(SkipService(skipControl, request)));
 
         registry.Register<EmptyCommandRequest, CommandResult>(
             "gsx.reloadSimbrief",
@@ -44,6 +56,31 @@ public static class GsxCommandHandlers
         registry.Register<EmptyCommandRequest, CommandResult>(
             "gsx.cancelGate",
             (_, _) => Task.FromResult(CancelGate(gateControl)));
+    }
+
+    /// <summary><c>gsx.skipService</c>: the sequencer counts the service as settled; nothing
+    /// is sent to GSX.</summary>
+    private static CommandResult SkipService(GsxServiceSkipControl? control, GsxSkipServiceRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (control is null)
+        {
+            return CommandResult.Unavailable("GSX automation is not running.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Service))
+        {
+            throw new CommandValidationException("service is required, e.g. { \"service\": \"Catering\" }.");
+        }
+
+        var outcome = control.Skip(request.Service, CommandRegistry.CurrentSource ?? "command");
+        return outcome.Status switch
+        {
+            GsxServiceSkipStatus.Skipped => CommandResult.Ok(outcome.Message),
+            GsxServiceSkipStatus.AlreadySkipped => CommandResult.AlreadySatisfied(outcome.Message),
+            _ => CommandResult.PreconditionFailed(outcome.Message),
+        };
     }
 
     private static CommandResult StartDepartureServices(IGsxDepartureControl? control)

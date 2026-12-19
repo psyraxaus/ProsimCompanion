@@ -55,7 +55,9 @@
       "groundPrepOptions": { "auto": "Automatique (début de session)", "voice": "Commande vocale / bouton Démarrer", "voiceThenAuto": "Vocal au démarrage à froid, automatique en escale" },
       "turnaroundDelay": { "label": "Délai de démarrage automatique en escale", "hint": "Depuis combien de temps le plan de vol suivant doit être chargé au poste avant qu'une escale démarre d'elle-même.", "more": "Seulement avec l'option d'escale ci-dessus. Laisse à l'import SimBrief le temps de se stabiliser et à toi un instant pour t'y opposer." },
       "turnaroundAsk": { "label": "Demander avant de lancer une escale", "hint": "Le copilote demande \"Next plan loaded — commence ground services?\" et démarre sur un oui.", "more": "Seulement avec l'option d'escale ci-dessus. Sans réponse, c'est à toi : dis \"commence ground services\" ou appuie sur Démarrer." },
-      "requireOfp": { "label": "Attendre l'OFP avant les services de départ", "hint": "Attendre le plan de vol SimBrief avant d'appeler un service." }
+      "requireOfp": { "label": "Attendre l'OFP avant les services de départ", "hint": "Attendre le plan de vol SimBrief avant d'appeler un service." },
+      "stuckNotice": { "label": "M'avertir quand un service reste bloqué en route", "hint": "Quand GSX affiche un service de départ comme demandé plus longtemps que le temps ci-dessous (les véhicules ne viennent pas), le tableau de départ le dit et affiche un bouton Ignorer, et le First Officer le dit une fois.", "more": "Ignorer laisse les services suivants continuer ; rien n'est envoyé à GSX. Si les véhicules arrivent quand même, le service se déroule normalement. La phrase du First Officer demande 'Voix des services au sol' activé." },
+      "stuckMinutes": { "label": "Minutes avant l'avertissement", "hint": "Combien de temps un service peut rester 'demandé' dans GSX avant l'avertissement." }
     },
     "simbrief": {
       "title": "SimBrief / VDGS",
@@ -398,6 +400,10 @@
       "start": "Démarrer les services de départ",
       "callNext": "Appeler le service suivant maintenant",
       "callNextTitle": "Appeler maintenant le service de départ suivant, en contournant sa règle d'activation — le bouton intelligent INT/RAD. Fonctionne aussi sur les entrées manuelles.",
+      "skip": "Ignorer {0}",
+      "skipTitle": "Compter ce service comme ignoré pour que les services suivants continuent. Rien n'est envoyé à GSX. Comme la commande d'API gsx.skipService.",
+      "skipped": "{0} ignoré. Les services suivants continuent. GSX n'a pas été touché.",
+      "skipRefused": "{0} ne peut pas être ignoré maintenant : il est en cours, terminé ou déjà ignoré.",
       "reloadSimbrief": "Recharger SimBrief dans GSX",
       "reloadingSimbrief": "Rechargement de SimBrief…",
       "reloadSimbriefTitle": "Cliquer la ligne 'SimBrief' du menu de porte propre à GSX pour que son VDGS affiche ce vol — à la porte avec GSX prêt seulement. Identique à la commande API gsx.reloadSimbrief.",

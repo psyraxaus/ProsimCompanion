@@ -377,6 +377,8 @@ public static class CoreServiceCollectionExtensions
         // service control, read by the departure hold rule and the INIT / Flight Status pages.
         services.AddSingleton<FuelConfirmationStore>();
         services.AddSingleton<RefuelShortfallStore>();
+        services.AddSingleton<GsxServiceSkipStore>();
+        services.AddSingleton<GsxServiceSkipControl>();
         services.AddSingleton<GsxResyncState>();
         // The departure cycle (CONTEXT.md): shared owner of started/complete/turnaround/prep
         // flags so the GSX automation and the prep coordinator never reference each other

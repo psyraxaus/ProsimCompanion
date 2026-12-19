@@ -166,6 +166,11 @@ public sealed record GsxDiagnosticsSnapshot(
     /// the pilot sees it on the Flight Status page; the FO speaks each one once.</summary>
     public GsxDroppedCallView? DroppedCall { get; init; }
 
+    /// <summary>The departure services GSX has shown as requested for longer than
+    /// <c>gsx.stuckServiceMinutes</c> (rc.20, CD; only with <c>gsx.stuckServiceNotice</c>).
+    /// The board row carries the text; the FO says each request once.</summary>
+    public IReadOnlyList<GsxStuckServiceView> StuckServices { get; init; } = [];
+
     /// <summary>GSX's own de-icing LVARs (<c>L:FSDT_GSX_DEICING_STATE</c> / <c>_TYPE</c>),
     /// read for the first time in 2026-10-09; null until SimConnect has reported them.
     /// Diagnostics only — the holdover card still arms from the Remote API Completed edge.</summary>
@@ -263,6 +268,13 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
     public void UpdateDroppedCall(GsxDroppedCallView? droppedCall)
         => Update(snapshot => snapshot with { DroppedCall = droppedCall });
 
+    /// <summary>Replaces the stuck-service notices (the departure pump, when the set changes).</summary>
+    public void UpdateStuckServices(IReadOnlyList<GsxStuckServiceView> stuck)
+    {
+        ArgumentNullException.ThrowIfNull(stuck);
+        Update(snapshot => snapshot with { StuckServices = stuck });
+    }
+
     /// <summary>Replaces the last SimBrief reload verdict (the reload service, per attempt).</summary>
     public void UpdateSimbriefReload(GsxSimbriefReloadView? view)
         => Update(s => s with { SimbriefReload = view });
@@ -303,6 +315,7 @@ public sealed class GsxDiagnosticsStore : SnapshotStore<GsxDiagnosticsSnapshot>
             AircraftStateCheck = current.AircraftStateCheck,
             ParkingConflict = current.ParkingConflict,
             DroppedCall = current.DroppedCall,
+            StuckServices = current.StuckServices,
             DeiceLvars = current.DeiceLvars,
             SimbriefReload = current.SimbriefReload,
             PlanCheck = current.PlanCheck,

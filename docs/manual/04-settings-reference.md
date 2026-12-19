@@ -149,7 +149,8 @@ the bold names are the cards on that page. What each setting does, step by step,
     at the stand with the engines off), *Turnaround auto-start delay*
     (`turnaroundAutoStartDelaySeconds`, 30), *Ask before a turnaround starts*
     (`turnaroundAskFirst`, off), *Wait for OFP before departure services*
-    (`requireOfpBeforeDeparture`, on)
+    (`requireOfpBeforeDeparture`, on), *Tell me when a service is stuck on its way*
+    (`stuckServiceNotice`, off; advanced *Minutes before the notice* `stuckServiceMinutes`, 8)
   - **SimBrief / VDGS** — *Reload SimBrief in GSX on a new OFP* (`reloadSimbriefOnNewOfp`,
     off): clicks GSX's own "SimBrief" gate-menu line once per new flight plan so the VDGS
     and marshaller boards show the right flight number, destination and ETD — only while

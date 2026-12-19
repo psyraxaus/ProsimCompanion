@@ -105,6 +105,7 @@ curl -X POST http://localhost:5320/api/command/gsx.requestGate -H "Authorization
 |---|---|---|
 | `gsx.startDepartureServices` | none | Starts the departure service sequence. |
 | `gsx.forceNextService` | none | Calls the next departure service now, without waiting for its condition. |
+| `gsx.skipService` | `{"service":"Catering"}` | Counts one departure service as skipped, so the next services continue. Nothing is sent to GSX. Only for a service that is not running and not finished. |
 | `gsx.requestRefuel` | none | Calls the fuel truck. |
 | `gsx.confirmFuel` | none | Confirms the block fuel figure and orders the truck on it. |
 | `gsx.requestCatering` | none | Calls catering. |

@@ -180,8 +180,11 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
     /// <summary>Point-in-time cycle flags for one service (status-board surface).</summary>
     /// <param name="Aborted">The pilot aborted the service in GSX and nobody has called it
     /// again (rc.20, CC).</param>
+    /// <param name="RequestedSinceUtc">When GSX took the request, while the service is requested
+    /// and has not been active or completed (rc.20, CD: the "stuck on its way" notice); else null.</param>
     public readonly record struct ServiceCycleSnapshot(
-        bool Called, bool Requested, bool Active, bool Completed, bool Aborted = false);
+        bool Called, bool Requested, bool Active, bool Completed, bool Aborted = false,
+        DateTimeOffset? RequestedSinceUtc = null);
 
     /// <summary>Cycle flags for every service seen this turnaround, keyed by service id.</summary>
     public IReadOnlyDictionary<string, ServiceCycleSnapshot> SnapshotCycles()
@@ -195,7 +198,10 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                     pair.Value.RequestedNotified,
                     pair.Value.WasActive,
                     pair.Value.CompletedNotified,
-                    pair.Value.Aborted),
+                    pair.Value.Aborted,
+                    pair.Value.RequestedNotified && !pair.Value.WasActive && !pair.Value.CompletedNotified
+                        ? pair.Value.RequestedSinceUtc
+                        : null),
                 StringComparer.OrdinalIgnoreCase);
         }
     }
@@ -244,6 +250,7 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                 {
                     case GsxServiceState.Requested when !cycle.RequestedNotified:
                         cycle.RequestedNotified = true;
+                        cycle.RequestedSinceUtc = _time.GetUtcNow();
                         cycle.Aborted = false;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Requested));
                         break;
@@ -451,6 +458,9 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
         public bool ActiveNotified { get; set; }
         public bool CompletedNotified { get; set; }
         public bool Seeded { get; set; }
+
+        /// <summary>When the Requested edge of this cycle was seen.</summary>
+        public DateTimeOffset? RequestedSinceUtc { get; set; }
 
         /// <summary>The pilot aborted the service in GSX; cleared by the next Requested / Active.</summary>
         public bool Aborted { get; set; }

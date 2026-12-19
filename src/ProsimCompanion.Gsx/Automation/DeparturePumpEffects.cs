@@ -44,6 +44,13 @@ internal sealed record MarkTurnaroundQuestionAskedEffect : DeparturePumpEffect;
 /// <summary>Raise the FO's "commence ground services?" question on the turnaround store.</summary>
 internal sealed record AskTurnaroundStartEffect(string Prompt) : DeparturePumpEffect;
 
+/// <summary>The "stuck on its way" notices as they stand now (rc.20, CD). The applier stores
+/// them and writes the decision line and the session event for each request that is new.</summary>
+internal sealed record PublishStuckServicesEffect(IReadOnlyList<GsxStuckServiceView> Stuck) : DeparturePumpEffect;
+
+/// <summary>Lift the pilot's skip of a service that went active after all (rc.20, CD).</summary>
+internal sealed record LiftPilotSkipEffect(string ServiceId) : DeparturePumpEffect;
+
 /// <summary>Replace the departure status board on the diagnostics store.</summary>
 internal sealed record PublishBoardEffect(IReadOnlyList<GsxServiceBoardRow> Rows) : DeparturePumpEffect;
 
