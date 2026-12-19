@@ -25,6 +25,8 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/ground/deicing", "gsx", "questions")]
     [InlineData("settings/flight-deck/callouts", "flightDeck", "callouts")]
     [InlineData("settings/radio/link", "radio", "sayIntentions")]
+    [InlineData("settings/radio/handover", "radio", "handover")]
+    [InlineData("settings/radio/fo-radio", "radio", "foRadios")]
     [InlineData("settings/flight-deck/mcdu", "flightDeck", "mcdu")]
     [InlineData("settings/crew/ground-crew", "voiceCrew", "groundCrew")]
     [InlineData("settings/before-flight/techlog", "beforeFlight", "techlog")]
@@ -109,7 +111,7 @@ public sealed partial class SettingsHubTests
         var sections = SettingsNav.SpeechSections.Select(s => s.Section).ToList();
 
         Assert.Equal(sections.Count, sections.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(17, sections.Count); // B3: 16 old sections on 14 pages; B4: + placards, flow, the briefings page
+        Assert.Equal(19, sections.Count); // B3: 16 old sections on 14 pages; B4: + placards, flow, the briefings page; B5: + hand-over, FO on the radio
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, null));
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "no-such-section"));
         Assert.Equal("callouts", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "CALLOUTS"));
@@ -310,7 +312,8 @@ public sealed partial class SettingsHubTests
         Assert.Equal(
             ["settings/setup/connections", "settings/setup/web", "settings/before-flight/ofp", "settings/flight-deck/placards",
                 "settings/flight-deck/flow", "settings/flight-deck/checklists", "settings/flight-deck/steering",
-                "settings/radio/weather", "settings/crew/cabin-wording", "settings/llm/model", "settings/hardware/vjoy"],
+                "settings/radio/handover", "settings/radio/fo-radio", "settings/radio/weather",
+                "settings/crew/cabin-wording", "settings/llm/model", "settings/hardware/vjoy"],
             SettingsNav.AllItems.Where(i => i.OldHref.Length == 0).Select(i => i.Href));
 
         foreach (var item in old)
@@ -420,6 +423,9 @@ public sealed partial class SettingsHubTests
     [InlineData("gsxSettings.deice", "gsx", "questions", "settings/ground/deicing")]
     [InlineData("gsxSettings.timeouts", "gsx", "status", "settings/ground/link")]
     [InlineData("speechSettings.smallTalk", "llm", "llm", "settings/llm/model")]
+    [InlineData("languageModel.server", "llm", "llm", "settings/llm/model")]
+    [InlineData("languageModel.model", "llm", "llm", "settings/llm/model")]
+    [InlineData("speechSettings.sayIntentions", "radio", "sayIntentions", "settings/radio/link")]
     [InlineData("speechSettings.techLog", "beforeFlight", "techlog", "settings/before-flight/techlog")]
     [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/ground/link")]
     [InlineData("audioSettings.housekeeping", "devices", "advanced", "settings/hardware/audio/advanced")]

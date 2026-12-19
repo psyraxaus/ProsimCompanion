@@ -843,7 +843,7 @@
         "style": {
           "label": "Styliser avec le modèle de langage",
           "hint": "Formulation plus chaleureuse, chaque chiffre vérifié. Désactivé : le modèle brut.",
-          "more": "Utilise le modèle configuré sous Briefings et LLM. Avec ce modèle désactivé, ceci n'a aucun effet."
+          "more": "Avec le modèle de langage désactivé, ceci n'a aucun effet."
         }
       },
       "day": {
@@ -940,7 +940,8 @@
       }
     },
     "sayIntentions": {
-      "title": "SayIntentions",
+      "title": "Liaison et surveillance de fréquence",
+      "offNote": "SayIntentions est désactivé : les réglages de cette carte ne font rien. Le commutateur est sur cette page :",
       "hint": "ATC en ligne : demandes radio, météo, CPDLC et porte d'arrivée",
       "use": {
         "label": "Utiliser SayIntentions",

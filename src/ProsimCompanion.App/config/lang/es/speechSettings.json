@@ -843,7 +843,7 @@
         "style": {
           "label": "Estilizar con el modelo de lenguaje",
           "hint": "Redacción más cálida, cada número verificado. Apagado: la plantilla plana.",
-          "more": "Usa el modelo configurado en Briefings y LLM. Con ese modelo apagado esto no tiene efecto."
+          "more": "Con el modelo de lenguaje apagado esto no tiene efecto."
         }
       },
       "day": {
@@ -940,7 +940,8 @@
       }
     },
     "sayIntentions": {
-      "title": "SayIntentions",
+      "title": "Enlace y monitor de frecuencia",
+      "offNote": "SayIntentions está apagado: los ajustes de esta tarjeta no hacen nada. El interruptor está en esta página:",
       "hint": "ATC en línea: peticiones por radio, meteorología, CPDLC y la puerta de llegada",
       "use": {
         "label": "Usar SayIntentions",

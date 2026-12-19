@@ -1,0 +1,37 @@
+{
+  "languageModel": {
+    "server": {
+      "title": "Server und Modell",
+      "hint": "Ein Sprachmodell für alle Funktionen dieser Seite"
+    },
+    "model": {
+      "hint": "Wählen Sie ein Modell aus der Liste. Die Liste kommt von Ihrem Server.",
+      "pick": "Modell aus der Liste wählen",
+      "notServed": "{0} (nicht auf dem Server)",
+      "type": "Namen eingeben …",
+      "refresh": "Liste aktualisieren",
+      "reading": "Liste wird gelesen …",
+      "backToList": "Aus der Liste wählen",
+      "notRead": "Die Modellliste wurde noch nicht gelesen.",
+      "listed": "{0} Modell(e) auf dem Server.",
+      "noList": "Der Server lieferte keine Modellliste ({0}). Geben Sie den Modellnamen ein.",
+      "emptyList": "Der Server hat kein Modell in seiner Liste. Geben Sie den Modellnamen ein.",
+      "missing": "Der Server hat das Modell \"{0}\" nicht. Er kann mit einem anderen Modell antworten. Wählen Sie ein Modell aus der Liste."
+    },
+    "usedBy": "Genutzt von: {0}",
+    "off": "Das Sprachmodell ist ausgeschaltet. Die Teile dieser Karte, die das Modell brauchen, tun nichts.",
+    "voice": {
+      "title": "Sprachbefehle (freie Formulierung)",
+      "hint": "Das Modell findet die gemeinte Phrase, wenn keine bekannte Phrase passt"
+    },
+    "briefings": {
+      "title": "Briefings",
+      "hint": "Das Modell schreibt den Briefing-Text; diese Prüfung hält seine Zahlen korrekt"
+    },
+    "debrief": {
+      "hint": "Das Modell formuliert das Debriefing wärmer"
+    },
+    "uses": "„{0}“ nutzt das Sprachmodell. Die Einstellung ist auf dieser Seite:",
+    "usesBriefing": "Die Briefings können das Sprachmodell nutzen. Dessen Einstellungen sind auf dieser Seite:"
+  }
+}

@@ -241,27 +241,19 @@ public sealed class OpenAiChatClient
     /// <summary>True when the server lists <paramref name="configured"/>. Case is ignored, and
     /// a name without a tag matches the server's <c>:latest</c> (Ollama's own rule).</summary>
     public static bool IsModelServed(string configured, IReadOnlyList<string> served)
-    {
-        ArgumentNullException.ThrowIfNull(configured);
-        ArgumentNullException.ThrowIfNull(served);
-        var wanted = configured.Trim();
-        foreach (var name in served)
-        {
-            if (string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(name, wanted + ":latest", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        => Core.State.LlmModelNames.IsServed(configured, served);
 
     /// <summary>Asks the server which models it has. Telemetry: it does not report to the
     /// health store, and a failure is the caller's to record.</summary>
-    public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
+        => ListModelsAsync(_options.CurrentValue, cancellationToken);
+
+    /// <summary>The same read for settings that are not saved yet (the model list of the
+    /// settings page, rc.20): the address, the API shape and the API key of
+    /// <paramref name="options"/>. Throws as the HTTP call throws.</summary>
+    public async Task<IReadOnlyList<string>> ListModelsAsync(BriefingOptions options, CancellationToken cancellationToken)
     {
-        var options = _options.CurrentValue;
+        ArgumentNullException.ThrowIfNull(options);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cts.CancelAfter(TimeSpan.FromSeconds(10));
         using var request = new HttpRequestMessage(HttpMethod.Get, ModelListUrl(options));

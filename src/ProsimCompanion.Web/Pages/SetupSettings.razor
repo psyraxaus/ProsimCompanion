@@ -9,6 +9,7 @@
 @inject IOptionsMonitor<BriefingOptions> BriefingMonitor
 @inject IOptionsMonitor<CommandApiOptions> CommandApiMonitor
 @inject IOptionsMonitor<WeatherOptions> WeatherMonitor
+@inject IOptionsMonitor<SayIntentionsOptions> SayIntentionsMonitor
 @inject IOptionsMonitor<UpdateCheckOptions> UpdateCheckMonitor
 @inject IOptionsMonitor<WakeTargetsOptions> WakeMonitor
 @inject IOptionsMonitor<InputRelayOptions> InputRelayMonitor
@@ -224,7 +225,23 @@ else if (CurrentSection == "weather")
 {
     @* ActiveSky weather source (Phase 6) and the update check — settings.json only until the
        2026-10-08 audit. *@
-    <Section Title="@T["setup.weather.title"]" DefaultFolded="true" Hint="@T["setup.weather.hint"]">
+    @* Both weather cards are one page of Radio & ATC (B5). This card was on the SayIntentions
+       page; the draft here writes only what the pilot changed, as the one of SpeechSettings. *@
+    <Section Title="@T["speechSettings.sayIntentions.weather.title"]" Hint="@T["speechSettings.sayIntentions.weather.hint"]">
+        @if (!_sayIntentions.Value.Enabled)
+        {
+            <div class="field-hint model-off" role="status">
+                @T["speechSettings.sayIntentions.offNote"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("sayIntentions"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<SpeechSettings>("sayIntentions"))</a>
+            </div>
+        }
+        <OptionField Draft="_sayIntentions" For="o => o.WeatherEnabled" />
+        <AdvancedFields>
+            <OptionField Draft="_sayIntentions" For="o => o.WeatherCacheMinutes" />
+            <OptionField Draft="_sayIntentions" For="o => o.WeatherRefreshDebounceSeconds" />
+        </AdvancedFields>
+    </Section>
+
+    <Section Title="@T["setup.weather.title"]" Hint="@T["setup.weather.hint"]">
         <OptionField Draft="_weather" For="o => o.ActiveSkySnapshotPath" />
         <OptionField Draft="_weather" For="o => o.UseActiveSkyApi" />
         <AdvancedFields>
@@ -331,6 +348,7 @@ else if (CurrentSection == "relay")
     private OptionsDraft<BriefingOptions> _briefing = default!;
     private OptionsDraft<CommandApiOptions> _commandApi = default!;
     private OptionsDraft<WeatherOptions> _weather = default!;
+    private OptionsDraft<SayIntentionsOptions> _sayIntentions = default!;
     private OptionsDraft<UpdateCheckOptions> _updateCheck = default!;
     private OptionsDraft<WakeTargetsOptions> _wake = default!;
     private OptionsDraft<InputRelayOptions> _inputRelay = default!;
@@ -470,6 +488,7 @@ else if (CurrentSection == "relay")
         _briefing = Draft(BriefingMonitor);
         _commandApi = Draft(CommandApiMonitor);
         _weather = Draft(WeatherMonitor);
+        _sayIntentions = Draft(SayIntentionsMonitor);
         _updateCheck = Draft(UpdateCheckMonitor);
         _wake = Draft(WakeMonitor);
         _inputRelay = Draft(InputRelayMonitor);

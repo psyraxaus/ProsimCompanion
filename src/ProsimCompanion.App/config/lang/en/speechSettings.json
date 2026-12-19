@@ -843,7 +843,7 @@
         "style": {
           "label": "Style with the language model",
           "hint": "Warmer wording, every number verified. Off: the plain template.",
-          "more": "Uses the model configured on Briefings & LLM. With that model off this has no effect."
+          "more": "With the language model off this has no effect."
         }
       },
       "day": {
@@ -940,7 +940,8 @@
       }
     },
     "sayIntentions": {
-      "title": "SayIntentions",
+      "title": "Link & Frequency Monitor",
+      "offNote": "SayIntentions is switched off: the settings of this card do nothing. The switch is on this page:",
       "hint": "Online ATC: radio requests, weather, CPDLC and the arrival gate",
       "use": {
         "label": "Use SayIntentions",

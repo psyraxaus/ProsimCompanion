@@ -843,7 +843,7 @@
         "style": {
           "label": "Stileren met het taalmodel",
           "hint": "Warmere bewoording, elk getal geverifieerd. Uit: het kale sjabloon.",
-          "more": "Gebruikt het model dat onder Briefings & LLM is ingesteld. Met dat model uit heeft dit geen effect."
+          "more": "Met het taalmodel uit heeft dit geen effect."
         }
       },
       "day": {
@@ -940,7 +940,8 @@
       }
     },
     "sayIntentions": {
-      "title": "SayIntentions",
+      "title": "Koppeling en frequentiebewaking",
+      "offNote": "SayIntentions is uitgeschakeld: de instellingen van deze kaart doen niets. De schakelaar staat op deze pagina:",
       "hint": "Online ATC: radioverzoeken, weer, CPDLC en de aankomstgate",
       "use": {
         "label": "SayIntentions gebruiken",

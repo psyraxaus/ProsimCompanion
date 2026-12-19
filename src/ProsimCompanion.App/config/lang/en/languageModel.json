@@ -1,0 +1,37 @@
+{
+  "languageModel": {
+    "server": {
+      "title": "Server & Model",
+      "hint": "One language model for all the features on this page"
+    },
+    "model": {
+      "hint": "Pick a model from the list. The list comes from your server.",
+      "pick": "Pick a model from the list",
+      "notServed": "{0} (not on the server)",
+      "type": "Type a name…",
+      "refresh": "Refresh list",
+      "reading": "Reading the list…",
+      "backToList": "Pick from the list",
+      "notRead": "The model list is not read yet.",
+      "listed": "{0} model(s) on the server.",
+      "noList": "The server gave no model list ({0}). Type the model name.",
+      "emptyList": "The server has no model in its list. Type the model name.",
+      "missing": "The server does not have the model \"{0}\". It can answer with another model. Pick a model from the list."
+    },
+    "usedBy": "Used by: {0}",
+    "off": "The language model is switched off. The parts of this card that need the model do nothing.",
+    "voice": {
+      "title": "Voice Commands (Free Wording)",
+      "hint": "The model finds the phrase you meant when no known phrase matches"
+    },
+    "briefings": {
+      "title": "Briefings",
+      "hint": "The model writes the briefing text; this check keeps its numbers correct"
+    },
+    "debrief": {
+      "hint": "The model writes the debrief in warmer words"
+    },
+    "uses": "\"{0}\" uses the language model. The setting is on this page:",
+    "usesBriefing": "The briefings can use the language model. Its settings are on this page:"
+  }
+}

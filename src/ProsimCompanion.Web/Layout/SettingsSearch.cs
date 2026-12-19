@@ -41,6 +41,7 @@ public static class SettingsSearch
         ("speechSettings", typeof(SpeechSettings), null),
         ("speechStatus", typeof(SpeechSettings), "status"),
         ("flightDeck", typeof(SpeechSettings), null),
+        ("languageModel", typeof(SpeechSettings), "llm"),
         ("audioSettings", typeof(AudioSettings), null),
         ("cockpit", typeof(CockpitSettings), null),
         ("display", typeof(DisplaySettings), null),

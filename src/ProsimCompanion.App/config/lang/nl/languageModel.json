@@ -1,0 +1,37 @@
+{
+  "languageModel": {
+    "server": {
+      "title": "Server en model",
+      "hint": "Eén taalmodel voor alle functies op deze pagina"
+    },
+    "model": {
+      "hint": "Kies een model uit de lijst. De lijst komt van uw server.",
+      "pick": "Kies een model uit de lijst",
+      "notServed": "{0} (niet op de server)",
+      "type": "Naam typen…",
+      "refresh": "Lijst vernieuwen",
+      "reading": "Lijst wordt gelezen…",
+      "backToList": "Uit de lijst kiezen",
+      "notRead": "De modellijst is nog niet gelezen.",
+      "listed": "{0} model(len) op de server.",
+      "noList": "De server gaf geen modellijst ({0}). Typ de modelnaam.",
+      "emptyList": "De server heeft geen model in zijn lijst. Typ de modelnaam.",
+      "missing": "De server heeft het model \"{0}\" niet. Hij kan met een ander model antwoorden. Kies een model uit de lijst."
+    },
+    "usedBy": "Gebruikt door: {0}",
+    "off": "Het taalmodel is uitgeschakeld. De delen van deze kaart die het model nodig hebben, doen niets.",
+    "voice": {
+      "title": "Spraakopdrachten (vrije formulering)",
+      "hint": "Het model vindt de bedoelde zin als geen bekende zin past"
+    },
+    "briefings": {
+      "title": "Briefings",
+      "hint": "Het model schrijft de briefingtekst; deze controle houdt de cijfers correct"
+    },
+    "debrief": {
+      "hint": "Het model schrijft de debrief in warmere woorden"
+    },
+    "uses": "\"{0}\" gebruikt het taalmodel. De instelling staat op deze pagina:",
+    "usesBriefing": "De briefings kunnen het taalmodel gebruiken. De instellingen staan op deze pagina:"
+  }
+}

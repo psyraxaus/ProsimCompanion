@@ -1,0 +1,37 @@
+{
+  "languageModel": {
+    "server": {
+      "title": "Serveur et modèle",
+      "hint": "Un modèle de langage pour toutes les fonctions de cette page"
+    },
+    "model": {
+      "hint": "Choisissez un modèle dans la liste. La liste vient de votre serveur.",
+      "pick": "Choisissez un modèle dans la liste",
+      "notServed": "{0} (absent du serveur)",
+      "type": "Saisir un nom…",
+      "refresh": "Actualiser la liste",
+      "reading": "Lecture de la liste…",
+      "backToList": "Choisir dans la liste",
+      "notRead": "La liste des modèles n'est pas encore lue.",
+      "listed": "{0} modèle(s) sur le serveur.",
+      "noList": "Le serveur n'a donné aucune liste de modèles ({0}). Saisissez le nom du modèle.",
+      "emptyList": "Le serveur n'a aucun modèle dans sa liste. Saisissez le nom du modèle.",
+      "missing": "Le serveur n'a pas le modèle \"{0}\". Il peut répondre avec un autre modèle. Choisissez un modèle dans la liste."
+    },
+    "usedBy": "Utilisé par : {0}",
+    "off": "Le modèle de langage est désactivé. Les parties de cette carte qui ont besoin du modèle ne font rien.",
+    "voice": {
+      "title": "Commandes vocales (formulation libre)",
+      "hint": "Le modèle trouve la phrase voulue quand aucune phrase connue ne correspond"
+    },
+    "briefings": {
+      "title": "Briefings",
+      "hint": "Le modèle rédige le texte du briefing ; ce contrôle garde ses chiffres corrects"
+    },
+    "debrief": {
+      "hint": "Le modèle rédige le débriefing avec des mots plus chaleureux"
+    },
+    "uses": "« {0} » utilise le modèle de langage. Le réglage est sur cette page :",
+    "usesBriefing": "Les briefings peuvent utiliser le modèle de langage. Ses réglages sont sur cette page :"
+  }
+}

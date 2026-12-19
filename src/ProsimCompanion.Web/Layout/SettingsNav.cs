@@ -160,9 +160,12 @@ public static class SettingsNav
         ]),
         new("radio", "Radio & ATC",
         [
-            Speech("radio", "link", "sayIntentions", "SayIntentions"),
-            // From the Setup page (B2); B5 joins it with the SayIntentions weather card.
-            Page<SetupSettings>("radio", "weather", "Weather Sources", "setup.weather.title", "", "weather"),
+            // SayIntentions is four pages here, and no page is named only "SayIntentions" (B5).
+            SpeechPage("radio", "link", "SayIntentions Link", "settings.nav.radio.link", "sayIntentions"),
+            Page<SpeechSettings>("radio", "handover", "Hand-over & Check-in", "settings.nav.radio.handover", "", "handover", "speech"),
+            Page<SpeechSettings>("radio", "fo-radio", "First Officer on the Radio", "settings.nav.radio.foRadio", "", "foRadios", "speech"),
+            // The SayIntentions weather card and the weather sources (from the Setup page, B2).
+            Page<SetupSettings>("radio", "weather", "Weather", "settings.nav.radio.weather", "", "weather"),
         ]),
         new("voiceCrew", "Voice & Crew",
         [
@@ -178,8 +181,7 @@ public static class SettingsNav
         ]),
         new("llm", "Language Model (LLM)",
         [
-            // The briefings share this page with the language model until B4 / B5.
-            // The model and the cards that use it (B5 rebuilds the page); the label is the group's.
+            // The server and the model, then one card for each feature that uses the model.
             Page<SpeechSettings>("llm", "model", "Language Model (LLM)", "settings.nav.llm", "", "llm", "speech"),
         ]),
         new("devices", "Audio, Screen & Hardware",

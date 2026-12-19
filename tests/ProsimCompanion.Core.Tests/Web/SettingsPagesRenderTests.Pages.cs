@@ -134,6 +134,7 @@ public sealed partial class SettingsPagesRenderTests
         Options(services, new BriefingOptions());
         Options(services, new CommandApiOptions { Enabled = configured });
         Options(services, new WeatherOptions { UseActiveSkyApi = !configured });
+        Options(services, new SayIntentionsOptions { WeatherEnabled = configured }); // the weather page's second card (B5)
         Options(services, new UpdateCheckOptions { Enabled = !configured });
         Options(services, new WakeTargetsOptions { Targets = configured ? [new WakeTarget { Name = "LLM box", MacAddress = "AA:BB:CC:DD:EE:FF" }, new WakeTarget { Enabled = false }] : [] });
         services.AddSingleton(Mock.Of<IWakeOnLanControl>());
@@ -156,6 +157,8 @@ public sealed partial class SettingsPagesRenderTests
         Assert.Equal(section == "connections", html.Contains("ProSim Connection", StringComparison.Ordinal));
         Assert.Equal(section == "web", html.Contains("External Tools", StringComparison.Ordinal));
         Assert.Equal(section == "weather", html.Contains("Weather Sources", StringComparison.Ordinal));
+        Assert.Equal(section == "weather", html.Contains("SayIntentions Weather", StringComparison.Ordinal)); // both weather cards, one page (B5)
+        Assert.Equal(section == "weather", html.Contains("SayIntentions is switched off", StringComparison.Ordinal)); // the fixture has it off
         Assert.Equal(section == "relay", html.Contains("vJoy relay", StringComparison.Ordinal));
         Dump($"setup-{section}-{fixture}", html);
     }
@@ -279,6 +282,88 @@ public sealed partial class SettingsPagesRenderTests
         Assert.Contains("<section", html, StringComparison.Ordinal);
         Assert.DoesNotMatch(LeakedTextId(), html);
         Dump($"notifications-{fixture}", html);
+    }
+
+    /// <summary>The Language Model page (rc.20, B5): the server card, then one "Used by" card
+    /// for each feature that calls the model; the note "switched off" only with the model off.
+    /// The model list itself is read after the first render, which this renderer does not do:
+    /// the page shows the typed field and "not read yet" (LanguageModelPageTests has the list).</summary>
+    [Theory]
+    [InlineData("defaults", false)]
+    [InlineData("configured", true)]
+    public async Task LanguageModelPage_HasTheServerCard_AndACardForEachUser(string fixture, bool modelOn)
+    {
+        var html = await RenderSpeechAsync("llm", null, fixture);
+
+        Assert.Contains("Server &amp; Model", html, StringComparison.Ordinal);
+        foreach (var user in new[] { "Ask the First Officer", "Region Facts", "Voice Commands (Free Wording)", "Briefings", "Post-flight Debrief", "Small Talk" })
+        {
+            Assert.Contains("Used by: " + user, html, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("Refresh list", html, StringComparison.Ordinal);
+        Assert.Contains("The model list is not read yet.", html, StringComparison.Ordinal);
+        Assert.Contains("Free wording (language model)", html, StringComparison.Ordinal);
+        Assert.Contains("Verify numbers in LLM output", html, StringComparison.Ordinal);
+        Assert.Contains("Style with the language model", html, StringComparison.Ordinal);
+        Assert.Equal(!modelOn, html.Contains("The language model is switched off.", StringComparison.Ordinal));
+        Assert.DoesNotMatch(LeakedTextId(), html);
+    }
+
+    /// <summary>The feature's own page has no switch for the model and a line with a link to
+    /// the Language Model page (owner decision, 2026-12-19).</summary>
+    [Theory]
+    [InlineData("listening", "Free wording (language model)")]
+    [InlineData("company", "Style with the language model")]
+    [InlineData("briefing", "The briefings can use the language model.")]
+    public async Task AFeaturesOwnPage_LinksToTheLanguageModelPage(string section, string names)
+    {
+        var html = await RenderSpeechAsync(section, null, "configured");
+
+        Assert.Contains(names, html, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"settings/llm/model\">Language Model (LLM)", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Verify numbers in LLM output", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Used by: ", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>Radio &amp; ATC (B5): three pages of the speech component, each with its own card.</summary>
+    [Theory]
+    [InlineData("sayIntentions", "Link &amp; Frequency Monitor", "Wrong-frequency report")]
+    [InlineData("handover", "Comms hand-over", "Hand the radios over by flight phase")]
+    [InlineData("foRadios", "FO works the radios", "Tune COM1 on a hand-off")]
+    public async Task RadioPages_EachHasItsOwnCard(string section, string card, string field)
+    {
+        var html = await RenderSpeechAsync(section, null, "configured");
+
+        Assert.Contains(card, html, StringComparison.Ordinal);
+        // By a field of each card: a hint on the link page names the hand-over card.
+        foreach (var label in new[] { "Wrong-frequency report", "Hand the radios over by flight phase", "Tune COM1 on a hand-off" })
+        {
+            Assert.Equal(label == field, html.Contains(label, StringComparison.Ordinal));
+        }
+
+        Assert.DoesNotContain("SayIntentions Weather", html, StringComparison.Ordinal);
+        Assert.Equal(section == "foRadios", html.Contains("Wait for ATC to finish", StringComparison.Ordinal));
+    }
+
+    /// <summary>The SayIntentions master switch is on the link page only. A card of another
+    /// page that is grey because of it says so, with a link (B5).</summary>
+    [Theory]
+    [InlineData("handover", "defaults", false)]
+    [InlineData("foRadios", "defaults", false)]
+    [InlineData("handover", "configured", true)]
+    [InlineData("foRadios", "configured", true)]
+    [InlineData("sayIntentions", "defaults", false)]
+    public async Task ARadioCard_SaysWhyItIsGrey_WhenSayIntentionsIsOff(string section, string fixture, bool sayIntentionsOn)
+    {
+        var html = await RenderSpeechAsync(section, null, fixture);
+
+        var expected = !sayIntentionsOn && section != "sayIntentions";
+        Assert.Equal(expected, html.Contains("SayIntentions is switched off", StringComparison.Ordinal));
+        if (expected)
+        {
+            Assert.Contains("<a href=\"settings/radio/link\">Radio &amp; ATC", html, StringComparison.Ordinal);
+        }
     }
 
     internal static void AddProfileMirror(IServiceCollection services)

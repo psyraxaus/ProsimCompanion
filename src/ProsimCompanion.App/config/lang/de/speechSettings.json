@@ -843,7 +843,7 @@
         "style": {
           "label": "Mit dem Sprachmodell stilisieren",
           "hint": "Wärmere Formulierung, jede Zahl geprüft. Aus: die schlichte Vorlage.",
-          "more": "Nutzt das unter Briefings & LLM konfigurierte Modell. Ist das Modell aus, hat dies keine Wirkung."
+          "more": "Bei ausgeschaltetem Sprachmodell hat dies keine Wirkung."
         }
       },
       "day": {
@@ -940,7 +940,8 @@
       }
     },
     "sayIntentions": {
-      "title": "SayIntentions",
+      "title": "Verbindung und Frequenzüberwachung",
+      "offNote": "SayIntentions ist ausgeschaltet: Die Einstellungen dieser Karte tun nichts. Der Schalter ist auf dieser Seite:",
       "hint": "Online-ATC: Funkanfragen, Wetter, CPDLC und das Ankunftsgate",
       "use": {
         "label": "SayIntentions verwenden",

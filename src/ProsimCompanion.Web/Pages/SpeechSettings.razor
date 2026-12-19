@@ -28,6 +28,7 @@
 @inject ITtsUsageReadout TtsUsage
 @inject ProsimCompanion.Core.Persona.IFoRosterService Roster
 @inject NavigationManager Nav
+@inject IServiceProvider Services
 @inject IStringLocalizer T
 
 <PageTitle>@T["speechSettings.pageTitle"]</PageTitle>
@@ -256,7 +257,10 @@
         </div>
         <OptionField Draft="_speech" For="o => o.InputDevice" Choices="InputDeviceOptions()" />
         <OptionField Draft="_speech" For="o => o.TrackUnmatched" />
-        <OptionField Draft="_speech" For="o => o.IntentTier" />
+        @* Free wording uses the language model: its switch is on that page (B5). *@
+        <div class="field-hint uses-model">
+            @T["languageModel.uses", T["speechSettings.listening.intentTier.label"]] <a href="@LlmHref">@SettingsLayout.PathOf(T, LlmHref)</a>
+        </div>
         <AdvancedFields>
             <OptionField Draft="_speech" For="o => o.SnappingThreshold" />
             <OptionField Draft="_speech" For="o => o.ConfirmBelowScore" />
@@ -531,7 +535,9 @@
     <Section Title="@T["speechSettings.company.debrief.title"]" Hint="@T["speechSettings.company.debrief.hint"]">
         <OptionField Draft="_debrief" For="o => o.Enabled" />
         <OptionField Draft="_debrief" For="o => o.Verbosity" />
-        <OptionField Draft="_debrief" For="o => o.UseLlm" />
+        <div class="field-hint uses-model">
+            @T["languageModel.uses", T["speechSettings.company.debrief.style.label"]] <a href="@LlmHref">@SettingsLayout.PathOf(T, LlmHref)</a>
+        </div>
     </Section>
 
     <Section Title="@T["speechSettings.company.day.title"]" Hint="@T["speechSettings.company.day.hint"]">
@@ -596,7 +602,6 @@
         <OptionField Draft="_sayIntentions" For="o => o.PttLvar" />
         <OptionField Draft="_sayIntentions" For="o => o.Phraseology" />
         <OptionField Draft="_sayIntentions" For="o => o.FoSpeaksTransmission" />
-        <OptionField Draft="_sayIntentions" For="o => o.WaitForAtcBeforeSpeaking" />
         <OptionField Draft="_sayIntentions" For="o => o.AutoTuneFrequency" />
         <OptionField Draft="_sayIntentions" For="o => o.DepartureGatingEnabled" />
         <OptionField Draft="_sayIntentions" For="o => o.DepartureGateDistanceNm" />
@@ -605,8 +610,17 @@
         <OptionField Draft="_sayIntentions" For="o => o.OfferToTune" />
         <OptionField Draft="_sayIntentions" For="o => o.ArrivalGateFromAtc" />
     </Section>
-
+}
+@if (Shows("handover"))
+{
     <Section Title="@T["speechSettings.sayIntentions.handover.title"]" Hint="@T["speechSettings.sayIntentions.handover.hint"]">
+        @* The master switch is on another page since B5: a grey card says why and where. *@
+        @if (!_sayIntentions.Value.Enabled)
+        {
+            <div class="field-hint model-off" role="status">
+                @T["speechSettings.sayIntentions.offNote"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("sayIntentions"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<SpeechSettings>("sayIntentions"))</a>
+            </div>
+        }
         <OptionField Draft="_sayIntentions" For="o => o.CommsHandover.Enabled" />
         <OptionField Draft="_sayIntentions" For="o => o.CommsHandover.GateToCopilot" />
         <OptionField Draft="_sayIntentions" For="o => o.CommsHandover.ReadTaxiClearance" />
@@ -623,20 +637,25 @@
         <OptionField Draft="_sayIntentions" For="o => o.CommsHandover.CopilotLine" />
         <OptionField Draft="_sayIntentions" For="o => o.CommsHandover.CaptainLine" />
     </Section>
-
+}
+@if (Shows("foRadios"))
+{
+    @* The rule "wait for ATC to finish" is one field: it is in this card, with the other
+       things the First Officer does on the radio (owner, 2026-12-19). *@
     <Section Title="@T["speechSettings.sayIntentions.foRadios.title"]" Hint="@T["speechSettings.sayIntentions.foRadios.hint"]">
+        @if (!_sayIntentions.Value.Enabled)
+        {
+            <div class="field-hint model-off" role="status">
+                @T["speechSettings.sayIntentions.offNote"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("sayIntentions"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<SpeechSettings>("sayIntentions"))</a>
+            </div>
+        }
         <OptionField Draft="_sayIntentions" For="o => o.FoRadios.Enabled" />
         <OptionField Draft="_sayIntentions" For="o => o.FoRadios.TuneOnHandoff" />
         <OptionField Draft="_sayIntentions" For="o => o.FoRadios.CheckIn" />
-        <OptionField Draft="_sayIntentions" For="o => o.FoRadios.PollSeconds" />
-        <OptionField Draft="_sayIntentions" For="o => o.FoRadios.CheckInDelaySeconds" />
-    </Section>
-
-    <Section Title="@T["speechSettings.sayIntentions.weather.title"]" Hint="@T["speechSettings.sayIntentions.weather.hint"]">
-        <OptionField Draft="_sayIntentions" For="o => o.WeatherEnabled" />
+        <OptionField Draft="_sayIntentions" For="o => o.WaitForAtcBeforeSpeaking" />
         <AdvancedFields>
-            <OptionField Draft="_sayIntentions" For="o => o.WeatherCacheMinutes" />
-            <OptionField Draft="_sayIntentions" For="o => o.WeatherRefreshDebounceSeconds" />
+            <OptionField Draft="_sayIntentions" For="o => o.FoRadios.PollSeconds" />
+            <OptionField Draft="_sayIntentions" For="o => o.FoRadios.CheckInDelaySeconds" />
         </AdvancedFields>
     </Section>
 }
@@ -793,8 +812,10 @@
 {
     <Section Title="@T["speechSettings.briefing.title"]" Hint="@T["speechSettings.briefing.hint"]">
         <OptionField Draft="_briefing" For="o => o.ProcedureSource" />
-        <OptionField Draft="_briefing" For="o => o.VerifyNumbers" />
         <OptionField Draft="_briefing" For="o => o.AskForQuestions" />
+        <div class="field-hint uses-model">
+            @T["languageModel.usesBriefing"] <a href="@LlmHref">@SettingsLayout.PathOf(T, LlmHref)</a>
+        </div>
         <div class="field-hint" style="max-width:640px;">
             @T["speechSettings.briefing.dfdBefore"] <a href="@(SettingsNav.HrefOf<SetupSettings>())">@T["speechSettings.briefing.dfdLink"]</a>@T["speechSettings.briefing.dfdAfter"]
         </div>
@@ -867,15 +888,40 @@
 }
 @if (Shows("llm"))
 {
-    <Section Title="@T["speechSettings.briefing.llm.title"]" Hint="@T["speechSettings.briefing.llm.hint"]">
+    <Section Title="@T["languageModel.server.title"]" Hint="@T["languageModel.server.hint"]">
         <OptionField Draft="_briefing" For="o => o.LlmEnabled" />
-        <OptionField Draft="_briefing" For="o => o.StreamLlm" />
-        <OptionField Draft="_briefing" For="o => o.LlmApi" />
-        <OptionField Draft="_briefing" For="o => o.LlmBaseUrl" />
+        <OptionField Draft="_briefing" For="o => o.LlmApi" Changed="ForgetModelList" />
+        <OptionField Draft="_briefing" For="o => o.LlmBaseUrl" Changed="ForgetModelList" />
         <OptionField Draft="_briefing" For="o => o.LlmApiKey" />
         <SecretUnreadableHint Path="briefing:llmApiKey" />
-        <OptionField Draft="_briefing" For="o => o.LlmModel" />
+        @* The model is a list of what the server has (B5). A typed name stays possible: the
+           last line of the list, and the plain field when the server gives no list. *@
+        @if (ModelListShown)
+        {
+            <SelectField Label="@T["speechSettings.common.model"]" Hint="@T["languageModel.model.hint"]"
+                         Value="@LlmModelPicker.Picked(_briefing.Value.LlmModel, _servedModels)"
+                         ValueChanged="PickModel" Options="ModelLines()" Disabled="@(!_briefing.Value.LlmEnabled)" />
+        }
+        else
+        {
+            <OptionField Draft="_briefing" For="o => o.LlmModel" />
+        }
+        <div class="preset-row model-list-row">
+            <button type="button" class="btn secondary" disabled="@(_modelListBusy || !_briefing.Value.LlmEnabled)" @onclick="ReadModelListAsync">
+                @(_modelListBusy ? T["languageModel.model.reading"].Value : T["languageModel.model.refresh"].Value)
+            </button>
+            @if (_modelTyped && _servedModels.Count > 0)
+            {
+                <button type="button" class="btn secondary" @onclick="() => _modelTyped = false">@T["languageModel.model.backToList"]</button>
+            }
+            <span class="field-hint">@ModelListNote()</span>
+        </div>
+        @if (LlmModelPicker.IsMissing(_briefing.Value.LlmModel, _servedModels))
+        {
+            <div class="field-hint model-missing" role="status">@T["languageModel.model.missing", _briefing.Value.LlmModel.Trim()]</div>
+        }
         <OptionField Draft="_briefing" For="o => o.LlmEnableThinking" />
+        <OptionField Draft="_briefing" For="o => o.StreamLlm" />
         <AdvancedFields>
             <OptionField Draft="_briefing" For="o => o.LlmMaxTokens" />
             <OptionField Draft="_briefing" For="o => o.LlmTimeoutSeconds" />
@@ -885,19 +931,26 @@
         </div>
     </Section>
 
-    <Section Title="@T["speechSettings.briefing.ask.title"]" Hint="@T["speechSettings.briefing.ask.hint"]">
+    @* One card for each feature that calls the model, each with its own switch: the pilot
+       sees here what stops when the model is off. These switches are on no other page
+       (owner, 2026-12-19); the feature's own page has a line with a link to this one. *@
+    <Section Title="@T["languageModel.usedBy", T["speechSettings.briefing.ask.title"]]" Hint="@T["speechSettings.briefing.ask.hint"]">
+        @ModelOffNote
         <OptionField Draft="_speech" For="o => o.FoQuestions.Enabled" />
         <OptionField Draft="_speech" For="o => o.FoQuestions.SmallTalk" />
         <OptionField Draft="_speech" For="o => o.FoQuestions.AcknowledgeSmallTalk" />
         <OptionField Draft="_speech" For="o => o.FoQuestions.WhereAreWe" />
         <OptionField Draft="_speech" For="o => o.FoQuestions.WikipediaFacts" />
         <OptionField Draft="_speech" For="o => o.FoQuestions.LeadIns" />
-        <OptionField Draft="_speech" For="o => o.FoQuestions.MinimumWords" />
-        <OptionField Draft="_speech" For="o => o.FoQuestions.TimeBudgetSeconds" />
-        <OptionField Draft="_speech" For="o => o.FoQuestions.StandBySeconds" />
+        <AdvancedFields>
+            <OptionField Draft="_speech" For="o => o.FoQuestions.MinimumWords" />
+            <OptionField Draft="_speech" For="o => o.FoQuestions.TimeBudgetSeconds" />
+            <OptionField Draft="_speech" For="o => o.FoQuestions.StandBySeconds" />
+        </AdvancedFields>
     </Section>
 
-    <Section Title="@T["speechSettings.briefing.regionFacts.title"]" Hint="@T["speechSettings.briefing.regionFacts.hint"]">
+    <Section Title="@T["languageModel.usedBy", T["speechSettings.briefing.regionFacts.title"]]" Hint="@T["speechSettings.briefing.regionFacts.hint"]">
+        @ModelOffNote
         <OptionField Draft="_speech" For="o => o.RegionFacts.Enabled" />
         <OptionField Draft="_speech" For="o => o.RegionFacts.MinIntervalMinutes" />
         <OptionField Draft="_speech" For="o => o.RegionFacts.MaxIntervalMinutes" />
@@ -907,8 +960,24 @@
         <OptionField Draft="_speech" For="o => o.RegionFacts.CuratedFirst" />
     </Section>
 
+    <Section Title="@T["languageModel.usedBy", T["languageModel.voice.title"]]" Hint="@T["languageModel.voice.hint"]">
+        @ModelOffNote
+        <OptionField Draft="_speech" For="o => o.IntentTier" />
+    </Section>
+
+    <Section Title="@T["languageModel.usedBy", T["languageModel.briefings.title"]]" Hint="@T["languageModel.briefings.hint"]">
+        @ModelOffNote
+        <OptionField Draft="_briefing" For="o => o.VerifyNumbers" />
+    </Section>
+
+    <Section Title="@T["languageModel.usedBy", T["speechSettings.company.debrief.title"]]" Hint="@T["languageModel.debrief.hint"]">
+        @ModelOffNote
+        <OptionField Draft="_debrief" For="o => o.UseLlm" />
+    </Section>
+
     @* Cruise small talk (issue #195): beside the region facts, same gates. *@
-    <Section Title="@T["speechSettings.smallTalk.title"]" Hint="@T["speechSettings.smallTalk.hint"]">
+    <Section Title="@T["languageModel.usedBy", T["speechSettings.smallTalk.title"]]" Hint="@T["speechSettings.smallTalk.hint"]">
+        @ModelOffNote
         <OptionField Draft="_smallTalk" For="o => o.Enabled" />
         <OptionField Draft="_smallTalk" For="o => o.MaxPerFlight" />
         <OptionField Draft="_smallTalk" For="o => o.MinQuietMinutes" />
@@ -1513,12 +1582,100 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // The model list is read one time when the Language Model page is first shown (the
+        // one instance of this component serves many pages), not on each page of it.
+        var readModels = Shows("llm") && !_modelListAsked && CanReadModelList;
+        _modelListAsked |= readModels;
+
         if (firstRender)
         {
             await RefreshVoicesAsync(null);
             StateHasChanged();
         }
+
+        if (readModels)
+        {
+            await ReadModelListAsync();
+            StateHasChanged();
+        }
     }
+
+    // ---- the model list of the Language Model page (B5) ----
+
+    private static string LlmHref => SettingsNav.HrefOf<SpeechSettings>("llm");
+
+    private IReadOnlyList<string> _servedModels = [];
+    private string? _modelListError;
+    private bool _modelListAsked;
+    private bool _modelListRead;
+    private bool _modelListBusy;
+    private bool _modelTyped;
+
+    /// <summary>The list is read only with the model on and an address to ask.</summary>
+    private bool CanReadModelList => _briefing.Value.LlmEnabled && !string.IsNullOrWhiteSpace(_briefing.Value.LlmBaseUrl);
+
+    /// <summary>The list shows when the server gave one and the pilot did not ask to type.</summary>
+    private bool ModelListShown => _servedModels.Count > 0 && !_modelTyped;
+
+    private IReadOnlyList<(string Value, string Label)> ModelLines()
+        => LlmModelPicker.Lines(_briefing.Value.LlmModel, _servedModels,
+            T["languageModel.model.pick"].Value, T["languageModel.model.notServed"].Value, T["languageModel.model.type"].Value);
+
+    private void PickModel(string value)
+    {
+        if (value == LlmModelPicker.TypeAName)
+        {
+            _modelTyped = true;
+            return;
+        }
+
+        _briefing.Value.LlmModel = value;
+    }
+
+    /// <summary>A list is the list of one server: a new address or API shape makes it old.</summary>
+    private void ForgetModelList()
+    {
+        _servedModels = [];
+        _modelListError = null;
+        _modelListRead = false;
+    }
+
+    /// <summary>Reads the list with the settings on the page (saved or not).</summary>
+    private async Task ReadModelListAsync()
+    {
+        if (_modelListBusy)
+        {
+            return;
+        }
+
+        _modelListBusy = true;
+        try
+        {
+            var reader = Services.GetService(typeof(ILlmModelList)) as ILlmModelList;
+            var listing = !CanReadModelList || reader is null
+                ? new LlmModelListing([], null)
+                : await reader.ListAsync(_briefing.Value, CancellationToken.None);
+            _servedModels = listing.Models;
+            _modelListError = listing.Error;
+            _modelListRead = CanReadModelList && reader is not null;
+            _modelTyped = false;
+        }
+        finally
+        {
+            _modelListBusy = false;
+        }
+    }
+
+    private string ModelListNote()
+        => _modelListBusy ? ""
+            : !_modelListRead ? T["languageModel.model.notRead"].Value
+            : _modelListError is { } error ? T["languageModel.model.noList", error].Value
+            : _servedModels.Count == 0 ? T["languageModel.model.emptyList"].Value
+            : T["languageModel.model.listed", _servedModels.Count].Value;
+
+    /// <summary>The line at the top of each "Used by" card while the model is off.</summary>
+    private RenderFragment? ModelOffNote => _briefing.Value.LlmEnabled ? null
+        : @<div class="field-hint model-off" role="status">@T["languageModel.off"]</div>;
 
     /// <summary>Lists one provider ("windows" = both Windows providers) or, with null, every
     /// provider in parallel. Continuations run on the circuit's context, so the dictionaries

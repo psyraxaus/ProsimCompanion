@@ -1,0 +1,37 @@
+{
+  "languageModel": {
+    "server": {
+      "title": "Servidor y modelo",
+      "hint": "Un modelo de lenguaje para todas las funciones de esta página"
+    },
+    "model": {
+      "hint": "Elija un modelo de la lista. La lista viene de su servidor.",
+      "pick": "Elija un modelo de la lista",
+      "notServed": "{0} (no está en el servidor)",
+      "type": "Escribir un nombre…",
+      "refresh": "Actualizar lista",
+      "reading": "Leyendo la lista…",
+      "backToList": "Elegir de la lista",
+      "notRead": "La lista de modelos aún no se ha leído.",
+      "listed": "{0} modelo(s) en el servidor.",
+      "noList": "El servidor no dio ninguna lista de modelos ({0}). Escriba el nombre del modelo.",
+      "emptyList": "El servidor no tiene ningún modelo en su lista. Escriba el nombre del modelo.",
+      "missing": "El servidor no tiene el modelo \"{0}\". Puede responder con otro modelo. Elija un modelo de la lista."
+    },
+    "usedBy": "Lo usa: {0}",
+    "off": "El modelo de lenguaje está apagado. Las partes de esta tarjeta que necesitan el modelo no hacen nada.",
+    "voice": {
+      "title": "Comandos de voz (redacción libre)",
+      "hint": "El modelo encuentra la frase que quiso decir cuando ninguna frase conocida coincide"
+    },
+    "briefings": {
+      "title": "Briefings",
+      "hint": "El modelo escribe el texto del briefing; esta comprobación mantiene sus cifras correctas"
+    },
+    "debrief": {
+      "hint": "El modelo redacta el debrief con palabras más cálidas"
+    },
+    "uses": "\"{0}\" usa el modelo de lenguaje. El ajuste está en esta página:",
+    "usesBriefing": "Los briefings pueden usar el modelo de lenguaje. Sus ajustes están en esta página:"
+  }
+}

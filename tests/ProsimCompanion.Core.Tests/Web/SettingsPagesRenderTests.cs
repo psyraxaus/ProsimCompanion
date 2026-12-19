@@ -29,7 +29,7 @@ public sealed partial class SettingsPagesRenderTests
         var data = new TheoryData<string, string?, string>();
         foreach (var fixture in new[] { "defaults", "configured" })
         {
-            foreach (var section in new[] { "general", "persona", "listening", "sterile", "voices", "groundCrew", "cabin", "cabinWording", "company", "techlog", "sayIntentions", "mcdu", "briefing", "llm", "callouts", "placards", "flow", "abnormals" })
+            foreach (var section in new[] { "general", "persona", "listening", "sterile", "voices", "groundCrew", "cabin", "cabinWording", "company", "techlog", "sayIntentions", "handover", "foRadios", "mcdu", "briefing", "llm", "callouts", "placards", "flow", "abnormals" })
             {
                 data.Add(section, null, fixture);
             }

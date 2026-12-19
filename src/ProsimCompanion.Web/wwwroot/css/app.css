@@ -1578,6 +1578,11 @@ a.settings-heading-group:hover { color: var(--text-primary); text-decoration: un
   border-bottom: 1px solid var(--border);
 }
 .callout-row, .altitude-row { padding: 4px 0; }
+/* Language Model page (rc.20, B5) */
+.uses-model, .model-off, .model-missing { max-width: 640px; }
+.model-list-row { margin: 2px 0 10px; }
+.model-missing, .model-off { color: var(--warning); margin-bottom: 10px; }
+
 .callout-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
 .callout-at { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-dim); font-size: 12px; }
 .callout-at .number-input { width: 84px; }

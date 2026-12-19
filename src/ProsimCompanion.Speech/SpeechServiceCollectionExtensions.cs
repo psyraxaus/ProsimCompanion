@@ -413,6 +413,8 @@ public static class SpeechServiceCollectionExtensions
         // instance instead of each service newing up a silent private copy. The probe keeps
         // re-testing an unhealthy endpoint every five minutes so recovery is detected.
         services.AddSingleton<Llm.OpenAiChatClient>();
+        // The model list of the settings page (rc.20, B5): the list read with the page's settings.
+        services.AddSingleton<Core.State.ILlmModelList, Llm.LlmModelListService>();
         // Sentence-by-sentence LLM speech for briefings and the debrief (issue #147).
         services.AddSingleton<Llm.StreamingNarrator>();
         // Registered as itself too: the diagnostics VOICE page reads its retry counters.
