@@ -124,9 +124,11 @@ public sealed class FlowCheckSetting
 /// wording + priority (predecessor defaults; the opt-in extras ship disabled).</summary>
 public sealed class FlowMonitorOptions
 {
+    [OptionField(FieldKind.Bool, "flightDeck.flow.enabled")]
     public bool Enabled { get; set; } = true;
 
     /// <summary>Minimum seconds between repeats of the same advisory (never nags).</summary>
+    [OptionField(FieldKind.Number, "flightDeck.flow.rateLimit", Suffix = "s", Min = "0", Max = "3600", Step = "5", DependsOn = "Enabled")]
     public double RateLimitSeconds { get; set; } = 60;
 
     public FlowCheckSetting LandingLightsAboveCeiling { get; set; } = new("landing lights still on", "low");
@@ -142,6 +144,7 @@ public sealed class FlowMonitorOptions
     public FlowCheckSetting TransponderNotSet { get; set; } = new("transponder", "high", enabled: false);
 
     /// <summary>AGL (ft) above which flaps should be retracted after takeoff.</summary>
+    [OptionField(FieldKind.Number, "flightDeck.flow.flapsClean", Suffix = "ft AGL", Min = "0", Max = "20000", Step = "100", DependsOn = "FlapsNotRetracted.Enabled")]
     public double FlapsCleanAboveAglFt { get; set; } = 3000;
 
     /// <summary>AGL (ft) above which the gear should be up in the climb.</summary>
@@ -171,6 +174,7 @@ public sealed class TransitionReminderOptions
 /// bound JSON is unaffected (the <c>sop.weather</c> key comes from the property name).</summary>
 public sealed class SopWeatherOptions
 {
+    [OptionField(FieldKind.Bool, "flightDeck.weather.enabled")]
     public bool Enabled { get; set; } = true;
 
     /// <summary>In icing conditions with engine anti-ice off.</summary>
@@ -194,6 +198,7 @@ public sealed class SopWeatherOptions
     public FlowCheckSetting IsaDeviation { get; set; } = new("", "low");
 
     /// <summary>TAT (°C) at or below which icing is possible (with visible moisture).</summary>
+    [OptionField(FieldKind.Number, "flightDeck.weather.icingTat", Suffix = "°C", Min = "-20", Max = "30", Step = "1", DependsOn = "Enabled")]
     public double IcingTatMaxC { get; set; } = 10;
 
     /// <summary>SAT (°C) below which there is no icing advisory in flight (rc.19,
@@ -214,19 +219,24 @@ public sealed class SopWeatherOptions
     public double IcingResolveSeconds { get; set; } = 30;
 
     /// <summary>Require visible moisture (in cloud, or visibility below the threshold).</summary>
+    [OptionField(FieldKind.Bool, "flightDeck.weather.moisture", DependsOn = "Enabled")]
     public bool RequireVisibleMoisture { get; set; } = true;
 
     /// <summary>Visibility (m) at or below which counts as visible moisture (fog/mist).</summary>
+    [OptionField(FieldKind.Number, "flightDeck.weather.moistureVis", Suffix = "m", Min = "0", Max = "10000", Step = "100", DependsOn = "Enabled; RequireVisibleMoisture")]
     public double MoistureVisibilityM { get; set; } = 1500;
 
     /// <summary>TAT (°C) above which anti-ice on is clearly outside the icing envelope.</summary>
+    [OptionField(FieldKind.Number, "flightDeck.weather.antiIceClear", Suffix = "°C", Min = "0", Max = "40", Step = "1", DependsOn = "Enabled")]
     public double AntiIceClearC { get; set; } = 15;
 
     /// <summary>Seconds the anti-ice-left-on condition must hold before advising (avoids
     /// brief warm layers).</summary>
+    [OptionField(FieldKind.Number, "flightDeck.weather.antiIceDwell", Suffix = "s", Min = "0", Max = "1800", Step = "10", DependsOn = "Enabled")]
     public double AntiIceDwellSeconds { get; set; } = 120;
 
     /// <summary>|ISA deviation| (°C) at or above which the top-of-climb note is made.</summary>
+    [OptionField(FieldKind.Number, "flightDeck.weather.isaThreshold", Suffix = "°C", Min = "0", Max = "40", Step = "1", DependsOn = "Enabled")]
     public double IsaDeviationThresholdC { get; set; } = 10;
 }
 

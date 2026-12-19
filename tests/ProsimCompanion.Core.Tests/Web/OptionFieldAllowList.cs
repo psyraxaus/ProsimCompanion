@@ -46,18 +46,15 @@ internal static class OptionFieldAllowList
         ["WakeOnLanOptions.*"] = "legacy, remove later (briefing.llmWakeOnLan, migrated into wakeOnLan.targets)",
         // JSON-edited power-user structure; the Manual Procedure Overrides card names it.
         ["BriefingFmsDatarefs.*"] = "JSON-edited (dataref names vary per ProSim build); named in the Manual Procedure Overrides hint",
-        // The SOP callout wording, altitude callouts, flow-monitor reminders and weather
-        // advisories (89 settings): each group gets its own card in Part B of rc.20.
-        ["CalloutSetting.*"] = "Part B: own cards",
-        ["SpeedCalloutSetting.*"] = "Part B: own cards",
-        ["RadioCalloutSetting.*"] = "Part B: own cards",
-        ["AltitudeCallout.*"] = "Part B: own cards",
-        ["OneThousandToGoSetting.*"] = "Part B: own cards",
-        ["FlowCheckSetting.*"] = "Part B: own cards (twelve blocks share this type; only GearStillDown.Enabled has a row today)",
-        ["FlowMonitorOptions.Enabled"] = "Part B: own cards",
-        ["FlowMonitorOptions.RateLimitSeconds"] = "Part B: own cards",
-        ["FlowMonitorOptions.FlapsCleanAboveAglFt"] = "Part B: own cards",
-        ["SopWeatherOptions.*"] = "Part B: own cards",
+        // The SOP callout wording, altitude callouts and flow-monitor reminders: row types that
+        // many blocks share, so a line of a table edits them, not a field component (rc.20, B4).
+        // SettingsHubTests.EveryCalloutAndFlowCheck_HasALineOnItsPage holds each block to a line.
+        ["CalloutSetting.*"] = "the callout lines on Flight Deck → Callouts",
+        ["SpeedCalloutSetting.*"] = "the callout lines on Flight Deck → Callouts",
+        ["RadioCalloutSetting.*"] = "the callout lines on Flight Deck → Callouts",
+        ["AltitudeCallout.*"] = "the altitude table on Flight Deck → Callouts",
+        ["OneThousandToGoSetting.*"] = "its line under the altitude table on Flight Deck → Callouts",
+        ["FlowCheckSetting.*"] = "the check lines on Flight Deck → Flow Monitor (switch, and words and priority in the fold)",
         // List-row types edited by their own table rows, not field components.
         ["DepartureServiceStep.*"] = "the departure order table",
         ["FlapPlacard.*"] = "the flap placard table",

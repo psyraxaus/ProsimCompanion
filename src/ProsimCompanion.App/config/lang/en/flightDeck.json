@@ -1,0 +1,130 @@
+{
+  "flightDeck": {
+    "takeoff": {
+      "title": "Take-off Callouts",
+      "hint": "What the First Officer calls during the take-off roll and the lift-off"
+    },
+    "altitude": {
+      "title": "Altitude Callouts",
+      "hint": "Calls at fixed altitudes, and the call before the selected altitude",
+      "direction": "Direction",
+      "both": "Climb and descent",
+      "climb": "Climb only",
+      "descent": "Descent only",
+      "add": "Add altitude",
+      "reset": "Reset to defaults",
+      "toGoHint": "\"One thousand to go\" is called this many feet before the altitude selected on the FCU."
+    },
+    "approach": {
+      "title": "Approach & Landing Callouts",
+      "hint": "The radio-height calls, the minimums calls and the calls of the landing roll"
+    },
+    "cols": {
+      "callout": "Callout",
+      "words": "Spoken words",
+      "at": "At",
+      "on": "On",
+      "lastRow": "The last line cannot be removed: an empty table gets the default lines again. Switch a line off to silence it."
+    },
+    "names": {
+      "thrustSet": "Thrust set",
+      "hundredKnots": "One hundred knots",
+      "v1": "V1",
+      "rotate": "Rotate",
+      "v2": "V2",
+      "positiveClimb": "Positive climb",
+      "oneThousandToGo": "One thousand to go",
+      "oneThousand": "One thousand (radio height)",
+      "fiveHundred": "Five hundred (radio height)",
+      "hundredAbove": "One hundred above minimums",
+      "minimums": "Minimums",
+      "spoilers": "Spoilers after touchdown",
+      "reverseGreen": "Reverse green",
+      "decelSpeed": "Speed call in the landing roll"
+    },
+    "flow": {
+      "title": "Flow Monitor Checks",
+      "hint": "The First Officer tells you when a flow item was forgotten",
+      "enabled": {
+        "label": "Flow monitor",
+        "hint": "One switch for all the checks of this card."
+      },
+      "rateLimit": {
+        "label": "Time between repeats",
+        "hint": "The same reminder is not said again before this time."
+      },
+      "flapsClean": {
+        "label": "Flaps up by",
+        "hint": "Above this height in the climb, flaps that are still out give the reminder."
+      },
+      "wording": "Words and priority",
+      "priority": "Priority"
+    },
+    "priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "checks": {
+      "landingLightsOn": "Landing lights still on in the climb",
+      "landingLightsOff": "Landing lights off in the descent",
+      "flaps": "Flaps still out in the climb",
+      "gear": "Gear still down in the climb",
+      "parkBrake": "Parking brake set with thrust",
+      "seatbelts": "Seat belt signs off at low altitude",
+      "beacon": "Beacon off with an engine running",
+      "spoilers": "Spoilers not armed on the approach",
+      "transponder": "Transponder not set for take-off",
+      "icing": "Icing conditions with engine anti-ice off",
+      "antiIce": "Anti-ice left on outside icing conditions",
+      "isa": "Temperature far from standard at the top of climb"
+    },
+    "weather": {
+      "title": "Weather Advisories",
+      "hint": "Icing, anti-ice and temperature notes from the First Officer",
+      "enabled": {
+        "label": "Weather advisories",
+        "hint": "One switch for the three advisories of this card."
+      },
+      "isaWords": "The words of this note are made from the measured value.",
+      "icingTat": {
+        "label": "Icing at or below",
+        "hint": "Total air temperature at or below which icing is possible."
+      },
+      "moisture": {
+        "label": "Only with visible moisture",
+        "hint": "Icing needs cloud or low visibility. Off: the temperature alone is enough."
+      },
+      "moistureVis": {
+        "label": "Visibility that counts as moisture",
+        "hint": "At or below this visibility, fog or mist counts as visible moisture."
+      },
+      "antiIceClear": {
+        "label": "Anti-ice not needed above",
+        "hint": "Above this total air temperature, anti-ice that is still on gives the reminder."
+      },
+      "antiIceDwell": {
+        "label": "Wait before the anti-ice reminder",
+        "hint": "The condition must hold this long. A short warm layer gives no reminder."
+      },
+      "isaThreshold": {
+        "label": "Temperature note from",
+        "hint": "The note comes when the temperature differs this much from standard at the top of climb."
+      }
+    },
+    "steering": {
+      "title": "Nose-wheel Steering",
+      "hint": "Planned: not available in this version",
+      "note": "The app will get its own nose-wheel steering function. These are the settings it will have. They do nothing now. The read-only steering recording is here:",
+      "enabled": "Nose-wheel steering by the app",
+      "axis": "Axis source",
+      "tillerAngle": "Largest tiller angle",
+      "pedalAngle": "Largest pedal angle",
+      "tillerFade": "Tiller fade-out speeds",
+      "pedalFade": "Pedal fade-out speeds",
+      "deadZone": "Dead zone",
+      "pedalDisconnect": "Pedal disconnect"
+    }
+  }
+}

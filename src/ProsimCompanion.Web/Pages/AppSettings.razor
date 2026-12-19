@@ -4,7 +4,6 @@
 @using ProsimCompanion.Web.Settings
 @inject IOptionsMonitor<WebUiOptions> WebUiMonitor
 @inject IOptionsMonitor<FlightDataOptions> FlightDataMonitor
-@inject IOptionsMonitor<AircraftLimitsOptions> AircraftLimitsMonitor
 @inject IOptionsMonitor<FuelOptions> FuelMonitor
 @inject IOptionsMonitor<FlightOptions> FlightOptionsMonitor
 @inject IOptionsMonitor<ChecklistOptions> ChecklistMonitor
@@ -16,7 +15,7 @@
 
 @* The pages of this component since rc.20 (B2, 2026-12-19; it was the one page "Display &
    Flight Data"): Before Flight → Flight Plan (OFP) and Loadsheet & Fuel, Flight Deck →
-   Checklists and Aircraft limits (B4 puts the limits beside the placards). The unit and
+   Checklists (the wind limits are a card of the placards page since B4). The unit and
    Flight Status cards are the lower half of Setup → Appearance & Units: AppearanceSettings
    renders this component with Section "units". The SimBrief and fuel-memory cards came from
    the Ground Services pages; they edit the gsx block, so a save here mirrors it into the
@@ -118,25 +117,6 @@ else if (CurrentSection == "checklists")
         <OptionField Draft="_checklists" For="o => o.AllowManualOverride" />
     </Section>
 }
-else if (CurrentSection == "limits")
-{
-    @* Aircraft wind limits (issue #182): A320 published demonstrated values by default. *@
-    <Section Title="@T["appSettings.aircraftLimits.title"]" Hint="@T["appSettings.aircraftLimits.hint"]">
-        <OptionField Draft="_limits" For="o => o.MaxCrosswindTakeoffKt" />
-        <OptionField Draft="_limits" For="o => o.MaxCrosswindLandingKt" />
-        <OptionField Draft="_limits" For="o => o.MaxCrosswindWetKt" />
-        <OptionField Draft="_limits" For="o => o.MaxTailwindTakeoffKt" />
-        <OptionField Draft="_limits" For="o => o.MaxTailwindLandingKt" />
-        <AdvancedFields>
-            <OptionField Draft="_limits" For="o => o.CrosswindRwycc5Kt" />
-            <OptionField Draft="_limits" For="o => o.CrosswindRwycc4Kt" />
-            <OptionField Draft="_limits" For="o => o.CrosswindRwycc3Kt" />
-            <OptionField Draft="_limits" For="o => o.CrosswindRwycc2Kt" />
-            <OptionField Draft="_limits" For="o => o.CrosswindRwycc1Kt" />
-        </AdvancedFields>
-        <div class="field-hint" style="max-width:640px;">@T["appSettings.aircraftLimits.demonstrated"]</div>
-    </Section>
-}
 
 <DirtyBar Visible="@BarVisible"
           Message="@BarMessage"
@@ -158,7 +138,6 @@ else if (CurrentSection == "limits")
     private bool _gsxSaved;
     private OptionsDraft<WebUiOptions> _webUi = default!;
     private OptionsDraft<FlightDataOptions> _flightData = default!;
-    private OptionsDraft<AircraftLimitsOptions> _limits = default!;
     private OptionsDraft<FuelOptions> _fuel = default!;
     private OptionsDraft<FlightOptions> _flightOptions = default!;
     private OptionsDraft<ChecklistOptions> _checklists = default!;
@@ -171,7 +150,6 @@ else if (CurrentSection == "limits")
     {
         _webUi = Draft(WebUiMonitor);
         _flightData = Draft(FlightDataMonitor);
-        _limits = Draft(AircraftLimitsMonitor);
         _fuel = Draft(FuelMonitor);
         _flightOptions = Draft(FlightOptionsMonitor);
         _checklists = Draft(ChecklistMonitor);

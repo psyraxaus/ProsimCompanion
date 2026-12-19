@@ -168,7 +168,6 @@ public sealed partial class SettingsPagesRenderTests
     [InlineData("defaults", "loadsheet", "Last-Minute Changes")]
     [InlineData("configured", "loadsheet", "Last-Minute Changes")]
     [InlineData("defaults", "checklists", "Checklists")]
-    [InlineData("defaults", "limits", "Aircraft limits")]
     public async Task AppSettings_Renders_WithoutLeakingTextIds(string fixture, string section, string card)
     {
         var configured = fixture == "configured";

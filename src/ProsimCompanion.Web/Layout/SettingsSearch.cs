@@ -40,6 +40,7 @@ public static class SettingsSearch
         ("gsxSettings", typeof(GsxSettings), null),
         ("speechSettings", typeof(SpeechSettings), null),
         ("speechStatus", typeof(SpeechSettings), "status"),
+        ("flightDeck", typeof(SpeechSettings), null),
         ("audioSettings", typeof(AudioSettings), null),
         ("cockpit", typeof(CockpitSettings), null),
         ("display", typeof(DisplaySettings), null),
@@ -66,10 +67,19 @@ public static class SettingsSearch
         ["appSettings.fuelDecision"] = "loadsheet",
         ["appSettings.diversion"] = "ofp",
         ["appSettings.restart"] = "ofp",
-        ["appSettings.aircraftLimits"] = "limits",
+        ["appSettings.aircraftLimits"] = "placards",
         // Voice First Officer (SpeechSettings.razor)
         ["speechSettings.techLog"] = "techlog",
-        ["speechSettings.smallTalk"] = "briefing",
+        ["speechSettings.smallTalk"] = "llm",
+        // The callout, flow-monitor and weather cards of Flight Deck (flightDeck.json)
+        ["flightDeck.takeoff"] = "callouts",
+        ["flightDeck.altitude"] = "callouts",
+        ["flightDeck.approach"] = "callouts",
+        ["flightDeck.names"] = "callouts",
+        ["flightDeck.cols"] = "callouts",
+        ["flightDeck.checks"] = "flow",
+        ["flightDeck.priority"] = "flow",
+        ["flightDeck.weather"] = "flow",
         ["speechSettings.foSide"] = "mcdu",
         ["speechSettings.scenario"] = "abnormals",
         ["speechSettings.devices"] = "listening",
@@ -131,6 +141,9 @@ public static class SettingsSearch
         ["appSettings.display"] = typeof(AppearanceSettings),
         ["appSettings.flightStatus"] = typeof(AppearanceSettings),
         // The SimBrief and fuel-memory cards of the Ground Services pages are on Before Flight.
+        // The wind limits are a card of the placards page (B4); the steering page is its own component.
+        ["appSettings.aircraftLimits"] = typeof(SpeechSettings),
+        ["flightDeck.steering"] = typeof(SteeringSettings),
         ["gsxSettings.simbrief"] = typeof(AppSettings),
         ["gsxSettings.fuelMemory"] = typeof(AppSettings),
     };

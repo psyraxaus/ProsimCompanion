@@ -1564,7 +1564,7 @@
           "label": "Geduld",
           "hint": "Sekunden nach dem Durchgang, bevor der FO spricht. Normalerweise setzt du es vorher selbst."
         },
-        "note": "Der feste 18.000-ft-Höhen-Callout \"transition altitude\" in settings.json hat damit nichts zu tun; diese Karte nutzt die echten Werte je Flughafen."
+        "note": "Die Zeile \"transition altitude\" der Höhen-Callouts oben ist eine feste Höhe und hat mit dieser Karte nichts zu tun; diese Karte nutzt die echten Werte je Flughafen."
       },
       "placards": {
         "title": "Klappen-Placards",

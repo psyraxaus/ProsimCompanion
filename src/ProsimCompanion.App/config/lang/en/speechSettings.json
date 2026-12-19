@@ -1564,7 +1564,7 @@
           "label": "Patience",
           "hint": "Seconds past the crossing before the FO speaks. You normally set it yourself first."
         },
-        "note": "The fixed 18,000 ft \"transition altitude\" altitude callout in settings.json is unrelated; this card uses the real figures per airport."
+        "note": "The \"transition altitude\" line of the altitude callouts above is a fixed altitude and has no relation to this card; this card uses the real figures of each airport."
       },
       "placards": {
         "title": "Flap Placards",

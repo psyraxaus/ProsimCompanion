@@ -12,6 +12,7 @@
 @inject IOptionsMonitor<AccentOptions> AccentsMonitor
 @inject IOptionsMonitor<SayIntentionsOptions> SayIntentionsMonitor
 @inject IOptionsMonitor<SopOptions> SopMonitor
+@inject IOptionsMonitor<AircraftLimitsOptions> AircraftLimitsMonitor
 @inject IOptionsMonitor<PersonaOptions> PersonaMonitor
 @inject IOptionsMonitor<CompanyOptions> CompanyMonitor
 @inject IOptionsMonitor<DebriefOptions> DebriefMonitor
@@ -863,6 +864,9 @@
         <div class="field-hint" style="max-width:640px;">@T["speechSettings.briefing.extras.contract"]</div>
     </Section>
 
+}
+@if (Shows("llm"))
+{
     <Section Title="@T["speechSettings.briefing.llm.title"]" Hint="@T["speechSettings.briefing.llm.hint"]">
         <OptionField Draft="_briefing" For="o => o.LlmEnabled" />
         <OptionField Draft="_briefing" For="o => o.StreamLlm" />
@@ -924,6 +928,7 @@
 }
 @if (Shows("callouts"))
 {
+    var calloutsOff = !_sop.Value.CalloutsEnabled;
     <Section Title="@T["speechSettings.callouts.title"]" Hint="@T["speechSettings.callouts.hint"]">
         <OptionField Draft="_sop" For="o => o.CalloutsEnabled" />
         <AdvancedFields>
@@ -931,12 +936,138 @@
         </AdvancedFields>
     </Section>
 
+    @* The words of each standard callout (rc.20, B4). Until now a callout had its switch and
+       its words in settings.json only. One line for each callout: on / off, the words the
+       First Officer says, and the speed or the radio height where it has one. *@
+    <Section Title="@T["flightDeck.takeoff.title"]" Hint="@T["flightDeck.takeoff.hint"]">
+        <div class="callout-header">
+            <span>@T["flightDeck.cols.callout"]</span><span>@T["flightDeck.cols.words"]</span><span>@T["flightDeck.cols.at"]</span>
+        </div>
+        @foreach (var row in TakeoffCallouts)
+        {
+            var callout = row.Setting;
+            var name = T[row.NameId].Value;
+            <div class="callout-row">
+                <label class="callout-name">
+                    <input type="checkbox" class="checkbox" @bind="callout.Enabled" disabled="@calloutsOff" />
+                    <span>@name</span>
+                </label>
+                <input class="text-input" type="text" @bind="callout.Text" disabled="@(calloutsOff || !callout.Enabled)"
+                       aria-label="@($"{name}: {T["flightDeck.cols.words"]}")" />
+                @if (callout is SpeedCalloutSetting speed)
+                {
+                    <span class="callout-at">
+                        <input class="number-input" type="number" min="0" max="400" step="1" @bind="speed.SpeedKt" disabled="@(calloutsOff || !callout.Enabled)"
+                               aria-label="@($"{name}: {T["flightDeck.cols.at"]}")" /> kt
+                    </span>
+                }
+                else if (callout is RadioCalloutSetting radio)
+                {
+                    <span class="callout-at">
+                        <input class="number-input" type="number" min="0" max="5000" step="10" @bind="radio.RaFt" disabled="@(calloutsOff || !callout.Enabled)"
+                               aria-label="@($"{name}: {T["flightDeck.cols.at"]}")" /> ft RA
+                    </span>
+                }
+                else
+                {
+                    <span></span>
+                }
+            </div>
+        }
+    </Section>
+
+    <Section Title="@T["flightDeck.altitude.title"]" Hint="@T["flightDeck.altitude.hint"]">
+        <div class="altitude-header">
+            <span>@T["flightDeck.cols.on"]</span><span>@T["flightDeck.cols.at"]</span><span>@T["flightDeck.cols.words"]</span><span>@T["flightDeck.altitude.direction"]</span><span></span>
+        </div>
+        @for (var i = 0; i < _sop.Value.AltitudeCallouts.Count; i++)
+        {
+            var altitude = _sop.Value.AltitudeCallouts[i];
+            <div class="altitude-row">
+                <input type="checkbox" class="checkbox" @bind="altitude.Enabled" disabled="@calloutsOff" aria-label="@T["flightDeck.cols.on"]" />
+                <span class="callout-at">
+                    <input class="number-input" type="number" min="0" max="45000" step="100" @bind="altitude.AtFt" disabled="@calloutsOff" aria-label="@T["flightDeck.cols.at"]" /> ft
+                </span>
+                <input class="text-input" type="text" @bind="altitude.Text" disabled="@calloutsOff" aria-label="@T["flightDeck.cols.words"]" />
+                <select class="select" @bind="altitude.Direction" disabled="@calloutsOff" aria-label="@T["flightDeck.altitude.direction"]">
+                    <option value="@AltitudeCalloutDirection.Both">@T["flightDeck.altitude.both"]</option>
+                    <option value="@AltitudeCalloutDirection.Climb">@T["flightDeck.altitude.climb"]</option>
+                    <option value="@AltitudeCalloutDirection.Descent">@T["flightDeck.altitude.descent"]</option>
+                </select>
+                <button type="button" class="btn secondary" disabled="@(!SopPageRules.CanRemove(_sop.Value.AltitudeCallouts))"
+                        title="@(SopPageRules.CanRemove(_sop.Value.AltitudeCallouts) ? null : T["flightDeck.cols.lastRow"].Value)"
+                        @onclick="() => SopPageRules.RemoveAltitudeCallout(_sop.Value, altitude)">@T["speechSettings.common.remove"]</button>
+            </div>
+        }
+        @if (!SopPageRules.CanRemove(_sop.Value.AltitudeCallouts))
+        {
+            <div class="field-hint" style="max-width:640px;">@T["flightDeck.cols.lastRow"]</div>
+        }
+        <div class="preset-row" style="margin-top:8px;">
+            <button type="button" class="btn secondary" @onclick="AddAltitudeCallout">@T["flightDeck.altitude.add"]</button>
+            <button type="button" class="btn secondary" @onclick="ResetAltitudeCallouts">@T["flightDeck.altitude.reset"]</button>
+        </div>
+        @{ var toGo = _sop.Value.OneThousandToGo; var toGoName = T["flightDeck.names.oneThousandToGo"].Value; }
+        <div class="callout-row" style="margin-top:12px;">
+            <label class="callout-name">
+                <input type="checkbox" class="checkbox" @bind="toGo.Enabled" disabled="@calloutsOff" />
+                <span>@toGoName</span>
+            </label>
+            <input class="text-input" type="text" @bind="toGo.Text" disabled="@(calloutsOff || !toGo.Enabled)"
+                   aria-label="@($"{toGoName}: {T["flightDeck.cols.words"]}")" />
+            <span class="callout-at">
+                <input class="number-input" type="number" min="100" max="5000" step="100" @bind="toGo.WithinFt" disabled="@(calloutsOff || !toGo.Enabled)"
+                       aria-label="@($"{toGoName}: {T["flightDeck.cols.at"]}")" /> ft
+            </span>
+        </div>
+        <div class="field-hint" style="max-width:640px;">@T["flightDeck.altitude.toGoHint"]</div>
+    </Section>
+
+    <Section Title="@T["flightDeck.approach.title"]" Hint="@T["flightDeck.approach.hint"]">
+        <div class="callout-header">
+            <span>@T["flightDeck.cols.callout"]</span><span>@T["flightDeck.cols.words"]</span><span>@T["flightDeck.cols.at"]</span>
+        </div>
+        @foreach (var row in ApproachCallouts)
+        {
+            var callout = row.Setting;
+            var name = T[row.NameId].Value;
+            <div class="callout-row">
+                <label class="callout-name">
+                    <input type="checkbox" class="checkbox" @bind="callout.Enabled" disabled="@calloutsOff" />
+                    <span>@name</span>
+                </label>
+                <input class="text-input" type="text" @bind="callout.Text" disabled="@(calloutsOff || !callout.Enabled)"
+                       aria-label="@($"{name}: {T["flightDeck.cols.words"]}")" />
+                @if (callout is SpeedCalloutSetting speed)
+                {
+                    <span class="callout-at">
+                        <input class="number-input" type="number" min="0" max="400" step="1" @bind="speed.SpeedKt" disabled="@(calloutsOff || !callout.Enabled)"
+                               aria-label="@($"{name}: {T["flightDeck.cols.at"]}")" /> kt
+                    </span>
+                }
+                else if (callout is RadioCalloutSetting radio)
+                {
+                    <span class="callout-at">
+                        <input class="number-input" type="number" min="0" max="5000" step="10" @bind="radio.RaFt" disabled="@(calloutsOff || !callout.Enabled)"
+                               aria-label="@($"{name}: {T["flightDeck.cols.at"]}")" /> ft RA
+                    </span>
+                }
+                else
+                {
+                    <span></span>
+                }
+            </div>
+        }
+    </Section>
+
     <Section Title="@T["speechSettings.callouts.transition.title"]" Hint="@T["speechSettings.callouts.transition.hint"]">
         <OptionField Draft="_sop" For="o => o.Transition.Enabled" />
         <OptionField Draft="_sop" For="o => o.Transition.DelaySeconds" />
         <div class="field-hint" style="max-width:640px;">@T["speechSettings.callouts.transition.note"]</div>
     </Section>
-
+}
+@if (Shows("placards"))
+{
     <Section Title="@T["speechSettings.callouts.placards.title"]" Hint="@T["speechSettings.callouts.placards.hint"]">
         <div class="field-hint" style="margin-bottom:8px; max-width:640px;">
             @T["speechSettings.callouts.placards.leverHint"]
@@ -963,12 +1094,15 @@
         <OptionField Draft="_sop" For="o => o.GearMaxKt" />
         <OptionField Draft="_sop" For="o => o.GearExtendMaxKt" />
         <OptionField Draft="_sop" For="o => o.GearRetractMaxKt" />
-        @* The gear-still-down switch is one of twelve FlowCheckSetting blocks and the only one
-           with a card, so its texts stay here rather than on the shared type. *@
-        <BoolField Label="@T["speechSettings.callouts.gear.stillDown.label"]"
-                   Hint="@T["speechSettings.callouts.gear.stillDown.hint"]"
-                   @bind-Value="_sop.Value.FlowMonitor.GearStillDown.Enabled" />
-        <OptionField Draft="_sop" For="o => o.FlowMonitor.GearUpAboveAglFt" />
+    </Section>
+
+    <Section Title="@T["speechSettings.callouts.advisories.title"]" Hint="@T["speechSettings.callouts.advisories.hint"]" Advanced="true">
+        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.Enabled" />
+        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.WarnWithinKt" />
+        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.CooldownSeconds" />
+        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.ApproachingText" />
+        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.ExceededText" />
+        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.GearExceededText" />
     </Section>
 
     <Section Title="@T["speechSettings.callouts.gates.title"]" Hint="@T["speechSettings.callouts.gates.hint"]">
@@ -980,7 +1114,9 @@
             <div class="gate-block">
                 <div class="gate-title">
                     <span>@T["speechSettings.callouts.gates.gateTitle", i + 1, gate.AglFt]</span>
-                    <button type="button" class="btn secondary" title="@T["speechSettings.callouts.gates.removeTitle"]"
+                    @* The last gate stays (SopPageRules): an empty list comes back as the two default gates. *@
+                    <button type="button" class="btn secondary" disabled="@(!SopPageRules.CanRemove(_sop.Value.ApproachGates))"
+                            title="@(SopPageRules.CanRemove(_sop.Value.ApproachGates) ? T["speechSettings.callouts.gates.removeTitle"].Value : T["flightDeck.cols.lastRow"].Value)"
                             @onclick="() => RemoveApproachGate(gate)">@T["speechSettings.common.remove"]</button>
                 </div>
                 <OptionField Item="gate" ItemOf="_sop" For="g => g.Enabled" Disabled="@gatesOff" />
@@ -992,6 +1128,10 @@
                 <OptionField Item="gate" ItemOf="_sop" For="g => g.MaxSinkRateFpm" Disabled="@gatesOff" />
                 <OptionField Item="gate" ItemOf="_sop" For="g => g.AnnounceStabilized" Disabled="@gatesOff" />
             </div>
+        }
+        @if (!SopPageRules.CanRemove(_sop.Value.ApproachGates))
+        {
+            <div class="field-hint" style="max-width:640px;">@T["flightDeck.cols.lastRow"]</div>
         }
         <div class="preset-row" style="margin-top:12px;">
             <button type="button" class="btn secondary" title="@T["speechSettings.callouts.gates.addTitle"]"
@@ -1009,13 +1149,123 @@
         </AdvancedFields>
     </Section>
 
-    <Section Title="@T["speechSettings.callouts.advisories.title"]" Hint="@T["speechSettings.callouts.advisories.hint"]" Advanced="true">
-        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.Enabled" />
-        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.WarnWithinKt" />
-        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.CooldownSeconds" />
-        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.ApproachingText" />
-        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.ExceededText" />
-        <OptionField Draft="_sop" For="o => o.PlacardAdvisory.GearExceededText" />
+    @* Aircraft wind limits (issue #182): A320 published demonstrated values by default. The
+       card was on "Display & Flight Data" until rc.20: one page for every limit (B4). *@
+    <Section Title="@T["appSettings.aircraftLimits.title"]" Hint="@T["appSettings.aircraftLimits.hint"]">
+        <OptionField Draft="_limits" For="o => o.MaxCrosswindTakeoffKt" />
+        <OptionField Draft="_limits" For="o => o.MaxCrosswindLandingKt" />
+        <OptionField Draft="_limits" For="o => o.MaxCrosswindWetKt" />
+        <OptionField Draft="_limits" For="o => o.MaxTailwindTakeoffKt" />
+        <OptionField Draft="_limits" For="o => o.MaxTailwindLandingKt" />
+        <AdvancedFields>
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc5Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc4Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc3Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc2Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc1Kt" />
+        </AdvancedFields>
+        <div class="field-hint" style="max-width:640px;">@T["appSettings.aircraftLimits.demonstrated"]</div>
+    </Section>
+}
+@if (Shows("flow"))
+{
+    var flowOff = !_sop.Value.FlowMonitor.Enabled;
+    var weatherOff = !_sop.Value.Weather.Enabled;
+    @* The flow monitor (rc.20, B4): one line for each check - its name and its switch. The
+       words and the priority of a check are in the fold of its line (owner, 2026-12-19). *@
+    <Section Title="@T["flightDeck.flow.title"]" Hint="@T["flightDeck.flow.hint"]">
+        <OptionField Draft="_sop" For="o => o.FlowMonitor.Enabled" />
+        <OptionField Draft="_sop" For="o => o.FlowMonitor.RateLimitSeconds" />
+        @foreach (var row in FlowChecks)
+        {
+            var check = row.Check;
+            var name = T[row.NameId].Value;
+            <div class="flow-row">
+                <label class="callout-name">
+                    <input type="checkbox" class="checkbox" @bind="check.Enabled" disabled="@flowOff" />
+                    <span>@name</span>
+                </label>
+                <details class="flow-wording">
+                    <summary>@T["flightDeck.flow.wording"]</summary>
+                    <div class="flow-wording-body">
+                        @if (row.HasWords)
+                        {
+                            <label>
+                                <span>@T["flightDeck.cols.words"]</span>
+                                <input class="text-input" type="text" @bind="check.Text" disabled="@(flowOff || !check.Enabled)" />
+                            </label>
+                        }
+                        else
+                        {
+                            <span class="field-hint">@T["flightDeck.weather.isaWords"]</span>
+                        }
+                        <label>
+                            <span>@T["flightDeck.flow.priority"]</span>
+                            <select class="select" value="@PriorityOf(check)" disabled="@(flowOff || !check.Enabled)"
+                                    @onchange="@(e => check.Priority = e.Value as string ?? "high")">
+                                @foreach (var priority in FlowPriorities)
+                                {
+                                    <option value="@priority">@T["flightDeck.priority." + priority]</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                </details>
+            </div>
+        }
+        <OptionField Draft="_sop" For="o => o.FlowMonitor.FlapsCleanAboveAglFt" Disabled="@flowOff" />
+        <OptionField Draft="_sop" For="o => o.FlowMonitor.GearUpAboveAglFt" Disabled="@flowOff" />
+    </Section>
+
+    <Section Title="@T["flightDeck.weather.title"]" Hint="@T["flightDeck.weather.hint"]">
+        <OptionField Draft="_sop" For="o => o.Weather.Enabled" />
+        @foreach (var row in WeatherChecks)
+        {
+            var check = row.Check;
+            var name = T[row.NameId].Value;
+            <div class="flow-row">
+                <label class="callout-name">
+                    <input type="checkbox" class="checkbox" @bind="check.Enabled" disabled="@weatherOff" />
+                    <span>@name</span>
+                </label>
+                <details class="flow-wording">
+                    <summary>@T["flightDeck.flow.wording"]</summary>
+                    <div class="flow-wording-body">
+                        @if (row.HasWords)
+                        {
+                            <label>
+                                <span>@T["flightDeck.cols.words"]</span>
+                                <input class="text-input" type="text" @bind="check.Text" disabled="@(weatherOff || !check.Enabled)" />
+                            </label>
+                        }
+                        else
+                        {
+                            <span class="field-hint">@T["flightDeck.weather.isaWords"]</span>
+                        }
+                        <label>
+                            <span>@T["flightDeck.flow.priority"]</span>
+                            <select class="select" value="@PriorityOf(check)" disabled="@(weatherOff || !check.Enabled)"
+                                    @onchange="@(e => check.Priority = e.Value as string ?? "high")">
+                                @foreach (var priority in FlowPriorities)
+                                {
+                                    <option value="@priority">@T["flightDeck.priority." + priority]</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                </details>
+            </div>
+        }
+        <OptionField Draft="_sop" For="o => o.Weather.IcingBeforeTakeoff" />
+        <OptionField Draft="_sop" For="o => o.Weather.IcingTatMaxC" />
+        <OptionField Draft="_sop" For="o => o.Weather.RequireVisibleMoisture" />
+        <OptionField Draft="_sop" For="o => o.Weather.MoistureVisibilityM" />
+        <OptionField Draft="_sop" For="o => o.Weather.AntiIceClearC" />
+        <OptionField Draft="_sop" For="o => o.Weather.AntiIceDwellSeconds" />
+        <OptionField Draft="_sop" For="o => o.Weather.IsaDeviationThresholdC" />
+        <OptionField Draft="_sop" For="o => o.Weather.IcingSatMinC" />
+        <OptionField Draft="_sop" For="o => o.Weather.IcingRaiseSeconds" />
+        <OptionField Draft="_sop" For="o => o.Weather.IcingResolveSeconds" />
     </Section>
 
     <Section Title="@T["speechSettings.callouts.monitoring.title"]" Hint="@T["speechSettings.callouts.monitoring.hint"]">
@@ -1040,10 +1290,6 @@
         <OptionField Draft="_sop" For="o => o.Monitoring.DestinationWeather.MinutesBetweenAnnouncements" />
         <OptionField Draft="_sop" For="o => o.Monitoring.DestinationWeather.AnnounceAtisChange" />
         <OptionField Draft="_sop" For="o => o.Monitoring.DestinationWeather.AnnounceAtisBroadcast" />
-        <OptionField Draft="_sop" For="o => o.Weather.IcingBeforeTakeoff" />
-        <OptionField Draft="_sop" For="o => o.Weather.IcingSatMinC" />
-        <OptionField Draft="_sop" For="o => o.Weather.IcingRaiseSeconds" />
-        <OptionField Draft="_sop" For="o => o.Weather.IcingResolveSeconds" />
 
         <OptionField Draft="_sop" For="o => o.Monitoring.Readbacks.Enabled" />
         <OptionField Draft="_sop" For="o => o.Monitoring.Readbacks.AltimeterToleranceHpa" />
@@ -1144,11 +1390,68 @@
 
     private void ResetFlapPlacards() => _sop.Value.FlapPlacards = [.. SopOptions.DefaultFlapPlacards];
 
+    // ---- The callout and flow-monitor lines (rc.20, B4): a name from the pack, the block of sop ----
+
+    private (string NameId, CalloutSetting Setting)[] TakeoffCallouts =>
+    [
+        ("flightDeck.names.thrustSet", _sop.Value.ThrustSet),
+        ("flightDeck.names.hundredKnots", _sop.Value.HundredKnots),
+        ("flightDeck.names.v1", _sop.Value.V1),
+        ("flightDeck.names.rotate", _sop.Value.Rotate),
+        ("flightDeck.names.v2", _sop.Value.V2),
+        ("flightDeck.names.positiveClimb", _sop.Value.PositiveClimb),
+    ];
+
+    private (string NameId, CalloutSetting Setting)[] ApproachCallouts =>
+    [
+        ("flightDeck.names.oneThousand", _sop.Value.OneThousand),
+        ("flightDeck.names.fiveHundred", _sop.Value.FiveHundred),
+        ("flightDeck.names.hundredAbove", _sop.Value.HundredAbove),
+        ("flightDeck.names.minimums", _sop.Value.Minimums),
+        ("flightDeck.names.spoilers", _sop.Value.Spoilers),
+        ("flightDeck.names.reverseGreen", _sop.Value.ReverseGreen),
+        ("flightDeck.names.decelSpeed", _sop.Value.DecelSpeed),
+    ];
+
+    private (string NameId, FlowCheckSetting Check, bool HasWords)[] FlowChecks =>
+    [
+        ("flightDeck.checks.landingLightsOn", _sop.Value.FlowMonitor.LandingLightsAboveCeiling, true),
+        ("flightDeck.checks.landingLightsOff", _sop.Value.FlowMonitor.LandingLightsBelowCeiling, true),
+        ("flightDeck.checks.flaps", _sop.Value.FlowMonitor.FlapsNotRetracted, true),
+        ("flightDeck.checks.gear", _sop.Value.FlowMonitor.GearStillDown, true),
+        ("flightDeck.checks.parkBrake", _sop.Value.FlowMonitor.ParkingBrakeWithThrust, true),
+        ("flightDeck.checks.seatbelts", _sop.Value.FlowMonitor.SeatbeltSignsOff, true),
+        ("flightDeck.checks.beacon", _sop.Value.FlowMonitor.BeaconOffEngineRunning, true),
+        ("flightDeck.checks.spoilers", _sop.Value.FlowMonitor.SpoilersNotArmed, true),
+        ("flightDeck.checks.transponder", _sop.Value.FlowMonitor.TransponderNotSet, true),
+    ];
+
+    // The words of the ISA note are built from the value: its Text is not read.
+    private (string NameId, FlowCheckSetting Check, bool HasWords)[] WeatherChecks =>
+    [
+        ("flightDeck.checks.icing", _sop.Value.Weather.IcingConditions, true),
+        ("flightDeck.checks.antiIce", _sop.Value.Weather.AntiIceLeftOn, true),
+        ("flightDeck.checks.isa", _sop.Value.Weather.IsaDeviation, false),
+    ];
+
+    // SpeechPriority names; a value that is none of them is spoken as "high".
+    private static readonly string[] FlowPriorities = ["low", "normal", "high", "critical"];
+
+    private static string PriorityOf(FlowCheckSetting check)
+    {
+        var name = (check.Priority ?? "").Trim().ToLowerInvariant();
+        return Array.IndexOf(FlowPriorities, name) >= 0 ? name : "high";
+    }
+
+    private void AddAltitudeCallout() => _sop.Value.AltitudeCallouts.Add(new AltitudeCallout { Enabled = true });
+
+    private void ResetAltitudeCallouts() => _sop.Value.AltitudeCallouts = [.. SopOptions.DefaultAltitudeCallouts];
+
     // ---- Approach gates (airline SOPs differ: 1000/500, 1000 only, an extra 1500 ft gate) ----
 
     private void ResetApproachGates() => _sop.Value.ApproachGates = [.. SopOptions.DefaultApproachGates];
 
-    private void RemoveApproachGate(ApproachGate gate) => _sop.Value.ApproachGates.Remove(gate);
+    private void RemoveApproachGate(ApproachGate gate) => SopPageRules.RemoveApproachGate(_sop.Value, gate);
 
     private void AddApproachGate()
     {
@@ -1296,6 +1599,7 @@
     private OptionsDraft<AccentOptions> _accents = default!;
     private OptionsDraft<SayIntentionsOptions> _sayIntentions = default!;
     private OptionsDraft<SopOptions> _sop = default!;
+    private OptionsDraft<AircraftLimitsOptions> _limits = default!;
     private OptionsDraft<PersonaOptions> _persona = default!;
     private OptionsDraft<CompanyOptions> _company = default!;
     private OptionsDraft<DebriefOptions> _debrief = default!;
@@ -1497,6 +1801,7 @@
         _accents = Draft(AccentsMonitor);
         _sayIntentions = Draft(SayIntentionsMonitor);
         _sop = Draft(SopMonitor);
+        _limits = Draft(AircraftLimitsMonitor);
         _persona = Draft(PersonaMonitor);
         _company = Draft(CompanyMonitor);
         _debrief = Draft(DebriefMonitor);

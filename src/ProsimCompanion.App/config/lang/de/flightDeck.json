@@ -1,0 +1,130 @@
+{
+  "flightDeck": {
+    "takeoff": {
+      "title": "Callouts beim Start",
+      "hint": "Was der First Officer beim Startlauf und beim Abheben ausruft"
+    },
+    "altitude": {
+      "title": "Höhen-Callouts",
+      "hint": "Ausrufe in festen Höhen und der Ausruf vor der gewählten Höhe",
+      "direction": "Richtung",
+      "both": "Steig- und Sinkflug",
+      "climb": "Nur Steigflug",
+      "descent": "Nur Sinkflug",
+      "add": "Höhe hinzufügen",
+      "reset": "Auf Standard zurücksetzen",
+      "toGoHint": "„One thousand to go“ wird so viele Fuß vor der am FCU gewählten Höhe ausgerufen."
+    },
+    "approach": {
+      "title": "Callouts für Anflug und Landung",
+      "hint": "Die Funkhöhen-Ausrufe, die Minimum-Ausrufe und die Ausrufe beim Ausrollen"
+    },
+    "cols": {
+      "callout": "Callout",
+      "words": "Gesprochene Worte",
+      "at": "Bei",
+      "on": "Ein",
+      "lastRow": "Die letzte Zeile kann nicht entfernt werden: Eine leere Tabelle erhält wieder die Standardzeilen. Schalten Sie eine Zeile aus, um sie stummzuschalten."
+    },
+    "names": {
+      "thrustSet": "Schub gesetzt",
+      "hundredKnots": "Einhundert Knoten",
+      "v1": "V1",
+      "rotate": "Rotieren",
+      "v2": "V2",
+      "positiveClimb": "Positive Steigrate",
+      "oneThousandToGo": "Tausend Fuß vor der Höhe",
+      "oneThousand": "Eintausend (Funkhöhe)",
+      "fiveHundred": "Fünfhundert (Funkhöhe)",
+      "hundredAbove": "Einhundert über Minimum",
+      "minimums": "Minimum",
+      "spoilers": "Spoiler nach dem Aufsetzen",
+      "reverseGreen": "Umkehrschub grün",
+      "decelSpeed": "Geschwindigkeitsausruf beim Ausrollen"
+    },
+    "flow": {
+      "title": "Prüfungen des Flow-Monitors",
+      "hint": "Der First Officer sagt Ihnen, wenn ein Flow-Punkt vergessen wurde",
+      "enabled": {
+        "label": "Flow-Monitor",
+        "hint": "Ein Schalter für alle Prüfungen dieser Karte."
+      },
+      "rateLimit": {
+        "label": "Zeit zwischen Wiederholungen",
+        "hint": "Derselbe Hinweis wird vor Ablauf dieser Zeit nicht wiederholt."
+      },
+      "flapsClean": {
+        "label": "Klappen eingefahren bis",
+        "hint": "Oberhalb dieser Höhe im Steigflug lösen noch ausgefahrene Klappen den Hinweis aus."
+      },
+      "wording": "Wortlaut und Priorität",
+      "priority": "Priorität"
+    },
+    "priority": {
+      "low": "Niedrig",
+      "normal": "Normal",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "checks": {
+      "landingLightsOn": "Landescheinwerfer im Steigflug noch an",
+      "landingLightsOff": "Landescheinwerfer im Sinkflug aus",
+      "flaps": "Klappen im Steigflug noch ausgefahren",
+      "gear": "Fahrwerk im Steigflug noch ausgefahren",
+      "parkBrake": "Parkbremse gesetzt bei Schub",
+      "seatbelts": "Anschnallzeichen in niedriger Höhe aus",
+      "beacon": "Beacon aus bei laufendem Triebwerk",
+      "spoilers": "Spoiler im Anflug nicht scharf",
+      "transponder": "Transponder für den Start nicht gesetzt",
+      "icing": "Vereisungsbedingungen bei ausgeschaltetem Triebwerks-Anti-Ice",
+      "antiIce": "Anti-Ice außerhalb von Vereisungsbedingungen noch an",
+      "isa": "Temperatur weit vom Standard am Ende des Steigflugs"
+    },
+    "weather": {
+      "title": "Wetterhinweise",
+      "hint": "Hinweise des First Officers zu Vereisung, Anti-Ice und Temperatur",
+      "enabled": {
+        "label": "Wetterhinweise",
+        "hint": "Ein Schalter für die drei Hinweise dieser Karte."
+      },
+      "isaWords": "Der Wortlaut dieses Hinweises wird aus dem Messwert gebildet.",
+      "icingTat": {
+        "label": "Vereisung bei oder unter",
+        "hint": "Gesamtlufttemperatur, bei oder unter der Vereisung möglich ist."
+      },
+      "moisture": {
+        "label": "Nur bei sichtbarer Feuchtigkeit",
+        "hint": "Vereisung braucht Wolken oder geringe Sicht. Aus: die Temperatur allein genügt."
+      },
+      "moistureVis": {
+        "label": "Sicht, die als Feuchtigkeit zählt",
+        "hint": "Bei oder unter dieser Sicht zählt Nebel oder Dunst als sichtbare Feuchtigkeit."
+      },
+      "antiIceClear": {
+        "label": "Anti-Ice nicht nötig über",
+        "hint": "Über dieser Gesamtlufttemperatur löst noch eingeschaltetes Anti-Ice den Hinweis aus."
+      },
+      "antiIceDwell": {
+        "label": "Wartezeit vor dem Anti-Ice-Hinweis",
+        "hint": "Die Bedingung muss so lange bestehen. Eine kurze warme Schicht löst keinen Hinweis aus."
+      },
+      "isaThreshold": {
+        "label": "Temperaturhinweis ab",
+        "hint": "Der Hinweis kommt, wenn die Temperatur am Ende des Steigflugs so weit vom Standard abweicht."
+      }
+    },
+    "steering": {
+      "title": "Bugradlenkung",
+      "hint": "Geplant: in dieser Version nicht verfügbar",
+      "note": "Die App erhält eine eigene Bugradlenkung. Dies sind die Einstellungen, die sie haben wird. Sie bewirken jetzt nichts. Die reine Lenkungsaufzeichnung finden Sie hier:",
+      "enabled": "Bugradlenkung durch die App",
+      "axis": "Achsenquelle",
+      "tillerAngle": "Größter Tiller-Winkel",
+      "pedalAngle": "Größter Pedal-Winkel",
+      "tillerFade": "Ausblendgeschwindigkeiten des Tillers",
+      "pedalFade": "Ausblendgeschwindigkeiten der Pedale",
+      "deadZone": "Totzone",
+      "pedalDisconnect": "Pedal-Trennung"
+    }
+  }
+}

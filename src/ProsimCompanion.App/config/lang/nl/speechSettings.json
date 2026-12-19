@@ -1564,7 +1564,7 @@
           "label": "Geduld",
           "hint": "Seconden na de passage voordat de FO spreekt. Normaal zet je het zelf eerst."
         },
-        "note": "De vaste \"transition altitude\"-hoogtecallout op 18.000 ft in settings.json staat hier los van; deze kaart gebruikt de echte waarden per luchthaven."
+        "note": "De regel \"transition altitude\" van de hoogte-callouts hierboven is een vaste hoogte en staat los van deze kaart; deze kaart gebruikt de echte waarden per luchthaven."
       },
       "placards": {
         "title": "Flap-placards",

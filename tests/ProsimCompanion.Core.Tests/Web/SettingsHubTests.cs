@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Localization;
 using ProsimCompanion.Web.Components;
 using ProsimCompanion.Web.Layout;
@@ -27,7 +28,11 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/flight-deck/mcdu", "flightDeck", "mcdu")]
     [InlineData("settings/crew/ground-crew", "voiceCrew", "groundCrew")]
     [InlineData("settings/before-flight/techlog", "beforeFlight", "techlog")]
-    [InlineData("settings/llm/model", "llm", "briefing")]
+    [InlineData("settings/llm/model", "llm", "llm")]
+    [InlineData("settings/flight-deck/placards", "flightDeck", "placards")]
+    [InlineData("settings/flight-deck/flow", "flightDeck", "flow")]
+    [InlineData("settings/flight-deck/briefings", "flightDeck", "briefing")]
+    [InlineData("settings/flight-deck/steering", "flightDeck", null)]
     [InlineData("settings/ground/pushback", "gsx", "pushback")]
     [InlineData("settings/hardware/audio/mixer", "devices", "mixer")]
     [InlineData("settings/hardware/screen/apply", "devices", "apply")]
@@ -39,7 +44,6 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/before-flight/loadsheet", "beforeFlight", "loadsheet")]
     [InlineData("settings/before-flight/company", "beforeFlight", "company")]
     [InlineData("settings/flight-deck/checklists", "flightDeck", "checklists")]
-    [InlineData("settings/flight-deck/limits", "flightDeck", "limits")]
     [InlineData("settings/radio/weather", "radio", "weather")]
     [InlineData("settings/hardware/vjoy", "devices", "relay")]
     public void FindPage_GivesTheGroupAndTheSectionOfTheComponent(string path, string group, string? section)
@@ -105,7 +109,7 @@ public sealed partial class SettingsHubTests
         var sections = SettingsNav.SpeechSections.Select(s => s.Section).ToList();
 
         Assert.Equal(sections.Count, sections.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(14, sections.Count); // 16 old sections on 14 pages since B3 (+ cabin wording)
+        Assert.Equal(17, sections.Count); // B3: 16 old sections on 14 pages; B4: + placards, flow, the briefings page
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, null));
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "no-such-section"));
         Assert.Equal("callouts", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "CALLOUTS"));
@@ -140,6 +144,59 @@ public sealed partial class SettingsHubTests
         Assert.Equal("settings/ground/link", SettingsNav.HrefOf<ProsimCompanion.Web.Pages.GsxSettings>("connection"));
         Assert.Equal("settings/crew/first-officer", SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SpeechSettings>("persona"));
         Assert.Equal("settings/crew/voices", SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SpeechSettings>("providers"));
+    }
+
+    /// <summary>The callouts and the flow checks are row types that many blocks of sop share,
+    /// so no field description can name one of them. This holds each block to a line on its
+    /// page: a new callout or check in SopOptions without a line fails here (rc.20, B4).</summary>
+    [Fact]
+    public void EveryCalloutAndFlowCheck_HasALineOnItsPage()
+    {
+        var page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", "SpeechSettings.razor"));
+        var english = English().Strings;
+        var missing = new List<string>();
+
+        void Walk(Type type, string path)
+        {
+            foreach (var property in type.GetProperties())
+            {
+                var at = path + "." + property.Name;
+                if (typeof(CalloutSetting).IsAssignableFrom(property.PropertyType) || property.PropertyType == typeof(FlowCheckSetting))
+                {
+                    var line = System.Text.RegularExpressions.Regex.Match(page, @"\(""(?<id>flightDeck\.(?:names|checks)\.\w+)"", " + System.Text.RegularExpressions.Regex.Escape(at) + @"[,)]");
+                    if (!line.Success || !english.ContainsKey(line.Groups["id"].Value))
+                    {
+                        missing.Add(at);
+                    }
+                }
+                else if (property.PropertyType == typeof(FlowMonitorOptions) || property.PropertyType == typeof(SopWeatherOptions))
+                {
+                    Walk(property.PropertyType, at);
+                }
+            }
+        }
+
+        Walk(typeof(SopOptions), "_sop.Value");
+
+        Assert.True(missing.Count == 0, "No line on Flight Deck for: " + string.Join(", ", missing));
+        Assert.Contains("_sop.Value.OneThousandToGo", page, StringComparison.Ordinal);
+        Assert.Contains("_sop.Value.AltitudeCallouts[i]", page, StringComparison.Ordinal);
+    }
+
+    /// <summary>The steering page is reserved (C2 is not built): it shows the planned fields
+    /// greyed out and reads and writes no setting.</summary>
+    [Fact]
+    public void TheSteeringPage_IsReserved_EveryFieldDisabled_NoSetting()
+    {
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", "SteeringSettings.razor"));
+        var english = English().Strings;
+
+        Assert.DoesNotContain("IOptionsMonitor", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("SettingsPageBase", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("@bind", source, StringComparison.Ordinal);
+        Assert.Contains(@"<input class=""text-input"" type=""text"" disabled", source, StringComparison.Ordinal);
+        Assert.Equal(8, ProsimCompanion.Web.Pages.SteeringSettings.PlannedFields.Length);
+        Assert.All(ProsimCompanion.Web.Pages.SteeringSettings.PlannedFields, field => Assert.True(english.ContainsKey("flightDeck.steering." + field), field));
     }
 
     /// <summary>The live status cards above the settings start closed on the two pages that
@@ -196,7 +253,7 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/speech/callouts", "settings/flight-deck/callouts")]
     [InlineData("settings/speech/sterile", "settings/flight-deck/sterile")]
     [InlineData("settings/speech/sayIntentions", "settings/radio/link")]
-    [InlineData("settings/speech/briefing", "settings/llm/model")]
+    [InlineData("settings/speech/briefing", "settings/flight-deck/briefings")]
     [InlineData("settings/speech/groundCrew", "settings/crew/ground-crew")]
     [InlineData("settings/speech/company", "settings/before-flight/company")]
     [InlineData("settings/speech/techlog", "settings/before-flight/techlog")]
@@ -251,8 +308,9 @@ public sealed partial class SettingsHubTests
         // No old address of their own: the Setup page had the hub's address, and the pages
         // cut out of the Setup page and the flight-data page (B2) are new.
         Assert.Equal(
-            ["settings/setup/connections", "settings/setup/web", "settings/before-flight/ofp", "settings/flight-deck/checklists",
-                "settings/flight-deck/limits", "settings/radio/weather", "settings/crew/cabin-wording", "settings/hardware/vjoy"],
+            ["settings/setup/connections", "settings/setup/web", "settings/before-flight/ofp", "settings/flight-deck/placards",
+                "settings/flight-deck/flow", "settings/flight-deck/checklists", "settings/flight-deck/steering",
+                "settings/radio/weather", "settings/crew/cabin-wording", "settings/llm/model", "settings/hardware/vjoy"],
             SettingsNav.AllItems.Where(i => i.OldHref.Length == 0).Select(i => i.Href));
 
         foreach (var item in old)
@@ -339,7 +397,13 @@ public sealed partial class SettingsHubTests
     [InlineData("appSettings.loadsheets", "beforeFlight", "loadsheet", "settings/before-flight/loadsheet")]
     [InlineData("appSettings.restart", "beforeFlight", "ofp", "settings/before-flight/ofp")]
     [InlineData("appSettings.checklists", "flightDeck", "checklists", "settings/flight-deck/checklists")]
-    [InlineData("appSettings.aircraftLimits", "flightDeck", "limits", "settings/flight-deck/limits")]
+    [InlineData("appSettings.aircraftLimits", "flightDeck", "placards", "settings/flight-deck/placards")]
+    [InlineData("flightDeck.takeoff", "flightDeck", "callouts", "settings/flight-deck/callouts")]
+    [InlineData("flightDeck.flow", "flightDeck", "flow", "settings/flight-deck/flow")]
+    [InlineData("flightDeck.checks", "flightDeck", "flow", "settings/flight-deck/flow")]
+    [InlineData("flightDeck.weather", "flightDeck", "flow", "settings/flight-deck/flow")]
+    [InlineData("flightDeck.steering", "flightDeck", null, "settings/flight-deck/steering")]
+    [InlineData("speechSettings.briefing", "flightDeck", "briefing", "settings/flight-deck/briefings")]
     [InlineData("appSettings.display", "setup", null, "settings/setup/appearance")]
     [InlineData("appSettings.flightStatus", "setup", null, "settings/setup/appearance")]
     [InlineData("appearance.theme", "setup", null, "settings/setup/appearance")]
@@ -355,7 +419,7 @@ public sealed partial class SettingsHubTests
     [InlineData("gsxSettings.equipment", "gsx", "doors", "settings/ground/doors")]
     [InlineData("gsxSettings.deice", "gsx", "questions", "settings/ground/deicing")]
     [InlineData("gsxSettings.timeouts", "gsx", "status", "settings/ground/link")]
-    [InlineData("speechSettings.smallTalk", "llm", "briefing", "settings/llm/model")]
+    [InlineData("speechSettings.smallTalk", "llm", "llm", "settings/llm/model")]
     [InlineData("speechSettings.techLog", "beforeFlight", "techlog", "settings/before-flight/techlog")]
     [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/ground/link")]
     [InlineData("audioSettings.housekeeping", "devices", "advanced", "settings/hardware/audio/advanced")]

@@ -1,0 +1,130 @@
+{
+  "flightDeck": {
+    "takeoff": {
+      "title": "Callouts de despegue",
+      "hint": "Lo que el First Officer anuncia en la carrera de despegue y en la rotación"
+    },
+    "altitude": {
+      "title": "Callouts de altitud",
+      "hint": "Anuncios a altitudes fijas y el anuncio antes de la altitud seleccionada",
+      "direction": "Sentido",
+      "both": "Ascenso y descenso",
+      "climb": "Solo ascenso",
+      "descent": "Solo descenso",
+      "add": "Añadir altitud",
+      "reset": "Restablecer valores",
+      "toGoHint": "\"One thousand to go\" se anuncia a estos pies de la altitud seleccionada en la FCU."
+    },
+    "approach": {
+      "title": "Callouts de aproximación y aterrizaje",
+      "hint": "Los anuncios de radioaltura, de mínimos y de la carrera de aterrizaje"
+    },
+    "cols": {
+      "callout": "Callout",
+      "words": "Palabras habladas",
+      "at": "A",
+      "on": "Activo",
+      "lastRow": "La última línea no se puede quitar: una tabla vacía recibe otra vez las líneas predeterminadas. Apague una línea para silenciarla."
+    },
+    "names": {
+      "thrustSet": "Empuje ajustado",
+      "hundredKnots": "Cien nudos",
+      "v1": "V1",
+      "rotate": "Rotación",
+      "v2": "V2",
+      "positiveClimb": "Ascenso positivo",
+      "oneThousandToGo": "Mil pies para la altitud",
+      "oneThousand": "Mil (radioaltura)",
+      "fiveHundred": "Quinientos (radioaltura)",
+      "hundredAbove": "Cien sobre mínimos",
+      "minimums": "Mínimos",
+      "spoilers": "Spoilers tras la toma",
+      "reverseGreen": "Reversa en verde",
+      "decelSpeed": "Anuncio de velocidad en la carrera de aterrizaje"
+    },
+    "flow": {
+      "title": "Comprobaciones del monitor de flujos",
+      "hint": "El First Officer le avisa cuando se olvidó un punto del flujo",
+      "enabled": {
+        "label": "Monitor de flujos",
+        "hint": "Un interruptor para todas las comprobaciones de esta tarjeta."
+      },
+      "rateLimit": {
+        "label": "Tiempo entre repeticiones",
+        "hint": "El mismo aviso no se repite antes de este tiempo."
+      },
+      "flapsClean": {
+        "label": "Flaps arriba antes de",
+        "hint": "Por encima de esta altura en el ascenso, los flaps aún extendidos dan el aviso."
+      },
+      "wording": "Frase y prioridad",
+      "priority": "Prioridad"
+    },
+    "priority": {
+      "low": "Baja",
+      "normal": "Normal",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "checks": {
+      "landingLightsOn": "Luces de aterrizaje aún encendidas en el ascenso",
+      "landingLightsOff": "Luces de aterrizaje apagadas en el descenso",
+      "flaps": "Flaps aún extendidos en el ascenso",
+      "gear": "Tren aún abajo en el ascenso",
+      "parkBrake": "Freno de estacionamiento puesto con empuje",
+      "seatbelts": "Señales de cinturones apagadas a baja altitud",
+      "beacon": "Beacon apagado con un motor en marcha",
+      "spoilers": "Spoilers sin armar en la aproximación",
+      "transponder": "Transpondedor sin ajustar para el despegue",
+      "icing": "Condiciones de engelamiento con el antihielo de motores apagado",
+      "antiIce": "Antihielo encendido fuera de condiciones de engelamiento",
+      "isa": "Temperatura lejos de la estándar al final del ascenso"
+    },
+    "weather": {
+      "title": "Avisos meteorológicos",
+      "hint": "Notas del First Officer sobre engelamiento, antihielo y temperatura",
+      "enabled": {
+        "label": "Avisos meteorológicos",
+        "hint": "Un interruptor para los tres avisos de esta tarjeta."
+      },
+      "isaWords": "La frase de esta nota se forma con el valor medido.",
+      "icingTat": {
+        "label": "Engelamiento a o por debajo de",
+        "hint": "Temperatura total del aire a la cual o por debajo de la cual es posible el engelamiento."
+      },
+      "moisture": {
+        "label": "Solo con humedad visible",
+        "hint": "El engelamiento necesita nubes o poca visibilidad. Apagado: basta la temperatura."
+      },
+      "moistureVis": {
+        "label": "Visibilidad que cuenta como humedad",
+        "hint": "A esta visibilidad o menos, la niebla o la neblina cuentan como humedad visible."
+      },
+      "antiIceClear": {
+        "label": "Antihielo no necesario por encima de",
+        "hint": "Por encima de esta temperatura total, el antihielo aún encendido da el aviso."
+      },
+      "antiIceDwell": {
+        "label": "Espera antes del aviso de antihielo",
+        "hint": "La condición debe mantenerse este tiempo. Una capa cálida breve no da aviso."
+      },
+      "isaThreshold": {
+        "label": "Nota de temperatura desde",
+        "hint": "La nota llega cuando la temperatura difiere esto de la estándar al final del ascenso."
+      }
+    },
+    "steering": {
+      "title": "Dirección de la rueda de morro",
+      "hint": "Previsto: no disponible en esta versión",
+      "note": "La aplicación tendrá su propia función de dirección de la rueda de morro. Estos son los ajustes que tendrá. Ahora no hacen nada. El registro de dirección, solo de lectura, está aquí:",
+      "enabled": "Dirección de la rueda de morro por la aplicación",
+      "axis": "Origen del eje",
+      "tillerAngle": "Ángulo máximo del tiller",
+      "pedalAngle": "Ángulo máximo de los pedales",
+      "tillerFade": "Velocidades de atenuación del tiller",
+      "pedalFade": "Velocidades de atenuación de los pedales",
+      "deadZone": "Zona muerta",
+      "pedalDisconnect": "Desconexión de pedales"
+    }
+  }
+}

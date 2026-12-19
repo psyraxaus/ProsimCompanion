@@ -1,0 +1,33 @@
+@* Flight Deck → Steering: a reserved page (rc.20, B4; owner decision 6 of the layout review,
+   2026-12-19). The app's own nose-wheel steering function (work package C2) is not built.
+   The page shows the fields that function will have, all greyed out, so the pilot knows
+   where they will be. It reads and writes no setting. The read-only steering probe (CL) is
+   on the Diagnostics page; the link goes there. *@
+@inject IStringLocalizer T
+
+<PageTitle>@T["settings.nav.flightDeck.steering"] — ProsimCompanion</PageTitle>
+<h1 class="sr-only">@T["settings.nav.flightDeck.steering"]</h1>
+
+<Section Title="@T["flightDeck.steering.title"]" Hint="@T["flightDeck.steering.hint"]">
+    <div class="field-hint" style="max-width:640px; margin-bottom:10px;">
+        @T["flightDeck.steering.note"]
+        <a href="@(SettingsNav.HrefOf<DiagnosticsSettings>())">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<DiagnosticsSettings>())</a>
+    </div>
+    @foreach (var field in PlannedFields)
+    {
+        var label = T["flightDeck.steering." + field].Value;
+        <div class="field field-planned">
+            <span class="field-label">@label</span>
+            <div class="field-control">
+                <input class="text-input" type="text" disabled placeholder="—" aria-label="@label" />
+            </div>
+        </div>
+    }
+</Section>
+
+@code {
+    /// <summary>The fields of the planned steering function, in the order of the proposal.
+    /// Names only: no option exists for them.</summary>
+    public static readonly string[] PlannedFields =
+        ["enabled", "axis", "tillerAngle", "pedalAngle", "tillerFade", "pedalFade", "deadZone", "pedalDisconnect"];
+}

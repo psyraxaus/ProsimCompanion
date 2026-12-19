@@ -29,7 +29,7 @@ public sealed partial class SettingsPagesRenderTests
         var data = new TheoryData<string, string?, string>();
         foreach (var fixture in new[] { "defaults", "configured" })
         {
-            foreach (var section in new[] { "general", "persona", "listening", "sterile", "voices", "groundCrew", "cabin", "cabinWording", "company", "techlog", "sayIntentions", "mcdu", "briefing", "callouts", "abnormals" })
+            foreach (var section in new[] { "general", "persona", "listening", "sterile", "voices", "groundCrew", "cabin", "cabinWording", "company", "techlog", "sayIntentions", "mcdu", "briefing", "llm", "callouts", "placards", "flow", "abnormals" })
             {
                 data.Add(section, null, fixture);
             }
@@ -86,6 +86,7 @@ public sealed partial class SettingsPagesRenderTests
             CommsHandover = { Enabled = configured, HoldingPointToCaptain = !configured },
             FrequencyMonitorEnabled = !configured,
         });
+        Options(services, new AircraftLimitsOptions()); // the wind limits card of the placards page (B4)
         Options(services, new SopOptions { Stabilized = { Enabled = !configured, RequireThrustStabilized = configured }, PlacardAdvisory = { Enabled = !configured }, Monitoring = { FuelCheck = { Enabled = configured }, GrossErrorCheck = { Enabled = configured }, DestinationWeather = { Enabled = configured }, Readbacks = { Enabled = configured } } });
         Options(services, new PersonaOptions { Enabled = configured, StyleAdvisories = !configured });
         Options(services, new CompanyOptions { Enabled = !configured, CruiseMessages = configured });

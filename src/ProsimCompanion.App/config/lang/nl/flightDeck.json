@@ -1,0 +1,130 @@
+{
+  "flightDeck": {
+    "takeoff": {
+      "title": "Callouts bij de start",
+      "hint": "Wat de First Officer roept tijdens de startrol en het loskomen"
+    },
+    "altitude": {
+      "title": "Hoogte-callouts",
+      "hint": "Meldingen op vaste hoogtes en de melding vóór de geselecteerde hoogte",
+      "direction": "Richting",
+      "both": "Klim en daling",
+      "climb": "Alleen klim",
+      "descent": "Alleen daling",
+      "add": "Hoogte toevoegen",
+      "reset": "Standaard herstellen",
+      "toGoHint": "\"One thousand to go\" wordt dit aantal voet vóór de op de FCU geselecteerde hoogte geroepen."
+    },
+    "approach": {
+      "title": "Callouts bij nadering en landing",
+      "hint": "De radiohoogtemeldingen, de minimummeldingen en de meldingen van de uitrol"
+    },
+    "cols": {
+      "callout": "Callout",
+      "words": "Gesproken woorden",
+      "at": "Bij",
+      "on": "Aan",
+      "lastRow": "De laatste regel kan niet worden verwijderd: een lege tabel krijgt de standaardregels terug. Zet een regel uit om die stil te maken."
+    },
+    "names": {
+      "thrustSet": "Stuwkracht gezet",
+      "hundredKnots": "Honderd knopen",
+      "v1": "V1",
+      "rotate": "Roteren",
+      "v2": "V2",
+      "positiveClimb": "Positieve klim",
+      "oneThousandToGo": "Duizend voet voor de hoogte",
+      "oneThousand": "Duizend (radiohoogte)",
+      "fiveHundred": "Vijfhonderd (radiohoogte)",
+      "hundredAbove": "Honderd boven minimum",
+      "minimums": "Minimum",
+      "spoilers": "Spoilers na de landing",
+      "reverseGreen": "Reverse groen",
+      "decelSpeed": "Snelheidsmelding in de uitrol"
+    },
+    "flow": {
+      "title": "Controles van de flow-monitor",
+      "hint": "De First Officer meldt het wanneer een flow-item is vergeten",
+      "enabled": {
+        "label": "Flow-monitor",
+        "hint": "Eén schakelaar voor alle controles van deze kaart."
+      },
+      "rateLimit": {
+        "label": "Tijd tussen herhalingen",
+        "hint": "Dezelfde herinnering wordt niet eerder dan na deze tijd herhaald."
+      },
+      "flapsClean": {
+        "label": "Flaps in vóór",
+        "hint": "Boven deze hoogte in de klim geven flaps die nog uit staan de herinnering."
+      },
+      "wording": "Bewoording en prioriteit",
+      "priority": "Prioriteit"
+    },
+    "priority": {
+      "low": "Laag",
+      "normal": "Normaal",
+      "high": "Hoog",
+      "critical": "Kritiek"
+    },
+    "checks": {
+      "landingLightsOn": "Landingslichten nog aan in de klim",
+      "landingLightsOff": "Landingslichten uit in de daling",
+      "flaps": "Flaps nog uit in de klim",
+      "gear": "Landingsgestel nog uit in de klim",
+      "parkBrake": "Parkeerrem erop met stuwkracht",
+      "seatbelts": "Riemen-vast-teken uit op lage hoogte",
+      "beacon": "Beacon uit met een draaiende motor",
+      "spoilers": "Spoilers niet gewapend in de nadering",
+      "transponder": "Transponder niet gezet voor de start",
+      "icing": "IJsvorming met motor-anti-ice uit",
+      "antiIce": "Anti-ice nog aan buiten ijsvorming",
+      "isa": "Temperatuur ver van standaard aan het einde van de klim"
+    },
+    "weather": {
+      "title": "Weeradviezen",
+      "hint": "Opmerkingen van de First Officer over ijsvorming, anti-ice en temperatuur",
+      "enabled": {
+        "label": "Weeradviezen",
+        "hint": "Eén schakelaar voor de drie adviezen van deze kaart."
+      },
+      "isaWords": "De woorden van deze opmerking worden uit de gemeten waarde gemaakt.",
+      "icingTat": {
+        "label": "IJsvorming bij of onder",
+        "hint": "Totale luchttemperatuur waarbij of waaronder ijsvorming mogelijk is."
+      },
+      "moisture": {
+        "label": "Alleen bij zichtbaar vocht",
+        "hint": "IJsvorming vraagt bewolking of weinig zicht. Uit: de temperatuur alleen is genoeg."
+      },
+      "moistureVis": {
+        "label": "Zicht dat als vocht telt",
+        "hint": "Bij dit zicht of minder telt mist of nevel als zichtbaar vocht."
+      },
+      "antiIceClear": {
+        "label": "Anti-ice niet nodig boven",
+        "hint": "Boven deze totale luchttemperatuur geeft anti-ice dat nog aan staat de herinnering."
+      },
+      "antiIceDwell": {
+        "label": "Wachttijd voor de anti-ice-herinnering",
+        "hint": "De toestand moet zo lang duren. Een korte warme laag geeft geen herinnering."
+      },
+      "isaThreshold": {
+        "label": "Temperatuuropmerking vanaf",
+        "hint": "De opmerking komt wanneer de temperatuur aan het einde van de klim zoveel van standaard afwijkt."
+      }
+    },
+    "steering": {
+      "title": "Neuswielbesturing",
+      "hint": "Gepland: niet beschikbaar in deze versie",
+      "note": "De app krijgt een eigen neuswielbesturing. Dit zijn de instellingen die deze functie krijgt. Ze doen nu niets. De alleen-lezen stuuropname staat hier:",
+      "enabled": "Neuswielbesturing door de app",
+      "axis": "Bron van de as",
+      "tillerAngle": "Grootste tiller-hoek",
+      "pedalAngle": "Grootste pedaalhoek",
+      "tillerFade": "Uitfaadsnelheden van de tiller",
+      "pedalFade": "Uitfaadsnelheden van de pedalen",
+      "deadZone": "Dode zone",
+      "pedalDisconnect": "Pedaalontkoppeling"
+    }
+  }
+}

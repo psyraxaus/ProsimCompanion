@@ -1564,7 +1564,7 @@
           "label": "Patience",
           "hint": "Secondes après le passage avant que le FO ne parle. Normalement tu le règles toi-même avant."
         },
-        "note": "Le callout d'altitude fixe \"transition altitude\" à 18 000 ft dans settings.json n'a rien à voir ; cette carte utilise les vraies valeurs de chaque aéroport."
+        "note": "La ligne \"transition altitude\" des annonces d'altitude ci-dessus est une altitude fixe et n'a rien à voir avec cette carte ; cette carte utilise les vraies valeurs de chaque aéroport."
       },
       "placards": {
         "title": "Placards volets",

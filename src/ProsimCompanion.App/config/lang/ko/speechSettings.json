@@ -1564,7 +1564,7 @@
           "label": "대기 시간",
           "hint": "통과 후 FO가 말하기까지의 초. 보통은 먼저 직접 맞춥니다."
         },
-        "note": "settings.json의 고정 18,000 ft \"transition altitude\" 고도 콜아웃과는 무관합니다. 이 카드는 공항별 실제 값을 사용합니다."
+        "note": "위 고도 콜아웃의 \"transition altitude\" 줄은 고정 고도이며 이 카드와는 무관합니다. 이 카드는 공항별 실제 값을 사용합니다."
       },
       "placards": {
         "title": "플랩 플래카드",

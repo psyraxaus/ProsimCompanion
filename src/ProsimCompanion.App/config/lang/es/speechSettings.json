@@ -1564,7 +1564,7 @@
           "label": "Paciencia",
           "hint": "Segundos tras el cruce antes de que hable el FO. Normalmente lo ajustas tú primero."
         },
-        "note": "El callout fijo de altitud \"transition altitude\" a 18.000 ft en settings.json no tiene relación; esta tarjeta usa las cifras reales de cada aeropuerto."
+        "note": "La línea \"transition altitude\" de los callouts de altitud de arriba es una altitud fija y no tiene relación con esta tarjeta; esta tarjeta usa las cifras reales de cada aeropuerto."
       },
       "placards": {
         "title": "Placards de flaps",

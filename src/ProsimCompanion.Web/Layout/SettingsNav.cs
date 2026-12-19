@@ -145,13 +145,18 @@ public static class SettingsNav
         ]),
         new("flightDeck", "Flight Deck",
         [
-            Speech("flight-deck", "callouts", "callouts", "Callouts & Placards"),
-            Speech("flight-deck", "abnormals", "abnormals", "Abnormals & Drills"),
-            Speech("flight-deck", "mcdu", "mcdu", "MCDU"),
-            Speech("flight-deck", "sterile", "sterile", "Sterile Cockpit"),
-            // From the flight-data page (B2); B4 puts the limits beside the placards.
+            // "Callouts & Placards" before rc.20 is three pages (B4); its old address is Callouts.
+            SpeechPage("flight-deck", "callouts", "Callouts", "settings.nav.flightDeck.callouts", "callouts"),
+            Page<SpeechSettings>("flight-deck", "placards", "Placards, Limits & Approach Gates", "settings.nav.flightDeck.placards", "", "placards", "speech"),
+            Page<SpeechSettings>("flight-deck", "flow", "Flow Monitor", "settings.nav.flightDeck.flow", "", "flow", "speech"),
             Page<AppSettings>("flight-deck", "checklists", "Checklists", "appSettings.checklists.title", "", "checklists"),
-            Page<AppSettings>("flight-deck", "limits", "Aircraft limits", "appSettings.aircraftLimits.title", "", "limits"),
+            // The briefing cards of "Briefings & LLM"; the cards that need the model are the LLM page.
+            SpeechPage("flight-deck", "briefings", "Briefings", "settings.nav.flightDeck.briefings", "briefing"),
+            Speech("flight-deck", "abnormals", "abnormals", "Abnormals & Drills"),
+            SpeechPage("flight-deck", "mcdu", "MCDU & FO Duties", "settings.nav.flightDeck.mcdu", "mcdu"),
+            Speech("flight-deck", "sterile", "sterile", "Sterile Cockpit"),
+            // Reserved for the app's own nose-wheel steering (C2): every field greyed out.
+            Page<SteeringSettings>("flight-deck", "steering", "Steering", "settings.nav.flightDeck.steering", ""),
         ]),
         new("radio", "Radio & ATC",
         [
@@ -174,7 +179,8 @@ public static class SettingsNav
         new("llm", "Language Model (LLM)",
         [
             // The briefings share this page with the language model until B4 / B5.
-            Speech("llm", "model", "briefing", "Briefings & LLM"),
+            // The model and the cards that use it (B5 rebuilds the page); the label is the group's.
+            Page<SpeechSettings>("llm", "model", "Language Model (LLM)", "settings.nav.llm", "", "llm", "speech"),
         ]),
         new("devices", "Audio, Screen & Hardware",
         [

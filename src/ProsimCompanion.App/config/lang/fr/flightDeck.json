@@ -1,0 +1,130 @@
+{
+  "flightDeck": {
+    "takeoff": {
+      "title": "Annonces au décollage",
+      "hint": "Ce que le First Officer annonce pendant la course au décollage et l'envol"
+    },
+    "altitude": {
+      "title": "Annonces d'altitude",
+      "hint": "Annonces à des altitudes fixes et annonce avant l'altitude sélectionnée",
+      "direction": "Sens",
+      "both": "Montée et descente",
+      "climb": "Montée seulement",
+      "descent": "Descente seulement",
+      "add": "Ajouter une altitude",
+      "reset": "Rétablir les valeurs par défaut",
+      "toGoHint": "« One thousand to go » est annoncé à ce nombre de pieds de l'altitude sélectionnée au FCU."
+    },
+    "approach": {
+      "title": "Annonces d'approche et d'atterrissage",
+      "hint": "Annonces de hauteur radio, de minimums et du roulement à l'atterrissage"
+    },
+    "cols": {
+      "callout": "Annonce",
+      "words": "Mots prononcés",
+      "at": "À",
+      "on": "Actif",
+      "lastRow": "La dernière ligne ne peut pas être supprimée : un tableau vide reçoit de nouveau les lignes par défaut. Désactivez une ligne pour la faire taire."
+    },
+    "names": {
+      "thrustSet": "Poussée affichée",
+      "hundredKnots": "Cent nœuds",
+      "v1": "V1",
+      "rotate": "Rotation",
+      "v2": "V2",
+      "positiveClimb": "Vario positif",
+      "oneThousandToGo": "Mille pieds avant l'altitude",
+      "oneThousand": "Mille (hauteur radio)",
+      "fiveHundred": "Cinq cents (hauteur radio)",
+      "hundredAbove": "Cent au-dessus des minimums",
+      "minimums": "Minimums",
+      "spoilers": "Spoilers après le toucher",
+      "reverseGreen": "Reverse verte",
+      "decelSpeed": "Annonce de vitesse au roulement"
+    },
+    "flow": {
+      "title": "Vérifications du moniteur de flows",
+      "hint": "Le First Officer vous prévient lorsqu'un élément du flow a été oublié",
+      "enabled": {
+        "label": "Moniteur de flows",
+        "hint": "Un interrupteur pour toutes les vérifications de cette carte."
+      },
+      "rateLimit": {
+        "label": "Temps entre les répétitions",
+        "hint": "Le même rappel n'est pas répété avant ce délai."
+      },
+      "flapsClean": {
+        "label": "Volets rentrés avant",
+        "hint": "Au-dessus de cette hauteur en montée, des volets encore sortis déclenchent le rappel."
+      },
+      "wording": "Formulation et priorité",
+      "priority": "Priorité"
+    },
+    "priority": {
+      "low": "Basse",
+      "normal": "Normale",
+      "high": "Haute",
+      "critical": "Critique"
+    },
+    "checks": {
+      "landingLightsOn": "Phares d'atterrissage encore allumés en montée",
+      "landingLightsOff": "Phares d'atterrissage éteints en descente",
+      "flaps": "Volets encore sortis en montée",
+      "gear": "Train encore sorti en montée",
+      "parkBrake": "Frein de parc serré avec de la poussée",
+      "seatbelts": "Consignes ceintures éteintes à basse altitude",
+      "beacon": "Beacon éteint avec un moteur en marche",
+      "spoilers": "Spoilers non armés en approche",
+      "transponder": "Transpondeur non réglé pour le décollage",
+      "icing": "Conditions givrantes avec l'antigivrage moteurs coupé",
+      "antiIce": "Antigivrage laissé en marche hors conditions givrantes",
+      "isa": "Température éloignée du standard en fin de montée"
+    },
+    "weather": {
+      "title": "Avis météo",
+      "hint": "Remarques du First Officer sur le givrage, l'antigivrage et la température",
+      "enabled": {
+        "label": "Avis météo",
+        "hint": "Un interrupteur pour les trois avis de cette carte."
+      },
+      "isaWords": "La formulation de cette remarque est construite à partir de la valeur mesurée.",
+      "icingTat": {
+        "label": "Givrage à ou en dessous de",
+        "hint": "Température totale à laquelle ou en dessous de laquelle le givrage est possible."
+      },
+      "moisture": {
+        "label": "Seulement avec humidité visible",
+        "hint": "Le givrage demande des nuages ou une faible visibilité. Désactivé : la température suffit."
+      },
+      "moistureVis": {
+        "label": "Visibilité comptant comme humidité",
+        "hint": "À cette visibilité ou moins, le brouillard ou la brume comptent comme humidité visible."
+      },
+      "antiIceClear": {
+        "label": "Antigivrage inutile au-dessus de",
+        "hint": "Au-dessus de cette température totale, un antigivrage encore en marche déclenche le rappel."
+      },
+      "antiIceDwell": {
+        "label": "Attente avant le rappel antigivrage",
+        "hint": "La condition doit durer ce temps. Une courte couche chaude ne déclenche pas de rappel."
+      },
+      "isaThreshold": {
+        "label": "Remarque de température à partir de",
+        "hint": "La remarque vient quand la température s'écarte d'autant du standard en fin de montée."
+      }
+    },
+    "steering": {
+      "title": "Orientation de la roue avant",
+      "hint": "Prévu : non disponible dans cette version",
+      "note": "L'application aura sa propre fonction d'orientation de la roue avant. Voici les réglages qu'elle aura. Ils ne font rien pour l'instant. L'enregistrement de la direction, en lecture seule, est ici :",
+      "enabled": "Orientation de la roue avant par l'application",
+      "axis": "Source de l'axe",
+      "tillerAngle": "Angle maximal du tiller",
+      "pedalAngle": "Angle maximal des palonniers",
+      "tillerFade": "Vitesses d'atténuation du tiller",
+      "pedalFade": "Vitesses d'atténuation des palonniers",
+      "deadZone": "Zone morte",
+      "pedalDisconnect": "Déconnexion des palonniers"
+    }
+  }
+}

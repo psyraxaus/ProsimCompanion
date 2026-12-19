@@ -1555,6 +1555,50 @@ a.settings-heading-group:hover { color: var(--text-primary); text-decoration: un
 
 /* One repeated block of ordinary field rows inside a card — an approach gate on
    settings/speech/callouts. Field rows keep their own responsive layout. */
+/* The callout and flow-monitor lines of Flight Deck (rc.20, B4): a switch with its name, the
+   spoken words, and a speed or a height. */
+.callout-header, .callout-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.6fr) 130px;
+  gap: 10px;
+  align-items: center;
+}
+.altitude-header, .altitude-row {
+  display: grid;
+  grid-template-columns: 28px 130px minmax(160px, 1fr) 130px auto;
+  gap: 10px;
+  align-items: center;
+}
+.callout-header, .altitude-header {
+  padding: 6px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+}
+.callout-row, .altitude-row { padding: 4px 0; }
+.callout-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+.callout-at { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-dim); font-size: 12px; }
+.callout-at .number-input { width: 84px; }
+.callout-row .text-input, .altitude-row .text-input, .flow-wording-body .text-input { width: 100%; min-width: 0; }
+.flow-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1.6fr);
+  gap: 10px;
+  align-items: start;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.flow-wording > summary { cursor: pointer; color: var(--text-dim); font-size: 12px; }
+.flow-wording-body { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px; }
+.flow-wording-body label { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; font-size: 12px; }
+.field-planned { opacity: 0.55; }
+@media (max-width: 900px) {
+  .callout-header, .altitude-header { display: none; }
+  .callout-row, .altitude-row, .flow-row { grid-template-columns: 1fr; gap: 6px; padding: 8px 0; }
+}
+
 .gate-block {
   border-top: 1px solid var(--border);
   margin-top: 12px;
