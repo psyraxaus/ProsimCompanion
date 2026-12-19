@@ -14,8 +14,10 @@ namespace ProsimCompanion.Core.Tests.Web;
 public sealed partial class OptionFieldRenderedGuardTests
 {
     /// <summary>One place where a page shows a setting: the file, and the names in the
-    /// condition of the block around it (empty: the page shows it in every section).</summary>
-    private sealed record Shown(string File, string[] Sections);
+    /// condition of the block around it (empty: the page shows it in every section), and the
+    /// title expression of the card (<c>&lt;Section Title="@…"&gt;</c>) that holds it - null when
+    /// it is in no card. The manual chapter of all settings reads the card from here.</summary>
+    internal sealed record Shown(string File, string[] Sections, string? Card = null);
 
     [Fact]
     public void EverySettingOfTheSearch_LandsOnThePageThatShowsIt()
@@ -100,7 +102,7 @@ public sealed partial class OptionFieldRenderedGuardTests
     }
 
     /// <summary>Setting name → where the pages show it (an OptionField line or a SettingAnchor).</summary>
-    private static Dictionary<string, List<Shown>> ShownSettings()
+    internal static Dictionary<string, List<Shown>> ShownSettings()
     {
         var optionTypes = typeof(OptionSectionRegistry).Assembly.GetTypes()
             .Where(t => t.IsClass)
@@ -122,6 +124,7 @@ public sealed partial class OptionFieldRenderedGuardTests
 
             var markup = Markup(text);
             var conditions = SectionCondition().Matches(markup);
+            var cards = CardOpen().Matches(markup);
             void Add(string name, int index)
             {
                 var condition = conditions.LastOrDefault(c => c.Index < index);
@@ -131,7 +134,10 @@ public sealed partial class OptionFieldRenderedGuardTests
                     shown[name] = places = [];
                 }
 
-                places.Add(new Shown(Path.GetFileName(file), sections));
+                // The card: the last <Section> that opens before the field and is not closed before it.
+                var card = cards.LastOrDefault(c => c.Index < index);
+                var closed = card is null ? -1 : markup.LastIndexOf("</Section>", index, index - card.Index, StringComparison.Ordinal);
+                places.Add(new Shown(Path.GetFileName(file), sections, card is not null && closed < 0 ? card.Groups[1].Value : null));
             }
 
             foreach (Match tag in OptionFieldTag().Matches(markup))
@@ -170,6 +176,10 @@ public sealed partial class OptionFieldRenderedGuardTests
 
     [GeneratedRegex(@"""(\w+)""")]
     private static partial Regex QuotedName();
+
+    /// <summary>The start of a card and the rest of its line from the title expression on.</summary>
+    [GeneratedRegex(@"<Section\s+Title=""@([^\r\n]*)")]
+    private static partial Regex CardOpen();
 
     [GeneratedRegex(@"<(\w+Settings)\s+Section=""(\w+)""")]
     private static partial Regex EmbeddedSection();

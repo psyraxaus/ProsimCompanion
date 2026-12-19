@@ -9,7 +9,7 @@
     },
     "prosim": {
       "title": "ProSim-verbinding",
-      "host": { "label": "ProSim-host", "hint": "Naam of IP-adres van de pc waarop ProSim System draait.", "placeholder": "localhost of 192.168.1.10" },
+      "host": { "label": "ProSim-host", "hint": "Naam of IP-adres van de pc waarop ProSim System draait.", "placeholder": "localhost of 192.0.2.10" },
       "sdk": { "label": "ProSim-SDK-map", "hint": "De map met ProSimSDK.dll. Leeg houdt ProSim uit." },
       "api": { "label": "API-sleutel", "hint": "Alleen nieuwere ProSim-versies gebruiken er een. Laat anders leeg." },
       "reconnect": { "label": "Herverbindingsinterval", "hint": "Wachttijd tussen verbindingspogingen." },
@@ -145,7 +145,7 @@
       "name": { "label": "Naam", "hint": "Jouw label ervoor — wat het log toont.", "placeholder": "Taalmodel-pc" },
       "enabled": { "label": "Wekken bij opstarten", "hint": "Uit houdt de rij alleen voor de knop Nu verzenden." },
       "mac": { "label": "MAC-adres", "hint": "Bijvoorbeeld AA:BB:CC:DD:EE:FF.", "more": "De pc heeft Wake-on-LAN nodig in zijn BIOS en netwerkstuurprogramma, een bekabelde verbinding en hetzelfde netwerk als deze pc." },
-      "broadcast": { "label": "Broadcastadres", "hint": "255.255.255.255, of de broadcast van je subnet zoals 192.168.1.255." },
+      "broadcast": { "label": "Broadcastadres", "hint": "255.255.255.255, of de broadcast van je subnet zoals 192.0.2.255." },
       "port": { "label": "Poort", "hint": "Meestal 9." },
       "sendNow": "Nu verzenden",
       "sendNowHint": "Eén pakket naar deze pc met de waarden hierboven, opgeslagen of niet. De eigen functie van de pc (LLM-verbinding testen, Spraakdiensten opnieuw verbinden) vertelt je wanneer hij online is.",

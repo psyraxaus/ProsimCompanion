@@ -99,10 +99,10 @@ public sealed class KokoroVoicesTests
         var handler = new StubHandler(HttpStatusCode.OK, body);
         var catalog = new KokoroVoiceCatalog(NullLogger<KokoroVoiceCatalog>.Instance, new HttpClient(handler));
 
-        var ids = await catalog.ListVoiceIdsAsync("http://10.0.1.30:8880/", CancellationToken.None);
+        var ids = await catalog.ListVoiceIdsAsync("http://192.0.2.30:8880/", CancellationToken.None);
 
         Assert.Equal(["af_heart", "bm_v0george", "only_name"], ids);
-        Assert.Equal("http://10.0.1.30:8880/v1/audio/voices", handler.Requests.Single().RequestUri!.ToString());
+        Assert.Equal("http://192.0.2.30:8880/v1/audio/voices", handler.Requests.Single().RequestUri!.ToString());
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class KokoroVoicesTests
         var handler = new StubHandler(HttpStatusCode.OK, """{"voices":["af_heart","bm_george"]}""");
         var catalog = new KokoroVoiceCatalog(NullLogger<KokoroVoiceCatalog>.Instance, new HttpClient(handler));
 
-        var ids = await catalog.ListVoiceIdsAsync("http://10.0.1.30:8880", CancellationToken.None);
+        var ids = await catalog.ListVoiceIdsAsync("http://192.0.2.30:8880", CancellationToken.None);
 
         Assert.Equal(["af_heart", "bm_george"], ids);
     }
@@ -123,7 +123,7 @@ public sealed class KokoroVoicesTests
         var catalog = new KokoroVoiceCatalog(NullLogger<KokoroVoiceCatalog>.Instance, new HttpClient(handler));
 
         var ex = await Assert.ThrowsAsync<HttpRequestException>(
-            () => catalog.ListVoiceIdsAsync("http://10.0.1.30:8880", CancellationToken.None));
+            () => catalog.ListVoiceIdsAsync("http://192.0.2.30:8880", CancellationToken.None));
 
         Assert.Contains("404", ex.Message);
     }

@@ -8,7 +8,7 @@ Available from **1.0.0-rc.20**.
 ## How to read it
 
 - The headings follow the settings menu: the group, then the page. The address after the page name opens it.
-- **Card** is the box on the page that holds the setting.
+- **Card** is the box on the page that holds the setting. *(top of the page)*: the setting is above the first card.
 - **Start value** is the value of a new installation. *on* and *off* are a tick box. *(empty)* is an empty field.
 - **Adv.** = *yes*: the setting shows only when **Show advanced settings** (top of the menu) is ticked. Leave these as they are.
 - The fastest way to a setting is the search box at the top of the settings menu: type a word of its name.
@@ -51,11 +51,11 @@ Available from **1.0.0-rc.20**.
 | **HTTPS port** | Web Interface | `5321` |  | Beside the HTTP port above; open it on the firewall too. |
 | **Certificate file (PFX)** | Web Interface | (empty) |  | Full path of the .pfx / .p12 file with the private key. |
 | **Certificate password** | Web Interface | (empty) |  | Stored encrypted on this PC and Windows account. Never logged. |
-| **Name** |  | (empty) |  | Your label for it — what the log shows. |
-| **Wake at startup** |  | on |  | Off keeps the row for the Send now button only. |
-| **MAC address** |  | (empty) |  | For example AA:BB:CC:DD:EE:FF. |
-| **Broadcast address** |  | `255.255.255.255` | yes | 255.255.255.255, or your subnet's broadcast such as 192.168.1.255. |
-| **Port** |  | `9` | yes | Usually 9. |
+| **Name** | (one card for each PC, with the name of the PC) | (empty) |  | Your label for it — what the log shows. |
+| **Wake at startup** | (one card for each PC, with the name of the PC) | on |  | Off keeps the row for the Send now button only. |
+| **MAC address** | (one card for each PC, with the name of the PC) | (empty) |  | For example AA:BB:CC:DD:EE:FF. |
+| **Broadcast address** | (one card for each PC, with the name of the PC) | `255.255.255.255` | yes | 255.255.255.255, or your subnet's broadcast such as 192.0.2.255. |
+| **Port** | (one card for each PC, with the name of the PC) | `9` | yes | Usually 9. |
 | **Port** | Web Interface | `5320` |  | Takes effect after an app restart. |
 | **Allow other devices (LAN)** | Web Interface | off |  | Tablets and other PCs can open this page. |
 
@@ -83,10 +83,10 @@ Available from **1.0.0-rc.20**.
 | **Failure cooldown** | Notifications | `60` s | yes | How long a target is left alone after a failed send. |
 | **Send timeout** | Notifications | `5` s | yes | Per send. A slow service is treated as failed after this. |
 | **Holdover warning** | Notifications | `5` min | yes | Minutes of deice holdover time left when 'holdover expiring' is sent. |
-| **Name** |  | (empty) |  | Your label for it — what the log and the result line show. |
-| **Kind** |  | `Ntfy` |  | ntfy = a topic on ntfy.sh or your own server. Discord = a channel webhook. Webhook = any https address that takes a JSON POST (schema in docs/integrations/notifications.md). |
-| **URL** |  | (empty) |  |  |
-| **Bearer token** |  | (empty) |  | Optional. Sent as 'Authorization: Bearer …'. Stored encrypted on this PC; never logged. |
+| **Name** | (one card for each target, with the name of the target) | (empty) |  | Your label for it — what the log and the result line show. |
+| **Kind** | (one card for each target, with the name of the target) | `Ntfy` |  | ntfy = a topic on ntfy.sh or your own server. Discord = a channel webhook. Webhook = any https address that takes a JSON POST (schema in docs/integrations/notifications.md). |
+| **URL** | (one card for each target, with the name of the target) | (empty) |  |  |
+| **Bearer token** | (one card for each target, with the name of the target) | (empty) |  | Optional. Sent as 'Authorization: Bearer …'. Stored encrypted on this PC; never logged. |
 
 ## Before Flight
 
@@ -96,7 +96,7 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **SimBrief download attempts** | Loadsheets | `3` | yes | How many times the app tries to get the flight plan from SimBrief before it reports a failure. |
+| **SimBrief download attempts** | SimBrief / VDGS | `3` | yes | How many times the app tries to get the flight plan from SimBrief before it reports a failure. |
 | **Diversion workflow** | Diversion | off |  | "Divert to the alternate" or the Diversion card: progress, weather, briefing, GSX gate, logbook and the day follow the new destination; the company is told by ACARS. |
 | **Remember the flight across a restart** | After a restart in flight | on |  | Keeps the OFP, block and flight times, fuel log, minima, chrono and the once-per-flight latches; restored only when the aircraft and the EFB still match the saved flight. Nothing is written to the EFB on restore |
 | **Ignore a saved flight older than** | After a restart in flight | `18` h |  | A saved flight older than this is dropped at startup — the flight it belonged to is over |
@@ -117,11 +117,11 @@ Available from **1.0.0-rc.20**.
 | **Final loadsheet when boarding completes** | Loadsheets | on |  |  |
 | **Final loadsheet delay** | Loadsheets | `90` to `150` s |  | Random dispatcher delay before the final goes out |
 | **Send final figures to the MCDU** | Loadsheets | off |  | Push ZFW, ZFWCG and block fuel into INIT B when the final is produced |
-| **Last-minute change check** | Loadsheets | off |  | Within the tolerances the FO reads the change and an LMC block stands under the final; beyond them the captain is asked for a revised final. |
-| **Max passenger difference** | Loadsheets | `4` |  | Beyond this a revised loadsheet is required. |
-| **Max weight difference** | Loadsheets | `300` kg |  | Zero-fuel or take-off weight. |
-| **Max MAC shift** | Loadsheets | `0.5` % |  |  |
-| **Revise without asking** | Loadsheets | off |  | Beyond tolerance, issue the revised final straight away. |
+| **Last-minute change check** | Last-Minute Changes | off |  | Within the tolerances the FO reads the change and an LMC block stands under the final; beyond them the captain is asked for a revised final. |
+| **Max passenger difference** | Last-Minute Changes | `4` |  | Beyond this a revised loadsheet is required. |
+| **Max weight difference** | Last-Minute Changes | `300` kg |  | Zero-fuel or take-off weight. |
+| **Max MAC shift** | Last-Minute Changes | `0.5` % |  |  |
+| **Revise without asking** | Last-Minute Changes | off |  | Beyond tolerance, issue the revised final straight away. |
 | **Fuel decision at dispatch** | Fuel decision | off |  | After the OFP import the FO reads the destination TAF at the ETA and asks "take it?" when holding fuel is advised. |
 | **Holding burn** | Fuel decision | `2200` kg/h |  | A320 holding fuel flow behind every minutes ↔ kilos figure. |
 | **Holding for thunderstorms** | Fuel decision | `20` min |  |  |
@@ -303,12 +303,12 @@ Available from **1.0.0-rc.20**.
 | **Default direction** | Pushback Direction | `auto` |  | Your own choice for the flight always wins: say 'tail left', 'tail right' or 'push back facing north' to the FO, or press a Korry button on the OFP page. |
 | **Ask when unsure** | Pushback Direction | on |  | In Auto mode, when no confident suggestion exists, the FO asks you (on) or GSX's menu is left open quietly (off). |
 | **Beacon-orchestrated pushback sequence** | Pushback | on |  | Beacon on runs the pushback sequence. |
-| **Close the doors** | Pushback | on |  | Step 1. Close every open door. |
-| **Retract the jetway or stairs** | Pushback | on |  | Step 2. Retract the jetway or remove the stairs. |
-| **Clear the ground equipment** | Pushback | on |  | Step 3. Remove ground power, chocks and conditioned air. |
-| **Ask ATC for push and start** | Pushback | on |  | Step 4. The FO asks ATC for push and start on COM1 and waits for the approval. |
-| **Call the pushback** | Pushback | on |  | Step 5. Call the GSX pushback when everything is ready. |
-| **Push clearance wait** | Pushback | `120` s |  | How long to wait for ATC's approval before calling the pushback anyway. |
+| **Close the doors** | Beacon Sequence Steps | on |  | Step 1. Close every open door. |
+| **Retract the jetway or stairs** | Beacon Sequence Steps | on |  | Step 2. Retract the jetway or remove the stairs. |
+| **Clear the ground equipment** | Beacon Sequence Steps | on |  | Step 3. Remove ground power, chocks and conditioned air. |
+| **Ask ATC for push and start** | Beacon Sequence Steps | on |  | Step 4. The FO asks ATC for push and start on COM1 and waits for the approval. |
+| **Call the pushback** | Beacon Sequence Steps | on |  | Step 5. Call the GSX pushback when everything is ready. |
+| **Push clearance wait** | Beacon Sequence Steps | `120` s |  | How long to wait for ATC's approval before calling the pushback anyway. |
 | **Confirm good engine start** | Pushback | on |  | Answer GSX's 'Confirm good engine start' for you once an engine runs with the park brake set. |
 | **Release the steering after pushback** | Pushback | on |  | When the tug has gone, clear GSX's 'aircraft held' flag if GSX left it set. |
 | **Doors close delay** | Beacon Sequence Delays | `10` to `20` s |  |  |
@@ -340,8 +340,8 @@ Available from **1.0.0-rc.20**.
 |---|---|---|---|---|
 | **Voice requests for ground services** | Ground Service Voices | on |  | Ask for services by voice: 'request boarding', 'cockpit to ground', 'request pushback'. |
 | **Ground service voices** | Ground Service Voices | on |  | One switch for every voice that speaks on its own about a ground service. |
-| **Parking position advisory** | Ground Service Voices | on |  | The First Officer tells you when GSX does not recognise the parking position. |
-| **Dropped call advisory** | Ground Service Voices | on |  | The First Officer tells you when ground did not pick up a service call. |
+| **Parking position advisory** | First Officer Advisories | on |  | The First Officer tells you when GSX does not recognise the parking position. |
+| **Dropped call advisory** | First Officer Advisories | on |  | The First Officer tells you when ground did not pick up a service call. |
 
 ## Flight Deck
 
@@ -411,7 +411,7 @@ Available from **1.0.0-rc.20**.
 | **Flow monitor** | Flow Monitor Checks | on |  | One switch for all the checks of this card. |
 | **Time between repeats** | Flow Monitor Checks | `60` s |  | The same reminder is not said again before this time. |
 | **Flaps up by** | Flow Monitor Checks | `3000` ft AGL |  | Above this height in the climb, flaps that are still out give the reminder. |
-| **Gear up by** |  | `1000` ft AGL |  | The reminder comes when you climb above this height with the gear down. |
+| **Gear up by** | Flow Monitor Checks | `1000` ft AGL |  | The reminder comes when you climb above this height with the gear down. |
 | **Fuel check** | In-flight monitoring | off |  | In the cruise the FO compares fuel on board with the SimBrief plan at your position and gives the estimated landing fuel. Also on 'fuel check'. |
 | **Fuel check every** | In-flight monitoring | `30` min |  | Minutes between automatic checks in the cruise; 0 = on request only |
 | **Shortfall margin** | In-flight monitoring | `300` kg |  | This far below plan (or more) the check is spoken as a warning |
@@ -429,11 +429,11 @@ Available from **1.0.0-rc.20**.
 | **V-speed tolerance** | In-flight monitoring | `1` kt |  |  |
 | **Minimums tolerance** | In-flight monitoring | `10` ft |  |  |
 | **Weather advisories** | Weather Advisories | on |  | One switch for the three advisories of this card. |
-| **Icing reminder before takeoff** | In-flight monitoring | off |  | In icing conditions with engine anti-ice off, the FO says “Icing conditions, engine anti-ice is off” once at the line-up. An “Anti Ice” checklist line answered in these conditions gets “Engine anti-ice is off”. |
+| **Icing reminder before takeoff** | Weather Advisories | off |  | In icing conditions with engine anti-ice off, the FO says “Icing conditions, engine anti-ice is off” once at the line-up. An “Anti Ice” checklist line answered in these conditions gets “Engine anti-ice is off”. |
 | **Icing at or below** | Weather Advisories | `10` °C |  | Total air temperature at or below which icing is possible. |
-| **Icing advisory: lowest SAT** | In-flight monitoring | `-40` °C | yes | In flight, no icing advisory when the SAT is below this value (Airbus: -40 °C). Not used on the ground. |
-| **Icing advisory: time before it comes** | In-flight monitoring | `10` s | yes | Icing conditions must stay this long before the FO gives the advisory. |
-| **Icing advisory: time before it ends** | In-flight monitoring | `30` s | yes | Icing conditions must be gone this long before the advisory is closed. This stops a repeat at a cloud edge. |
+| **Icing advisory: lowest SAT** | Weather Advisories | `-40` °C | yes | In flight, no icing advisory when the SAT is below this value (Airbus: -40 °C). Not used on the ground. |
+| **Icing advisory: time before it comes** | Weather Advisories | `10` s | yes | Icing conditions must stay this long before the FO gives the advisory. |
+| **Icing advisory: time before it ends** | Weather Advisories | `30` s | yes | Icing conditions must be gone this long before the advisory is closed. This stops a repeat at a cloud edge. |
 | **Only with visible moisture** | Weather Advisories | on |  | Icing needs cloud or low visibility. Off: the temperature alone is enough. |
 | **Visibility that counts as moisture** | Weather Advisories | `1500` m |  | At or below this visibility, fog or mist counts as visible moisture. |
 | **Anti-ice not needed above** | Weather Advisories | `15` °C |  | Above this total air temperature, anti-ice that is still on gives the reminder. |
@@ -513,7 +513,7 @@ Available from **1.0.0-rc.20**.
 | **Baro follow** | FO-side duties | off |  | The FO follows your altimeter: STD when yours goes to STD, your QNH when it comes back or changes. Also "QNH one zero one three" and "your side standard" by voice. |
 | **EFIS commands** | FO-side duties | off |  | "Your range forty", "ND to arc": the FO's own ND range and mode. Say "your" or "ND" so your own words are never taken. |
 | **ADIRS / FMGC cross-check** | FO-side duties | off |  | "Cross-check": ADIRS alignment, the INIT page against the plan, the PERF speeds against the computed figures. Runs once by itself when the FMGC init settles at the gate. |
-| **Enabled** |  | on |  | Read the MCDU, tune the ILS and change the arrival runway by voice. |
+| **Enabled** | MCDU | on |  | Read the MCDU, tune the ILS and change the arrival runway by voice. |
 | **Allow actuation** | MCDU | off |  | Let the FO press MCDU keys. |
 | **Verify pause** | MCDU | `3` s |  | The FO announces the change, then waits this long so you can cancel. |
 | **Check the box: time on each page** | MCDU | `5` s |  | How long the FO reads each MCDU page during “check the box”. The whole check takes about ten times this. |
@@ -525,7 +525,7 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Enabled** |  | on |  | The FO holds non-essential speech below the ceiling. |
+| **Enabled** | Sterile Cockpit | on |  | The FO holds non-essential speech below the ceiling. |
 | **Ceiling** | Sterile Cockpit | `10000` ft MSL |  | Sterile below this altitude in climb, descent and approach. |
 | **Drop Low-priority speech** | Sterile Cockpit | on |  | Advisories are dropped while sterile, never replayed. |
 | **Normal-priority policy** | Sterile Cockpit | `Allow` |  | What happens to normal speech while sterile. |
@@ -540,7 +540,7 @@ Available from **1.0.0-rc.20**.
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
 | **Use SayIntentions** | Link & Frequency Monitor | off |  | Turns on every SayIntentions feature. |
-| **API key** |  | `auto` |  | Auto reads the key from SayIntentions' flight.json. |
+| **API key** | Link & Frequency Monitor | `auto` |  | Auto reads the key from SayIntentions' flight.json. |
 | **Manual API key** | Link & Frequency Monitor | (empty) |  | Used only with Manual. Never logged. |
 | **Auto-tune frequency** | Link & Frequency Monitor | off |  | Tune the matched station before transmitting. |
 | **Departure comms gate (legacy)** | Link & Frequency Monitor | on |  | Legacy: comms come back to you near the runway, using SayIntentions' own distance figure. |
@@ -587,7 +587,7 @@ Available from **1.0.0-rc.20**.
 | **Tune COM1 on a hand-off** | First Officer Works the Radios | on |  | On “contact Tower on 119.355” the FO sets the frequency: standby first, then swap. ProSim datarefs, never a switch. |
 | **Check in on the new frequency** | First Officer Works the Radios | on |  | After the hand-off the FO calls the new station with your level, the cleared level and the SID or STAR. |
 | **Check-in delay** | First Officer Works the Radios | `4` s | yes | Seconds between the hand-off read-back and the check-in call. |
-| **Wait for ATC to finish before the First Officer speaks** | Link & Frequency Monitor | off |  | While ATC talks on COM1, the First Officer and the crew wait with what they have to say. |
+| **Wait for ATC to finish before the First Officer speaks** | First Officer Works the Radios | off |  | While ATC talks on COM1, the First Officer and the crew wait with what they have to say. |
 
 ### Radio & ATC → Weather
 
@@ -653,15 +653,15 @@ Available from **1.0.0-rc.20**.
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
 | **LAN ASR server flavour** | Speech Recognition Server | `FasterWhisper` |  | Must match the server type running at that address. |
-| **LAN ASR URL** | Speech Recognition Server | (empty) |  | Server address, for example http://192.168.1.50:8000. |
-| **Server timeout** | Speech Recognition Server | `8000` ms | yes | How long the app waits for an answer from the recognition server. |
+| **LAN ASR URL** | Speech Recognition Server | (empty) |  | Server address, for example http://192.0.2.50:8000. |
+| **Server timeout** | Speech Recognition Tuning | `8000` ms | yes | How long the app waits for an answer from the recognition server. |
 | **Input device** | Recognition & Push-to-Talk | (empty) |  | The microphone the FO listens on. |
 | **Voice activity detection** | Speech Recognition Server | `silero` |  | How the FO decides you are speaking. |
 | **VAD threshold** | Speech Recognition Server | `0.5` | yes | Raise it if noise triggers the FO. Lower it if quiet commands are missed. |
 | **End-of-utterance silence** | Speech Recognition Server | `500` ms | yes | Silence that ends your sentence. Raise it if pauses split your sentences. |
-| **Shortest speech** | Speech Recognition Server | `300` ms | yes | A sound shorter than this is dropped (a door, a breath). |
-| **Audio kept before speech** | Speech Recognition Server | `300` ms | yes | The audio kept from before your first word, so that a soft first syllable is not cut. |
-| **Longest sentence** | Speech Recognition Server | `15000` ms | yes | A sentence longer than this is sent as it is, and a new one starts. |
+| **Shortest speech** | Speech Recognition Tuning | `300` ms | yes | A sound shorter than this is dropped (a door, a breath). |
+| **Audio kept before speech** | Speech Recognition Tuning | `300` ms | yes | The audio kept from before your first word, so that a soft first syllable is not cut. |
+| **Longest sentence** | Speech Recognition Tuning | `15000` ms | yes | A sentence longer than this is sent as it is, and a new one starts. |
 | **Ignore the microphone while the FO speaks** | Speech Recognition Server | on |  | On: the FO cannot hear its own voice from the cockpit speakers and answer itself. Off only if you must talk over the FO. |
 | **Microphone tail after the FO speaks** | Speech Recognition Server | `700` ms | yes | How long the microphone stays ignored after the FO's last word. Raise it for a loud, echoey cockpit; lower it if your quick replies are missed. |
 | **Own-words window** | Speech Recognition Server | `15` s | yes | How long after the FO said something a transcript repeating it is taken for the FO's own voice and dropped. Lower it if your replies that echo the FO's words are lost; raise it for a long speaker delay. |
@@ -671,8 +671,8 @@ Available from **1.0.0-rc.20**.
 | **Require the INT key pressed** | Interphone Transmit | off |  | Ground calls also need the INT key held while you speak. |
 | **Offline engine confidence** | Recognition & Push-to-Talk | `0.6` | yes | Minimum confidence the Windows engine must report. Not used with a LAN server. |
 | **Phrase match score** | Recognition & Push-to-Talk | `0.7` | yes | How close a heard phrase must be to a known one before the FO acts on it. |
-| **No-speech limit** | Recognition & Push-to-Talk | `0.6` | yes | The recognition server gives each sentence a 'no speech' figure. At this figure or above, the sentence is dropped. Lower it if noise is taken as a command. |
-| **Lowest server confidence** | Recognition & Push-to-Talk | `0.5` | yes | A sentence that the recognition server heard with less confidence than this is dropped. 0 turns the check off. |
+| **No-speech limit** | Speech Recognition Tuning | `0.6` | yes | The recognition server gives each sentence a 'no speech' figure. At this figure or above, the sentence is dropped. Lower it if noise is taken as a command. |
+| **Lowest server confidence** | Speech Recognition Tuning | `0.5` | yes | A sentence that the recognition server heard with less confidence than this is dropped. 0 turns the check off. |
 | **Ask 'did you mean' below** | Recognition & Push-to-Talk | `0.85` | yes | A match between the score above and this one makes the FO ask 'Did you mean …?' instead of acting. |
 | **No 'did you mean' below** | Recognition & Push-to-Talk | `1000` ft | yes | Airborne below this radio height the FO never asks 'Did you mean …?'. The takeoff roll, initial climb and landing rollout are always quiet. |
 | **Track phrases the FO did not understand** | Recognition & Push-to-Talk | on |  | Keep what you said that nothing acted on, so you can add the commands you actually use. |
@@ -687,7 +687,7 @@ Available from **1.0.0-rc.20**.
 | **Enabled** | Accent Localization | on |  | Ground crew only. Purser and company keep the voices above. |
 | **Chirp 3 HD persona** | Accent Localization | `Charon` |  | Google voice persona, for example Charon. |
 | **First Officer** | First Officer Voice | (empty) |  | The provider it names speaks first. The others cover when it is down. |
-| **Base URL** | Kokoro (local neural TTS) | (empty) |  | Server address, for example http://192.168.1.50:8880. Empty turns Kokoro off. |
+| **Base URL** | Kokoro (local neural TTS) | (empty) |  | Server address, for example http://192.0.2.50:8880. Empty turns Kokoro off. |
 | **Model** | Kokoro (local neural TTS) | `kokoro` |  |  |
 | **Fallback voice** | Kokoro (local neural TTS) | `bm_george` |  | Used when Kokoro covers for the provider the First Officer or a crew voice names. Pick the main voices on the Voices page. |
 | **Connect timeout** | Kokoro (local neural TTS) | `1500` ms | yes | Wait for the server to answer. |
@@ -699,12 +699,12 @@ Available from **1.0.0-rc.20**.
 | **API key** | ElevenLabs | (empty) |  | From elevenlabs.io, your profile, API keys. Empty turns ElevenLabs off. Never logged. |
 | **Base URL** | ElevenLabs | `https://api.elevenlabs.io` | yes | Only change this for a proxy or a regional endpoint. |
 | **Fallback voice** | ElevenLabs | (empty) |  | Used when ElevenLabs covers for the provider the First Officer or a crew voice names. Pick the main voices on the Voices page. |
-| **Model** |  | `eleven_flash_v2_5` |  | Flash is fast and costs half. v3 is the most expressive, slower and full price. |
+| **Model** | ElevenLabs | `eleven_flash_v2_5` |  | Flash is fast and costs half. v3 is the most expressive, slower and full price. |
 | **Output format** | ElevenLabs | `mp3_44100_128` |  | MP3 works on every plan and is decoded on this PC. PCM needs a paid plan and skips the decode. |
 | **Stability** | ElevenLabs | `0.6` |  | 0 to 1. Higher is steadier and less expressive. |
 | **Similarity** | ElevenLabs | `0.75` |  | 0 to 1. How closely the output follows the original voice. |
 | **Speed** | ElevenLabs | `1` |  | 0.7 to 1.2. 1.0 is the voice's natural pace. |
-| **Timeout** |  | `8000` ms | yes | Whole request. The next voice takes over when it runs out. |
+| **Timeout** | ElevenLabs | `8000` ms | yes | Whole request. The next voice takes over when it runs out. |
 | **Monthly character budget** | ElevenLabs | `9000` |  | ElevenLabs stops for the month at this many characters. 0 is no limit. |
 | **Max characters per request** | ElevenLabs | `2500` |  | Longer texts skip ElevenLabs and use the next voice. 0 is no limit. |
 | **Text normalisation** | ElevenLabs | off |  | Let ElevenLabs expand numbers and abbreviations itself. |
@@ -729,8 +729,8 @@ Available from **1.0.0-rc.20**.
 | **Cabin secure: minimum wait** | Cabin Crew | `45` s |  | The crew needs this long after doors closed + beacon on before the report. 0 = instant. |
 | **Cabin secure: extra per passenger** | Cabin Crew | `1` s/pax |  | A random share of pax × this is added, drawn once per flight — sometimes ready after pushback, sometimes at the runway. |
 | **Cabin ready report** | Cabin Crew | on |  | On approach, below the altitude set here. |
-| **Boarding complete report** | Cabin Crew | on |  | Once boarding has completed and the last door closes: 'boarding complete, N on board, doors closed'. The cabin-secure report follows on its own timer. |
-| **Cabin empty report** | Cabin Crew | on |  | The purser reports 'Cabin's empty, captain' when deboarding is complete. |
+| **Boarding complete report** | Cabin Reports | on |  | Once boarding has completed and the last door closes: 'boarding complete, N on board, doors closed'. The cabin-secure report follows on its own timer. |
+| **Cabin empty report** | Cabin Reports | on |  | The purser reports 'Cabin's empty, captain' when deboarding is complete. |
 | **FO acknowledges reports** | Cabin Crew | on |  |  |
 | **Require CAB selected** | Cabin Crew | on |  | The purser waits until CAB is selected on an audio panel, or the grace time. |
 | **CAB grace** | Cabin Crew | `25` s | yes |  |
@@ -774,9 +774,9 @@ Available from **1.0.0-rc.20**.
 | **Boarding delay** | Cabin Wording | `Flight deck, cabin crew. We have a short delay, {n} passengers still to board.` |  |  |
 | **Boarding complete ({pax} = on board)** | Cabin Wording | `Flight deck, cabin crew. Boarding complete, {pax} on board, doors closed.` |  |  |
 | **FO's answer to boarding complete** | Cabin Wording | `Thank you.` |  |  |
-| **Hail reply** |  | `Go ahead, captain.` |  | Answer to "cockpit to cabin". |
+| **Hail reply** | Cabin Wording | `Go ahead, captain.` |  | Answer to "cockpit to cabin". |
 | **Hail reply while securing** | Cabin Wording | `Still securing the cabin, captain — we'll call you when we're ready.` |  | Answer to a hail while the cabin-secure wait is still running. |
-| **Cruise query** |  | `Flight deck, cabin. Any update on arrival time or turbulence for the service?` |  | The purser's question in the cruise. |
+| **Cruise query** | Cabin Wording | `Flight deck, cabin. Any update on arrival time or turbulence for the service?` |  | The purser's question in the cruise. |
 | **Cruise query — time reply** | Cabin Wording | `Copied, thank you. We'll plan the service around that.` |  | After an answer naming a time or the arrival. |
 | **Cruise query — ride reply** | Cabin Wording | `Copied, thank you. We'll let the cabin know about the ride.` |  | After an answer about turbulence or a smooth ride. |
 | **Cruise query — any other reply** | Cabin Wording | `Copied, thank you.` |  |  |
@@ -804,17 +804,17 @@ Available from **1.0.0-rc.20**.
 | **Ground power connected** | Upcalls | on |  |  |
 | **Chocks in place** | Upcalls | on |  |  |
 | **Refueling complete** | Upcalls | on |  | Includes the fuel figure. |
-| **Catering complete** | Ground Crew | on |  |  |
+| **Catering complete** | Upcalls | on |  |  |
 | **Fuelling in progress** | Upcalls | on |  | When the truck starts: 'fuelling in progress, N tonnes requested' - the planned block fuel (INIT override, else the OFP). |
 | **De-icing complete** | Upcalls | on |  | At the end of GSX de-icing: 'de-icing complete, Type four - holdover time starts now'. |
-| **Hail reply** | Ground Crew | `Ground here — go ahead, captain.` |  |  |
+| **Hail reply** | Ground Crew Wording | `Ground here — go ahead, captain.` |  |  |
 | **Standing by** | Ground Crew Wording | `Standing by.` |  |  |
 | **Ground power** | Ground Crew Wording | `Cockpit, ground — ground power is connected.` |  |  |
 | **Chocks** | Ground Crew Wording | `Cockpit, ground — chocks are in place.` |  |  |
 | **Refuel complete** | Ground Crew Wording | `Cockpit, ground — refueling complete, {fuel} tonnes on board.` |  |  |
 | **Refuelling ended short ({fuel} = tonnes on board, {short} = tonnes missing)** | Ground Crew Wording | `Cockpit, ground — refueling stopped at {fuel} tonnes, {short} tonnes short.` |  | Said in place of 'Refuel complete' when GSX ends the refuelling and the fuel on board is more than 100 kg below the block fuel (your INIT figure, else the OFP). Refuelling then stays open: say 'request refueling' for the truck, or lower the block fuel. |
 | **Fuel short at boarding complete ({fuel}, {short})** | Ground Crew Wording | `Cockpit, ground — before the doors close: fuel on board is {fuel} tonnes, {short} tonnes below the fuel order.` |  | Said once when boarding completes, the fuel on board is still more than 100 kg below the block fuel and no fuel truck is on its way. Uses the 'Refuel complete' switch. |
-| **Catering complete** | Ground Crew | `Cockpit, ground — catering is finished, all service doors closed.` |  |  |
+| **Catering complete** | Ground Crew Wording | `Cockpit, ground — catering is finished, all service doors closed.` |  |  |
 | **Fuelling in progress ({fuel} = tonnes planned)** | Ground Crew Wording | `Cockpit, ground — fuelling in progress, {fuel} tonnes requested.` |  |  |
 | **De-icing complete ({fluid} = the type)** | Ground Crew Wording | `Cockpit, ground — de-icing complete, {fluid}. Holdover time starts now.` |  |  |
 | **Pushback crew voice** | Pushback Crew | on |  | Bridge off and doors checked, tug connected with the brakes request, cleared to push with this flight's direction, clear to start engines, push complete, good start confirmed, pin out and clear. |
@@ -845,41 +845,41 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Verify numbers in LLM output** | Briefings | on |  | Every figure the LLM writes is checked against the facts. |
-| **Enabled** |  | off |  | Off: plain templates only. Nothing leaves this PC. |
-| **Speak while the model writes** | Briefings | on |  | The FO starts speaking after the first sentence, not after the whole reply. Each sentence is checked before it is spoken. |
-| **API flavour** | Briefings | `OpenAi` |  | Pick Ollama when the address is an Ollama server. |
-| **Base URL** | Briefings | `http://localhost:3000/api` |  | OpenAI style: the API root, e.g. https://api.openai.com/v1. Ollama: the server root, e.g. http://localhost:11434. |
-| **API key** |  | (empty) |  | Never logged. Empty for local servers without a key. |
+| **Verify numbers in LLM output** | Used by: Briefings | on |  | Every figure the LLM writes is checked against the facts. |
+| **Enabled** | Server & Model | off |  | Off: plain templates only. Nothing leaves this PC. |
+| **Speak while the model writes** | Server & Model | on |  | The FO starts speaking after the first sentence, not after the whole reply. Each sentence is checked before it is spoken. |
+| **API flavour** | Server & Model | `OpenAi` |  | Pick Ollama when the address is an Ollama server. |
+| **Base URL** | Server & Model | `http://localhost:3000/api` |  | OpenAI style: the API root, e.g. https://api.openai.com/v1. Ollama: the server root, e.g. http://localhost:11434. |
+| **API key** | Server & Model | (empty) |  | Never logged. Empty for local servers without a key. |
 | **Model** | Server & Model | (empty) |  | Model name, e.g. gpt-4o-mini or qwen4:35b. Empty turns styling off. |
-| **Max tokens** | Briefings | `512` | yes |  |
-| **Timeout** |  | `30` s | yes | Per call. A styled briefing may make two calls. |
-| **Enable model thinking (slower, deeper reasoning)** | Briefings | off |  | Lets a thinking model reason first. Slow: often 10 s or more. |
-| **Style with the language model** | Post-flight Debrief | on |  | Warmer wording, every number verified. Off: the plain template. |
-| **Enabled** | Ask the First Officer | off |  | Ask in plain words: 'what is our fuel on board', 'how long to top of descent', 'tell me the destination weather'. The FO answers from what the app knows right now. |
-| **Question lead-ins** | Ask the First Officer | `question, tell me, what, how, when, where, which, why, are we, do we, is the, is there, have we, did we, can you tell me` |  | Comma-separated. An utterance must start with one of these to count as a question (not needed with small talk on). |
-| **Minimum words** | Ask the First Officer | `4` | yes | Shorter utterances are never questions — they are exact phrases, misheard. |
-| **Small talk and fun facts** | Ask the First Officer | off |  | Ask anything: 'who is better, Chelsea or Arsenal', 'tell me a fun fact', 'what is the capital of Peru'. The FO answers from general knowledge, in character, one or two light sentences. |
-| **'What are we flying over?'** | Ask the First Officer | off |  | Ask 'what are we flying over', 'where are we', 'what is that city on the left'. The FO names the country, the mountains or sea, and the nearest towns with distance and side — at once, from an atlas in the app — then adds a fact or two about them. |
-| **Wikipedia facts** | Ask the First Officer | off |  | With the switch above: fetch a short Wikipedia summary of the nearest town and have the FO take its facts from that instead of the model's memory. |
-| **Time budget** | Ask the First Officer | `6` s | yes | From the question to the first spoken word. After this the FO gives up with the fixed line. |
-| **'Stand by' after** | Ask the First Officer | `2` s | yes | Silence before the FO says 'Stand by'. 0 = never. |
-| **Answer acknowledgements with 'Roger'** | Ask the First Officer | off |  | 'No questions, thank you for the briefing', 'copied', 'okay thanks': on, the FO says 'Roger.'; off, nothing at all. |
-| **Enabled** | Region Facts | off |  | Every fifteen to thirty minutes in the cruise (your interval), the FO mentions something about the region you are over: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Never the same region twice in a flight. |
-| **Shortest gap** | Region Facts | `15` min |  | Minutes between facts, at least. The first fact comes this long (plus the random share) after the cruise begins. |
-| **Longest gap** | Region Facts | `30` min |  | Each gap is drawn at random between the two, so it never feels like a timer. |
-| **Facts per flight** | Region Facts | `4` |  | At most. Resets with the cabin's once-per-flight reports (cold and dark, or a new preflight after shutdown). |
-| **Facts from the language model** | Region Facts | on |  | Ask the LLM above for the fact when it is configured and healthy; off, or with the model down, only the curated file speaks. |
-| **Curated facts first** | Region Facts | off |  | The curated file speaks first; the language model is asked only when the file has no fact for the region. Off: the model first, the file when the model says nothing. |
-| **Ground model facts in Wikipedia** | Region Facts | off |  | Before the model is asked, fetch the region's Wikipedia summary; the model may use only that text. No summary (no internet, no article): the model is not asked and the curated file speaks, or nothing. |
-| **Coffee offer** | Small Talk | on |  | "Coffee, captain?" — a yes has the purser send something up a few minutes later. |
-| **The view** | Small Talk | on |  | A town below, the sun going down, the cloud deck. |
-| **The layover** | Small Talk | on |  | "Do you know {city}?" — the FO listens once and answers in one sentence when the model is on. |
-| **About themselves** | Small Talk | on |  | Base and hours on type from the roster record, nothing else. Needs the roster. |
-| **Enabled** | Small Talk | off |  | A coffee offer, a word about the view, a question about the layover, a line about themselves — a few times per flight, only in the cruise, only after a stretch of silence. |
-| **Lines per flight** | Small Talk | `3` |  | The ceiling. The persona's chattiness (0–3) is the actual count. |
-| **Quiet gap** | Small Talk | `8` min |  | Minutes of silence before a line may come, and the wait after the cruise begins. |
-| **Free wording (language model)** | Recognition & Push-to-Talk | `confirm` |  | When no known phrase matches, the model picks the phrase you meant. Confirm asks “did you mean …?” before anything moves; Act at once does it straight away. |
+| **Max tokens** | Server & Model | `512` | yes |  |
+| **Timeout** | Server & Model | `30` s | yes | Per call. A styled briefing may make two calls. |
+| **Enable model thinking (slower, deeper reasoning)** | Server & Model | off |  | Lets a thinking model reason first. Slow: often 10 s or more. |
+| **Style with the language model** | Used by: Post-flight Debrief | on |  | Warmer wording, every number verified. Off: the plain template. |
+| **Enabled** | Used by: Ask the First Officer | off |  | Ask in plain words: 'what is our fuel on board', 'how long to top of descent', 'tell me the destination weather'. The FO answers from what the app knows right now. |
+| **Question lead-ins** | Used by: Ask the First Officer | `question, tell me, what, how, when, where, which, why, are we, do we, is the, is there, have we, did we, can you tell me` |  | Comma-separated. An utterance must start with one of these to count as a question (not needed with small talk on). |
+| **Minimum words** | Used by: Ask the First Officer | `4` | yes | Shorter utterances are never questions — they are exact phrases, misheard. |
+| **Small talk and fun facts** | Used by: Ask the First Officer | off |  | Ask anything: 'who is better, Chelsea or Arsenal', 'tell me a fun fact', 'what is the capital of Peru'. The FO answers from general knowledge, in character, one or two light sentences. |
+| **'What are we flying over?'** | Used by: Ask the First Officer | off |  | Ask 'what are we flying over', 'where are we', 'what is that city on the left'. The FO names the country, the mountains or sea, and the nearest towns with distance and side — at once, from an atlas in the app — then adds a fact or two about them. |
+| **Wikipedia facts** | Used by: Ask the First Officer | off |  | With the switch above: fetch a short Wikipedia summary of the nearest town and have the FO take its facts from that instead of the model's memory. |
+| **Time budget** | Used by: Ask the First Officer | `6` s | yes | From the question to the first spoken word. After this the FO gives up with the fixed line. |
+| **'Stand by' after** | Used by: Ask the First Officer | `2` s | yes | Silence before the FO says 'Stand by'. 0 = never. |
+| **Answer acknowledgements with 'Roger'** | Used by: Ask the First Officer | off |  | 'No questions, thank you for the briefing', 'copied', 'okay thanks': on, the FO says 'Roger.'; off, nothing at all. |
+| **Enabled** | Used by: Region Facts | off |  | Every fifteen to thirty minutes in the cruise (your interval), the FO mentions something about the region you are over: 'We're over the Netherlands — a quarter of what you see down there sits below sea level.' Never the same region twice in a flight. |
+| **Shortest gap** | Used by: Region Facts | `15` min |  | Minutes between facts, at least. The first fact comes this long (plus the random share) after the cruise begins. |
+| **Longest gap** | Used by: Region Facts | `30` min |  | Each gap is drawn at random between the two, so it never feels like a timer. |
+| **Facts per flight** | Used by: Region Facts | `4` |  | At most. Resets with the cabin's once-per-flight reports (cold and dark, or a new preflight after shutdown). |
+| **Facts from the language model** | Used by: Region Facts | on |  | Ask the LLM above for the fact when it is configured and healthy; off, or with the model down, only the curated file speaks. |
+| **Curated facts first** | Used by: Region Facts | off |  | The curated file speaks first; the language model is asked only when the file has no fact for the region. Off: the model first, the file when the model says nothing. |
+| **Ground model facts in Wikipedia** | Used by: Region Facts | off |  | Before the model is asked, fetch the region's Wikipedia summary; the model may use only that text. No summary (no internet, no article): the model is not asked and the curated file speaks, or nothing. |
+| **Coffee offer** | Used by: Small Talk | on |  | "Coffee, captain?" — a yes has the purser send something up a few minutes later. |
+| **The view** | Used by: Small Talk | on |  | A town below, the sun going down, the cloud deck. |
+| **The layover** | Used by: Small Talk | on |  | "Do you know {city}?" — the FO listens once and answers in one sentence when the model is on. |
+| **About themselves** | Used by: Small Talk | on |  | Base and hours on type from the roster record, nothing else. Needs the roster. |
+| **Enabled** | Used by: Small Talk | off |  | A coffee offer, a word about the view, a question about the layover, a line about themselves — a few times per flight, only in the cruise, only after a stretch of silence. |
+| **Lines per flight** | Used by: Small Talk | `3` |  | The ceiling. The persona's chattiness (0–3) is the actual count. |
+| **Quiet gap** | Used by: Small Talk | `8` min |  | Minutes of silence before a line may come, and the wait after the cruise begins. |
+| **Free wording (language model)** | Used by: Voice Commands (Free Wording) | `confirm` |  | When no known phrase matches, the model picks the phrase you meant. Confirm asks “did you mean …?” before anything moves; Act at once does it straight away. |
 
 ## Audio, Screen & Hardware
 
@@ -919,7 +919,7 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Also tilt the camera** |  | off |  | Writes the camera pitch so a screen whose centre is above or below your eye is looked at straight. Off keeps the pitch of your saved view. |
+| **Also tilt the camera** | How real | off |  | Writes the camera pitch so a screen whose centre is above or below your eye is looked at straight. Off keeps the pitch of your saved view. |
 
 ### Audio, Screen & Hardware → Cockpit Switches & Camera Views
 
@@ -927,7 +927,7 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Cockpit switches** |  | on |  | Lets Stream Deck keys press the switches below. Needs the Command API (Settings → Setup → Web Interface & Remote Access). |
+| **Cockpit switches** | Cockpit switches | on |  | Lets Stream Deck keys press the switches below. Needs the Command API (Settings → Setup → Web Interface & Remote Access). |
 | **vJoy relay** | vJoy relay (ChasePlane views from another PC) | off |  | Lets a remote key press a button on a vJoy virtual joystick on this PC. Bind ChasePlane views to those buttons. |
 | **vJoyInterface.dll** | vJoy relay (ChasePlane views from another PC) | (empty) |  | Leave empty to use the driver's folder (C:\Program Files\vJoy\x64). Must be the 64-bit DLL. |
 | **vJoy device** | vJoy relay (ChasePlane views from another PC) | `1` |  | The device number this app acquires (1–16). One owner per device — pick one no other program uses. |
@@ -939,13 +939,13 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Watch the Skalarki panels** |  | off |  | Connect to the SkalarkiIO Profiler's SDK server and show the PANELS diagnostics page. Off means no page, no caution, nothing logged. |
-| **Skalarki SDK folder** |  | (empty) |  | The folder with SkalarkiIO.SDK.dll and its support files. The Profiler's Tools folder has all of them. The SDK is yours and is never copied by the app. |
-| **Profiler PC** |  | `127.0.0.1` |  | The PC the Skalarki boards are plugged into and that runs the Profiler. It can be another PC on the network. |
-| **Profiler SDK port** |  | `53000` |  | The Profiler's SDK server port. The Profiler's own default is 53000. |
-| **Cockpit catalogue** |  | `A32X` |  | Which family of Skalarki boards to listen to. A32X for the Airbus narrow-body cockpit. |
-| **Lamp test duration** |  | `2000` ms |  | How long LAMP TEST on the PANELS page lights every output of the chosen boards. |
-| **Reconnect pause** |  | `5000` ms | yes | How long to wait before trying the Profiler again after a failed connection. Doubles on each failure, up to one minute. |
+| **Watch the Skalarki panels** | Profiler link | off |  | Connect to the SkalarkiIO Profiler's SDK server and show the PANELS diagnostics page. Off means no page, no caution, nothing logged. |
+| **Skalarki SDK folder** | Profiler link | (empty) |  | The folder with SkalarkiIO.SDK.dll and its support files. The Profiler's Tools folder has all of them. The SDK is yours and is never copied by the app. |
+| **Profiler PC** | Profiler link | `127.0.0.1` |  | The PC the Skalarki boards are plugged into and that runs the Profiler. It can be another PC on the network. |
+| **Profiler SDK port** | Profiler link | `53000` |  | The Profiler's SDK server port. The Profiler's own default is 53000. |
+| **Cockpit catalogue** | Profiler link | `A32X` |  | Which family of Skalarki boards to listen to. A32X for the Airbus narrow-body cockpit. |
+| **Lamp test duration** | Lamp test and reconnect | `2000` ms |  | How long LAMP TEST on the PANELS page lights every output of the chosen boards. |
+| **Reconnect pause** | Lamp test and reconnect | `5000` ms | yes | How long to wait before trying the Profiler again after a failed connection. Doubles on each failure, up to one minute. |
 
 ## Diagnostics & Logs
 
@@ -955,8 +955,8 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Page refresh** |  | `1000` ms | yes | How often the diagnostics pages rebuild their picture. One second matches the aircraft displays. |
-| **Record steering samples** |  | off |  | For a test taxi only. While the aircraft is on the ground, the app writes the nose-wheel steering values of MSFS and ProSim to the session log, up to ten times a second. It only reads: nothing is written to MSFS or ProSim. Switch it off after the test. |
+| **Page refresh** | Refresh | `1000` ms | yes | How often the diagnostics pages rebuild their picture. One second matches the aircraft displays. |
+| **Record steering samples** | Steering | off |  | For a test taxi only. While the aircraft is on the ground, the app writes the nose-wheel steering values of MSFS and ProSim to the session log, up to ten times a second. It only reads: nothing is written to MSFS or ProSim. Switch it off after the test. |
 
 ### Diagnostics & Logs → Flight Phase Engine
 

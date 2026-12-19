@@ -55,7 +55,7 @@ public sealed class EcamJsonAndBundleTests : IDisposable
                 p.CautionLine("LLM HOST SLEEPING · WOL SENT");
                 c.Raise("VOICE", "LLM HOST NOT RESPONDING", DiagState.Caution, new DiagAction("WOL MAGIC PKT", "SENT 00:42"));
                 c.Inop("LLM BRIEFING");
-                p.Events.Push("WOL SENT 10.0.1.23");
+                p.Events.Push("WOL SENT 192.0.2.23");
             }),
         ];
         return core.ProcessTick(EcamTestSupport.T0, collectors, new FixedMemoSource(), log, null);

@@ -334,7 +334,7 @@
         "hint": "A transcription server on your network. Empty uses the offline Windows engine",
         "asrUrl": {
           "label": "LAN ASR URL",
-          "hint": "Server address, for example http://192.168.1.50:8000."
+          "hint": "Server address, for example http://192.0.2.50:8000."
         },
         "flavour": {
           "label": "LAN ASR server flavour",
@@ -980,7 +980,7 @@
       "departureGate": {
         "label": "Departure comms gate (legacy)",
         "hint": "Legacy: comms come back to you near the runway, using SayIntentions' own distance figure.",
-        "more": "Ignored while the Comms hand-over card below is on — that flow uses the app's runway data and the flight phase, which the legacy gate lacked on the 2026-10-10 flight (it never tripped)."
+        "more": "Ignored while the card Radio Hand-over (Settings → Radio & ATC → Hand-over & Check-in) is on — that flow uses the app's runway data and the flight phase, which the legacy gate lacked on the 2026-10-10 flight (it never tripped)."
       },
       "gateDistance": {
         "label": "Gate distance (legacy)",
@@ -1079,7 +1079,7 @@
         "enabled": {
           "label": "First Officer works the radios",
           "hint": "The SayIntentions copilot is switched off. The FO reads every ATC instruction back, in its own voice, and sends it to ATC.",
-          "more": "Shaped on the copilot’s own calls: “Climb FL140.”, “Contacting Tower on 119.355.”, then “Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.” Say “I have the radios” to answer ATC yourself and “you have the radios” to hand back. The comms hand-over above is ignored while this is on. Not yet verified in flight."
+          "more": "Shaped on the copilot’s own calls: “Climb FL140.”, “Contacting Tower on 119.355.”, then “Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C.” Say “I have the radios” to answer ATC yourself and “you have the radios” to hand back. The comms hand-over above is ignored while this is on. Not yet verified in flight."
         },
         "tune": {
           "label": "Tune COM1 on a hand-off",
@@ -1117,7 +1117,7 @@
         "hint": "Free neural voices from a Kokoro server on this PC or your network. Tried first",
         "baseUrl": {
           "tally": "Kokoro base URL",
-          "hint": "Server address, for example http://192.168.1.50:8880. Empty turns Kokoro off."
+          "hint": "Server address, for example http://192.0.2.50:8880. Empty turns Kokoro off."
         },
         "fallback": {
           "hint": "Used when Kokoro covers for the provider the First Officer or a crew voice names. Pick the main voices on the Voices page.",

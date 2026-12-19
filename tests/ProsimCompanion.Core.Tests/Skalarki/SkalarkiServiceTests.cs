@@ -90,7 +90,14 @@ public sealed class SkalarkiServiceTests : IDisposable
         var service = new SkalarkiConnectionService(monitor, factory, store, status, NullLogger<SkalarkiConnectionService>.Instance);
 
         await service.StartAsync(CancellationToken.None);
-        await Task.Delay(100);
+        // The service publishes on its own thread. A fixed 100 ms wait was too short in one full run
+        // of 2026-12-19 ("Sequence contains no matching element"): wait for the published state.
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline && !status.Snapshot().Any(p => p.Key == Subsystems.Skalarki))
+        {
+            await Task.Delay(10);
+        }
+
         await service.StopAsync(CancellationToken.None);
 
         Assert.Equal(0, factory.ValidateCalls);
@@ -126,7 +133,7 @@ public sealed class SkalarkiServiceTests : IDisposable
         var factory = new CountingFactory { Client = client };
         var store = new SkalarkiStatusStore();
         var status = new ConnectionStatusStore();
-        var monitor = new FixedOptionsMonitor<SkalarkiOptions>(new SkalarkiOptions { Enabled = true, SdkPath = _dir, ProfilerHost = "10.0.0.9", ReconnectBackoffMs = 60_000 });
+        var monitor = new FixedOptionsMonitor<SkalarkiOptions>(new SkalarkiOptions { Enabled = true, SdkPath = _dir, ProfilerHost = "192.0.2.9", ReconnectBackoffMs = 60_000 });
         var service = new SkalarkiConnectionService(monitor, factory, store, status, NullLogger<SkalarkiConnectionService>.Instance);
 
         await service.StartAsync(CancellationToken.None);
@@ -137,7 +144,7 @@ public sealed class SkalarkiServiceTests : IDisposable
         }
 
         Assert.Equal(ConnectionState.Disconnected, store.Snapshot().LinkState);
-        Assert.Contains("10.0.0.9:53000", store.Snapshot().Reason, StringComparison.Ordinal);
+        Assert.Contains("192.0.2.9:53000", store.Snapshot().Reason, StringComparison.Ordinal);
         Assert.Equal("5.1.0", store.Snapshot().SdkVersion);
 
         sw.Restart();

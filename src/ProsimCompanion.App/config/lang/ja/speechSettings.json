@@ -334,7 +334,7 @@
         "hint": "ネットワーク上の文字起こしサーバー。空欄なら Windows のオフラインエンジンを使います",
         "asrUrl": {
           "label": "LAN ASR URL",
-          "hint": "サーバーアドレス、例: http://192.168.1.50:8000。"
+          "hint": "サーバーアドレス、例: http://192.0.2.50:8000。"
         },
         "flavour": {
           "label": "LAN ASR サーバーの種類",
@@ -980,7 +980,7 @@
       "departureGate": {
         "label": "出発時の通信ゲート（旧）",
         "hint": "旧方式: SayIntentions 自身の距離値を使い、滑走路付近で通信があなたに戻ります。",
-        "more": "下の「通信の引き継ぎ」カードがオンの間は無視されます — そのフローはアプリの滑走路データと飛行フェーズを使い、2026-10-10 のフライトで旧ゲートに欠けていたものです（一度も作動しませんでした）。"
+        "more": "「通信の引き継ぎ」カード（設定 → 無線とATC → 引き継ぎとチェックイン）がオンの間は無視されます — そのフローはアプリの滑走路データと飛行フェーズを使い、2026-10-10 のフライトで旧ゲートに欠けていたものです（一度も作動しませんでした）。"
       },
       "gateDistance": {
         "label": "ゲート距離（旧）",
@@ -1079,7 +1079,7 @@
         "enabled": {
           "label": "First Officer が無線を担当",
           "hint": "SayIntentions のコパイロットをオフにします。FO がすべての ATC 指示を自分の声でリードバックし、ATC に送信します。",
-          "more": "コパイロット自身のコールを手本にしています: 「Climb FL140.」「Contacting Tower on 119.355.」、続いて「Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.」。自分で ATC に応答するには「I have the radios」、戻すには「you have the radios」と言います。これがオンの間、上のコムズ引き継ぎは無視されます。飛行での検証はまだです。"
+          "more": "コパイロット自身のコールを手本にしています: 「Climb FL140.」「Contacting Tower on 119.355.」、続いて「Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C.」。自分で ATC に応答するには「I have the radios」、戻すには「you have the radios」と言います。これがオンの間、上のコムズ引き継ぎは無視されます。飛行での検証はまだです。"
         },
         "tune": {
           "label": "引き継ぎ時に COM1 を設定",
@@ -1117,7 +1117,7 @@
         "hint": "この PC またはネットワーク上の Kokoro サーバーの無料ニューラル音声。最初に試されます",
         "baseUrl": {
           "tally": "Kokoro ベース URL",
-          "hint": "サーバーアドレス、例: http://192.168.1.50:8880。空欄で Kokoro はオフ。"
+          "hint": "サーバーアドレス、例: http://192.0.2.50:8880。空欄で Kokoro はオフ。"
         },
         "fallback": {
           "hint": "副操縦士やクルー音声が指定したプロバイダーを Kokoro がカバーするときに使います。主要な音声は「音声」ページで選びます。",

@@ -9,7 +9,7 @@
     },
     "prosim": {
       "title": "ProSim 接続",
-      "host": { "label": "ProSim ホスト", "hint": "ProSim System を実行している PC の名前または IP アドレス。", "placeholder": "localhost または 192.168.1.10" },
+      "host": { "label": "ProSim ホスト", "hint": "ProSim System を実行している PC の名前または IP アドレス。", "placeholder": "localhost または 192.0.2.10" },
       "sdk": { "label": "ProSim SDK フォルダー", "hint": "ProSimSDK.dll を含むフォルダー。空のままだと ProSim はオフのままです。" },
       "api": { "label": "API キー", "hint": "新しい ProSim ビルドだけが使います。それ以外は空のままにしてください。" },
       "reconnect": { "label": "再接続間隔", "hint": "接続試行の間の待ち時間。" },
@@ -145,7 +145,7 @@
       "name": { "label": "名前", "hint": "あなたが付けるラベル — ログに表示されます。", "placeholder": "言語モデル PC" },
       "enabled": { "label": "起動時に起こす", "hint": "オフにすると「今すぐ送信」ボタン用に行だけ残ります。" },
       "mac": { "label": "MAC アドレス", "hint": "例: AA:BB:CC:DD:EE:FF。", "more": "対象 PC は BIOS とネットワークドライバーで Wake-on-LAN が有効で、有線接続で、この PC と同じネットワークにある必要があります。" },
-      "broadcast": { "label": "ブロードキャストアドレス", "hint": "255.255.255.255、または 192.168.1.255 のようなサブネットのブロードキャスト。" },
+      "broadcast": { "label": "ブロードキャストアドレス", "hint": "255.255.255.255、または 192.0.2.255 のようなサブネットのブロードキャスト。" },
       "port": { "label": "ポート", "hint": "通常は 9。" },
       "sendNow": "今すぐ送信",
       "sendNowHint": "上の値で、保存の有無にかかわらずこの PC へパケットを 1 つ送ります。起動したかどうかは、その PC の機能（LLM 接続テスト、音声サービスの再接続）が教えてくれます。",

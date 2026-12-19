@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Localization;
 using ProsimCompanion.Core.Tests.Localization;
@@ -20,7 +21,7 @@ namespace ProsimCompanion.Core.Tests.Web;
 /// <c>set PROSIMCOMPANION_WRITE_MANUAL=1</c>, run this test, commit the file.
 /// </para>
 /// </summary>
-public sealed class SettingsManualChapterTests
+public sealed partial class SettingsManualChapterTests
 {
     private const string WriteSwitch = "PROSIMCOMPANION_WRITE_MANUAL";
 
@@ -47,6 +48,7 @@ public sealed class SettingsManualChapterTests
         var fields = SettingsSearch.Fields.ToDictionary(f => f.Name, StringComparer.Ordinal);
         var order = SettingsSearch.Fields.Select((f, i) => (f.Name, i)).ToDictionary(p => p.Name, p => p.i, StringComparer.Ordinal);
         var entries = SettingsSearch.Build(strings).Where(e => e.Field is not null && e.Item is not null).ToList();
+        var shown = OptionFieldRenderedGuardTests.ShownSettings();
 
         var text = new StringBuilder();
         text.Append("# Every setting, page by page\n\n");
@@ -55,7 +57,7 @@ public sealed class SettingsManualChapterTests
         text.Append("Available from **1.0.0-rc.20**.\n\n");
         text.Append("## How to read it\n\n");
         text.Append("- The headings follow the settings menu: the group, then the page. The address after the page name opens it.\n");
-        text.Append("- **Card** is the box on the page that holds the setting.\n");
+        text.Append("- **Card** is the box on the page that holds the setting. *(top of the page)*: the setting is above the first card.\n");
         text.Append("- **Start value** is the value of a new installation. *on* and *off* are a tick box. *(empty)* is an empty field.\n");
         text.Append("- **Adv.** = *yes*: the setting shows only when **Show advanced settings** (top of the menu) is ticked. Leave these as they are.\n");
         text.Append("- The fastest way to a setting is the search box at the top of the settings menu: type a word of its name.\n");
@@ -90,8 +92,10 @@ public sealed class SettingsManualChapterTests
                     var field = fields[entry.Field!];
                     var ids = OptionFieldTexts.Resolve(field, strings.ContainsKey);
                     var hint = ids.Hint is not null && strings.TryGetValue(ids.Hint, out var h) ? h : "";
+                    var card = CardOf(field, item, shown, strings);
+                    Assert.True(card.Length > 0, $"{field.Name} on {item.Href}: the chapter has no card name for it (a new title made in code? add it to CardsMadeInCode).");
                     text.Append("| **").Append(Cell(strings[ids.Label])).Append("** | ")
-                        .Append(Cell(CardOf(field, strings))).Append(" | ")
+                        .Append(Cell(card)).Append(" | ")
                         .Append(Cell(StartValue(field))).Append(" | ")
                         .Append(field.Spec.Advanced ? "yes" : "").Append(" | ")
                         .Append(Cell(hint)).Append(" |\n");
@@ -105,8 +109,60 @@ public sealed class SettingsManualChapterTests
         return text.ToString();
     }
 
-    /// <summary>The title of the card: the nearest text id above the field that has a title.</summary>
-    private static string CardOf(OptionFieldDescription field, IReadOnlyDictionary<string, string> strings)
+    /// <summary>
+    /// The title of the card that holds the field, read from the Razor page (B11: the first
+    /// form of this chapter took the title from the text id of the setting, which gave no
+    /// name for 31 settings and the card of another page for a setting that sits outside the
+    /// block of its text id).
+    /// </summary>
+    private static string CardOf(
+        OptionFieldDescription field,
+        SettingsNavItem item,
+        Dictionary<string, List<OptionFieldRenderedGuardTests.Shown>> shown,
+        IReadOnlyDictionary<string, string> strings)
+    {
+        if (!shown.TryGetValue(field.Name, out var places))
+        {
+            return CardFromTextId(field, strings);
+        }
+
+        var file = item.Component!.Name + ".razor";
+        var place = places.FirstOrDefault(p => p.File == file && (p.Sections.Length == 0 || item.Section is null || p.Sections.Any(item.Renders)))
+            ?? places.FirstOrDefault(p => p.File != file) // a section of another component that the page shows
+            ?? places[0];
+        if (place.Card is null)
+        {
+            return "(top of the page)";
+        }
+
+        var title = CardTitle().Match(place.Card);
+        if (!title.Success)
+        {
+            // A title that the page makes in code: one card for each row of a list.
+            return CardsMadeInCode.TryGetValue(place.File, out var made) ? made : CardFromTextId(field, strings);
+        }
+
+        var text = strings[title.Groups["id"].Value];
+        var inner = title.Groups["inner"].Success ? strings[title.Groups["inner"].Value] : null;
+        // "Used by: {0}" gets its feature; a title with the name of a row ("Remote Mixer Agent — {0}") shows without it.
+        return inner is not null
+            ? text.Replace("{0}", inner, StringComparison.Ordinal)
+            : text.Replace(" — {0}", "", StringComparison.Ordinal).Replace(" - {0}", "", StringComparison.Ordinal).Replace("{0}", "…", StringComparison.Ordinal);
+    }
+
+    /// <summary>Pages with one card for each row of a list; the card has the name of the row.</summary>
+    private static readonly Dictionary<string, string> CardsMadeInCode = new(StringComparer.Ordinal)
+    {
+        ["SetupSettings.razor"] = "(one card for each PC, with the name of the PC)",
+        ["NotificationSettings.razor"] = "(one card for each target, with the name of the target)",
+    };
+
+    // T["id"]  or  T["id", T["inner"]]  or  T["id", something
+    [GeneratedRegex("""^T\["(?<id>[\w.]+)"(?:\]|,\s*T\["(?<inner>[\w.]+)"\]\]|,)""")]
+    private static partial Regex CardTitle();
+
+    /// <summary>The nearest text id above the field that has a title (for a title made in code).</summary>
+    private static string CardFromTextId(OptionFieldDescription field, IReadOnlyDictionary<string, string> strings)
     {
         var id = SettingsSearch.FieldPlaces.TryGetValue(field.Name, out var place) ? place + ".x" : field.TextId;
         for (var end = id.LastIndexOf('.'); end > 0; end = id.LastIndexOf('.', end - 1))

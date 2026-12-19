@@ -30,8 +30,8 @@ public sealed class EcamPanelsRenderTests
 
     private static DiagnosticsSnapshot Fixture() => WithPanels((p, c) =>
     {
-        p.Node("profiler", DiagState.Normal, "CONN", "10.0.1.21:53000", "SDK 5.1.0");
-        p.Readout("host", "10.0.1.21:53000").Readout("license", "200200").Readout("evt_s", "3.0").Readout("link_since", "09:00");
+        p.Node("profiler", DiagState.Normal, "CONN", "192.0.2.21:53000", "SDK 5.1.0");
+        p.Readout("host", "192.0.2.21:53000").Readout("license", "200200").Readout("evt_s", "3.0").Readout("link_since", "09:00");
         p.Node("overhead", DiagState.Normal, "CONN", "LAST 11:04 APU");
         p.Node("glare", DiagState.Normal, "CONN", "LAST 11:09 FCU");
         p.Node("mip", DiagState.Normal, "CONN");
@@ -118,7 +118,7 @@ public sealed class EcamPanelsRenderTests
 
         Assert.Contains(">PANELS<", html, StringComparison.Ordinal);
         Assert.Contains("pn-profiler st-normal", html, StringComparison.Ordinal);
-        Assert.Contains("10.0.1.21", html, StringComparison.Ordinal);
+        Assert.Contains("192.0.2.21", html, StringComparison.Ordinal);
         Assert.Contains(">:53000<", html, StringComparison.Ordinal);
         Assert.Contains("LAST 11:04 APU", html, StringComparison.Ordinal);
         Assert.Contains("pn-box st-caution", html, StringComparison.Ordinal);            // RMP 2
@@ -154,7 +154,7 @@ public sealed class EcamPanelsRenderTests
         var control = new RecordingControl();
         var snap = WithPanels((p, _) =>
         {
-            p.Node("profiler", DiagState.Normal, "CONN", "10.0.1.21:53000");
+            p.Node("profiler", DiagState.Normal, "CONN", "192.0.2.21:53000");
             p.Node("glare", DiagState.Normal, "CONN");
             p.Node("mcdu1", DiagState.Normal, "CONN");
             MarkRestNotApplicable(p);

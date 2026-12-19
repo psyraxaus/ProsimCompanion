@@ -25,10 +25,10 @@
       "browseFailed": "Durchsuchen auf dem Sim-PC fehlgeschlagen: {0}"
     },
     "validation": {
-      "host": "Nur Name oder IP-Adresse. Kein http:// und kein Port. Beispiel: 192.168.1.10",
-      "hostIpv6": "IPv6-Adressen werden hier nicht unterstützt. Verwende den Namen des PCs oder seine IPv4-Adresse. Beispiel: 192.168.1.10",
-      "url": "Muss mit http:// oder https:// beginnen. Beispiel: http://192.168.1.50:8000",
-      "ip": "Eine IPv4-Adresse wie 192.168.1.255",
+      "host": "Nur Name oder IP-Adresse. Kein http:// und kein Port. Beispiel: 192.0.2.10",
+      "hostIpv6": "IPv6-Adressen werden hier nicht unterstützt. Verwende den Namen des PCs oder seine IPv4-Adresse. Beispiel: 192.0.2.10",
+      "url": "Muss mit http:// oder https:// beginnen. Beispiel: http://192.0.2.50:8000",
+      "ip": "Eine IPv4-Adresse wie 192.0.2.255",
       "mac": "Sechs Hex-Paare wie AA:BB:CC:DD:EE:FF",
       "badPath": "Kein gültiger Windows-Pfad",
       "icao": "Ein vierstelliger ICAO-Code wie YSSY",

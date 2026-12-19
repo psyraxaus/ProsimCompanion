@@ -334,7 +334,7 @@
         "hint": "Ein Transkriptionsserver in deinem Netzwerk. Leer verwendet die Offline-Engine von Windows",
         "asrUrl": {
           "label": "LAN-ASR-URL",
-          "hint": "Serveradresse, zum Beispiel http://192.168.1.50:8000."
+          "hint": "Serveradresse, zum Beispiel http://192.0.2.50:8000."
         },
         "flavour": {
           "label": "LAN-ASR-Servertyp",
@@ -980,7 +980,7 @@
       "departureGate": {
         "label": "Abflug-Funkübergabe (alt)",
         "hint": "Alt: der Funk kommt nahe der Piste zu dir zurück, nach der eigenen Entfernungsangabe von SayIntentions.",
-        "more": "Ignoriert, solange die Karte Funkübergabe unten an ist — dieser Ablauf nutzt die Pistendaten der App und die Flugphase, die der alten Übergabe auf dem Flug vom 2026-10-10 fehlten (sie löste nie aus)."
+        "more": "Ignoriert, solange die Karte Funkübergabe (Einstellungen → Funk & ATC → Übergabe und Check-in) an ist — dieser Ablauf nutzt die Pistendaten der App und die Flugphase, die der alten Übergabe auf dem Flug vom 2026-10-10 fehlten (sie löste nie aus)."
       },
       "gateDistance": {
         "label": "Übergabeentfernung (alt)",
@@ -1079,7 +1079,7 @@
         "enabled": {
           "label": "First Officer bedient den Funk",
           "hint": "Der SayIntentions-Copilot wird abgeschaltet. Der FO liest jede ATC-Anweisung mit eigener Stimme zurück und sendet sie an ATC.",
-          "more": "Nach dem Muster des Copiloten: „Climb FL140.“, „Contacting Tower on 119.355.“, dann „Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.“ Sage „I have the radios“, um ATC selbst zu antworten, und „you have the radios“, um zurückzugeben. Die Funkübergabe oben wird ignoriert, solange dies an ist. Noch nicht im Flug geprüft."
+          "more": "Nach dem Muster des Copiloten: „Climb FL140.“, „Contacting Tower on 119.355.“, dann „Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C.“ Sage „I have the radios“, um ATC selbst zu antworten, und „you have the radios“, um zurückzugeben. Die Funkübergabe oben wird ignoriert, solange dies an ist. Noch nicht im Flug geprüft."
         },
         "tune": {
           "label": "COM1 bei Übergabe rasten",
@@ -1117,7 +1117,7 @@
         "hint": "Kostenlose neuronale Stimmen von einem Kokoro-Server auf diesem PC oder im Netzwerk. Wird zuerst versucht",
         "baseUrl": {
           "tally": "Kokoro-Basis-URL",
-          "hint": "Serveradresse, zum Beispiel http://192.168.1.50:8880. Leer schaltet Kokoro ab."
+          "hint": "Serveradresse, zum Beispiel http://192.0.2.50:8880. Leer schaltet Kokoro ab."
         },
         "fallback": {
           "hint": "Genutzt, wenn Kokoro für den Anbieter einspringt, den der Erste Offizier oder eine Crew-Stimme nennt. Die Hauptstimmen wählst du auf der Seite Stimmen.",

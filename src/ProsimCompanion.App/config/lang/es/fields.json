@@ -25,10 +25,10 @@
       "browseFailed": "Examinar falló en el PC del simulador: {0}"
     },
     "validation": {
-      "host": "Solo nombre o dirección IP. Sin http:// y sin puerto. Ejemplo: 192.168.1.10",
-      "hostIpv6": "Las direcciones IPv6 no se admiten aquí. Usa el nombre del PC o su dirección IPv4. Ejemplo: 192.168.1.10",
-      "url": "Debe empezar por http:// o https://. Ejemplo: http://192.168.1.50:8000",
-      "ip": "Una dirección IPv4 como 192.168.1.255",
+      "host": "Solo nombre o dirección IP. Sin http:// y sin puerto. Ejemplo: 192.0.2.10",
+      "hostIpv6": "Las direcciones IPv6 no se admiten aquí. Usa el nombre del PC o su dirección IPv4. Ejemplo: 192.0.2.10",
+      "url": "Debe empezar por http:// o https://. Ejemplo: http://192.0.2.50:8000",
+      "ip": "Una dirección IPv4 como 192.0.2.255",
       "mac": "Seis pares hexadecimales como AA:BB:CC:DD:EE:FF",
       "badPath": "No es una ruta de Windows válida",
       "icao": "Un código ICAO de cuatro letras como YSSY",

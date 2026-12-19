@@ -31,13 +31,13 @@ keeps trying the server. You lose free speech, not the checklists.
 
 ### Which values for which server
 
-The examples use `192.168.1.50` for the server PC and port `8000`. Use your own address and
+The examples use `192.0.2.50` for the server PC and port `8000`. Use your own address and
 the port your server listens on.
 
 | Your server | LAN ASR server flavour | LAN ASR URL, exactly |
 |---|---|---|
-| whisper.cpp `whisper-server`, started with `--inference-path "/v1/audio/transcriptions"` (see the install steps) | **OpenAI-style (/v1/audio/transcriptions)** | `http://192.168.1.50:8000` — the address and port only, no `/v1` |
-| faster-whisper, with the example server of this project ([tools/asr-server](../../tools/asr-server/README.md)) | **Simple (/transcribe)** | `http://192.168.1.50:8000` — the address and port only |
+| whisper.cpp `whisper-server`, started with `--inference-path "/v1/audio/transcriptions"` (see the install steps) | **OpenAI-style (/v1/audio/transcriptions)** | `http://192.0.2.50:8000` — the address and port only, no `/v1` |
+| faster-whisper, with the example server of this project ([tools/asr-server](../../tools/asr-server/README.md)) | **Simple (/transcribe)** | `http://192.0.2.50:8000` — the address and port only |
 
 What the app adds to your address:
 
@@ -68,7 +68,7 @@ Do this on the sim PC, so you also test the network between the two PCs.
 **Step 1.** Open this address in a browser:
 
 ```
-http://192.168.1.50:8000/health
+http://192.0.2.50:8000/health
 ```
 
 - whisper.cpp answers `{"status":"ok"}`, or "not found" on builds without this page. Both
@@ -83,13 +83,13 @@ the app sends), name it `test.wav`, open **Command Prompt** in its folder and ty
 For whisper.cpp (**OpenAI-style**):
 
 ```
-curl -F "file=@test.wav" -F "response_format=verbose_json" http://192.168.1.50:8000/v1/audio/transcriptions
+curl -F "file=@test.wav" -F "response_format=verbose_json" http://192.0.2.50:8000/v1/audio/transcriptions
 ```
 
 For the example server (**Simple**):
 
 ```
-curl -F "file=@test.wav" http://192.168.1.50:8000/transcribe
+curl -F "file=@test.wav" http://192.0.2.50:8000/transcribe
 ```
 
 A good answer contains `"text"` followed by your words. An answer such as
@@ -263,7 +263,7 @@ before you rely on it.
 1. Open **Settings → Voice & Crew → Listening & Push-to-Talk**
    (`http://localhost:5320/settings/crew/listening`) and go down to the card
    **Speech Recognition Server**.
-2. Type the server address into **LAN ASR URL**, for example `http://192.168.1.50:8000`.
+2. Type the server address into **LAN ASR URL**, for example `http://192.0.2.50:8000`.
    The fields below it unlock.
 3. Choose the **LAN ASR server flavour** for your server from the table above.
 4. Leave **Voice activity detection** on **Silero VAD (neural, recommended)**. This is how
@@ -290,7 +290,7 @@ server again every 30 seconds.
 
 1. Open **Settings → Voice & Crew → First Officer**.
 2. Press **Reconnect voice services**. A good result starts like this:
-   `Voice services: Speech recognition: whisper answers at http://192.168.1.50:8000.`
+   `Voice services: Speech recognition: whisper answers at http://192.0.2.50:8000.`
 3. The pill at the top of the page reads **Ear: whisper (LAN)**. With the Windows engine it
    reads **Ear: offline engine**.
 4. Press **Test microphone** and speak. A good result reads like this:

@@ -334,7 +334,7 @@
         "hint": "네트워크의 전사 서버. 비워 두면 오프라인 Windows 엔진을 사용합니다",
         "asrUrl": {
           "label": "LAN ASR URL",
-          "hint": "서버 주소, 예: http://192.168.1.50:8000."
+          "hint": "서버 주소, 예: http://192.0.2.50:8000."
         },
         "flavour": {
           "label": "LAN ASR 서버 종류",
@@ -980,7 +980,7 @@
       "departureGate": {
         "label": "출발 통신 게이트 (구형)",
         "hint": "구형: SayIntentions 자체 거리 값을 사용해 활주로 근처에서 통신이 당신에게 돌아옵니다.",
-        "more": "아래 통신 인계 카드가 켜져 있는 동안 무시됩니다 — 그 흐름은 앱의 활주로 데이터와 비행 단계를 사용하며, 2026-10-10 비행에서 구형 게이트에 없던 것입니다(한 번도 작동하지 않았습니다)."
+        "more": "통신 인계 카드(설정 → 무선 및 ATC → 인계 및 체크인)가 켜져 있는 동안 무시됩니다 — 그 흐름은 앱의 활주로 데이터와 비행 단계를 사용하며, 2026-10-10 비행에서 구형 게이트에 없던 것입니다(한 번도 작동하지 않았습니다)."
       },
       "gateDistance": {
         "label": "게이트 거리 (구형)",
@@ -1079,7 +1079,7 @@
         "enabled": {
           "label": "First Officer가 무선 담당",
           "hint": "SayIntentions 코파일럿을 끕니다. FO가 모든 ATC 지시를 자기 목소리로 리드백하고 ATC에 전송합니다.",
-          "more": "코파일럿의 실제 콜을 본떴습니다: “Climb FL140.”, “Contacting Tower on 119.355.”, 이어서 “Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.” 직접 ATC에 응답하려면 “I have the radios”, 돌려주려면 “you have the radios”라고 말하세요. 이 설정이 켜져 있으면 위의 통신 인계는 무시됩니다. 비행 검증은 아직입니다."
+          "more": "코파일럿의 실제 콜을 본떴습니다: “Climb FL140.”, “Contacting Tower on 119.355.”, 이어서 “Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C.” 직접 ATC에 응답하려면 “I have the radios”, 돌려주려면 “you have the radios”라고 말하세요. 이 설정이 켜져 있으면 위의 통신 인계는 무시됩니다. 비행 검증은 아직입니다."
         },
         "tune": {
           "label": "인계 시 COM1 설정",
@@ -1117,7 +1117,7 @@
         "hint": "이 PC 또는 네트워크의 Kokoro 서버에서 제공하는 무료 신경망 음성. 가장 먼저 시도",
         "baseUrl": {
           "tally": "Kokoro 기본 URL",
-          "hint": "서버 주소, 예: http://192.168.1.50:8880. 비우면 Kokoro가 꺼집니다."
+          "hint": "서버 주소, 예: http://192.0.2.50:8880. 비우면 Kokoro가 꺼집니다."
         },
         "fallback": {
           "hint": "부기장이나 승무원 음성이 지정한 공급자를 Kokoro가 대신할 때 사용합니다. 주요 음성은 음성 페이지에서 고르세요.",

@@ -43,7 +43,7 @@ public sealed class EcamPagesRenderTests
                 p.Node("out", DiagState.Normal, "IDLE", "SPEAKERS", "SIM PC");
                 p.Link("mic", "vad").Link("vad", "stt").Link("stt", "llm").Link("llm", "tts").Link("tts", "out");
                 p.Gauge("e2e", 1840, 0, 5000, 2500, 4000, "MS");
-                p.Readout("utt_text", "\"SET FLAPS ONE\"").Readout("intent", "COMMAND").Readout("ep_llm", "10.0.1.23:11434");
+                p.Readout("utt_text", "\"SET FLAPS ONE\"").Readout("intent", "COMMAND").Readout("ep_llm", "192.0.2.23:11434");
                 p.CautionLine("LLM HOST SLEEPING · WOL SENT");
                 c.Raise("VOICE", "LLM HOST NOT RESPONDING", DiagState.Caution, new DiagAction("WOL MAGIC PKT", "SENT 00:42"), new DiagAction("RETRY", "3 / 10"));
                 c.Inop("LLM BRIEFING");
@@ -70,9 +70,9 @@ public sealed class EcamPagesRenderTests
                 p.Readout("display_1_ms", "6").Readout("listen", "0.0.0.0:5320").Readout("tls", "ON").Readout("memo_clients", "2");
                 p.Node("streamdeck", DiagState.Caution, "42 S", "PLUGIN 1.4.0");
                 p.Node("mixer_1", DiagState.Normal, "VOICEMEETER", "POTATO 3.1");
-                p.Readout("mixer_1_vm", "POTATO 3.1").Readout("mixer_1_ch", "2 CH").Readout("mixer_1_endpoint", "10.0.1.21:5088");
+                p.Readout("mixer_1_vm", "POTATO 3.1").Readout("mixer_1_ch", "2 CH").Readout("mixer_1_endpoint", "192.0.2.21:5088");
                 p.Node("mixer_2", DiagState.Caution, "MAC MINI", "LOST 42 S");
-                p.Readout("mixer_2_endpoint", "10.0.1.30:5088");
+                p.Readout("mixer_2_endpoint", "192.0.2.30:5088");
                 p.Node("ch_1", DiagState.Normal, "ON", "-12 dB");
                 p.Readout("ch_1_label", "VHF1").Readout("ch_1_device", "STRIP 0 · VOICEMEETER");
                 p.CautionLine("MIXER AGENT 2 LOST · PA MUTED");
@@ -91,7 +91,7 @@ public sealed class EcamPagesRenderTests
             }),
             new DelegateCollector(DiagPageIds.Panels, (p, c) =>
             {
-                p.Node("profiler", DiagState.Normal, "CONN", "10.0.1.21:53000", "SDK 5.1.0");
+                p.Node("profiler", DiagState.Normal, "CONN", "192.0.2.21:53000", "SDK 5.1.0");
                 p.Node("glare", DiagState.Normal, "CONN", "LAST 11:09 FCU");
                 p.Node("rmp2", DiagState.Caution, "LOST", "42 S");
                 p.Readout("memo_devices", "1/2").Readout("memo_link", "LINK UP");

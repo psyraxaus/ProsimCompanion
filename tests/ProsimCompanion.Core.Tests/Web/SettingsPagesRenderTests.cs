@@ -60,10 +60,10 @@ public sealed partial class SettingsPagesRenderTests
         var services = new ServiceCollection();
         Options(services, new SpeechOptions
         {
-            KokoroBaseUrl = configured ? "http://10.0.1.30:8880" : "",
+            KokoroBaseUrl = configured ? "http://192.0.2.30:8880" : "",
             ElevenLabsApiKey = configured ? "k" : "",
             GoogleKeyFilePath = configured ? @"C:\keys\google.json" : "",
-            AsrBaseUrl = configured ? "http://10.0.1.31:8000" : "",
+            AsrBaseUrl = configured ? "http://192.0.2.31:8000" : "",
             MuteMicWhileSpeaking = !configured,
             AcpTransmitGating = configured,
             SterileEnabled = configured,

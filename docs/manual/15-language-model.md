@@ -38,23 +38,23 @@ the table below uses that one server.
 
 ### Which values for which server
 
-The examples use `192.168.1.50` for a server on another PC. Use `localhost` when the server
+The examples use `192.0.2.50` for a server on another PC. Use `localhost` when the server
 runs on the sim PC.
 
 | Your server | API flavour | Base URL, exactly | Model |
 |---|---|---|---|
-| Ollama (best choice for a local model) | **Ollama native (/api/chat — thinking control)** | `http://192.168.1.50:11434` — the server address only, nothing after the port | The Ollama model name, for example `qwen3.6:27b` |
-| Ollama, the OpenAI way | **OpenAI-compatible (/chat/completions)** | `http://192.168.1.50:11434/v1` | The Ollama model name. Thinking cannot be switched off this way. |
-| Open WebUI | **OpenAI-compatible (/chat/completions)** | `http://192.168.1.50:3000/api` | The model name as Open WebUI shows it. Usually needs an **API key** from your Open WebUI account settings. |
+| Ollama (best choice for a local model) | **Ollama native (/api/chat — thinking control)** | `http://192.0.2.50:11434` — the server address only, nothing after the port | The Ollama model name, for example `qwen3.6:27b` |
+| Ollama, the OpenAI way | **OpenAI-compatible (/chat/completions)** | `http://192.0.2.50:11434/v1` | The Ollama model name. Thinking cannot be switched off this way. |
+| Open WebUI | **OpenAI-compatible (/chat/completions)** | `http://192.0.2.50:3000/api` | The model name as Open WebUI shows it. Usually needs an **API key** from your Open WebUI account settings. |
 | LM Studio, llama-server | **OpenAI-compatible (/chat/completions)** | The address your server shows, ending in `/v1` | The model name your server shows |
 | OpenAI (cloud) | **OpenAI-compatible (/chat/completions)** | `https://api.openai.com/v1` | For example `gpt-4o-mini`. Needs an **API key**. |
 
 What the app adds to your Base URL:
 
-- **OpenAI-compatible**: `/chat/completions`. So `http://192.168.1.50:11434/v1` becomes
-  `http://192.168.1.50:11434/v1/chat/completions`.
-- **Ollama native**: `/api/chat`. So `http://192.168.1.50:11434` becomes
-  `http://192.168.1.50:11434/api/chat`.
+- **OpenAI-compatible**: `/chat/completions`. So `http://192.0.2.50:11434/v1` becomes
+  `http://192.0.2.50:11434/v1/chat/completions`.
+- **Ollama native**: `/api/chat`. So `http://192.0.2.50:11434` becomes
+  `http://192.0.2.50:11434/api/chat`.
 
 A `/` at the very end of the Base URL does no harm. Do not type `/chat/completions` or
 `/api/chat` yourself.
@@ -75,7 +75,7 @@ Do this on the sim PC, so you also test the network between the two PCs.
 **Ollama.** Open this address in a browser:
 
 ```
-http://192.168.1.50:11434/api/ps
+http://192.0.2.50:11434/api/ps
 ```
 
 You should see a short line of text that starts with `{"models":`. An error page or a
@@ -83,14 +83,14 @@ timeout means the sim PC cannot reach the server. Then ask the model one thing. 
 **Command Prompt** (not PowerShell) and type this on one line, with your own model name:
 
 ```
-curl http://192.168.1.50:11434/api/chat -d "{\"model\":\"qwen4:35b\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"stream\":false,\"think\":false}"
+curl http://192.0.2.50:11434/api/chat -d "{\"model\":\"qwen4:35b\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"stream\":false,\"think\":false}"
 ```
 
 **OpenAI-compatible servers.** In **Command Prompt**, on one line, with your own Base URL
 and model name:
 
 ```
-curl http://192.168.1.50:3000/api/chat/completions -H "Content-Type: application/json" -H "Authorization: Bearer YOUR-KEY" -d "{\"model\":\"your-model\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}"
+curl http://192.0.2.50:3000/api/chat/completions -H "Content-Type: application/json" -H "Authorization: Bearer YOUR-KEY" -d "{\"model\":\"your-model\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}"
 ```
 
 Leave the `-H "Authorization: …"` part out when your server has no key.

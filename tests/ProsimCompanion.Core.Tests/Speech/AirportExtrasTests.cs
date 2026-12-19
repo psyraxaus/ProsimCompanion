@@ -107,7 +107,7 @@ public sealed class AirportExtrasTests : IDisposable
     [Theory]
     [InlineData("http://localhost:8765/", "EFHK", false, "04L", "Terminal 2 Gate 26", "http://localhost:8765/v1/airport/EFHK?direction=arrival&runway=04L&stand=26")]
     [InlineData("https://notes.example/api", "lgts", true, "RW34", "Stand 10B", "https://notes.example/api/v1/airport/LGTS?direction=departure&runway=34&stand=10B")]
-    [InlineData("http://10.0.0.5:9000", "EGLL", true, "9R", "546R", "http://10.0.0.5:9000/v1/airport/EGLL?direction=departure&runway=09R&stand=546R")]
+    [InlineData("http://192.0.2.5:9000", "EGLL", true, "9R", "546R", "http://192.0.2.5:9000/v1/airport/EGLL?direction=departure&runway=09R&stand=546R")]
     [InlineData("http://localhost:8765", "EGLL", true, null, null, "http://localhost:8765/v1/airport/EGLL?direction=departure")]
     [InlineData("http://localhost:8765", "EGLL", true, "north&x=1", "a/b?c=d&e", "http://localhost:8765/v1/airport/EGLL?direction=departure&stand=ABCDE")]
     public void TheAddress(string baseUrl, string icao, bool departure, string? runway, string? stand, string expected)

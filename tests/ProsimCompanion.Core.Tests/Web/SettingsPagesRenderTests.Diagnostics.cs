@@ -16,12 +16,12 @@ public sealed partial class SettingsPagesRenderTests
         var diagnostics = new DiagnosticsOptions();
         if (configured)
         {
-            diagnostics.EcamHostLabels["10.0.1.30"] = "Mac mini";
+            diagnostics.EcamHostLabels["192.0.2.30"] = "Mac mini";
         }
 
         Options(services, diagnostics);
-        Options(services, new SpeechOptions { AsrBaseUrl = configured ? "http://10.0.1.30:8000" : "", KokoroBaseUrl = configured ? "http://10.0.1.30:8880" : "" });
-        Options(services, new BriefingOptions { LlmBaseUrl = configured ? "http://10.0.1.23:11434" : "" });
+        Options(services, new SpeechOptions { AsrBaseUrl = configured ? "http://192.0.2.30:8000" : "", KokoroBaseUrl = configured ? "http://192.0.2.30:8880" : "" });
+        Options(services, new BriefingOptions { LlmBaseUrl = configured ? "http://192.0.2.23:11434" : "" });
 
         var html = await RenderPageAsync<ProsimCompanion.Web.Pages.DiagnosticsSettings>(services, "settings/diagnostics", new Dictionary<string, object?>());
 
@@ -29,8 +29,8 @@ public sealed partial class SettingsPagesRenderTests
         Assert.DoesNotMatch(LeakedTextId(), html);
         if (configured)
         {
-            Assert.Contains("10.0.1.30", html, StringComparison.Ordinal);
-            Assert.Contains("10.0.1.23", html, StringComparison.Ordinal);
+            Assert.Contains("192.0.2.30", html, StringComparison.Ordinal);
+            Assert.Contains("192.0.2.23", html, StringComparison.Ordinal);
             Assert.Contains("Mac mini", html, StringComparison.Ordinal);
         }
 

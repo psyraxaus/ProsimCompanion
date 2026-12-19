@@ -166,8 +166,8 @@ public sealed class GsxAndRemoteCollectorTests
             Enabled = true,
             Agents =
             [
-                new MixerAgentStatus("Voicemeeter", "10.0.1.10:5088", MixerConnectionState.Connected, new MixerVoicemeeterStatus(true, "potato", "3.1"), null, T0, 0),
-                new MixerAgentStatus("Mac mini", "10.0.1.30:5088", MixerConnectionState.Disconnected, MixerVoicemeeterStatus.Unknown, "refused", null, 0),
+                new MixerAgentStatus("Voicemeeter", "192.0.2.10:5088", MixerConnectionState.Connected, new MixerVoicemeeterStatus(true, "potato", "3.1"), null, T0, 0),
+                new MixerAgentStatus("Mac mini", "192.0.2.30:5088", MixerConnectionState.Disconnected, MixerVoicemeeterStatus.Unknown, "refused", null, 0),
             ],
             Mappings =
             [
@@ -183,7 +183,7 @@ public sealed class GsxAndRemoteCollectorTests
         Assert.Equal("POTATO 3.1", page.Nodes["mixer_1"].Detail);
         Assert.Equal("POTATO 3.1", page.Readout("mixer_1_vm"));
         Assert.Equal("1 CH", page.Readout("mixer_1_ch"));
-        Assert.Equal("10.0.1.30:5088", page.Readout("mixer_2_endpoint"));
+        Assert.Equal("192.0.2.30:5088", page.Readout("mixer_2_endpoint"));
         Assert.Equal(DiagState.Caution, page.Nodes["mixer_2"].State);
         Assert.Equal("LOST 0 S", page.Nodes["mixer_2"].Detail);
         Assert.Equal(EcamTokens.On, page.Nodes["ch_1"].Value);
@@ -224,12 +224,12 @@ public sealed class GsxAndRemoteCollectorTests
     public void WebHost_CircuitsAndAFreshDeck_AreGreen_AStaleDeckIsAmber()
     {
         var circuits = new CircuitRegistry();
-        circuits.Set(new CircuitView("c1", "10.0.1.5", "CHROME · DESKTOP", "/briefing", 6, true, T0.AddMinutes(-5)));
-        circuits.Set(new CircuitView("c2", "10.0.1.7", "SAFARI · IPAD", "/checklists", 14, false, T0.AddMinutes(-1)));
+        circuits.Set(new CircuitView("c1", "192.0.2.5", "CHROME · DESKTOP", "/briefing", 6, true, T0.AddMinutes(-5)));
+        circuits.Set(new CircuitView("c2", "192.0.2.7", "SAFARI · IPAD", "/checklists", 14, false, T0.AddMinutes(-1)));
         var listener = new WebListenerStatus();
         listener.Set(new WebListenerSnapshot("http://0.0.0.0:5320", "https://0.0.0.0:5321", true, null, false));
         var clients = new ApiClientRegistry();
-        clients.Seen("10.0.1.9", "ProsimCompanion-StreamDeck/1.4.0", T0.AddSeconds(-1));
+        clients.Seen("192.0.2.9", "ProsimCompanion-StreamDeck/1.4.0", T0.AddSeconds(-1));
         var collector = new WebHostDiagnosticsCollector(circuits, listener, new RateRegistry(), clients);
 
         var (page, cautions, _) = CollectorTestSupport.Run(collector, T0);
@@ -266,16 +266,16 @@ public sealed class GsxAndRemoteCollectorTests
     public void ApiClientRegistry_TracksLastSeen_AndFindsTheDeckByUserAgent()
     {
         var registry = new ApiClientRegistry();
-        registry.Seen("10.0.1.9", "ProsimCompanion-StreamDeck/1.4.0", T0);
-        registry.Seen("10.0.1.9", "ProsimCompanion-StreamDeck/1.4.0", T0.AddSeconds(1));
-        registry.Seen("10.0.1.5", "curl/8.0", T0.AddSeconds(2));
+        registry.Seen("192.0.2.9", "ProsimCompanion-StreamDeck/1.4.0", T0);
+        registry.Seen("192.0.2.9", "ProsimCompanion-StreamDeck/1.4.0", T0.AddSeconds(1));
+        registry.Seen("192.0.2.5", "curl/8.0", T0.AddSeconds(2));
 
         var deck = registry.StreamDeck();
         Assert.NotNull(deck);
         Assert.Equal(2, deck.Requests);
         Assert.Equal(T0.AddSeconds(1), deck.LastSeenUtc);
         Assert.Equal(2, registry.Snapshot().Count);
-        Assert.Equal("10.0.1.5", registry.Snapshot()[0].RemoteAddress);
+        Assert.Equal("192.0.2.5", registry.Snapshot()[0].RemoteAddress);
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public sealed class GsxAndRemoteCollectorTests
         var api = new DefaultHttpContext();
         api.Request.Path = "/api/status";
         api.Request.Headers.UserAgent = "ProsimCompanion-StreamDeck/1.4.0";
-        api.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("10.0.1.9");
+        api.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("192.0.2.9");
         await middleware.InvokeAsync(api);
 
         var page = new DefaultHttpContext();

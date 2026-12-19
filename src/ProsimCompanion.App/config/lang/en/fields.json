@@ -25,10 +25,10 @@
       "browseFailed": "Browse failed on the sim PC: {0}"
     },
     "validation": {
-      "host": "Name or IP address only. No http:// and no port. Example: 192.168.1.10",
-      "hostIpv6": "IPv6 addresses are not supported here. Use the PC's name or its IPv4 address. Example: 192.168.1.10",
-      "url": "Must start with http:// or https://. Example: http://192.168.1.50:8000",
-      "ip": "An IPv4 address like 192.168.1.255",
+      "host": "Name or IP address only. No http:// and no port. Example: 192.0.2.10",
+      "hostIpv6": "IPv6 addresses are not supported here. Use the PC's name or its IPv4 address. Example: 192.0.2.10",
+      "url": "Must start with http:// or https://. Example: http://192.0.2.50:8000",
+      "ip": "An IPv4 address like 192.0.2.255",
       "mac": "Six hex pairs like AA:BB:CC:DD:EE:FF",
       "badPath": "Not a valid Windows path",
       "icao": "A four-letter ICAO code like YSSY",

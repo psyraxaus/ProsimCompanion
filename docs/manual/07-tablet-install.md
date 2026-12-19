@@ -18,7 +18,7 @@ authority that signed it. The easiest way is **mkcert** (free, open source):
 2. Make a local CA: `mkcert -install` (this trusts it on the sim PC — fine, optional).
 3. Make the certificate for the address the tablet will use. The LAN IP is what the QR code
    carries, so include it; add a hostname if you have one:
-   `mkcert -pkcs12 -p12-file C:\ProsimCompanion\certs\simpc.pfx 192.168.1.20 simpc.local`
+   `mkcert -pkcs12 -p12-file C:\ProsimCompanion\certs\simpc.pfx 192.0.2.20 simpc.local`
    mkcert's PFX password is `changeit`.
 4. Give the sim PC a **DHCP reservation** (router settings) so the IP in the certificate does
    not change on the next lease.
@@ -76,7 +76,7 @@ CA certificate → pick `rootCA.pem`.
 ## 7.4 Open the app over HTTPS and sign in
 
 Scan the QR code in the desktop window (it carries the HTTPS address and the sign-in token),
-or type `https://192.168.1.20:5321/?token=…`. Each address — HTTP and HTTPS — signs in
+or type `https://192.0.2.20:5321/?token=…`. Each address — HTTP and HTTPS — signs in
 separately; a tablet that used the HTTP address before scans once more for HTTPS. The
 address bar shows the padlock; if it does not, go back to 7.3.
 

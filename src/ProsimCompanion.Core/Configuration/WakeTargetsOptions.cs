@@ -33,7 +33,7 @@ public sealed class WakeTarget
     [OptionField(FieldKind.Text, "setup.wake.mac", TextKind = TextFieldKind.Mac, Placeholder = "AA:BB:CC:DD:EE:FF", Normalize = FieldNormalization.Trim)]
     public string MacAddress { get; set; } = "";
 
-    /// <summary>"255.255.255.255" or the subnet broadcast, e.g. "192.168.1.255".</summary>
+    /// <summary>"255.255.255.255" or the subnet broadcast, e.g. "192.0.2.255".</summary>
     [OptionField(FieldKind.Text, "setup.wake.broadcast", TextKind = TextFieldKind.IpAddress, Placeholder = "255.255.255.255", Normalize = FieldNormalization.Trim, Advanced = true)]
     public string BroadcastAddress { get; set; } = "255.255.255.255";
 

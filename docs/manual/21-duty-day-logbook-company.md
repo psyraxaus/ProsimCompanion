@@ -148,7 +148,7 @@ stops you from flying.
 
 The tech log does not take the same defect twice. If a defect with the same title is already
 open, the page shows *"That's already in the tech log"* and makes no entry; the First Officer
-says the same to a spoken raise. On his walkaround he reports such an item as known (*"The
+says the same to a spoken raise. On the walkaround the First Officer reports such an item as known (*"The
 right navigation light is still out - that's already in the tech log, due the twenty-first of
 December."*) and does not ask to raise it. If you have a double entry from an older version,
 press **Remove** on one of the two.

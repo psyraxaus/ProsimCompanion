@@ -21,7 +21,7 @@ public sealed partial class SettingsPagesRenderTests
         {
             options.Enabled = true;
             options.SdkPath = @"C:\Program Files (x86)\SkalarkiIO Profiler 5.1\Tools";
-            options.ProfilerHost = "10.0.1.21";
+            options.ProfilerHost = "192.0.2.21";
             options.EnabledDevices = ["GLARE", "RMP2"];
             options.DeviceLabels["RMP2"] = "RMP FO";
             store.Publish(SkalarkiSnapshot.Empty with

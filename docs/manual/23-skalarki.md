@@ -53,7 +53,7 @@ of version 5.1.919. Other versions are not tested.
    number. If the line is red or carries a message, see "If it does not work".
 5. **Profiler PC**: leave `127.0.0.1` when the Profiler runs on the same PC as
    ProsimCompanion. Otherwise type the address of the Profiler PC, for example
-   `192.168.1.50`. A PC name works too.
+   `192.0.2.50`. A PC name works too.
 6. **Profiler SDK port**: leave `53000`. This is the Profiler's own default. Change it only
    if you changed the port in the Profiler.
 7. **Cockpit catalogue**: leave `A32X` for the Airbus narrow-body cockpit. The list also has
@@ -137,7 +137,7 @@ verified on hardware" in the project's own notes. Treat them with care:
 | `This build of the app has no Skalarki SDK bridge (ProsimCompanion.Skalarki.Sdk.dll).` | A file of the app itself is missing. Settings cannot fix this. | Report it with a diagnostics bundle (Logs page → Export diagnostics). |
 | **Test connection** is greyed out | **Watch the Skalarki panels** is not ticked. | Tick it first. |
 | **Could not connect: No Skalarki SDK folder is set.** | The folder field is empty. | Fill in **Skalarki SDK folder**. |
-| **Could not connect: No answer from 192.168.1.50:53000 within 6 s.** or **Could not connect: The Profiler did not answer in time.** | Nothing answered at that address and port: the Profiler is not running, the address is wrong, the port is not the Profiler's, or the network blocks it. | Start the Profiler. Check **Profiler PC** and **Profiler SDK port**. Check that the two PCs reach each other. |
+| **Could not connect: No answer from 192.0.2.50:53000 within 6 s.** or **Could not connect: The Profiler did not answer in time.** | Nothing answered at that address and port: the Profiler is not running, the address is wrong, the port is not the Profiler's, or the network blocks it. | Start the Profiler. Check **Profiler PC** and **Profiler SDK port**. Check that the two PCs reach each other. |
 | The pill reads **Link off** although the box is ticked, and STATUS shows `SKALARKI SDK NOT LOADED` | The link was saved without a usable SDK folder. | Hold the mouse over the pill to read the reason. Correct **Skalarki SDK folder** and save. |
 | **Link lost, retrying**, and STATUS shows `SKALARKI PROFILER LINK LOST` | The Profiler stopped answering. The app tries again by itself, waiting longer after each failure, up to one minute. | Check that the Profiler is running. The link comes back without a restart of the app. |
 | STATUS shows a board name with `LOST`, for example `RMP 2 LOST` | The Profiler lost that board's USB link. | Check the cable and the board's power. See [chapter 13](13-diagnostics.md#panels) for **HW RESET**. |

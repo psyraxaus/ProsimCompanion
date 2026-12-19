@@ -31,15 +31,15 @@ The app sends no key and no password. A server that asks for one cannot be used.
 
 ### Which values for which server
 
-The example uses `192.168.1.50` for a server on another PC. Use `localhost` when the server
+The example uses `192.0.2.50` for a server on another PC. Use `localhost` when the server
 runs on the sim PC. `8880` is the port of the example; use the port your server shows.
 
 | Your server | Base URL, exactly | Model | Fallback voice |
 |---|---|---|---|
-| kokoro-fastapi | `http://192.168.1.50:8880` — the server address only, nothing after the port | `kokoro` (already filled in) | Pick one from the list, for example `George (male)` |
+| kokoro-fastapi | `http://192.0.2.50:8880` — the server address only, nothing after the port | `kokoro` (already filled in) | Pick one from the list, for example `George (male)` |
 
-The app adds the last part of the address itself. So `http://192.168.1.50:8880` becomes
-`http://192.168.1.50:8880/v1/audio/speech`. A `/` at the very end does no harm. Do not type
+The app adds the last part of the address itself. So `http://192.0.2.50:8880` becomes
+`http://192.0.2.50:8880/v1/audio/speech`. A `/` at the very end does no harm. Do not type
 `/v1` or `/v1/audio/speech` yourself: the app would then call an address that does not
 exist on the server.
 
@@ -58,7 +58,7 @@ Do this on the sim PC, so you also test the network between the two PCs.
 Open this address in a browser:
 
 ```
-http://192.168.1.50:8880/v1/audio/voices
+http://192.0.2.50:8880/v1/audio/voices
 ```
 
 You should see a line of text that starts with `{"voices":` and lists names such as
@@ -68,7 +68,7 @@ Then ask for one sentence. Open **Command Prompt** (not PowerShell) and type thi
 line:
 
 ```
-curl http://192.168.1.50:8880/v1/audio/speech -H "Content-Type: application/json" -d "{\"model\":\"kokoro\",\"input\":\"Before start checklist complete.\",\"voice\":\"bm_george\",\"response_format\":\"wav\"}" -o kokoro-test.wav
+curl http://192.0.2.50:8880/v1/audio/speech -H "Content-Type: application/json" -d "{\"model\":\"kokoro\",\"input\":\"Before start checklist complete.\",\"voice\":\"bm_george\",\"response_format\":\"wav\"}" -o kokoro-test.wav
 ```
 
 A good answer is a file `kokoro-test.wav` that plays the sentence when you double-click it.
@@ -237,7 +237,7 @@ Two more places show the state:
 
 | What you see | Why | What to do |
 |---|---|---|
-| Beside **Refresh voices**: "could not list voices — …" | The server did not answer on that address, or the address does not exist on it. With `HTTP 404` in the text the **Base URL** most often ends in `/v1`. | Open `http://192.168.1.50:8880/v1/audio/voices` (your address) in a browser on the sim PC. Compare the **Base URL** with the table in "Which values for which server". |
+| Beside **Refresh voices**: "could not list voices — …" | The server did not answer on that address, or the address does not exist on it. With `HTTP 404` in the text the **Base URL** most often ends in `/v1`. | Open `http://192.0.2.50:8880/v1/audio/voices` (your address) in a browser on the sim PC. Compare the **Base URL** with the table in "Which values for which server". |
 | Beside **Refresh voices**: "no voices reported" | The server answered, but without a list the app can read. | Check that the server is kokoro-fastapi and is up to date. |
 | **Refresh voices** is grey, the note reads "not configured" | **Base URL** is empty. | Type the server address. |
 | Status row `kokoro`: *Disabled*, "not configured" | **Base URL** or **Fallback voice** is empty, or the change was not saved. **Test** then answers `kokoro is not configured — nothing to test.` | Fill both fields and press **Save**. |

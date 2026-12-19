@@ -32,8 +32,8 @@ public sealed class VoiceDiagnosticsCollectorTests
         DiagnosticsOptions? diagnostics = null)
         => new(
             _connections, _speech, _signals, _llm, _latency,
-            new FixedOptionsMonitor<SpeechOptions>(new SpeechOptions { AsrBaseUrl = "http://10.0.1.30:8000", KokoroBaseUrl = "http://10.0.1.30:8880" }),
-            new FixedOptionsMonitor<BriefingOptions>(briefing ?? new BriefingOptions { LlmEnabled = true, LlmModel = "qwen3", LlmBaseUrl = "http://10.0.1.23:11434" }),
+            new FixedOptionsMonitor<SpeechOptions>(new SpeechOptions { AsrBaseUrl = "http://192.0.2.30:8000", KokoroBaseUrl = "http://192.0.2.30:8880" }),
+            new FixedOptionsMonitor<BriefingOptions>(briefing ?? new BriefingOptions { LlmEnabled = true, LlmModel = "qwen3", LlmBaseUrl = "http://192.0.2.23:11434" }),
             new FixedOptionsMonitor<DiagnosticsOptions>(diagnostics ?? new DiagnosticsOptions()),
             probe, null, router, wake);
 
@@ -70,7 +70,7 @@ public sealed class VoiceDiagnosticsCollectorTests
         _speech.Update(s => s with { QueueDepth = 0, NowPlaying = "Flaps one." });
 
         var labels = new DiagnosticsOptions();
-        labels.EcamHostLabels["10.0.1.30"] = "Mac mini";
+        labels.EcamHostLabels["192.0.2.30"] = "Mac mini";
         var (page, cautions, _) = CollectorTestSupport.Run(Collector(diagnostics: labels));
 
         Assert.Equal("-38 dB", page.Nodes["mic"].Value);
@@ -78,7 +78,7 @@ public sealed class VoiceDiagnosticsCollectorTests
         Assert.Equal(EcamTokens.Silence, page.Nodes["vad"].Value);
         Assert.Equal("412 ms", page.Nodes["stt"].Value);
         Assert.Equal("MAC MINI", page.Nodes["stt"].Host);
-        Assert.Equal("10.0.1.23", page.Nodes["llm"].Host);
+        Assert.Equal("192.0.2.23", page.Nodes["llm"].Host);
         Assert.Equal(DiagState.Normal, page.Nodes["llm"].State);
         Assert.Equal("86 ms", page.Nodes["tts"].Value);
         Assert.Equal(EcamTokens.Playing, page.Nodes["out"].Value);
@@ -90,8 +90,8 @@ public sealed class VoiceDiagnosticsCollectorTests
         Assert.Equal("1.3", page.Readout("utt_dur"));
         Assert.Equal("COMMAND", page.Readout("intent"));
         Assert.Equal("FLAPS ONE", page.Readout("action"));
-        Assert.Equal("10.0.1.30:8000", page.Readout("ep_stt"));
-        Assert.Equal("10.0.1.23:11434", page.Readout("ep_llm"));
+        Assert.Equal("192.0.2.30:8000", page.Readout("ep_stt"));
+        Assert.Equal("192.0.2.23:11434", page.Readout("ep_llm"));
         Assert.All(page.Links, l => Assert.Equal(DiagState.Normal, l.State));
         Assert.Empty(cautions.Cautions);
         Assert.Null(page.CautionLine);
@@ -217,7 +217,7 @@ public sealed class VoiceDiagnosticsCollectorTests
     [Fact]
     public void LlmHostProbe_ParsesEndpointsAndLlamaMetrics()
     {
-        Assert.Equal(("10.0.1.23", 11434), LlmHostProbe.Endpoint("http://10.0.1.23:11434/v1"));
+        Assert.Equal(("192.0.2.23", 11434), LlmHostProbe.Endpoint("http://192.0.2.23:11434/v1"));
         Assert.Equal(("llm.local", 80), LlmHostProbe.Endpoint("http://llm.local/api"));
         Assert.Null(LlmHostProbe.Endpoint("not a url"));
         Assert.Null(LlmHostProbe.Endpoint(""));
@@ -229,20 +229,20 @@ public sealed class VoiceDiagnosticsCollectorTests
     [Fact]
     public void HostLabel_UsesTheUsersName_ElseTheAddress()
     {
-        var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["10.0.1.30"] = "Mac mini" };
-        Assert.Equal("MAC MINI", VoiceDiagnosticsCollector.HostLabel(labels, "10.0.1.30"));
-        Assert.Equal("10.0.1.23", VoiceDiagnosticsCollector.HostLabel(labels, "10.0.1.23"));
+        var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["192.0.2.30"] = "Mac mini" };
+        Assert.Equal("MAC MINI", VoiceDiagnosticsCollector.HostLabel(labels, "192.0.2.30"));
+        Assert.Equal("192.0.2.23", VoiceDiagnosticsCollector.HostLabel(labels, "192.0.2.23"));
         Assert.Null(VoiceDiagnosticsCollector.HostLabel(labels, null));
     }
 
     private sealed class HostDownProbe : ILlmHostView
     {
-        public LlmHostView View { get; } = LlmHostView.Empty with { Host = "10.0.1.23", Port = 11434, HostReachable = false, ConsecutiveFailures = 3 };
+        public LlmHostView View { get; } = LlmHostView.Empty with { Host = "192.0.2.23", Port = 11434, HostReachable = false, ConsecutiveFailures = 3 };
     }
 
     private sealed class HostUpProbe : ILlmHostView
     {
-        public LlmHostView View { get; } = LlmHostView.Empty with { Host = "10.0.1.23", Port = 11434, HostReachable = true };
+        public LlmHostView View { get; } = LlmHostView.Empty with { Host = "192.0.2.23", Port = 11434, HostReachable = true };
     }
 
     private sealed class SseHandler(string? body) : HttpMessageHandler

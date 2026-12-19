@@ -83,7 +83,7 @@ public sealed class MixerAgentOptions
     public bool Enabled { get; set; } = true;
 
     /// <summary>Host name or IP of the PC running VoicemeeterBridge. Empty = not configured.</summary>
-    [OptionField(FieldKind.Text, "audioSettings.mixer.agent.host", TextKind = TextFieldKind.Host, Placeholder = "192.168.1.20", Normalize = FieldNormalization.Trim)]
+    [OptionField(FieldKind.Text, "audioSettings.mixer.agent.host", TextKind = TextFieldKind.Host, Placeholder = "192.0.2.20", Normalize = FieldNormalization.Trim)]
     public string Host { get; set; } = "";
 
     /// <summary>Agent listening port (the agent's default is 5088).</summary>

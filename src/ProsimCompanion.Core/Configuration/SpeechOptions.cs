@@ -191,7 +191,7 @@ public sealed class SpeechOptions : IOptionSection
     // ---- Kokoro (local neural TTS, kokoro-fastapi) ----
 
     /// <summary>Base URL of a kokoro-fastapi instance; empty disables the provider.</summary>
-    [OptionField(FieldKind.Text, "speechSettings.providers.kokoro.baseUrl", Label = "speechSettings.common.baseUrl", TextKind = TextFieldKind.Url, Placeholder = "http://192.168.1.50:8880", Normalize = FieldNormalization.Trim)]
+    [OptionField(FieldKind.Text, "speechSettings.providers.kokoro.baseUrl", Label = "speechSettings.common.baseUrl", TextKind = TextFieldKind.Url, Placeholder = "http://192.0.2.50:8880", Normalize = FieldNormalization.Trim)]
     public string KokoroBaseUrl { get; set; } = "";
 
     /// <summary>Model name sent to Kokoro.</summary>
@@ -328,8 +328,8 @@ public sealed class SpeechOptions : IOptionSection
     public AsrApiKind AsrApi { get; set; } = AsrApiKind.FasterWhisper;
 
     /// <summary>Server root of the LAN ASR server (docs/integrations/speech.md), e.g.
-    /// <c>http://192.168.1.50:8000</c>; empty disables the LAN engine.</summary>
-    [OptionField(FieldKind.Text, "speechSettings.listening.server.asrUrl", TextKind = TextFieldKind.Url, Placeholder = "http://192.168.1.50:8000", Normalize = FieldNormalization.Trim)]
+    /// <c>http://192.0.2.50:8000</c>; empty disables the LAN engine.</summary>
+    [OptionField(FieldKind.Text, "speechSettings.listening.server.asrUrl", TextKind = TextFieldKind.Url, Placeholder = "http://192.0.2.50:8000", Normalize = FieldNormalization.Trim)]
     public string AsrBaseUrl { get; set; } = "";
 
     /// <summary>Transcription request timeout.</summary>

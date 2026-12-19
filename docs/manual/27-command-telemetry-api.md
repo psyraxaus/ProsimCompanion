@@ -23,14 +23,14 @@ In every version since **0.3.0-beta.30**.
 | Token from another device | Always needed | Always needed |
 
 All addresses in this chapter start with `http://localhost:5320`. From another PC, replace
-`localhost` with the address of the sim PC, for example `http://192.168.1.50:5320`.
+`localhost` with the address of the sim PC, for example `http://192.0.2.50:5320`.
 
 ## Before you start
 
 **The access token.** The token is the password of the web server. You find it in the
 ProsimCompanion desktop window, in the box **Web server**, in the field **Access token:**.
 It is the same token that the QR code and the onboarding link carry
-(`http://192.168.1.50:5320/?token=…`).
+(`http://192.0.2.50:5320/?token=…`).
 
 **Never share the token.** Anyone on your network who has it can open the app and, with the
 Command API on, operate your aircraft. Do not post it in a forum, a screenshot or a script
@@ -202,7 +202,7 @@ The fields **Session files**, **Log days** and **Include wire trace** in the sec
 1. **Telemetry, on the sim PC.** Open `http://localhost:5320/api/telemetry/summary` in a
    browser. You see one line of JSON that starts with `{"version":"…`.
 2. **Telemetry, from another PC.**
-   `curl http://192.168.1.50:5320/api/telemetry/summary -H "Authorization: Bearer YOUR-TOKEN"`
+   `curl http://192.0.2.50:5320/api/telemetry/summary -H "Authorization: Bearer YOUR-TOKEN"`
    gives the same line.
 3. **Command API.**
    `curl http://localhost:5320/api/commands -H "Authorization: Bearer YOUR-TOKEN"`

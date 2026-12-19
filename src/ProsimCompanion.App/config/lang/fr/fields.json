@@ -25,10 +25,10 @@
       "browseFailed": "Échec de Parcourir sur le PC du simulateur : {0}"
     },
     "validation": {
-      "host": "Nom ou adresse IP seulement. Pas de http:// ni de port. Exemple : 192.168.1.10",
-      "hostIpv6": "Les adresses IPv6 ne sont pas prises en charge ici. Utilise le nom du PC ou son adresse IPv4. Exemple : 192.168.1.10",
-      "url": "Doit commencer par http:// ou https://. Exemple : http://192.168.1.50:8000",
-      "ip": "Une adresse IPv4 comme 192.168.1.255",
+      "host": "Nom ou adresse IP seulement. Pas de http:// ni de port. Exemple : 192.0.2.10",
+      "hostIpv6": "Les adresses IPv6 ne sont pas prises en charge ici. Utilise le nom du PC ou son adresse IPv4. Exemple : 192.0.2.10",
+      "url": "Doit commencer par http:// ou https://. Exemple : http://192.0.2.50:8000",
+      "ip": "Une adresse IPv4 comme 192.0.2.255",
       "mac": "Six paires hexadécimales comme AA:BB:CC:DD:EE:FF",
       "badPath": "Chemin Windows non valide",
       "icao": "Un code OACI à quatre lettres comme YSSY",

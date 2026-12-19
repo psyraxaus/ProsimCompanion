@@ -24,7 +24,7 @@ public sealed class OptionFieldNormalizerTests
         var speech = new SpeechOptions
         {
             PilotSeat = " Right ",
-            AsrBaseUrl = " http://10.0.1.31:8000 ",
+            AsrBaseUrl = " http://192.0.2.31:8000 ",
             KokoroBaseUrl = " http://k ",
             FoVoice = " kokoro:bm_george ",
             CacheFolder = " C:\\cache ",
@@ -33,7 +33,7 @@ public sealed class OptionFieldNormalizerTests
         OptionFieldNormalizer.Apply(speech);
 
         Assert.Equal("right", speech.PilotSeat);
-        Assert.Equal("http://10.0.1.31:8000", speech.AsrBaseUrl);
+        Assert.Equal("http://192.0.2.31:8000", speech.AsrBaseUrl);
         Assert.Equal("http://k", speech.KokoroBaseUrl);
         Assert.Equal("kokoro:bm_george", speech.FoVoice);
         Assert.Equal("C:\\cache", speech.CacheFolder);

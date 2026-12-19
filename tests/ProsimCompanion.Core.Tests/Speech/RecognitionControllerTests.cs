@@ -378,16 +378,18 @@ public sealed class RecognitionControllerTests : IDisposable
 
         WaitUntil(() => !controller.OnLanEngine, "the LAN engine never fell back to offline");
         WaitUntil(() => chain.Offline is { Listening: true }, "the offline engine did not take over listening");
-        Assert.Equal("systemSpeech", controller.EngineName);
-        Assert.Equal(ConnectionState.Disconnected, AsrState(chain));
-        Assert.Contains("offline engine covering", chain.Speech.Snapshot().RecognizerDetail);
+        // The controller publishes the state after the swap, on its own thread: a read at once
+        // saw "Connecting" in one run of 2026-12-19 (and most likely in two runs before). Wait for it.
+        WaitUntil(() => AsrState(chain) == ConnectionState.Disconnected, "the fall-back was never published as disconnected");
+        WaitUntil(() => controller.EngineName == "systemSpeech", "the engine name never changed to the offline engine");
+        WaitUntil(() => chain.Speech.Snapshot().RecognizerDetail.Contains("offline engine covering", StringComparison.Ordinal), "the recognizer detail never named the offline engine");
 
         chain.Healthy = true;
         WaitUntil(() => controller.OnLanEngine, "the controller never swapped back to the LAN engine");
         WaitUntil(() => chain.Lan is { Listening: true }, "the recovered LAN engine is not listening");
+        WaitUntil(() => AsrState(chain) == ConnectionState.Connected, "the recovered LAN engine was never published as connected");
+        WaitUntil(() => controller.EngineName == "whisper", "the engine name never changed back to the LAN engine");
         Assert.Equal(2, chain.LanBuilds);
-        Assert.Equal("whisper", controller.EngineName);
-        Assert.Equal(ConnectionState.Connected, AsrState(chain));
     }
 
     [Fact]

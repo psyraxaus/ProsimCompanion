@@ -22,7 +22,7 @@ public sealed class NativeFilePickerTests
 
     [Theory]
     [InlineData("192.168.1.20")]
-    [InlineData("10.0.0.1")]
+    [InlineData("192.0.2.1")]
     [InlineData("::ffff:192.168.1.20")]
     public void Remote_when_another_machine(string remote)
         => Assert.False(LocalClient.IsLocal(IPAddress.Parse(remote), Host));

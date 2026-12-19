@@ -25,10 +25,10 @@
       "browseFailed": "Bladeren mislukt op de sim-pc: {0}"
     },
     "validation": {
-      "host": "Alleen een naam of IP-adres. Geen http:// en geen poort. Voorbeeld: 192.168.1.10",
-      "hostIpv6": "IPv6-adressen worden hier niet ondersteund. Gebruik de naam van de pc of het IPv4-adres. Voorbeeld: 192.168.1.10",
-      "url": "Moet beginnen met http:// of https://. Voorbeeld: http://192.168.1.50:8000",
-      "ip": "Een IPv4-adres zoals 192.168.1.255",
+      "host": "Alleen een naam of IP-adres. Geen http:// en geen poort. Voorbeeld: 192.0.2.10",
+      "hostIpv6": "IPv6-adressen worden hier niet ondersteund. Gebruik de naam van de pc of het IPv4-adres. Voorbeeld: 192.0.2.10",
+      "url": "Moet beginnen met http:// of https://. Voorbeeld: http://192.0.2.50:8000",
+      "ip": "Een IPv4-adres zoals 192.0.2.255",
       "mac": "Zes hex-paren zoals AA:BB:CC:DD:EE:FF",
       "badPath": "Geen geldig Windows-pad",
       "icao": "Een ICAO-code van vier letters zoals YSSY",

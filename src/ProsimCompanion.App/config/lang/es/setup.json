@@ -9,7 +9,7 @@
     },
     "prosim": {
       "title": "Conexión con ProSim",
-      "host": { "label": "Host de ProSim", "hint": "Nombre o dirección IP del PC que ejecuta ProSim System.", "placeholder": "localhost o 192.168.1.10" },
+      "host": { "label": "Host de ProSim", "hint": "Nombre o dirección IP del PC que ejecuta ProSim System.", "placeholder": "localhost o 192.0.2.10" },
       "sdk": { "label": "Carpeta del SDK de ProSim", "hint": "La carpeta que contiene ProSimSDK.dll. Vacío mantiene ProSim apagado." },
       "api": { "label": "Clave de API", "hint": "Solo las versiones más recientes de ProSim usan una. Déjalo vacío en caso contrario." },
       "reconnect": { "label": "Intervalo de reconexión", "hint": "Espera entre intentos de conexión." },
@@ -145,7 +145,7 @@
       "name": { "label": "Nombre", "hint": "Tu etiqueta para él — lo que muestra el registro.", "placeholder": "PC del modelo de lenguaje" },
       "enabled": { "label": "Despertar al arrancar", "hint": "Apagado conserva la fila solo para el botón Enviar ahora." },
       "mac": { "label": "Dirección MAC", "hint": "Por ejemplo AA:BB:CC:DD:EE:FF.", "more": "El PC necesita Wake-on-LAN activado en su BIOS y en el controlador de red, una conexión por cable y la misma red que este PC." },
-      "broadcast": { "label": "Dirección de difusión", "hint": "255.255.255.255, o la difusión de tu subred como 192.168.1.255." },
+      "broadcast": { "label": "Dirección de difusión", "hint": "255.255.255.255, o la difusión de tu subred como 192.0.2.255." },
       "port": { "label": "Puerto", "hint": "Normalmente 9." },
       "sendNow": "Enviar ahora",
       "sendNowHint": "Un paquete a este PC con los valores de arriba, guardados o no. La propia función del PC (Probar conexión LLM, Reconectar servicios de voz) te dice cuándo está en marcha.",

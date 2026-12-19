@@ -9,7 +9,7 @@
     },
     "prosim": {
       "title": "ProSim Connection",
-      "host": { "label": "ProSim host", "hint": "Name or IP address of the PC that runs ProSim System.", "placeholder": "localhost or 192.168.1.10" },
+      "host": { "label": "ProSim host", "hint": "Name or IP address of the PC that runs ProSim System.", "placeholder": "localhost or 192.0.2.10" },
       "sdk": { "label": "ProSim SDK folder", "hint": "The folder that contains ProSimSDK.dll. Empty keeps ProSim off." },
       "api": { "label": "API key", "hint": "Only newer ProSim builds use one. Leave empty otherwise." },
       "reconnect": { "label": "Reconnect interval", "hint": "Wait between connection tries." },
@@ -145,7 +145,7 @@
       "name": { "label": "Name", "hint": "Your label for it — what the log shows.", "placeholder": "Language-model PC" },
       "enabled": { "label": "Wake at startup", "hint": "Off keeps the row for the Send now button only." },
       "mac": { "label": "MAC address", "hint": "For example AA:BB:CC:DD:EE:FF.", "more": "The PC needs Wake-on-LAN enabled in its BIOS and network driver, a wired connection, and the same network as this PC." },
-      "broadcast": { "label": "Broadcast address", "hint": "255.255.255.255, or your subnet's broadcast such as 192.168.1.255." },
+      "broadcast": { "label": "Broadcast address", "hint": "255.255.255.255, or your subnet's broadcast such as 192.0.2.255." },
       "port": { "label": "Port", "hint": "Usually 9." },
       "sendNow": "Send now",
       "sendNowHint": "One packet to this PC with the values above, saved or not. The PC's own feature (Test LLM connection, Reconnect voice services) tells you when it is up.",

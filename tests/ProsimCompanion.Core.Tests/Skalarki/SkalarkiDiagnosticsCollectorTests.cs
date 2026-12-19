@@ -17,7 +17,7 @@ public sealed class SkalarkiDiagnosticsCollectorTests
     private static (SkalarkiDiagnosticsCollector Collector, SkalarkiStatusStore Store) Make(SkalarkiOptions? options = null)
     {
         var store = new SkalarkiStatusStore();
-        var collector = new SkalarkiDiagnosticsCollector(store, new FixedOptionsMonitor<SkalarkiOptions>(options ?? new SkalarkiOptions { Enabled = true, ProfilerHost = "10.0.1.21" }));
+        var collector = new SkalarkiDiagnosticsCollector(store, new FixedOptionsMonitor<SkalarkiOptions>(options ?? new SkalarkiOptions { Enabled = true, ProfilerHost = "192.0.2.21" }));
         return (collector, store);
     }
 
@@ -64,7 +64,7 @@ public sealed class SkalarkiDiagnosticsCollectorTests
         var (page, cautions, _) = CollectorTestSupport.Run(collector);
 
         Assert.Equal(EcamTokens.Conn, page.Nodes["profiler"].Value);
-        Assert.Equal("10.0.1.21:53000", page.Nodes["profiler"].Detail);
+        Assert.Equal("192.0.2.21:53000", page.Nodes["profiler"].Detail);
         Assert.Equal("SDK 5.1.0", page.Nodes["profiler"].Host);
         Assert.Equal("200200", page.Readout("license"));
         Assert.Equal("2.4", page.Readout("evt_s"));
@@ -120,7 +120,7 @@ public sealed class SkalarkiDiagnosticsCollectorTests
         store.Publish(SkalarkiSnapshot.Empty with
         {
             LinkState = ConnectionState.Disconnected,
-            Reason = "The Skalarki Profiler at 10.0.1.21:53000 did not answer (refused).",
+            Reason = "The Skalarki Profiler at 192.0.2.21:53000 did not answer (refused).",
             Devices = new Dictionary<SkalarkiDeviceId, SkalarkiDeviceView> { [SkalarkiDeviceId.Glare] = new(true, false, T0, null, null, null, 0) },
         });
 
@@ -131,7 +131,7 @@ public sealed class SkalarkiDiagnosticsCollectorTests
         Assert.Equal("SKALARKI PROFILER LINK LOST · RECONNECT AUTO", page.CautionLine);
         var caution = Assert.Single(cautions.Cautions);
         Assert.Equal("SKALARKI PROFILER LINK LOST", caution.Title);
-        Assert.Equal([("RECONNECT", "AUTO"), ("HOST", "10.0.1.21:53000")], caution.Actions.Select(a => (a.Label, a.Value)).ToList());
+        Assert.Equal([("RECONNECT", "AUTO"), ("HOST", "192.0.2.21:53000")], caution.Actions.Select(a => (a.Label, a.Value)).ToList());
         Assert.Equal(["SKALARKI PANELS"], cautions.InopSystems);
         Assert.Equal(EcamTokens.LinkDown, page.Readout("memo_link"));
         Assert.Null(page.Readout("evt_s"));

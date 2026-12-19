@@ -54,7 +54,7 @@ public sealed class DiagnosticsOptions : IOptionSection
 
     /// <summary>
     /// The host labels printed above the VOICE page pipeline nodes, keyed by the host part of
-    /// a configured STT / LLM / TTS URL ("10.0.1.30" → "MAC MINI"). A host with no entry shows
+    /// a configured STT / LLM / TTS URL ("192.0.2.30" → "MAC MINI"). A host with no entry shows
     /// its address. Nothing is assumed about which machine runs what: the defaults are the
     /// addresses themselves and the user renames them on the Diagnostics settings page.
     /// </summary>

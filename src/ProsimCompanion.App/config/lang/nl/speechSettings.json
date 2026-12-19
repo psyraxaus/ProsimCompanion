@@ -334,7 +334,7 @@
         "hint": "Een transcriptieserver op je netwerk. Leeg gebruikt de offline Windows-engine",
         "asrUrl": {
           "label": "LAN-ASR-URL",
-          "hint": "Serveradres, bijvoorbeeld http://192.168.1.50:8000."
+          "hint": "Serveradres, bijvoorbeeld http://192.0.2.50:8000."
         },
         "flavour": {
           "label": "Type LAN-ASR-server",
@@ -980,7 +980,7 @@
       "departureGate": {
         "label": "Vertrek-comms-poort (oud)",
         "hint": "Oud: de comms komen bij jou terug nabij de baan, met de eigen afstandswaarde van SayIntentions.",
-        "more": "Genegeerd zolang de kaart Comms-overdracht hieronder aan staat — die flow gebruikt de baangegevens van de app en de vluchtfase, die de oude poort op de vlucht van 2026-10-10 miste (hij ging nooit af)."
+        "more": "Genegeerd zolang de kaart Comms-overdracht (Instellingen → Radio & ATC → Overdracht en check-in) aan staat — die flow gebruikt de baangegevens van de app en de vluchtfase, die de oude poort op de vlucht van 2026-10-10 miste (hij ging nooit af)."
       },
       "gateDistance": {
         "label": "Poortafstand (oud)",
@@ -1079,7 +1079,7 @@
         "enabled": {
           "label": "First Officer bedient de radio",
           "hint": "De SayIntentions-copiloot gaat uit. De FO leest elke ATC-instructie terug met zijn eigen stem en stuurt die naar ATC.",
-          "more": "Naar het voorbeeld van de copiloot zelf: “Climb FL140.”, “Contacting Tower on 119.355.”, dan “Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C.” Zeg “I have the radios” om zelf ATC te beantwoorden en “you have the radios” om terug te geven. De comms-overdracht hierboven wordt genegeerd zolang dit aan staat. Nog niet in de vlucht gecontroleerd."
+          "more": "Naar het voorbeeld van de copiloot zelf: “Climb FL140.”, “Contacting Tower on 119.355.”, dan “Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C.” Zeg “I have the radios” om zelf ATC te beantwoorden en “you have the radios” om terug te geven. De comms-overdracht hierboven wordt genegeerd zolang dit aan staat. Nog niet in de vlucht gecontroleerd."
         },
         "tune": {
           "label": "COM1 afstemmen bij overdracht",
@@ -1117,7 +1117,7 @@
         "hint": "Gratis neurale stemmen van een Kokoro-server op deze pc of je netwerk. Als eerste geprobeerd",
         "baseUrl": {
           "tally": "Kokoro-basis-URL",
-          "hint": "Serveradres, bijvoorbeeld http://192.168.1.50:8880. Leeg zet Kokoro uit."
+          "hint": "Serveradres, bijvoorbeeld http://192.0.2.50:8880. Leeg zet Kokoro uit."
         },
         "fallback": {
           "hint": "Gebruikt wanneer Kokoro invalt voor de aanbieder die de First Officer of een crewstem noemt. Kies de hoofdstemmen op de pagina Stemmen.",

@@ -120,7 +120,7 @@ public sealed class AirlineCallsignsTests
     }
 
     [Theory]
-    [InlineData("Finnair-niner-six-two", "Finnair nine sixty two")]
+    [InlineData("Testair-niner-seven-two", "Testair nine seventy two")]
     [InlineData("Cactus-one-zero-zero-four", "Cactus ten zero four")]
     [InlineData("Speedbird-five-two", "Speedbird fifty two")]
     [InlineData("Speedbird-five-alpha", null)]       // a letter suffix: as SayIntentions wrote it

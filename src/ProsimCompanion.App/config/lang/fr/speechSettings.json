@@ -334,7 +334,7 @@
         "hint": "Un serveur de transcription sur ton réseau. Vide utilise le moteur Windows hors ligne",
         "asrUrl": {
           "label": "URL ASR LAN",
-          "hint": "Adresse du serveur, par exemple http://192.168.1.50:8000."
+          "hint": "Adresse du serveur, par exemple http://192.0.2.50:8000."
         },
         "flavour": {
           "label": "Type de serveur ASR LAN",
@@ -980,7 +980,7 @@
       "departureGate": {
         "label": "Porte comms départ (ancienne)",
         "hint": "Ancienne : les comms te reviennent près de la piste, d'après la distance propre à SayIntentions.",
-        "more": "Ignorée tant que la carte Transfert des comms ci-dessous est activée — ce flux utilise les données de piste de l'app et la phase de vol, qui manquaient à l'ancienne porte sur le vol du 2026-10-10 (elle ne s'est jamais déclenchée)."
+        "more": "Ignorée tant que la carte Transfert des comms (Réglages → Radio et ATC → Transfert et check-in) est activée — ce flux utilise les données de piste de l'app et la phase de vol, qui manquaient à l'ancienne porte sur le vol du 2026-10-10 (elle ne s'est jamais déclenchée)."
       },
       "gateDistance": {
         "label": "Distance de la porte (ancienne)",
@@ -1079,7 +1079,7 @@
         "enabled": {
           "label": "Le First Officer tient la radio",
           "hint": "Le copilote SayIntentions est coupé. L’OPL collationne chaque instruction ATC de sa propre voix et l’envoie à l’ATC.",
-          "more": "Sur le modèle des appels du copilote : « Climb FL140. », « Contacting Tower on 119.355. », puis « Good evening, Finnair 962, climbing through FL180 for FL210 on KEMA5C. » Dis « I have the radios » pour répondre toi-même à l’ATC et « you have the radios » pour rendre la radio. Le transfert des communications ci-dessus est ignoré tant que ceci est actif. Pas encore vérifié en vol."
+          "more": "Sur le modèle des appels du copilote : « Climb FL140. », « Contacting Tower on 119.355. », puis « Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C. » Dis « I have the radios » pour répondre toi-même à l’ATC et « you have the radios » pour rendre la radio. Le transfert des communications ci-dessus est ignoré tant que ceci est actif. Pas encore vérifié en vol."
         },
         "tune": {
           "label": "Régler COM1 au transfert",
@@ -1117,7 +1117,7 @@
         "hint": "Voix neuronales gratuites d'un serveur Kokoro sur ce PC ou ton réseau. Essayé en premier",
         "baseUrl": {
           "tally": "URL de base Kokoro",
-          "hint": "Adresse du serveur, par exemple http://192.168.1.50:8880. Vide désactive Kokoro."
+          "hint": "Adresse du serveur, par exemple http://192.0.2.50:8880. Vide désactive Kokoro."
         },
         "fallback": {
           "hint": "Utilisée quand Kokoro remplace le fournisseur nommé par le copilote ou une voix d'équipage. Choisis les voix principales sur la page Voix.",
