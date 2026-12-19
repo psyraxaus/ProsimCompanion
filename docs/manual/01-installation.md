@@ -18,7 +18,7 @@ run it elevated). The wizard asks for:
 
 1. **ProSimSDK.dll location** — auto-detected from the usual ProSim install locations. Leave
    empty if unsure: the ProSim connection stays disabled with guidance until you set
-   **ProSim SDK folder** (the folder that contains `ProSimSDK.dll`) on Settings → Setup, card
+   **ProSim SDK folder** (the folder that contains `ProSimSDK.dll`) on Settings → Setup → Connections, card
    **ProSim Connection**. *Fresh installs only — updates skip this page.*
 2. **VoicemeeterRemote64.dll** — only if you want the VoiceMeeter audio backend. Optional.
    *Fresh installs only.*
@@ -56,7 +56,7 @@ re-entered on the settings pages (see the [settings reference](04-settings-refer
      path, SayIntentions settings, persona
    The import runs once (it records a `predecessorImport` marker in `settings.json`; delete
    that section and restart to re-run it). Joystick PTT bindings cannot be carried over —
-   re-bind them on Settings → Voice First Officer → Listening & PTT, with **Also listen for
+   re-bind them on Settings → Voice & Crew → Listening & Push-to-Talk, with **Also listen for
    joystick buttons** switched on.
 4. Check the connection dots in the footer of any page (**ProSim**, **SimConnect**, **GSX**;
    the footer is hidden on phones): they go green as each partner comes up.

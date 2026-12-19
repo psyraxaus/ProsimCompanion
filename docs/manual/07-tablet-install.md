@@ -93,13 +93,13 @@ footer.
 
 Android / Chrome: open the address, menu (⋮) → **Install app** or **Add to Home screen**.
 
-Settings → Appearance → **Screen & Install** shows `INSTALLED` when the app is running from
+Settings → Setup → Appearance & Units → **Screen & Install** shows `INSTALLED` when the app is running from
 the home-screen icon and `IN BROWSER` otherwise. The "This device" line says which browser
 and device it is, `http` or `https`, and `standalone` or `browser tab`.
 
 ## 7.6 Keep the screen awake
 
-Settings → Appearance → **Screen & Install → Keep the screen awake**: on. The pill next to it
+Settings → Setup → Appearance & Units → **Screen & Install → Keep the screen awake**: on. The pill next to it
 reads:
 
 | Pill | Meaning |

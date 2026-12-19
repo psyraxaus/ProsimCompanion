@@ -260,8 +260,8 @@ before you rely on it.
 
 ## Set it up
 
-1. Open **Settings → Voice First Officer → Listening & PTT**
-   (`http://localhost:5320/settings/speech/listening`) and go down to the card
+1. Open **Settings → Voice & Crew → Listening & Push-to-Talk**
+   (`http://localhost:5320/settings/crew/listening`) and go down to the card
    **Speech Recognition Server**.
 2. Type the server address into **LAN ASR URL**, for example `http://192.168.1.50:8000`.
    The fields below it unlock.
@@ -274,7 +274,7 @@ before you rely on it.
    headset is the Windows default microphone. Otherwise pick it.
 7. Leave the rest as it is.
 8. Press **Save** in the bar at the bottom of the page.
-9. Open **Settings → Voice First Officer → Status** and press **Reconnect voice services**.
+9. Open **Settings → Voice & Crew → First Officer** and press **Reconnect voice services**.
    This switches to the server now. Without it, a newly typed address is used after the
    next start of the app.
 
@@ -282,13 +282,13 @@ You also need a push-to-talk key, or continuous listening. See
 [Voice First Officer](03-voice-fo.md).
 
 **If the server PC sleeps.** The app can wake it when it starts: add the PC on
-**Settings → Setup → Wake-on-LAN** (**MAC address**, **Wake at startup**). When the app
+**Settings → Setup → Web Interface & Remote Access → Wake-on-LAN** (**MAC address**, **Wake at startup**). When the app
 starts it waits up to two minutes for the server, then uses the Windows engine and tries the
 server again every 30 seconds.
 
 ## Check that it works
 
-1. Open **Settings → Voice First Officer → Status**.
+1. Open **Settings → Voice & Crew → First Officer**.
 2. Press **Reconnect voice services**. A good result starts like this:
    `Voice services: Speech recognition: whisper answers at http://192.168.1.50:8000.`
 3. The pill at the top of the page reads **Ear: whisper (LAN)**. With the Windows engine it

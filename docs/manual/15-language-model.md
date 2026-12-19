@@ -9,8 +9,6 @@ it.
 
 In every version since **0.3.0-beta.30**. **Speak while the model writes** arrived later.
 
-![Briefings & LLM settings](../img/briefings-llm.png)
-
 ## Before you start
 
 **The app does not contain a model.** You run a model server (Ollama, Open WebUI, LM Studio,
@@ -18,16 +16,16 @@ llama-server) on the sim PC or on another PC, or you use a cloud service. The ap
 it text and reads the answer.
 
 **One server for everything.** There is one set of fields, on
-**Settings → Flight Deck → Briefings & LLM**, in the card **LLM Styling**. Every feature in
+**Settings → Language Model (LLM)**, in the card **Server & Model**. Every feature in
 the table below uses that one server.
 
 | What the model does | Where its own switch is |
 |---|---|
-| Words the departure and arrival briefings | **LLM Styling → Enabled** (this chapter) |
-| Words the post-flight debrief | **Settings → Crew & Company → Company & Debrief → Post-flight Debrief → Style with the language model** |
-| Answers your questions and small talk | **Briefings & LLM → Ask the First Officer** |
-| Tells facts about the region below | **Briefings & LLM → Region Facts → Facts from the language model** |
-| Picks the command you meant when no known phrase matches | **Settings → Voice First Officer → Listening & PTT → Free wording (language model)** |
+| Words the departure and arrival briefings | **Server & Model → Enabled** (this chapter) |
+| Words the post-flight debrief | **Settings → Language Model (LLM) → Used by: Post-flight Debrief → Style with the language model** |
+| Answers your questions and small talk | **Settings → Language Model (LLM) → Used by: Ask the First Officer** |
+| Tells facts about the region below | **Settings → Language Model (LLM) → Used by: Region Facts → Facts from the language model** |
+| Picks the command you meant when no known phrase matches | **Settings → Language Model (LLM) → Used by: Voice Commands (Free Wording) → Free wording (language model)** |
 
 **The two things people get wrong:**
 
@@ -106,15 +104,14 @@ documentation (for Ollama: <https://ollama.com>).
 
 ## Set it up
 
-1. Open **Settings → Flight Deck → Briefings & LLM**
-   (`http://localhost:5320/settings/speech/briefing`) and go down to the card
-   **LLM Styling**.
+1. Open **Settings → Language Model (LLM)**
+   (`http://localhost:5320/settings/llm/model`). The first card is **Server & Model**.
 2. Tick **Enabled**. The other fields of the card unlock.
 3. Choose the **API flavour** for your server from the table above.
 4. Type the **Base URL** exactly as the table shows for your server.
 5. **API key**: paste the key if your server or service needs one. Leave it empty for a
    local server without a key.
-6. Type the **Model** name exactly as the server lists it.
+6. **Model**: pick your model from the list. The list comes from your server; press **Refresh list** after you changed the address. To use a name that is not in the list, choose **Type a name…**. When the server gives no list, the page shows a text field: type the model name exactly as the server lists it.
 7. **Enable model thinking (slower, deeper reasoning)** stays grey unless the flavour is
    **Ollama native**. Leave it unticked.
 8. Leave the rest as it is: **Speak while the model writes** ticked, and under Advanced
@@ -124,11 +121,11 @@ documentation (for Ollama: <https://ollama.com>).
 No restart is needed. The next request uses the new values.
 
 **If the model PC sleeps.** The app can wake it when it starts: add the PC on
-**Settings → Setup → Wake-on-LAN** (**MAC address**, **Wake at startup**).
+**Settings → Setup → Web Interface & Remote Access → Wake-on-LAN** (**MAC address**, **Wake at startup**).
 
 ## Check that it works
 
-1. Open **Settings → Voice First Officer → Status**.
+1. Open **Settings → Voice & Crew → First Officer**.
 2. In the card **Component Tests** press **Test LLM connection**.
 3. A good result reads like this (your time will differ):
    `LLM: Connected — replied "OK" in 850 ms.`
@@ -149,6 +146,7 @@ do not have to wait.
 
 | What you see | Why | What to do |
 |---|---|---|
+| On the page: `The server does not have the model "…". It can answer with another model. Pick a model from the list.` and the list shows your model with `(not on the server)` | The saved model name is not in the list of the server. | Pick a model from the list and press **Save**. |
 | `LLM: LLM styling is disabled or no model is named (briefing.llmEnabled / llmModel) — briefings and debriefs use the built-in templates.` | **Enabled** is unticked, or **Model** is empty. | Tick **Enabled**, type the **Model** name, **Save**. |
 | `LLM: LLM test failed: …` with `404`, and the banner "FO free-form understanding is offline (LLM endpoint unreachable — HTTP 404 from the chat endpoint)." The Diagnostics VOICE page can still show the model PC as reachable. | The server is there, but the address the app built does not exist on it. Most often the **API flavour** and the **Base URL** do not match: OpenAI-compatible with an Ollama address without `/v1`, or Ollama native with `/v1` at the end. A wrong **Model** name can give the same error. | Compare all three fields with the table in "Which values for which server". |
 | The Diagnostics VOICE page shows the caution **LLM MODEL NOT SERVED** with a model name, and the log has one warning that the configured model is not in the list the server gives. | The name in **Model** is not a model that the server has. The answers can then come from another model, or not at all. | Open the server's model list and copy the exact name into **Model**, then **Save**. The app reads the list again each time the endpoint becomes healthy. |

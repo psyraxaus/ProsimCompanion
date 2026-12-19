@@ -9,7 +9,7 @@ that runs in the tray of the mixer PC and talks to its Voicemeeter for us.
 The app can talk to **several** agents at once — one per PC. A two-pilot cockpit
 with a PC per pilot drives both (section 9.7).
 
-This is separate from the VoiceMeeter backend of Audio Control (Settings → Audio Control →
+This is separate from the VoiceMeeter backend of Audio Control (Settings → Audio, Screen & Hardware → Audio Control →
 General, **Backend**), which drives the Voicemeeter on the **sim PC** through its DLL. You
 can use both at the same time.
 
@@ -82,7 +82,7 @@ reads the names again after you rename a strip in Voicemeeter.
 Before the first connect the block shows two text boxes instead: strip numbers as
 Voicemeeter counts them from the left (`1, 2, 3`), and bus numbers (`1` is A1).
 
-Save. Settings → Audio Control → **Status** now has a **Remote Mixer** card with one group
+Save. Settings → Audio, Screen & Hardware → Audio Control → **Status** now has a **Remote Mixer** card with one group
 per agent: its link state, its Voicemeeter edition, and each chosen channel's Voicemeeter
 label, gain and mute state, live, with a **Mute** / **Unmute** button. The card follows
 changes made anywhere: a knob, the Voicemeeter window on the mixer PC, a macro button.
@@ -94,7 +94,7 @@ up the pill is green and the rows show the real labels, gains and mute states.)
 
 ## 9.5 Map a channel
 
-Settings → Audio Control → Remote Mixer → **Mappings**. The editor works like the local
+Settings → Audio, Screen & Hardware → Audio Control → **Mappings**. The editor works like the local
 VoiceMeeter one: one row per audio-panel channel.
 
 1. Click **Add mapping**. The row comes filled in: *CPT*, the first channel not yet
@@ -153,7 +153,7 @@ one-fader rule).
 | The level jumps between two values | Two rows send to the same parameter on the same PC — the page shows a warning under the table. Keep one. |
 | A knob moves the wrong PC | Open the row's **Strip / bus** list and check the PC name in front of the entry. |
 
-The log (Settings → Advanced → Logs) prefixes every line with `Mixer [name]`, the agent's name in
+The log (Settings → Diagnostics & Logs → Logs & Export) prefixes every line with `Mixer [name]`, the agent's name in
 brackets. The wire trace channel is `Mixer/<name>` if support asks for frames.
 
 ## 9.7 Two pilot PCs: INT and VHF on separate knobs
@@ -166,7 +166,7 @@ two faders — so INT and VHF can have their own knobs, which the main PC alone 
 you ([chapter 11](11-two-headsets.md), sections 11.3–11.4, says why).
 
 1. Install VoicemeeterBridge on **both** pilot PCs (9.2). Copy each token.
-2. Settings → Audio Control → Remote Mixer: **Add agent** twice. Name them `PC1` (captain)
+2. Settings → Audio, Screen & Hardware → Audio Control: **Add agent** twice. Name them `PC1` (captain)
    and `PC2` (first officer), fill in host, port and token for each, **Test connection** on
    each, **Enable remote mixer**, Save.
 3. Mappings → **Add mapping** four times and set:

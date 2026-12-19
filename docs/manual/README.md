@@ -72,10 +72,11 @@ the chapters were written, not the reading order; every chapter ends with a link
 
 | Chapter | Covers |
 |---|---|
-| [General settings: notifications, appearance, flight phases, aircraft profiles, display & flight data](25-app-pages.md) | Five pages: phone notifications (ntfy, Discord, webhook), Appearance (language, themes, logos), the Advanced Flight Phase Engine page, Aircraft Profiles and how the active one is chosen, Display & Flight Data (units, loadsheets, limits) |
+| [General settings: notifications, appearance, flight phases, aircraft profiles, display & flight data](25-app-pages.md) | Five pages: phone notifications (ntfy, Discord, webhook), Appearance (language, themes, logos), the Advanced Flight Phase Engine page, Aircraft Profiles and how the active one is chosen, the unit, loadsheet and flight-helper cards |
 | [Diagnostics: the ECAM-style system pages](13-diagnostics.md) | The pages under **Diagnostics** in the sidebar (VOICE, SIM, REMOTE, GSX, STATUS, and PANELS for Skalarki hardware): how to read green / amber / red / `XX` / `- - -`, what the common cautions mean and what to do, the sidebar badge, the bundle |
 | [Troubleshooting](05-troubleshooting.md) | Logs, degraded subsystems, common problems |
 | [Settings reference](04-settings-reference.md) | Every settings section, including the hand-editable ones |
+| [Every setting, page by page](28-settings-by-page.md) | Each setting of the settings pages: its page, its card, its start value and what it does |
 | [Command API and Telemetry API: driving the app from your own tools](27-command-telemetry-api.md) | The two HTTP interfaces for your own tools: switching them on, the access token, commands with curl, the answer and status codes, live state, the telemetry addresses and the session event log, a check, troubleshooting |
 
 ## Design principles (what to expect)
@@ -83,7 +84,7 @@ the chapters were written, not the reading order; every chapter ends with a link
 - **Degrade, not fail** — ProSim, MSFS, GSX, VoiceMeeter, the network: any of them can be
   absent. The affected feature disables itself with guidance in the log; the app keeps running.
 - **Decision log** — every automation action (and every deliberate non-action) is recorded
-  with its reason in the card **Automation Decisions** (Settings → Ground Services → Status). When something didn't happen, the reason is there.
+  with its reason in the card **Automation Decisions** (Settings → Ground Services → GSX Link & Operators). When something didn't happen, the reason is there.
 - **Your files survive** — checklists, abnormals, phrases, themes and `settings.json` are
   plain JSON beside the app, editable and hot-reloaded where noted.
 

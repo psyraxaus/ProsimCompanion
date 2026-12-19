@@ -12,12 +12,11 @@ running instance's window to the front.
 
 The web UI is laid out like an electronic flight bag. The **header** carries the aircraft type
 and registration (from the OFP), the flight number and the SIM/UTC clock on split-flap
-displays, and the logo of your theme if you added one (Settings → Appearance). Home cockpits
+displays, and the logo of your theme if you added one (Settings → Setup → Appearance & Units). Home cockpits
 that never touch the
-INT/RAD switch can add a **NEXT SERVICE** button to the header (Settings → Appearance): it
+INT/RAD switch can add a **NEXT SERVICE** button to the header (Settings → Setup → Appearance & Units): it
 names the next departure service, why it is holding, and calls it on a click — on every page.
-The cockpit switch itself is the **Hardware next-service button** (Settings → Ground Services →
-Departure Services): turn it off when your panel or audio bridge keys the interphone mic on
+The cockpit switch itself is the **Hardware next-service button** (Settings → Ground Services → Departure Services): turn it off when your panel or audio bridge keys the interphone mic on
 INT, or pick another switch with **Trigger switch** — see [chapter 20](20-gsx-settings.md).
 
 ![Header with the NEXT SERVICE button](../img/header-next-service.png)
@@ -42,15 +41,15 @@ Mixer and a Skalarki dot when those are switched on, the licence link and the ru
 
 | Page | What it does |
 |---|---|
-| **Flight Status** | Route hero with two weather cards (local weather / weather at destination: sky graphic, wind, visibility, ceiling, temperature, QNH, ATIS letter, METAR time), a LIGHT / MODERATE / SEVERE TURBULENCE chip beside the phase while the ride is rough, a TURNAROUND / AWAITING PLAN chip beside the phase during a turnaround (deboarding complete, then the FMS cleared; it goes when the next OFP lands — the leg boundary, a separate state from the flight phase) and the **Captain's PA** script card when the FO has prompted your announcement (both under Settings → Crew & Company → Cabin Crew), the **End duty day** button beside the phase while a duty day is open (at the gate and after on-blocks; not from the pushback to the taxi in), the gate monitor strip (Gate Closed → Gate Open → Boarding → Final Call → Gate Closed, with the passenger count and the STD countdown) and its **Pop out** button, the live ground speed / altitude / vertical speed / heading / fuel figures, the distance row (to go, flown, ETA, top of descent — direct distances, see the Flight Monitor notes below), the **Radios** tile (COM1 active and standby beside the frequency SayIntentions ATC expects — ON FREQUENCY / WRONG FREQUENCY, and a grey NEW FREQUENCY for the first 60 s after ATC gave a new frequency — with a Tune button and the local airport's stations as tap-to-tune chips, standby-then-swap through ProSim datarefs; the last ATC line underneath) and the **Diversion** card (when Diversion is switched on), the flight sequence with the phase-engine controls, then the Sim/App/GSX/Services cards with state pills. **Edit layout** lets you drag the tiles into your own order (see below). Final-call thresholds, the weather refresh cadence and the top-of-descent notice live under Settings → Display & Flight Data → Flight Status card |
+| **Flight Status** | Route hero with two weather cards (local weather / weather at destination: sky graphic, wind, visibility, ceiling, temperature, QNH, ATIS letter, METAR time), a LIGHT / MODERATE / SEVERE TURBULENCE chip beside the phase while the ride is rough, a TURNAROUND / AWAITING PLAN chip beside the phase during a turnaround (deboarding complete, then the FMS cleared; it goes when the next OFP lands — the leg boundary, a separate state from the flight phase) and the **Captain's PA** script card when the FO has prompted your announcement (both under Settings → Voice & Crew → Cabin Crew), the **End duty day** button beside the phase while a duty day is open (at the gate and after on-blocks; not from the pushback to the taxi in), the gate monitor strip (Gate Closed → Gate Open → Boarding → Final Call → Gate Closed, with the passenger count and the STD countdown) and its **Pop out** button, the live ground speed / altitude / vertical speed / heading / fuel figures, the distance row (to go, flown, ETA, top of descent — direct distances, see the Flight Monitor notes below), the **Radios** tile (COM1 active and standby beside the frequency SayIntentions ATC expects — ON FREQUENCY / WRONG FREQUENCY, and a grey NEW FREQUENCY for the first 60 s after ATC gave a new frequency — with a Tune button and the local airport's stations as tap-to-tune chips, standby-then-swap through ProSim datarefs; the last ATC line underneath) and the **Diversion** card (when Diversion is switched on), the flight sequence with the phase-engine controls, then the Sim/App/GSX/Services cards with state pills. **Edit layout** lets you drag the tiles into your own order (see below). Final-call thresholds, the weather refresh cadence and the top-of-descent notice live under Settings → Setup → Appearance & Units → Flight Status card |
 | **Flight Monitor** (pop-out) | A second-monitor board opened from the gate strip's Pop out button (or at `/monitor`) — see below |
-| **INIT** | MCDU-style OFP display: fetch the SimBrief OFP, per-field overrides (ZFW, fuel, pax, cargo) with **CLEAR OVERRIDES**, SYNC TO FMS, confirm fuel (orders the fuel truck — unless the fuel on board already meets the figure, then it answers "Refueling is not needed" and no truck comes), two resets: **RESET FLIGHT (SOFT)** restarts the leg on the same OFP (overrides and loadsheet cycle only), **UNLOAD OFP (FULL)** clears the plan from the ProSim EFB — seat map, pax, planned fuel and cargo, loadsheets — and resets the flight cycle so nothing is called until you fetch a new OFP; both need a second press within 3 s; the **MCDU CHECK** card: the FO opens each MCDU page, compares it with the plan and reports (voice: *"check the box"*; shown while the FO's MCDU work is on, Settings → Flight Deck → MCDU) |
-| **OFP** | Flight-plan hero, arrival-gate assignment, weather (METAR/TAF/ATIS), **NOTAM highlights** (runway / taxiway closures, ILS, lighting, PAPI and displaced-threshold NOTAMs from the plan — the full list stays on your SimBrief briefing), pushback-direction Korry buttons, de-ice holdover card; the **Diversion** card (Settings → Display & Flight Data → Diversion, off by default): "Divert to {alternate}" or an ICAO and a reason, then the new destination, the FO's offers and Cancel — the whole app follows the new destination |
-| **Loadsheet** | Prelim/final loadsheets with per-weight MAC envelope brackets, manual STD, resend/reset; the **last-minute change** block under the final (Settings → Display & Flight Data → Last-Minute Changes, off by default): the load aboard against the final, checked once per departure when the doors close or the pushback begins (or when boarding completes, if the final was issued before boarding ended), applied by hand within the tolerances, a revised final (EDNO +1) or "flown on captain's authority" beyond them; **CHECK LMC** checks at any time |
+| **INIT** | MCDU-style OFP display: fetch the SimBrief OFP, per-field overrides (ZFW, fuel, pax, cargo) with **CLEAR OVERRIDES**, SYNC TO FMS, confirm fuel (orders the fuel truck — unless the fuel on board already meets the figure, then it answers "Refueling is not needed" and no truck comes), two resets: **RESET FLIGHT (SOFT)** restarts the leg on the same OFP (overrides and loadsheet cycle only), **UNLOAD OFP (FULL)** clears the plan from the ProSim EFB — seat map, pax, planned fuel and cargo, loadsheets — and resets the flight cycle so nothing is called until you fetch a new OFP; both need a second press within 3 s; the **MCDU CHECK** card: the FO opens each MCDU page, compares it with the plan and reports (voice: *"check the box"*; shown while the FO's MCDU work is on, Settings → Flight Deck → MCDU & FO Duties) |
+| **OFP** | Flight-plan hero, arrival-gate assignment, weather (METAR/TAF/ATIS), **NOTAM highlights** (runway / taxiway closures, ILS, lighting, PAPI and displaced-threshold NOTAMs from the plan — the full list stays on your SimBrief briefing), pushback-direction Korry buttons, de-ice holdover card; the **Diversion** card (Settings → Before Flight → Flight Plan (OFP) → Diversion, off by default): "Divert to {alternate}" or an ICAO and a reason, then the new destination, the FO's offers and Cancel — the whole app follows the new destination |
+| **Loadsheet** | Prelim/final loadsheets with per-weight MAC envelope brackets, manual STD, resend/reset; the **last-minute change** block under the final (Settings → Before Flight → Loadsheet & Fuel → Last-Minute Changes, off by default): the load aboard against the final, checked once per departure when the doors close or the pushback begins (or when boarding completes, if the final was issued before boarding ended), applied by hand within the tolerances, a revised final (EDNO +1) or "flown on captain's authority" beyond them; **CHECK LMC** checks at any time |
 | **W&B** | Aircraft silhouette with doors and pax/cargo totals, weight summary bars, the CG envelope chart with valid MAC ranges, loading breakdown, passenger manifest, SIMULATE |
 | **Fuel** | Fuel summary with capacity bar and delta, tank breakdown; the **Fuel Plan & Holding** card: the SimBrief breakdown (taxi, trip, contingency, alternate, final reserve, holding, extra, discretionary, block), the **holding available** after the last fuel check, and the FO's fuel decision with what was added to the block |
 | **Fuel Log** | The paper OFP's fuel column: plan vs actual at your point on the navlog, estimated landing fuel, a burn chart, the waypoint table that fills in as you pass each fix, and the First Officer's spoken fuel checks — see below |
-| **Performance** | Takeoff and Landing switch — airport/runway card with runway chips, runway diagram and wind components, weather, aircraft config, FMGC figures, FMS PERF uplink; a **wind row** on both pages judges the components (gust included) against your aircraft limits (Settings → Display & Flight Data → Aircraft limits) — green within limits, amber within 5 kt, red beyond; the Landing page's condition strip (Dry / Wet / RWYCC 5…1) feeds the calculator, picks the crosswind limit and is remembered for the flight |
+| **Performance** | Takeoff and Landing switch — airport/runway card with runway chips, runway diagram and wind components, weather, aircraft config, FMGC figures, FMS PERF uplink; a **wind row** on both pages judges the components (gust included) against your aircraft limits (Settings → Flight Deck → Placards, Limits & Approach Gates → Wind and Runway Limits) — green within limits, amber within 5 kt, red beyond; the Landing page's condition strip (Dry / Wet / RWYCC 5…1) feeds the calculator, picks the crosswind limit and is remembered for the flight |
 | **Checklists** | ECAM-style interactive checklists with a completion bar and the checklist sequence rail (visual runner; the voice FO runs beside it) |
 | **Tech Log** | The MEL & tech log: the open defects of your aircraft — see [chapter 21](21-duty-day-logbook-company.md) |
 | **Logbook** | Your flights: totals (flights, block hours, landings, stable-approach rate, average touchdown rate), the touchdown-rate trend, a table you can sort by any column, the detail of one flight (times, runways, touchdown rate / speed / pitch, bounces, abnormals), delete (two clicks) and **Export CSV** — see below |
@@ -70,7 +69,7 @@ again. Outside edit mode nothing moves, so a touch on a tablet never rearranges 
 accident. The order is saved the moment you drop and is the same on every device that opens
 the app. Tiles that
 share a row stretch to fill it, so a reordered row never leaves a gap; on a narrow screen
-the tiles stack in the same order. Settings → Display & Flight Data → Flight Status card
+the tiles stack in the same order. Settings → Setup → Appearance & Units → Flight Status card
 shows the saved order and has the same Reset.
 
 ### The Flight Monitor window
@@ -82,7 +81,7 @@ shape. It changes face with the flight:
 
 | Mode | When | What it shows |
 |---|---|---|
-| **Gate monitor** | at the stand | your airline logo (Settings → Appearance → Airline logos, matched to the OFP's airline code), flight number, route with airport names, the gate, the big state word (GATE CLOSED / GATE OPEN / BOARDING / FINAL CALL / GATE CLOSED), the passenger bar, EET / fuel / STD countdown / ETA, the doors (1L, the catering door 1R or 4R as set in Settings → GSX → **Catering door**, the forward, aft and bulk cargo doors, and each other door that is open), jetway and GPU, the ground-services lamps, the local and destination weather cards, the flight sequence strip |
+| **Gate monitor** | at the stand | your airline logo (Settings → Setup → Appearance & Units → Airline logos, matched to the OFP's airline code), flight number, route with airport names, the gate, the big state word (GATE CLOSED / GATE OPEN / BOARDING / FINAL CALL / GATE CLOSED), the passenger bar, EET / fuel / STD countdown / ETA, the doors (1L, the catering door 1R or 4R as set in Settings → Ground Services → Doors, Jetway & Equipment → **Catering door**, the forward, aft and bulk cargo doors, and each other door that is open), jetway and GPU, the ground-services lamps, the local and destination weather cards, the flight sequence strip |
 | **Flight monitor** | pushback → landing | the phase as the big word (PUSHBACK AND START, CLIMB, CRUISE…), the cruise level, the route strip (below), elapsed time, distance to go, off-blocks time and ETA, minutes to top of descent, ground speed / altitude / vertical speed / heading, gear / flaps / seat-belt signs / beacon (the GEAR lamp is as the A320 gear indication: dark with the gear up and locked, red while a leg is in transit or not locked, green with all three legs down and locked); the local weather card follows the aircraft (destination from descent, the alternate on the second card) |
 | **Arrival monitor** | taxi-in → shutdown | TAXI IN / ON BLOCKS / DEBOARDING / TURNAROUND / AWAITING PLAN (ARRIVED only while the leg state is not known), the arrival gate, the deboarding bar, block-in time, block and flight times, doors, GPU and the arrival services |
 
@@ -111,13 +110,13 @@ from the direct one; the gold **T/D EST** tick is the estimated top of descent. 
 The caption under the strip says where the figures come from: *Great-circle direct · from
 position*, or *Time-based* when the app has no aircraft position or could not locate the
 airports. Airport positions come from ProSim's own airport data, or from your Navigraph
-database (Settings → Setup) when ProSim has none. With neither, everything still works on the
+database (Settings → Setup → Connections, card **Nav Data**) when ProSim has none. With neither, everything still works on the
 time-based values. The same figures are on a small row under the telemetry on Flight Status.
 
 
 The aircraft on the strip is a plain top-down outline that turns with your track. The clock
 top-right is a split-flap display like the header's (amber on black in every theme; it flips
-only if **Split-flap animation** is on in Settings → Display & Flight Data). Each weather tile shows
+only if **Split-flap animation** is on in Settings → Setup → Appearance & Units). Each weather tile shows
 the METAR observation time, the ATIS letter and "updated n min ago", so you can see the cards
 are live — the METAR is re-read every ten minutes and the ATIS letter is re-read with it.
 ![Flight Monitor](../img/flight-monitor.png)
@@ -187,36 +186,27 @@ in the debrief ("touchdown at minus one eighty feet per minute").
 
 ### The Settings hub
 
-The **Settings** entry (near the bottom of the sidebar, above Diagnostics) opens a rail grouped by pillar. Every section has
+The **Settings** entry (near the bottom of the sidebar, above Diagnostics) opens a rail of nine groups, in the order of a flight day. Only the group you are in is open; click a group name to open another. Every section has
 its own address, so a refresh or a link from a warning banner lands on the right cards.
 
 | Rail entry | What it holds |
 |---|---|
-| **Setup** | The three master switches (GSX ground services, voice First Officer, audio control), the ProSim host/SDK path, the **ProSim Setup Check** card (below), nav data, **Weather Sources** (ActiveSky), web port/LAN access with the optional HTTPS block ([chapter 7](07-tablet-install.md)), **Wake-on-LAN** (one row per PC the app should power on at startup — the language-model box, the speech server, any other — each with a Send now button), the Stream Deck command API, the **vJoy relay** for Camera View keys ([chapter 12](12-remote-streamdeck.md)), the update check |
-| **Ground Services** | Status board (departure services with hold/skip reasons, decision log (the card **Automation Decisions** on Settings → Ground Services → Status), gate control, the live GSX menu card) and all GSX behaviour: doors & jetway, ground equipment, departure services, refuel & boarding, pushback, arrival, operators & hubs, GSX questions, voices, connection & timeouts — see [chapter 20](20-gsx-settings.md) |
-| **Voice First Officer** | Status (provider tests, minima card, speak test, Wake PCs), general, FO persona, listening & PTT, sterile cockpit, voices, voice providers (ElevenLabs, Kokoro, Google, Windows) |
-| **Flight Deck** | What the FO does at the controls and on the radios: callouts & placards (with the transition reminders), abnormals & drills, briefings & LLM, MCDU |
-| **SayIntentions** | Online ATC: the API key, radio requests, who works the radios, push-to-talk from the cockpit, weather — see [chapter 17](17-sayintentions.md) |
-| **Crew & Company** | The other voices: ground crew, cabin crew, company & debrief (company channel, post-flight debrief, company day), tech log & logbook |
-| **Audio Control** | Status, backend choice, CoreAudio mappings, VoiceMeeter mappings (ACP knobs and the loudspeaker dial — [chapter 8](08-loudspeaker-dial.md)), Remote Mixer (Voicemeeters on other PCs through VoicemeeterBridge agents, one block per PC — [chapter 9](09-remote-mixer.md); the two-headset layout in [chapter 11](11-two-headsets.md)), housekeeping |
-| **Cockpit Switches** | The ProSim switches offered to the Stream Deck's Cockpit Switch keys: one grid line per switch picked from ProSim's own list, look, what a press does, legends, lamps and colours, a live-state pill and a test Press; **Add the three leak measurement valves** fills in the preset — [chapter 24](24-cockpit-switches.md); the Stream Deck keys are in [chapter 12](12-remote-streamdeck.md) |
-| **Screen & FOV** | Your physical screens (size, aspect, distance, yaw, height) and the life-size field of view they imply; **Apply FOV** writes it into MSFS 2024's saved pilot view with a backup; Multi Window rotations and the ChasePlane caveat — [chapter 14](14-screen-fov.md) |
-| **Hardware** | Skalarki cockpit hardware: the SkalarkiIO Profiler's SDK server address and your own SDK folder, feeding the PANELS diagnostics page — [chapter 13](13-diagnostics.md) |
-| **Display & Flight Data** | Units, split-flap animation, loadsheet automation, the Flight Status card (final-call thresholds, weather refresh, top-of-descent notice), checklist ticks, **Aircraft limits** (wind), **Fuel decision**, **Diversion**, **Last-Minute Changes**, **After a restart in flight** (the switch and the age limit) — see [chapter 25](25-app-pages.md) |
-| **Appearance** | Language, theme swatches, the header NEXT SERVICE button toggle, **Screen & Install** (keep the screen awake, install as an app), your theme logos for the header, your airline logos for the Flight Monitor |
-| **Notifications** | ntfy / Discord / webhook targets and the per-event switches ([below](#notifications-on-your-phone)) |
-| **Aircraft Profiles** | Per-aircraft settings profiles with automatic matching |
-| **Advanced** | Flight phase engine thresholds, the live log viewer with capture settings, the Diagnostics pages' two settings |
+| **Setup** | **Connections**: the three master switches (GSX ground services, voice First Officer, audio control), the ProSim host/SDK path, the **ProSim Setup Check** card (below), nav data, updates. **Web Interface & Remote Access**: web port/LAN access with the optional HTTPS block ([chapter 7](07-tablet-install.md)), the Stream Deck command API, **Wake-on-LAN** (one row per PC the app should power on at startup — the language-model box, the speech server, any other — each with a Send now button). **Appearance & Units**: language, theme swatches, the header NEXT SERVICE button toggle, **Screen & Install** (keep the screen awake, install as an app), your theme logos and airline logos, and — saved with the Save bar — the weight unit, the split-flap animation and the Flight Status card. **Aircraft Profiles**: per-aircraft settings profiles with automatic matching. **Notifications**: ntfy / Discord / webhook targets and the per-event switches ([below](#notifications-on-your-phone)) |
+| **Before Flight** | **Flight Plan (OFP)** (SimBrief and VDGS, **After a restart in flight**, **Diversion**) and **Loadsheet & Fuel** (loadsheet automation, **Last-Minute Changes**, **Fuel decision**, fuel memory) — see [chapter 25](25-app-pages.md); **Duty Day & Company** and **Tech Log & Logbook** — see [chapter 21](21-duty-day-logbook-company.md) |
+| **Ground Services** | **GSX Link & Operators** (the status board with hold/skip reasons, the decision log in the card **Automation Decisions**, gate control, the live GSX menu card, operators & hubs, connection & timeouts) and all GSX behaviour: departure services, refuel & boarding, doors, jetway & equipment, de-icing & GSX questions, pushback, arrival, ground voices — see [chapter 20](20-gsx-settings.md) |
+| **Flight Deck** | What the FO does at the controls: **Callouts**, **Placards, Limits & Approach Gates** (with the wind and runway limits), **Flow Monitor**, **Checklists**, **Briefings**, **Abnormals & Drills**, **MCDU & FO Duties**, **Sterile Cockpit** — see [chapter 26](26-flight-deck-options.md). **Steering** is a reserved page: its fields are grey and do nothing yet |
+| **Radio & ATC** | Online ATC with SayIntentions: **SayIntentions Link** (the API key, radio requests, the frequency monitor), **Hand-over & Check-in**, **First Officer on the Radio**, **Weather** (the weather sources) — see [chapter 17](17-sayintentions.md) |
+| **Voice & Crew** | **First Officer** (status with provider tests, minima card, speak test, Wake PCs; general; FO persona), **Listening & Push-to-Talk**, **Voices** (the four voices and the provider tabs ElevenLabs, Kokoro, Google, Windows), **Cabin Crew**, **Cabin Wording**, **Ground Crew** |
+| **Language Model (LLM)** | One page: the server and the model, then one card for each feature that uses the model — see [chapter 15](15-language-model.md) |
+| **Audio, Screen & Hardware** | **Audio Control** (status, backend choice, CoreAudio mappings, VoiceMeeter mappings with the ACP knobs and the loudspeaker dial — [chapter 8](08-loudspeaker-dial.md), Remote Mixer through VoicemeeterBridge agents — [chapter 9](09-remote-mixer.md), the two-headset layout in [chapter 11](11-two-headsets.md), housekeeping). **Screen & FOV** (your physical screens and the life-size field of view; **Apply FOV**; Multi Window and the ChasePlane caveat — [chapter 14](14-screen-fov.md)). **Cockpit Switches & Camera Views** (the ProSim switches for the Stream Deck's Cockpit Switch keys — [chapter 24](24-cockpit-switches.md) — and the **vJoy relay** for Camera View keys — [chapter 12](12-remote-streamdeck.md)). **Skalarki Panels** (the SkalarkiIO Profiler's SDK server address and your own SDK folder — [chapter 23](23-skalarki.md)) |
+| **Diagnostics & Logs** | **Logs & Export** (the live log viewer with capture settings, **Export diagnostics**), **Diagnostics Pages** (the pages' two settings), **Flight Phase Engine** (thresholds) |
 
 **Show advanced settings** (top of the rail) reveals the tuning fields — timeouts, intervals,
 thresholds — that most users never touch. Greyed-out fields belong to a switch that is off.
-**Finding a setting.** The box at the top of the rail searches every card's words — type
-*transition* or *coffee* and the matching cards are listed with their place in the rail;
-Enter opens the first one. The heading above the cards is a breadcrumb: click *Settings* or
+**Finding a setting.** The box at the top of the rail searches every setting, card and page — type *transition* or *coffee* and the hits are listed with their place in the rail; Enter opens the first one. A hit on a setting opens its page and its card and puts a frame around the field for some seconds; when the field is an advanced one, **Show advanced settings** is switched on for you. A name from an older version works too (*Briefings & LLM*, *FO works the radios*). The heading above the cards is a breadcrumb: click *Settings* or
 the group name to go back up. Every card folds on the small chevron beside its title, and
 *Collapse all* / *Expand all* in the heading does the whole page; what you fold stays folded
-in that browser only. The Setup page starts with its day-one cards open and the rarely used
-ones (Setup Check, Weather Sources, Stream Deck, vJoy relay, Wake-on-LAN, Updates) folded.
+in that browser only. The rarely used cards (ProSim Setup Check, Updates, Stream Deck & External Tools) and the live status cards start folded.
 
 ### ProSim Setup Check
 
@@ -294,8 +284,7 @@ ended the duty day, while the plan of the last flight is still loaded.
    doors close and the jetway retracts on the final loadsheet.
 5. **Pushback.** The cabin crew report "cabin secure" a random while after the doors are
    closed and the beacon is on — a minimum wait plus up to a second per passenger, so a full
-   cabin can still be securing at the holding point (Settings → Crew & Company → Cabin
-   Crew). Until then a "cockpit to cabin" hail gets "still securing".
+   cabin can still be securing at the holding point (Settings → Voice & Crew → Cabin Crew). Until then a "cockpit to cabin" hail gets "still securing".
    **Pushback direction** is decided per flight, not by a saved setting: tell the FO what ATC
    said — *"push back facing north"*, *"tail left"*, *"tail right"*, *"straight back"* — or
    press a Korry button on the OFP page. With nothing said, the default mode (Settings → Ground Services →
@@ -309,7 +298,7 @@ ended the duty day, while the plan of the last flight is still loaded.
    point K2"*) and you answer with the name of a line: *"drop point kilo one"* or only
    *"kilo one"*. When ATC gives a facing that no line of the stand has, the FO says so and
    names the closest line first.
-   **De-icing** can be the app's call too (Settings → Ground Services → GSX Questions, off
+   **De-icing** can be the app's call too (Settings → Ground Services → De-icing & GSX Questions, off
    by default): in icing weather the FO asks *"Captain, conditions call for de-icing —
    request it?"* and you answer *yes* or *negative*, or the app requests it by itself. Any
    menu GSX leaves for you (an addon airport's named pushback directions, for instance)
@@ -342,12 +331,11 @@ times, the Fuel Log rows already stamped and the arrival minima you entered. Not
 written to the EFB again. A restart in a turnaround comes back as TURNAROUND / AWAITING PLAN.
 When the app has no saved flight, the debrief and the logbook say *takeoff time unknown (app
 started in flight)* and the Fuel Log marks the fixes already behind you as *not recorded*.
-The switch and the age limit (18 hours) are on Settings → Display & Flight Data, card
-**After a restart in flight** — see [chapter 25](25-app-pages.md).
+The switch and the age limit (18 hours) are on Settings → Before Flight → Flight Plan (OFP), card **After a restart in flight** — see [chapter 25](25-app-pages.md).
 
 ## Notifications on your phone
 
-Away from the flight deck during a long turnaround? **Settings → Notifications** pushes a
+Away from the flight deck during a long turnaround? **Settings → Setup → Notifications** pushes a
 short message at the milestones: refuel complete, boarding complete, final loadsheet sent,
 ready for pushback, cabin secure, deice holdover expiring, top of descent approaching,
 landed, on blocks, deboarding complete. Each fires once per flight.
@@ -376,12 +364,12 @@ minute (its status pill reads `FAILED` until the next good send).
 
 Thirteen built-in themes — KLM Royal Dutch (the default), Lufthansa, Swiss International,
 British Airways, Air France, Singapore Airlines, Emirates, Qatar Airways, United Airlines,
-Qantas, Finnair, Light and Dark — switch live on Settings → Appearance.
+Qantas, Finnair, Light and Dark — switch live on Settings → Setup → Appearance & Units.
 Your own JSON themes go in `%LOCALAPPDATA%\ProsimCompanion\config\themes`
 (see [chapter 25](25-app-pages.md)). Weight displays follow the app unit setting or the aircraft's own unit
 selection (kg/lb); settings entry fields stay in kg.
 
-Logos are yours, never shipped: Settings → Appearance takes a **theme logo** (shown in the
+Logos are yours, never shipped: Settings → Setup → Appearance & Units takes a **theme logo** (shown in the
 header while that theme is active) and **airline logos keyed by ICAO airline code** (KLM, BAW,
 DLH…), which the Flight Monitor shows for the flight plan's airline. Both live under
 `%LOCALAPPDATA%\ProsimCompanion\config\themes\logos`.

@@ -25,7 +25,7 @@ sets one of those faders. So:
 
 Per-headset volume therefore needs **a bus per headset**, and a separate INT level needs
 **a separate path for the intercom audio** on top of that. Both editors in the app warn you
-when two rows share a strip or bus (Settings → Audio Control → VoiceMeeter, and → Remote
+when two rows share a strip or bus (Settings → Audio, Screen & Hardware → Audio Control, and → Remote
 Mixer → Mappings): *"Bus A2 is driven by CPT VHF1, F/O VHF1. One target has one volume"*
 (the VoiceMeeter page names the same bus *Bus 2*, with your own label). The warning does
 not block saving; it tells you which fader two knobs are pulling on. What happens after
@@ -33,7 +33,7 @@ the save differs:
 
 - **Remote Mixer**: both rows stay in use, and the last knob to move wins.
 - **VoiceMeeter** (the mixer on the main PC): the app does not use a set with a shared
-  strip or bus. It drives the captain's panel only, and Settings → Audio Control → Status
+  strip or bus. It drives the captain's panel only, and Settings → Audio, Screen & Hardware → Audio Control
   shows *Mapping conflict: …* until every row has its own target.
 
 ## 11.2 The main PC (VoiceMeeter Banana)
@@ -57,7 +57,7 @@ Online ATC client (IVAO/vPilot) ──► a virtual cable ──► hardware str
 4. Microphones come in on hardware strips and go to the online client the way you already
    do it (B1 as the client's microphone device, for example). Nothing here changes.
 
-Map the knobs (Settings → Audio Control → VoiceMeeter). Each panel has its own card, and
+Map the knobs (Settings → Audio, Screen & Hardware → Audio Control). Each panel has its own card, and
 this page numbers the buses: A2 is *Bus 2*, A3 is *Bus 3*.
 
 | Card | Channel | Target | What it does |

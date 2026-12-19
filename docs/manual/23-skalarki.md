@@ -45,7 +45,7 @@ of version 5.1.919. Other versions are not tested.
 ## Set it up
 
 1. Start the SkalarkiIO Profiler on the PC your boards are plugged into.
-2. In ProsimCompanion open **Settings → Hardware → Skalarki Panels**
+2. In ProsimCompanion open **Settings → Audio, Screen & Hardware → Skalarki Panels**
    (`http://localhost:5320/settings/hardware/skalarki`).
 3. Tick **Watch the Skalarki panels**. The other fields unlock.
 4. **Skalarki SDK folder**: type or paste the path of the Profiler's `Tools` folder. Under

@@ -46,7 +46,7 @@ The pilot-to-First-Officer pipeline as six boxes: **MIC** (level and sample rate
 with the last round trip in ms), **LLM** (the language model, with its first-token time),
 **TTS** (the voice server, with the last synthesis time) and **OUT** (PLAYING or IDLE). The
 small label above each box is the machine it runs on: the address of the configured server
-until you name it on Settings → Advanced → Diagnostics.
+until you name it on Settings → Diagnostics & Logs → Diagnostics Pages.
 
 Top left: the **E2E** dial is the time from the moment you stop talking to the first sound of
 the FO's answer, amber from 2.5 s, red from 4 s. The **GPU** dial shows `XX`: the app reads no
@@ -93,7 +93,7 @@ services around it, each box wired to where that service meets the aircraft: abo
 on the left, **boarding** at the top (tied to the jetway, and to the stairs when they are in
 use), the **jetway** to door 1L, the **stairs** to door 4L (the stairs box is hidden at a
 stand that does not use them); on the right, **catering** beside the service door your GSX
-profile uses (1R at the top, or 4R at the bottom: Settings → Ground Services → Doors & Jetway
+profile uses (1R at the top, or 4R at the bottom: Settings → Ground Services → Doors, Jetway & Equipment
 → **Catering door** is **Auto (learn from GSX)** by default and learns the door the first
 time GSX asks for one; **Forward service door (1R)** / **Aft service door (4R)** pin it by
 hand), **refuel** to the right wing and **de-icing**. Each box shows the GSX stage (`AVAIL`,
@@ -112,7 +112,7 @@ shows in the box's detail line for a few seconds.
 
 ## PANELS
 
-Shown only when the Skalarki link is switched on, on Settings → Hardware → Skalarki Panels.
+Shown only when the Skalarki link is switched on, on Settings → Audio, Screen & Hardware → Skalarki Panels.
 How to connect the app to the Profiler, choose the boards and what to do when the link does
 not come up: see [chapter 23](23-skalarki.md). The page is your Skalarki cockpit hardware as
 the Profiler sees it.
@@ -183,13 +183,13 @@ the ProSim IOS.** This changes the aircraft. The answer shows in the box. Scenar
 
 | Caution | What it means | What to do |
 |---|---|---|
-| `VOICE  LLM HOST NOT RESPONDING` (amber) | The language-model PC does not answer on the network at all; most often it is asleep. The action line says whether a wake-on-LAN packet has been sent and when. | Wait a minute if a packet was sent. Otherwise press **Wake PCs** on Settings → Voice First Officer → Status, or check the PC. Briefings use the template meanwhile. |
-| `VOICE  LLM SERVER DOWN` (red) | The model server is not answering, and the PC is up or its state is not known (the action line reads `HOST ... UP` or `XX`). A wake will not help. | Start Ollama / llama-server on that PC, or check its port in Settings → Flight Deck → Briefings & LLM. |
+| `VOICE  LLM HOST NOT RESPONDING` (amber) | The language-model PC does not answer on the network at all; most often it is asleep. The action line says whether a wake-on-LAN packet has been sent and when. | Wait a minute if a packet was sent. Otherwise press **Wake PCs** on Settings → Voice & Crew → First Officer, or check the PC. Briefings use the template meanwhile. |
+| `VOICE  LLM SERVER DOWN` (red) | The model server is not answering, and the PC is up or its state is not known (the action line reads `HOST ... UP` or `XX`). A wake will not help. | Start Ollama / llama-server on that PC, or check its port in Settings → Language Model (LLM). |
 | `VOICE  LLM AUTH REJECTED` (red) | The server refused the API key (it answered 401 or 403; the LLM box prints `401`). | Check the API key. |
 | `VOICE  STT SERVER NOT RESPONDING` (amber) | The speech server is unreachable; the app reconnects by itself. Meanwhile the page reads `STT OFFLINE · OFFLINE ENGINE COVERING` and DEGRADED lists VOICE RECOGNITION. | Nothing, unless it stays amber: then check the box and its URL. |
 | `VOICE  TTS SERVER NOT RESPONDING` (amber) | The voice server failed. The FO goes on speaking with the next voice (`TTS OFFLINE · FALLBACK VOICE`; DEGRADED lists FO VOICE). The app does not reconnect in the background: the next sentence after the 60-second pause tries the server again. | Nothing, if it comes back. After a repair press **Reconnect voice services** so you do not wait. See [chapter 18](18-kokoro.md). |
 | `SIM  SIMCONNECT LOST` / `PROSIM LOST` | The app has no connection to MSFS or ProSim: the feed dropped, or it was never there since the app started. Values hold their last reading (`HOLD LAST`) and the app keeps trying by itself. | Nothing, unless MSFS or ProSim is really gone: then start it. |
-| `SIM  PROSIM SDK OFF` | No ProSim SDK folder is set, the SDK does not match this version of the app, or the ProSim connection failed to start. The action line `REASON` shows the start of the reason. | Settings → Setup, point **ProSim SDK folder** at the right folder. For "failed to start" look at the Logs page. |
+| `SIM  PROSIM SDK OFF` | No ProSim SDK folder is set, the SDK does not match this version of the app, or the ProSim connection failed to start. The action line `REASON` shows the start of the reason. | Settings → Setup → Connections, point **ProSim SDK folder** at the right folder. For "failed to start" look at the Logs page. |
 | `REMOTE  MIXER AGENT n LOST` | A VoicemeeterBridge agent on another PC dropped; the channels it drives are listed as `MUTED`. With several agents lost the title names the first one. | Check that PC and the agent; the app reconnects by itself. |
 | `REMOTE  STREAM DECK NOT POLLING` | The plugin has not polled for more than five seconds. After ten minutes of silence the caution goes away by itself. | Check the Stream Deck PC and the plugin's pairing. |
 | `GSX  <service> QUEUED` | A ground service is waiting: the automation holds it back (the box shows `HELD`), or it was called and GSX has not started it yet (`REQ`). Only the first waiting service is named, by the name of its box. | Normal for a short while; the action line `WAIT` shows the reason. |
@@ -199,7 +199,7 @@ the ProSim IOS.** This changes the aircraft. The answer shows in the box. Scenar
 
 ## Settings
 
-Settings → Advanced → **Diagnostics** holds the two knobs: how often the pages redraw (one
+Settings → Diagnostics & Logs → **Diagnostics Pages** holds the two knobs: how often the pages redraw (one
 second by default) and the short names shown above the VOICE boxes for each configured
 server. Both apply live.
 

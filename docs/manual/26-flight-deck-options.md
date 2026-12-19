@@ -16,13 +16,13 @@ In every version since **0.3.0-beta.30**. Many of the optional switches arrived 
 
 | Topic | Where in the menu | Address after `http://localhost:5320/` |
 |---|---|---|
-| Weather | **Settings → Setup**, card **Weather Sources** | `settings` |
-| Fuel | **Settings → Display & Flight Data**, card **Fuel decision**; **Settings → Flight Deck → Callouts & Placards**, card **In-flight monitoring** | `settings/app`, `settings/speech/callouts` |
-| Briefings | **Settings → Flight Deck → Briefings & LLM**; the database path is on **Settings → Setup**, card **Nav Data** | `settings/speech/briefing`, `settings` |
-| Cabin crew | **Settings → Crew & Company → Cabin Crew** | `settings/speech/cabin` |
-| Small talk | **Settings → Flight Deck → Briefings & LLM**, card **Small Talk** | `settings/speech/briefing` |
-| Checklists | **Settings → Display & Flight Data**, card **Checklists**; **Settings → Voice First Officer → General** | `settings/app`, `settings/speech/general` |
-| Abnormals | **Settings → Flight Deck → Abnormals & Drills** | `settings/speech/abnormals` |
+| Weather | **Settings → Radio & ATC → Weather**, card **Weather Sources** | `settings/radio/weather` |
+| Fuel | **Settings → Before Flight → Loadsheet & Fuel**, card **Fuel decision**; **Settings → Flight Deck → Flow Monitor**, card **In-flight monitoring** | `settings/before-flight/loadsheet`, `settings/flight-deck/flow` |
+| Briefings | **Settings → Flight Deck → Briefings**; the database path is on **Settings → Setup → Connections**, card **Nav Data** | `settings/flight-deck/briefings`, `settings/setup/connections` |
+| Cabin crew | **Settings → Voice & Crew → Cabin Crew** | `settings/crew/cabin` |
+| Small talk | **Settings → Language Model (LLM)**, card **Used by: Small Talk** | `settings/llm/model` |
+| Checklists | **Settings → Flight Deck → Checklists**, card **Checklists**; **Settings → Voice & Crew → First Officer** | `settings/flight-deck/checklists`, `settings/crew/first-officer` |
+| Abnormals | **Settings → Flight Deck → Abnormals & Drills** | `settings/flight-deck/abnormals` |
 
 **What needs what.**
 
@@ -46,7 +46,7 @@ weather cards on the Flight Status page, the briefings, the fuel decision and th
 weather watch all use them. There are three sources. ActiveSky has the weather that is really
 in the sim, so it wins over the ProSim gateway and SayIntentions when it is present.
 
-**Where.** **Settings → Setup**, card **Weather Sources**. The card is folded; click to open.
+**Where.** **Settings → Radio & ATC → Weather**, card **Weather Sources**. The card is folded; click to open.
 
 | Field | After installation | What to set |
 |---|---|---|
@@ -57,8 +57,7 @@ in the sim, so it wins over the ProSim gateway and SayIntentions when it is pres
 You do not have ActiveSky? Leave the card as it is. The app goes on to the next source. The
 SayIntentions weather switch is in [chapter 17](17-sayintentions.md).
 
-**Destination weather watch** (off) is on **Settings → Flight Deck → Callouts & Placards**,
-card **In-flight monitoring**. Tick it and, from the cruise on, the FO tells you when the
+**Destination weather watch** (off) is on **Settings → Flight Deck → Flow Monitor**, card **In-flight monitoring**. Tick it and, from the cruise on, the FO tells you when the
 destination goes below your limits: **Visibility limit** (`1500` m), **Ceiling limit**
 (`500` ft) and **Tailwind limit** (`5` kt). **Announce ATIS letter changes** is on.
 
@@ -107,7 +106,7 @@ METAR time, the ATIS letter and how many minutes ago it was updated.
 destination (the fuel decision). In the cruise the FO can compare the fuel on board with the
 plan (the fuel check). Calling the fuel truck is a GSX setting: [GSX settings](20-gsx-settings.md).
 
-**Fuel decision. Where:** **Settings → Display & Flight Data**, card **Fuel decision**.
+**Fuel decision. Where:** **Settings → Before Flight → Loadsheet & Fuel**, card **Fuel decision**.
 
 | Field | After installation | What to set |
 |---|---|---|
@@ -119,7 +118,7 @@ The advice needs a TAF. A TAF comes from ActiveSky or from SayIntentions; the Pr
 has none. With the switch off you can still say *"fuel decision"* at any time. The FO only
 advises: it never stops the flight.
 
-**Fuel check. Where:** **Settings → Flight Deck → Callouts & Placards**, **In-flight monitoring**.
+**Fuel check. Where:** **Settings → Flight Deck → Flow Monitor**, **In-flight monitoring**.
 
 | Field | After installation | What to set |
 |---|---|---|
@@ -143,11 +142,11 @@ plan figure. The Fuel page shows the fuel plan and what the fuel decision added.
 **What it does.** Say *"brief the departure"* or *"brief the arrival"*. The FO builds the
 briefing from the FMS plan, the Navigraph database, the weather and your minima.
 
-**Step 1: the database.** Open **Settings → Setup**, card **Nav Data**. In **DFD database
+**Step 1: the database.** Open **Settings → Setup → Connections**, card **Nav Data**. In **DFD database
 path** enter the `.s3db` file or its folder. ProSim's Navdata folder works. With the field
 empty the app looks next to the ProSim SDK. Press **Save**.
 
-**Step 2: the briefing switches.** Open **Settings → Flight Deck → Briefings & LLM**.
+**Step 2: the briefing switches.** Open **Settings → Flight Deck → Briefings**.
 
 | Card | Field | After installation | What to set |
 |---|---|---|---|
@@ -163,14 +162,13 @@ empty the app looks next to the ProSim SDK. Press **Save**.
 
 ![Minima Capture card with the check against the runway](../img/minima-capture.png)
 
-Leave the rest as it is. The card **LLM Styling** on the same page is the language model:
-follow [chapter 15](15-language-model.md). **Verify numbers in LLM output** is on; leave it on.
+Leave the rest as it is. The language model has its own page, **Settings → Language Model (LLM)**: follow [chapter 15](15-language-model.md). **Verify numbers in LLM output** (there, in the card **Used by: Briefings**) is on; leave it on.
 
 Three of these work better with a speech recognition server. Without one, *"any other
 threats, captain?"* ends with *"no further threats"* and *"Any questions, captain?"* ends
 with *"Briefing complete"*, because the offline Windows engine cannot hear free sentences.
 
-**Check.** Open **Settings → Voice First Officer → Status**. Under **Component Tests** press
+**Check.** Open **Settings → Voice & Crew → First Officer**. Under **Component Tests** press
 **Test nav data**; a line that begins with "Nav data:" shows the result. Then, with a flight
 plan in the FMS, say *"brief the departure"*. The card **Arrival Minima** on the same Status
 section shows the minima; a value you enter there is used and the FO does not ask for it.
@@ -182,7 +180,7 @@ complete, cabin secure before takeoff, cabin ready on the approach, cabin empty 
 deboarding. The chime rings and the header shows CABIN CALLING. The purser speaks when you
 select CAB on an audio panel, or after a short wait.
 
-**Where.** **Settings → Crew & Company → Cabin Crew**.
+**Where.** **Settings → Voice & Crew → Cabin Crew**.
 
 ![Cabin Crew settings](../img/cabin-crew.png)
 
@@ -196,7 +194,7 @@ select CAB on an audio panel, or after a short wait.
 | **Require CAB selected** | on | Leave on if you use the audio panel. Untick it and the purser speaks directly after the chime. |
 | **FO answers cabin calls on the ground**, **FO answers cabin calls in the air** | off | Tick them when you do not want to touch the audio panel. The FO selects CAB on the FO's audio panel for you. This is the only cabin setting that changes a switch in the aircraft. |
 | **Interphone chime before calls** | on | Leave on. |
-| **Use ProSim's cabin chime (overhead CALLS button)** | off | Tick it to hear ProSim's own cabin chime in place of the app's ding-dong. The app pushes the overhead CALLS button for a moment and ProSim plays the chime through ProSim audio. It is used for the purser's calls, the two dings, and the boarding-complete and cabin-empty reports. On the real aircraft this button calls the cabin, so the button light or the ATTND indication can show for a moment. If the push fails or ProSim is not connected, the app's own chime plays. The ding at the start of the app waits for ProSim, 60 seconds at most; with ProSim off it comes after those 60 seconds, as the app's own chime. With **Wait for ATC to finish before the First Officer speaks** on (Settings → SayIntentions, chapter 17), the push waits while ATC transmits. |
+| **Use ProSim's cabin chime (overhead CALLS button)** | off | Tick it to hear ProSim's own cabin chime in place of the app's ding-dong. The app pushes the overhead CALLS button for a moment and ProSim plays the chime through ProSim audio. It is used for the purser's calls, the two dings, and the boarding-complete and cabin-empty reports. On the real aircraft this button calls the cabin, so the button light or the ATTND indication can show for a moment. If the push fails or ProSim is not connected, the app's own chime plays. The ding at the start of the app waits for ProSim, 60 seconds at most; with ProSim off it comes after those 60 seconds, as the app's own chime. With **Wait for ATC to finish before the First Officer speaks** on (Settings → Radio & ATC → First Officer on the Radio, chapter 17), the push waits while ATC transmits. |
 | **CALLS button** (Advanced) | `FWD` | The button the app pushes: `FWD` or `AFT`. Change it if your ProSim plays the chime only for the other button. |
 | **Ding on final loadsheet** | on | Leave on. |
 | **Ding on startup**, **Ambient events**, **Purser cruise query** | off | Your choice. With **Purser cruise query** the purser asks you once in the cruise about the arrival time or turbulence. With **Ambient events** the purser can report a short boarding delay: only while GSX boards, with half to nearly all passengers on board, and with the number of passengers still to board (`{n}` in the **Boarding delay** text). After you end the duty day the cabin, the tech log brief and the gate introduction stay quiet until the next flight plan or duty day. |
@@ -221,7 +219,7 @@ on the audio panel, or wait: the purser reports the boarding complete.
 that is not about the flight: offers a coffee, speaks about the view, asks about the layover,
 or tells something about themselves. Any callout speaks over it.
 
-**Where.** **Settings → Flight Deck → Briefings & LLM**, card **Small Talk**.
+**Where.** **Settings → Language Model (LLM)**, card **Used by: Small Talk**.
 
 | Field | After installation | What to set |
 |---|---|---|
@@ -230,13 +228,12 @@ or tells something about themselves. Any callout speaks over it.
 | **Quiet gap** | `8` min | Leave it. |
 | **Coffee offer**, **The view**, **The layover**, **About themselves** | on | Untick a kind you do not want. |
 
-**The real number comes from the persona.** Open **Settings → Voice First Officer → FO
-Persona** and look at **Chattiness**. With `0` the FO says no small talk at all, also when the
+**The real number comes from the persona.** Open **Settings → Voice & Crew → First Officer**, card **FO Persona**, and look at **Chattiness**. With `0` the FO says no small talk at all, also when the
 card is on. With `3` you get up to three lines. **About themselves** needs the FO roster on the same FO Persona page. With a language model
 each line is written in the FO's own style; without one the built-in sentence is spoken. Say
 *"quiet please"* and the small talk stops for the rest of the session.
 
-Two more cards on the Briefings & LLM page add talk in the cruise. Both are off:
+Two cards on **Settings → Language Model (LLM)** add talk in the cruise. Both are off:
 
 - **Ask the First Officer**: you ask in your own words and the FO answers from the live
   flight data. Its switch **Small talk and fun facts** lets you ask about anything. It
@@ -257,16 +254,16 @@ and ticks the lines.
 
 | Field | Where | After installation | What to set |
 |---|---|---|---|
-| **Allow manual ticks** | **Settings → Display & Flight Data**, card **Checklists** | off | Leave off. Tick it only when a switch in your hardware cockpit is correct but the app does not see it. Then you can tick such a line by hand on the Checklists page. |
-| **Read through lines already set** | **Settings → Voice First Officer → General** | off | Tick it for a faster checklist. A line whose switch is already correct is spoken with its answer, for example *"Flaps, retracted."*, and needs no reply. Lines with a number still wait for you. |
-| **Select the F/CTL page for the flight control check** | **Settings → Voice First Officer → General** | off | Tick it and the FO presses ECAM **F/CTL** when the spoken Flight Control Check starts, and again when it ends. If the page is already selected, the FO does not touch it. |
-| **Tell me when the FO cannot hear my answer** | **Settings → Voice First Officer → Listening & PTT → Recognition & Push-to-Talk** | off | Tick it and the FO tells you when you cannot answer a question by voice. "I can't hear you — check the microphone." comes after the question when the microphone gives no input (once for each time the input stops). "Listening is paused." comes once, 20 seconds after the question, when listening was paused for all of that time. If you use the listening button as push-to-talk, press it to answer and you do not hear the line. The question card on the Status board shows the same note. Its buttons still answer the question. |
-| **Accept a fuel figure at "Fuel Quantity"** | **Settings → Voice First Officer → General** | off | Tick it when you answer the Fuel Quantity line with the figure. Within 300 kg of the fuel on board the line is checked. If not, the First Officer says what he sees and waits. |
-| **Read out the taxi route** | **Settings → Voice First Officer → General** | off | Tick it when you fly with SayIntentions and want the taxi route from the First Officer: one sentence in the departure briefing, a short line after the taxi clearance, and the whole route when you ask *"what's our taxi route"*. |
-| **Tell me when the runway changed** | **Settings → Voice First Officer → General** | off | Tick it when you want a call from the First Officer when Ground, SayIntentions or the ATIS has another runway than the planned one in the FMS. He says it once for each runway. He does not change the MCDU. |
-| **Ask my airport service** | **Settings → Flight Deck → Briefings & LLM**, card **Airport extras** | off | Leave off unless you run your own airport-notes service. Then enter its address and token, press **Test connection**, and tick it. The First Officer says at most two notes after a briefing. |
-| **Accept a late answer to the cabin** | **Settings → Crew & Company → Cabin Crew** | off | Tick it with **Purser cruise query**. An answer up to two minutes after the reply window is still taken as your answer to the purser. |
-| **Flag checklist lines** | **Settings → Crew & Company → Tech Log & Logbook** | off | Leave off. The tech log is read at duty start and in the briefings. Tick it when you also want a short note on each checklist line about a system with an open item. |
+| **Allow manual ticks** | **Settings → Flight Deck → Checklists**, card **Checklists** | off | Leave off. Tick it only when a switch in your hardware cockpit is correct but the app does not see it. Then you can tick such a line by hand on the Checklists page. |
+| **Read through lines already set** | **Settings → Voice & Crew → First Officer** | off | Tick it for a faster checklist. A line whose switch is already correct is spoken with its answer, for example *"Flaps, retracted."*, and needs no reply. Lines with a number still wait for you. |
+| **Select the F/CTL page for the flight control check** | **Settings → Voice & Crew → First Officer** | off | Tick it and the FO presses ECAM **F/CTL** when the spoken Flight Control Check starts, and again when it ends. If the page is already selected, the FO does not touch it. |
+| **Tell me when the FO cannot hear my answer** | **Settings → Voice & Crew → Listening & Push-to-Talk → Recognition & Push-to-Talk** | off | Tick it and the FO tells you when you cannot answer a question by voice. "I can't hear you — check the microphone." comes after the question when the microphone gives no input (once for each time the input stops). "Listening is paused." comes once, 20 seconds after the question, when listening was paused for all of that time. If you use the listening button as push-to-talk, press it to answer and you do not hear the line. The question card on the Status board shows the same note. Its buttons still answer the question. |
+| **Accept a fuel figure at "Fuel Quantity"** | **Settings → Voice & Crew → First Officer** | off | Tick it when you answer the Fuel Quantity line with the figure. Within 300 kg of the fuel on board the line is checked. If not, the First Officer says what he sees and waits. |
+| **Read out the taxi route** | **Settings → Voice & Crew → First Officer** | off | Tick it when you fly with SayIntentions and want the taxi route from the First Officer: one sentence in the departure briefing, a short line after the taxi clearance, and the whole route when you ask *"what's our taxi route"*. |
+| **Tell me when the runway changed** | **Settings → Voice & Crew → First Officer** | off | Tick it when you want a call from the First Officer when Ground, SayIntentions or the ATIS has another runway than the planned one in the FMS. He says it once for each runway. He does not change the MCDU. |
+| **Ask my airport service** | **Settings → Flight Deck → Briefings**, card **Airport extras** | off | Leave off unless you run your own airport-notes service. Then enter its address and token, press **Test connection**, and tick it. The First Officer says at most two notes after a briefing. |
+| **Accept a late answer to the cabin** | **Settings → Voice & Crew → Cabin Crew** | off | Tick it with **Purser cruise query**. An answer up to two minutes after the reply window is still taken as your answer to the purser. |
+| **Flag checklist lines** | **Settings → Before Flight → Tech Log & Logbook** | off | Leave off. The tech log is read at duty start and in the briefings. Tick it when you also want a short note on each checklist line about a system with an open item. |
 
 **Your own checklists.** The checklists are JSON files in
 `%LOCALAPPDATA%\ProsimCompanion\config\checklists`. The Checklists page shows the folder
@@ -299,20 +296,20 @@ is off, and it has its own chapter: [Scenarios](22-scenarios.md).
 
 **Check.** Tick **Engine failure after V1** and **Save**. On the ground say *"engine failure
 after V1"*. The FO goes through the memory items as a rehearsal. While a procedure runs,
-**Settings → Voice First Officer → Status** shows "ECAM DIALOGUE RUNNING" with the button
+**Settings → Voice & Crew → First Officer** shows "ECAM DIALOGUE RUNNING" with the button
 **Cancel ECAM dialogue**.
 
 ## If it does not work
 
 | What you see or hear | Why | What to do |
 |---|---|---|
-| The briefing has no SID, STAR or approach details | The app found no Navigraph database. | Fill in **DFD database path** on **Settings → Setup**, then press **Test nav data** on the Status section. |
+| The briefing has no SID, STAR or approach details | The app found no Navigraph database. | Fill in **DFD database path** on **Settings → Setup → Connections**, then press **Test nav data** on the Status section. |
 | The FO never asks *"Take it?"* after the OFP import | **Fuel decision at dispatch** is off, no holding fuel is advised, or no source has a TAF. | Tick the switch. Use ActiveSky or SayIntentions for the TAF. Say *"fuel decision"* to hear the advice. |
 | After *"any other threats, captain?"* the FO says *"no further threats"* although you answered | The offline Windows engine cannot hear free sentences. | Set up a speech recognition server: [chapter 16](16-speech-recognition-server.md). |
 | The header shows CABIN CALLING, the Status section shows "CABIN CALLING — select CAB on the audio panel", and the purser says nothing | The purser waits for CAB, or for the end of the wait time. | Select CAB on an audio panel. Or untick **Require CAB selected**, or tick **FO answers cabin calls on the ground**. |
 | No small talk in the whole cruise | **Chattiness** is `0`, you said *"quiet please"*, or the cruise was short. | Set **Chattiness** to `1` or more on **FO Persona**. |
 | The FO answers *"I don't have a verified answer for that"* | A number in the answer could not be checked against the flight data, or the language model was too slow. | Ask again in other words. Check the language model: [chapter 15](15-language-model.md). |
-| The VOICE list shows "… is off — Settings → Flight Deck → Briefings & LLM → Ask the First Officer" | The card **Ask the First Officer** is not enabled. | Tick **Enabled** on that card and **Save**. |
+| The VOICE list shows "… is off — Settings → Language Model (LLM) → Used by: Ask the First Officer" | The card **Ask the First Officer** is not enabled. | Tick **Enabled** on that card and **Save**. |
 | The Checklists page shows "NO CHECKLIST FILES FOUND IN …" | The checklist folder is empty or the files cannot be read. | Look at the folder that the message names. Put your checklist files back there. |
 | Your changed abnormal procedure is not used | The files are read only when the app starts. | Restart the app. Look for a banner that names a file with an error. |
 

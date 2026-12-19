@@ -7,8 +7,7 @@ TAF for your airports. SayIntentions is a paid service of its own
 (<https://www.sayintentions.ai>); the app adds no cost. You need the SayIntentions program
 installed and signed in on the sim PC.
 
-In every version since **0.3.0-beta.30**. The cards **Comms hand-over** and
-**FO works the radios** arrived later.
+In every version since **0.3.0-beta.30**. The cards **Radio Hand-over** and **First Officer Works the Radios** arrived later. Since **1.0.0-rc.20** the settings are four pages under **Settings → Radio & ATC**: **SayIntentions Link**, **Hand-over & Check-in**, **First Officer on the Radio** and **Weather**.
 
 ![SayIntentions settings](../img/sayintentions.png)
 
@@ -42,8 +41,8 @@ choose **Manual (entered below)** and paste the key.
 ## Set it up
 
 1. Start SayIntentions on the sim PC and sign in.
-2. In ProsimCompanion open **Settings → SayIntentions**
-   (`http://localhost:5320/settings/speech/sayIntentions`).
+2. In ProsimCompanion open **Settings → Radio & ATC → SayIntentions Link**
+   (`http://localhost:5320/settings/radio/link`).
 3. Tick **Use SayIntentions**. The other fields unlock.
 4. **API key**: leave it on **Auto (from flight.json)**. Only when SayIntentions runs on
    another PC: choose **Manual (entered below)** and paste the key into **Manual API key**.
@@ -123,7 +122,7 @@ correct frequency"* work during the walkaround, as the Radios tile does.
 **When you press your ATC button.** If you press your ATC push-to-talk while COM1 is on a
 wrong frequency, the FO asks at once and does not wait. For this the app must know your ATC
 button: see "Push-to-talk from the cockpit" below, or bind **ATC push-to-talk (mute)** on
-**Settings → Voice First Officer → Listening & PTT**.
+**Settings → Voice & Crew → Listening & Push-to-Talk**.
 
 You can also ask at any time: *"set the correct frequency"*, *"tune the correct frequency"*, *"tune it"*, or *"tune ground"* (tower, approach, departure, delivery, center). The FO sets COM1 to the frequency ATC assigned and says *"Ground tuned."* The FO tunes a station you name only when it is the station ATC assigned; if it is not, the FO tells you which station is assigned. With no assigned frequency the FO says *"No frequency is assigned yet, Captain."*
 
@@ -132,7 +131,7 @@ should be on Ground, one two one decimal seven zero five."* It does not ask and 
 react to the ATC button. The FO also only tells you while **Voice requests for ground
 services** on **Settings → Ground Services** is unticked.
 
-**With FO works the radios ticked** all of this works the same. When ATC hands you to a new
+**With First Officer works the radios ticked** all of this works the same. When ATC hands you to a new
 station the FO tunes it itself; it does not ask about that change, and your ATC button does
 not make it ask, until the FO has finished the hand-off. If COM1 is still wrong after that,
 the FO asks after the wait.
@@ -144,10 +143,10 @@ Choose one of three ways. Start with the first.
 | Way | What happens | How to switch it on |
 |---|---|---|
 | **1. Requests only** | You ask the FO for each call, as in the table above. Everything else on the radio is as you set it in SayIntentions. | This is what you have after "Set it up". |
-| **2. Comms hand-over** | The SayIntentions copilot works the radios at the gate, on the taxi and in the cruise. You take them at the holding point and on the approach. The FO tells you each hand-over in one line. | In the card **Comms hand-over** tick **Hand the radios over by flight phase**. Leave the other switches of the card as they are. |
-| **3. FO works the radios** | The SayIntentions copilot is switched off. The FO reads back every ATC instruction, tunes COM1 on a hand-off and checks in on the new frequency. One voice on the radio. The page says: "Not yet verified in flight." | In the card **FO works the radios** tick **FO works the radios**. |
+| **2. Radio hand-over** | The SayIntentions copilot works the radios at the gate, on the taxi and in the cruise. You take them at the holding point and on the approach. The FO tells you each hand-over in one line. | On **Hand-over & Check-in**, in the card **Radio Hand-over**, tick **Hand the radios over by flight phase**. Leave the other switches of the card as they are. |
+| **3. First Officer works the radios** | The SayIntentions copilot is switched off. The FO reads back every ATC instruction, tunes COM1 on a hand-off and checks in on the new frequency. One voice on the radio. The page says: "Not yet verified in flight." | On **First Officer on the Radio**, in the card **First Officer Works the Radios**, tick **First Officer works the radios**. |
 
-- With way 3 on, the **Comms hand-over** card is ignored.
+- With way 3 on, the **Radio Hand-over** card is ignored.
 - With way 2 on, **Departure comms gate (legacy)** is ignored. That older switch gave you the
   radios near the runway; it is only used with way 1.
 - At any time say *"I have the radios"* to take them and *"you have the radios"* to give
@@ -193,7 +192,7 @@ the FO stops listening while you hold it.
 5. Press **Save**.
 
 When you choose a switch here, the app sets **ATC mute from a ProSim switch** on
-**Settings → Voice First Officer → Listening & PTT** to the same switch, if that field was
+**Settings → Voice & Crew → Listening & Push-to-Talk** to the same switch, if that field was
 still **Off**. This is what keeps the FO from hearing your ATC calls.
 
 ## Arrival gate and weather
@@ -232,7 +231,7 @@ still **Off**. This is what keeps the FO from hearing your ATC calls.
 | "Stored key can't be decrypted on this PC/user (settings copied from elsewhere) — re-enter it and save." under the key field | `settings.json` came from another PC or Windows account. | Paste the **Manual API key** again and **Save**. |
 | You hear every call twice | The FO says it and SayIntentions plays it too. | Untick **FO speaks the transmission**. |
 | The FO answers "Roger — calling …" and then waits | The FO waits until nobody talks on the frequency, at most 20 seconds. | Nothing. This is normal. |
-| The FO reacts when you talk to ATC | The FO does not know your ATC button. | Set up "Push-to-talk from the cockpit", or bind **ATC push-to-talk (mute)** on **Listening & PTT**. |
+| The FO reacts when you talk to ATC | The FO does not know your ATC button. | Set up "Push-to-talk from the cockpit", or bind **ATC push-to-talk (mute)** on **Settings → Voice & Crew → Listening & Push-to-Talk**. |
 | The Radios tile shows **WRONG FREQUENCY**, or the FO asks "Shall I tune it?" | COM1 is not on the frequency ATC expects. At the gate the tile compares COM1 with Ground only; the FO also accepts ATIS, Delivery and the other stations of your airport. | Say *"yes"*, press **Tune** on the tile, or tune it yourself. At the gate on ATIS or Delivery: nothing, this is normal. |
 | The Radios tile shows **PROSIM OFFLINE** | ProSim is not connected, so the app cannot read COM1. | Start ProSim. Check the ProSim rows on the **Flight Status** page. |
 | The Radios tile shows **COM1 NOT READ** | ProSim is connected but gives the app no COM1 frequency, for example with the radio switched off. | Switch the radio on and set a frequency. If the tile still reads this, send the diagnostics (see below). |
@@ -240,7 +239,7 @@ still **Off**. This is what keeps the FO from hearing your ATC calls.
 | The FO asked once and does not ask again | It asks once for the same pair of frequencies. | Tune the radio, or press **Tune** on the tile. |
 | COM1 jumps back to another frequency about a second after you change it, or your squawk code changes by itself | MSFS's own ATC helper is tuning the radio. | In MSFS, Assistance options, switch **AI Radio Communications (ATC)** off. |
 | The cockpit push-to-talk does nothing | MSFS is not running, the button is not bound to the switch in ProSim, or the LVAR option in SayIntentions is off. | Check the three steps in "Push-to-talk from the cockpit". |
-| With **Comms hand-over** on, you never get the radios at the holding point | The app does not know the departure runway. | Enter the runway in the FMS before you taxi. Say *"I have the radios"* to take them now. |
+| With **Radio Hand-over** on, you never get the radios at the holding point | The app does not know the departure runway. | Enter the runway in the FMS before you taxi. Say *"I have the radios"* to take them now. |
 | The arrival gate from ATC is not found by GSX | The gate ATC picked does not exist in your scenery. | Choose the gate yourself on the OFP page. Untick **Arrival gate from ATC** if it happens often. |
 
 For anything else: reproduce it, then use **Export diagnostics** on the Logs page and send
@@ -248,7 +247,7 @@ the zip. Your key is never in the logs and is removed from the exported settings
 
 ## Related chapters
 
-- [Voice First Officer](03-voice-fo.md): the radio calls in detail, "FO works the radios".
+- [Voice First Officer](03-voice-fo.md): the radio calls in detail, "First Officer works the radios".
 - [Settings reference](04-settings-reference.md): the `sayIntentions` section and
   `atc-requests.json`.
 - [Speech recognition server](16-speech-recognition-server.md): the FO hears requests more

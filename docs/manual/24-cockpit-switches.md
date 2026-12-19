@@ -14,7 +14,7 @@ Available from **0.8.0-rc.3**. The first public build with it is **0.8.0-rc.8**.
 ## Before you start
 
 - **The Command API must be on.** A key reaches the app through the Command API, and that is
-  off after installation. Switch on **Command API** under **Settings → Setup → Stream Deck &
+  off after installation. Switch on **Command API** under **Settings → Setup → Web Interface & Remote Access → Stream Deck &
   External Tools**. Without it the keys cannot read your list and cannot press anything.
 - **Start ProSim first, if you can.** The switch list on the page is ProSim's own. With ProSim
   connected the app reads the list from your ProSim version. Without ProSim it uses a list
@@ -33,7 +33,7 @@ Available from **0.8.0-rc.3**. The first public build with it is **0.8.0-rc.8**.
 
 ## What a line is
 
-Open **Settings → Cockpit Switches** (`http://localhost:5320/settings/cockpit`). The card
+Open **Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views** (`http://localhost:5320/settings/hardware/cockpit`). The card
 **Add switches** has one line per switch. The line holds what you touch every time:
 
 | Column | What it is |
@@ -176,7 +176,7 @@ shown under **Keys and commands** at the bottom of the card.
 | **Live state** shows **NO VALUE** | ProSim has not sent a value for this switch yet. | Start ProSim and wait until the ProSim dot in the footer is green. |
 | **Live state** shows **PROSIM AWAY** | ProSim was connected and is gone. | Start ProSim again. |
 | "ProSim is not connected (no live value for LEAK MEAS B yet)." after **Press** | The same: no live value from ProSim. | Start ProSim, then press again. |
-| "Cockpit switches are off — Settings → Cockpit Switches." | The tick box **Cockpit switches** is off. | Tick it and **Save**. |
+| "Cockpit switches are off — Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views." | The tick box **Cockpit switches** is off. | Tick it and **Save**. |
 | "… is not in the switch list — pick it again. The row is skipped until then." under **Positions**, and the **ProSim switch** cell is red | Your ProSim version does not have this switch, or ProSim is not connected and the list that comes with the app does not know it. | Start ProSim and look again. If it stays red, pick the switch again from the list. |
 | "… is not a switch in ProSim's catalogue (system.switches.S_*) — pick it again on the page." | A key pressed a line whose switch is not in the list. | The same as the row above. |
 | "Two rows share the id "…" — a key would press the first one only." | Two lines have the same **Key id**. | Change one of the two ids under **▸**. |
@@ -184,7 +184,7 @@ shown under **Keys and commands** at the bottom of the card.
 | "Dataref '…' is not on the write allow-list. …" | The line or the switch list changed at the moment of the press, and the app refused to write. | Check the line, **Save**, and press again. |
 | The press works but no lamp lights | The aircraft has no electrical power, or **Lower lamp from** holds a wrong name. | Switch on the batteries or external power. Empty **Lower lamp from**, or choose a name from the list. |
 | A leak valve key shows **ON** while pushed | The lines were made by a build before **0.8.0-rc.7**. | Press **Add the three leak measurement valves** again, then **Save**. |
-| The key's settings say "No switches yet: add rows on ProsimCompanion → Settings → Cockpit Switches, save, then reopen this." | No saved line yet. | Add a line, **Save**, open the key's settings again. |
+| The key's settings say "No switches yet: add rows on ProsimCompanion → Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views, save, then reopen this." | No saved line yet. | Add a line, **Save**, open the key's settings again. |
 | The key shows *connecting*, *re-pair* or *switches off* | The plugin side. | See [chapter 12](12-remote-streamdeck.md), sections 12.1 and 12.5. |
 
 For anything else: reproduce it, then use **Export diagnostics** on the Logs page and send

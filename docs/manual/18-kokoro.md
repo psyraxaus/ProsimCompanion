@@ -6,10 +6,10 @@ in your network. It costs nothing and no text leaves your house. You need a runn
 server and its address. Kokoro is optional: without it the app speaks with ElevenLabs,
 Google or the Windows voices.
 
-In every version since **0.3.0-beta.30**. The **Voice Providers** page with its **Kokoro**
+In every version since **0.3.0-beta.30**. The provider tabs (now on the **Voices** page) with the **Kokoro**
 tab and the voice list arrived in **0.7.0-rc.6**.
 
-![Voice Providers, Kokoro tab](../img/voice-providers.png)
+![Voices, Kokoro tab](../img/voice-providers.png)
 
 ## Before you start
 
@@ -166,8 +166,8 @@ The server has no password. Use it on your home network only.
 
 ## Set it up
 
-1. Open **Settings → Voice First Officer → Voice Providers**
-   (`http://localhost:5320/settings/speech/providers/kokoro`). The **Kokoro** tab is the
+1. Open **Settings → Voice & Crew → Voices**
+   (`http://localhost:5320/settings/crew/voices/kokoro`). The **Kokoro** tab is the
    first one.
 2. Type the server address in **Base URL**, exactly as in the table above. The other fields
    unlock.
@@ -190,11 +190,11 @@ ground crew voices on the **Voices** page; see [Voices](10-voices.md). That chap
 explains the grade beside each Kokoro voice and how to type the id of a blended voice.
 
 **If the Kokoro PC sleeps.** The app can wake it when it starts: add the PC on
-**Settings → Setup → Wake-on-LAN** (**MAC address**, **Wake at startup**).
+**Settings → Setup → Web Interface & Remote Access → Wake-on-LAN** (**MAC address**, **Wake at startup**).
 
 ## Check that it works
 
-1. Open **Settings → Voice First Officer → Status**.
+1. Open **Settings → Voice & Crew → First Officer**.
 2. In the card **TTS Providers** find the row `kokoro`. It is row 1. After a save it reads
    *Untried*.
 3. Press **Test** on that row. You hear a sample in the fallback voice, the row turns
@@ -241,7 +241,7 @@ Two more places show the state:
 | Beside **Refresh voices**: "no voices reported" | The server answered, but without a list the app can read. | Check that the server is kokoro-fastapi and is up to date. |
 | **Refresh voices** is grey, the note reads "not configured" | **Base URL** is empty. | Type the server address. |
 | Status row `kokoro`: *Disabled*, "not configured" | **Base URL** or **Fallback voice** is empty, or the change was not saved. **Test** then answers `kokoro is not configured — nothing to test.` | Fill both fields and press **Save**. |
-| Status row `kokoro`: *Disabled*, "local-only mode". **Test** answers `kokoro is excluded by local-only mode.` | **Local only** is ticked on **Settings → Voice First Officer → General**. It shuts out every network voice, and Kokoro counts as one even on the sim PC. | Untick **Local only** and **Save**. |
+| Status row `kokoro`: *Disabled*, "local-only mode". **Test** answers `kokoro is excluded by local-only mode.` | **Local only** is ticked on **Settings → Voice & Crew → First Officer**. It shuts out every network voice, and Kokoro counts as one even on the sim PC. | Untick **Local only** and **Save**. |
 | **Test** answers `kokoro failed: Kokoro TTS timed out after 1500 ms (connect — host asleep or unreachable)` | The server did not start to answer in time. The PC is asleep or off, a firewall blocks the port, or the server is busy loading. | Wake the PC (**Wake PCs** on the Status page), wait a minute, press **Test** again. If the server is only slow, raise **Connect timeout** under Advanced. |
 | **Test** answers `kokoro failed: Kokoro TTS HTTP 404: …` or another HTTP number | The server is there, but it refused the request. The text after the number is the server's own reason: most often a wrong **Base URL**, a **Model** name or a voice the server does not know. | Compare the fields with the table. Press **Refresh voices** and pick the **Fallback voice** from the list again. |
 | **Test** answers `kokoro failed: Kokoro TTS returned empty audio` | The server answered without sound. | Restart the Kokoro server. Run the `curl` check above. |

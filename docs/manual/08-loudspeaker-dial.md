@@ -6,7 +6,7 @@ from ProSim and sets the level of one VoiceMeeter strip or bus. The sound routin
 done once in VoiceMeeter; the app does not create it.
 
 You need **VoiceMeeter** (this guide uses Potato; Banana works the same way with fewer
-strips and buses) and the app's audio backend set to VoiceMeeter: Settings → Audio Control →
+strips and buses) and the app's audio backend set to VoiceMeeter: Settings → Audio, Screen & Hardware → Audio Control →
 General, card **Volume Control**, **Backend** = *VoiceMeeter (strips/buses)*.
 
 ## 8.1 What the wiring does
@@ -50,7 +50,7 @@ First Officer's voice, for example).
 
 ## 8.3 Map the dial in the app
 
-Settings → Audio Control → **VoiceMeeter** → **CPT Mappings** → **Add mapping**:
+Settings → Audio, Screen & Hardware → Audio Control → **VoiceMeeter** → **CPT Mappings** → **Add mapping**:
 
 - **Channel**: `LOUDSPEAKER`
 - **Target**: `Bus 8` (that is B3 on a Potato — the list shows your own labels)
@@ -66,7 +66,7 @@ How the dial behaves:
   ticked and greyed for this row.
 - It follows the essential buses: on a dark aircraft the level holds, and it catches up when
   power returns. The AUDIO SWITCHING selector does not affect it. With **Only while the
-  audio panel is powered** switched off (Settings → Audio Control → General) the dial
+  audio panel is powered** switched off (Settings → Audio, Screen & Hardware → Audio Control → Volume Control) the dial
   applies whatever the aircraft's electrical state.
 - A strip or bus can belong to one mapping only — do not also map an ACP knob to the same
   target. The page warns under the mapping lists when two rows share one. If you save it
@@ -84,7 +84,7 @@ devices at different levels, so the speakers-and-headset wiring above needs Voic
 | What you see | Look at |
 |---|---|
 | Speakers silent at every dial position | VBAN on? Both stream names the same? `Loudspeaker` strip routed to the speaker bus? `B3` not muted? |
-| Dial moves, level does not | Settings → Audio Control → Status: the `LOUDSPEAKER` row shows the gain the app last wrote. A dash means the dial was never read — check the dial in ProSim (`system.analog.A_MIP_LOUDSPEAKER_CAPT`) and that the aircraft has electrical power. |
+| Dial moves, level does not | Settings → Audio, Screen & Hardware → Audio Control: the `LOUDSPEAKER` row shows the gain the app last wrote. A dash means the dial was never read — check the dial in ProSim (`system.analog.A_MIP_LOUDSPEAKER_CAPT`) and that the aircraft has electrical power. |
 | Echo in the headset | The `Loudspeaker` strip is routed to the headset bus too. |
 | Howl | `B3` is on for the `Loudspeaker` strip. Switch it off. |
 | The voice First Officer hears ATC | The cockpit speakers reach your microphone. Lower the dial, or use push-to-talk. |

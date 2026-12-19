@@ -18,7 +18,7 @@ In every version since **0.3.0-beta.30**.
 | Does | Runs a named command and tells you what happened. Also gives the live state for key faces. | Lists and downloads the session event logs and the app logs. |
 | Changes anything? | Yes. It acts on the aircraft and on GSX. | No. Read-only. |
 | After installation | **Off** | **On** |
-| Switch | **Settings → Setup → Stream Deck & External Tools → Command API** | **Settings → Advanced → Logs → Capture → Telemetry API** |
+| Switch | **Settings → Setup → Web Interface & Remote Access → Stream Deck & External Tools → Command API** | **Settings → Diagnostics & Logs → Logs & Export → Capture → Telemetry API** |
 | Token on the sim PC itself | Always needed | Not needed |
 | Token from another device | Always needed | Always needed |
 
@@ -52,15 +52,15 @@ Stream Deck plugin and your scripts all need the new token.
 
 **Command API**
 
-1. Open **Settings → Setup** (`http://localhost:5320/settings`).
+1. Open **Settings → Setup → Web Interface & Remote Access** (`http://localhost:5320/settings/setup/web`).
 2. Open the section **Stream Deck & External Tools**.
 3. Tick **Command API**.
 4. Press **Save** in the bar at the bottom of the page. No restart is needed.
 
 **Telemetry API**
 
-It is on. To switch it off or on again, open **Settings → Advanced → Logs**
-(`http://localhost:5320/settings/logs`) and use **Telemetry API** in the section
+It is on. To switch it off or on again, open **Settings → Diagnostics & Logs → Logs & Export**
+(`http://localhost:5320/settings/diagnostics/logs`) and use **Telemetry API** in the section
 **Capture**. This page has no Save bar: every switch on it works at once.
 
 **Reaching the app from another PC**
@@ -71,7 +71,7 @@ It is on. To switch it off or on again, open **Settings → Advanced → Logs**
    binding changes." Restart the app.
 3. Allow inbound TCP port `5320` in the Windows Firewall of the sim PC (private network).
 
-The same two settings are on **Settings → Setup → Web Interface** as **Port** and
+The same two settings are on **Settings → Setup → Web Interface & Remote Access → Web Interface** as **Port** and
 **Allow other devices (LAN)**. More about pairing other devices:
 [The app on a tablet](07-tablet-install.md) and
 [A Stream Deck on another PC](12-remote-streamdeck.md).
@@ -128,7 +128,7 @@ curl -X POST http://localhost:5320/api/command/gsx.requestGate -H "Authorization
 | `speech.toggleListening` | none | Voice pause on or off. `speech.pauseListening` and `speech.resumeListening` do one of the two. |
 | `speech.resetListening` | none | Reset voice: frees a stuck microphone, ends the pause and opens the listening again. The same as the **Reset voice** button. |
 | `speech.speakTest` | `{"text":"Radio check"}` | The First Officer says the text. At most 300 characters. With a paid voice provider this uses your credit. |
-| `cockpit.press` | `{"id":"oh_hyd_lmv_blue","long":false}` | Presses a switch you set up on **Settings → Cockpit Switches**. The id is the row's key id. |
+| `cockpit.press` | `{"id":"oh_hyd_lmv_blue","long":false}` | Presses a switch you set up on **Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views**. The id is the row's key id. |
 | `input.pressView` | `{"name":"wing"}` | Changes a camera view through the vJoy relay. |
 | `mcdu.checkBox` | none | Starts the First Officer's MCDU check. |
 
@@ -214,7 +214,7 @@ The fields **Session files**, **Log days** and **Include wire trace** in the sec
 
 | What you see | Why | What to do |
 |---|---|---|
-| Status 404 with an empty answer on every `/api/command…`, `/api/status` or `/api/controls` address | **Command API** is off. The app then answers as if the address did not exist. | Tick **Command API** on **Settings → Setup** and press **Save**. |
+| Status 404 with an empty answer on every `/api/command…`, `/api/status` or `/api/controls` address | **Command API** is off. The app then answers as if the address did not exist. | Tick **Command API** on **Settings → Setup → Web Interface & Remote Access** and press **Save**. |
 | Status 404 with an empty answer on every `/api/telemetry/…` or `/api/diagnostics/…` address | **Telemetry API** is off. | Tick **Telemetry API** on the Logs page. |
 | Status 404 on `/api/telemetry/sessions/{name}` or `/api/telemetry/logs/{name}` only | No file has that name. | Take the name from the list address. |
 | Status 401, `{"reason":"Access token required (Authorization: Bearer <token>, or the web UI cookie)."}` | The token is missing or wrong. On the sim PC this happens with the Command API, also when you open `/api/commands` in a browser. | Send the header `Authorization: Bearer YOUR-TOKEN`. Copy the token again from the desktop window. |
@@ -226,7 +226,7 @@ The fields **Session files**, **Log days** and **Include wire trace** in the sec
 | Status 400, a reason such as "gate is required, e.g. { "gate": "B12" }." | A field the command needs is missing or out of range. | Add the field as the reason shows it. |
 | Status 409, "No checklist is selected." | A checklist command came before a checklist was opened. | Send `checklists.select` first. |
 | Status 409, "The departure service sequence has not been started — start it first." | `gsx.forceNextService` came before the sequence was started. | Send `gsx.startDepartureServices` first. |
-| Status 503, "GSX automation is not running." or "The speech pillar is not running." | That part of the app is switched off on **Settings → Setup → Features**, or it could not start. | Switch it on, or look at the Logs page for the cause. |
+| Status 503, "GSX automation is not running." or "The speech pillar is not running." | That part of the app is switched off on **Settings → Setup → Connections → Features**, or it could not start. | Switch it on, or look at the Logs page for the cause. |
 | Stream Deck keys read *re-pair* | The token was changed. | Paste a fresh onboarding link into a key's settings. |
 
 For anything else: reproduce it, then use **Export diagnostics** on the Logs page and send

@@ -86,12 +86,12 @@ the `README.txt` in that folder shows the format.
 
 ### The Company Day settings
 
-Open **Settings → Crew & Company → Company & Debrief**
-(`http://localhost:5320/settings/speech/company`) and go to the card **Company Day**.
+Open **Settings → Before Flight → Duty Day & Company**
+(`http://localhost:5320/settings/before-flight/company`) and go to the card **Company Day**.
 
 | Field | Default | What to do |
 |---|---|---|
-| **Track duty days automatically** | on | Leave it on. Off: *"start duty day"* and the page button still work by hand. With it off, no duty day opens by itself and your flights stay out of the logbook: tick **Warn about missing set-up** on Settings → Setup ([chapter 2](02-using-the-app.md#prosim-setup-check)) and the app tells you. |
+| **Track duty days automatically** | on | Leave it on. Off: *"start duty day"* and the page button still work by hand. With it off, no duty day opens by itself and your flights stay out of the logbook: tick **Warn about missing set-up** on Settings → Setup → Connections ([chapter 2](02-using-the-app.md#prosim-setup-check)) and the app tells you. |
 | **Speak the turnaround summary** | on | Untick if you do not want the line at on-blocks. |
 | **Auto-close after idle** | `300` min | The backstop. `0` = never. |
 | **FO offers to end the day after** | `10` min | `0` = the FO never asks. |
@@ -159,8 +159,8 @@ press **Remove** on one of the two.
 
 ### The Tech Log & Logbook settings
 
-Open **Settings → Crew & Company → Tech Log & Logbook**
-(`http://localhost:5320/settings/speech/techlog`).
+Open **Settings → Before Flight → Tech Log & Logbook**
+(`http://localhost:5320/settings/before-flight/techlog`).
 
 | Field (card **Tech Log & MEL**) | Default | What it does |
 |---|---|---|
@@ -178,7 +178,7 @@ longer added. Leave the rest as it is and press **Save**.
 
 ## Part 3: The Company channel and the debrief
 
-**Where:** **Settings → Crew & Company → Company & Debrief**, the cards **Company Channel**
+**Where:** **Settings → Before Flight → Duty Day & Company**, the cards **Company Channel**
 and **Post-flight Debrief**.
 
 ### Company Channel

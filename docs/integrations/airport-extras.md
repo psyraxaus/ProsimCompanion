@@ -5,7 +5,7 @@ Officer says them after a briefing. The app ships no such service and needs none
 option off (the default) the app makes no request.
 
 Code: `AirportExtrasClient` (`src/ProsimCompanion.Core/Airports/Extras`), `AirportExtrasBriefing`
-(`src/ProsimCompanion.Speech/Briefings`). Settings: **Settings → Flight Deck → Briefings & LLM**,
+(`src/ProsimCompanion.Speech/Briefings`). Settings: **Settings → Flight Deck → Briefings**,
 card **Airport extras**.
 
 ## Settings (`briefing` section of `config/settings.json`)

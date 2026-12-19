@@ -16,7 +16,7 @@ sim PC's app you are looking at.
 
 ## 1. Enter your screens
 
-Settings → Screen & FOV → **Displays**, the card **Your screens**: one line per physical
+Settings → Audio, Screen & Hardware → Screen & FOV → **Displays**, the card **Your screens**: one line per physical
 screen. **Add a screen** adds a line.
 
 - **Role** — the screen straight ahead is **Main**. Exactly one line must be Main: it decides
@@ -48,7 +48,7 @@ custom camera is the one that carries your field of view.
 
 ## 3. Apply
 
-Settings → Screen & FOV → **Apply FOV**.
+Settings → Audio, Screen & Hardware → Screen & FOV → **Apply FOV**.
 
 ![Apply FOV section: realism, what will be written, the saved cockpit camera](../img/screen-fov-apply.png)
 
@@ -90,7 +90,7 @@ page's **Expected dev-mode Fov** (about 0.425 rad for a 52" 16:9 screen at 1.5 m
 
 ## Multi Window
 
-Settings → Screen & FOV → **Multi Window** lists, for every screen that is not Main, the
+Settings → Audio, Screen & Hardware → Screen & FOV → **Multi Window** lists, for every screen that is not Main, the
 lateral and vertical rotation to type into MSFS 2024's Multi Window dialog, the field of view
 that screen would ideally have, and how far it is from the one the sim uses. MSFS renders every
 window with one field of view — the Main screen's — so a side TV of a different size or

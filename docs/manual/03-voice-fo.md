@@ -2,8 +2,7 @@
 
 ## Talking to the FO
 
-- **Push-to-talk** (default): bind a key or joystick button under Settings → Voice First
-  Officer → Listening & PTT (**FO push-to-talk**); hold, speak, release. The header's mic pill
+- **Push-to-talk** (default): bind a key or joystick button under Settings → Voice & Crew → Listening & Push-to-Talk (**FO push-to-talk**); hold, speak, release. The header's mic pill
   shows LISTENING while the mic is open. Continuous mode (**Listening mode** on the same page)
   is available for boom-mic setups.
 - **Recognition** tries your speech recognition server first (if configured; setup in
@@ -49,14 +48,12 @@ command to add. The hint under the list names the file for each kind (`commands.
 `atc-requests.json`, a checklist line's `acceptedPhrases`) under
 `%LOCALAPPDATA%\ProsimCompanion\config`. Words absorbed during the takeoff roll, rotation,
 short final and the landing roll are counted but never listed — those were callouts. The
-session log keeps every one as `voice.unmatched`; the switch is Settings → Voice First
-Officer → Listening & PTT → **Track phrases the FO did not understand** (on by
+session log keeps every one as `voice.unmatched`; the switch is Settings → Voice & Crew → Listening & Push-to-Talk → **Track phrases the FO did not understand** (on by
 default).
 
 ### Ask the First Officer
 
-Everything above is an exact phrase. With **Ask the First Officer** switched on (Settings →
-Flight Deck → Briefings & LLM) you can also just ask: *"what is our fuel on board"*,
+Everything above is an exact phrase. With **Ask the First Officer** switched on (Settings → Language Model (LLM)) you can also just ask: *"what is our fuel on board"*,
 *"how long to top of descent"*, *"tell me the destination weather"*, *"are we above the
 minimum takeoff fuel"*, *"what time do we land"*. The rule: the utterance starts with one of
 the question lead-ins (what, how, when, tell me, are we, question…), is at least four words
@@ -74,8 +71,7 @@ line. A plain acknowledgement (*"no questions, thank you for the briefing"*, *"c
 acknowledgements with 'Roger'** on, otherwise nothing. The answer is only ever
 spoken — it is never read as a command, so an answer that happens to contain "set heading"
 does nothing. Below ten thousand feet in the climb, descent and approach (the sterile
-cockpit) a question is heard but not answered. Needs the LLM (the **LLM Styling** card on the
-same page) and the **LAN speech server** — the offline Windows engine only hears exact phrases.
+cockpit) a question is heard but not answered. Needs the LLM (the **Server & Model** card on the same page) and the **LAN speech server** — the offline Windows engine only hears exact phrases.
 
 **Small talk and fun facts** (a second switch on the same card, off by default) lets you ask
 anything: *"who is better, Chelsea or Arsenal"*, *"tell me a fun fact"*, *"what is the
@@ -111,7 +107,7 @@ position and the model's own facts.
 
 ### Region facts in the cruise
 
-**Region Facts** (its own card under Briefings & LLM, off by default) is the unprompted
+**Region Facts** (its own card on the Language Model (LLM) page, off by default) is the unprompted
 cousin of the question above: every fifteen to thirty minutes in the cruise — the gap is
 drawn at random between your shortest and longest setting, so it never feels like a timer —
 the FO offers a short fact about the country or sea below: *"We're over the Netherlands — a
@@ -176,14 +172,14 @@ off, or *"wing anti-ice on"*) after the threat brief's "icing conditions, engine
 and the FO checks the overhead switches — *"Engine anti-ice on, checked."*, or *"… I show
 engine two off."* when a switch disagrees. Verbal only.
 
-**Read through lines already set** (Settings → Voice First Officer → General, off by
+**Read through lines already set** (Settings → Voice & Crew → First Officer, off by
 default): a verify line whose switch is already in the expected position when the FO reaches
 it is spoken with its answer in one breath — *"Flaps, retracted."* — and completed without
 waiting for you. You still hear every line, so the run never sounds as if it jumped. Lines
 that need a read-back (numbers, the takeoff flap config), lines whose dataref ProSim has not
 yet reported, and every line without a dataref condition still wait for your reply.
 
-**Accept a fuel figure at "Fuel Quantity"** (Settings → Voice First Officer → General, off by
+**Accept a fuel figure at "Fuel Quantity"** (Settings → Voice & Crew → First Officer, off by
 default): answer the *Fuel Quantity* line with the fuel on board — *"nine thousand six hundred
 kilograms loaded"*, *"nine point six tonnes"* — in kilograms, tonnes or pounds. A figure within
 300 kg of the fuel on board checks the line. A figure further away gets *"I see nine thousand
@@ -191,7 +187,7 @@ six hundred kilograms on board."*, the FO says the line again, and it waits for 
 Off: the line takes *"checked"*, and a bare figure is taken as before, without a look at the
 tanks.
 
-**Read out the taxi route** (Settings → Voice First Officer → General, off by default; needs
+**Read out the taxi route** (Settings → Voice & Crew → First Officer, off by default; needs
 SayIntentions): the FO says the taxi route that SayIntentions has. There are three moments.
 
 - In the departure briefing, as the last sentence: *"SayIntentions expects taxi via Charlie,
@@ -210,7 +206,7 @@ roll, in the landing rollout or below 1,000 ft. A taxiway that MSFS does not hav
 said: the route is SayIntentions' route. A runway is named as Ground named it (SayIntentions
 can write 22L where Ground says 04R - it is the same runway).
 
-**Tell me when the runway changed** (Settings → Voice First Officer → General, off by default):
+**Tell me when the runway changed** (Settings → Voice & Crew → First Officer, off by default):
 the FO tells you when the runway in use is not the runway in the FMS. It does this only while
 the FMS still has the planned runway of the flight plan. If you changed the FMS already, it
 stays quiet.
@@ -226,7 +222,7 @@ stays quiet.
 
 In this version the FO does not change the runway in the MCDU. It tells you, and you change it.
 
-**Airport extras** (Settings → Flight Deck → Briefings & LLM, card **Airport extras**, off by
+**Airport extras** (Settings → Flight Deck → Briefings, card **Airport extras**, off by
 default): for pilots who keep their own notes about airports in a small service on their own
 PC or network. Before a departure briefing (before taxi) and before an arrival briefing the app
 asks that service for notes about the airport. The FO says at most two of them at the end of
@@ -236,14 +232,14 @@ not answer within the timeout (2 seconds), the briefing goes on without the note
 **Test connection** to see that the service answers. The format that the service must use is
 in `docs/integrations/airport-extras.md`. If you do not have such a service, leave this off.
 
-**Answer thank you** (Settings → Voice First Officer → General, off by default): say *"thank
+**Answer thank you** (Settings → Voice & Crew → First Officer, off by default): say *"thank
 you"*, *"thanks"* or *"cheers"* within 20 seconds of the FO's last word or action and it answers
 *"You're welcome, Captain."* (three wordings, in turn). Never on the takeoff roll, in the initial
 climb or on the rollout, and never for a transcript the speech engine was unsure of. The switch
 is off by default because Whisper writes *"Thank you."* for a breath — a bare
 courtesy outside the window is absorbed in silence, never a "say again".
 
-**Answer lookout calls and greetings** (Settings → Voice First Officer → General, off by
+**Answer lookout calls and greetings** (Settings → Voice & Crew → First Officer, off by
 default): on the ground, say *"Clear left side"* (or *"clear left"*, *"clear on the left"*,
 *"left side clear"*) and the FO answers *"Clear right side."* — the other side. Ask *"Are we
 clear on the right side?"* (or *"is the right side clear?"*, *"clear on your side?"* — the FO's
@@ -269,7 +265,7 @@ squawks, frequencies, runways, speeds, wind and clock times are said digit by di
 zero one three"*, *"V one, one four zero"*, *"zero niner zero zero zulu"*). You may write
 plain figures in your own checklist and phrase files — `8700 kilograms`, `speed 230` — and
 the FO says them the same way. On the radio the FO follows the phraseology you pick under
-Settings → SayIntentions → **Phraseology** (ICAO, FAA or UK CAP 413);
+Settings → Radio & ATC → SayIntentions Link → **Phraseology** (ICAO, FAA or UK CAP 413);
 cockpit talk does not change with it.
 
 **How abbreviations are said.** Some abbreviations are said as a word — ECAM, SID, STAR,
@@ -302,8 +298,7 @@ system — its **System** field on the Tech Log page, or a word of its title ("A
 matches `apu`) — the FO can challenge the line as *"A P U — note, open tech log item: APU
 inoperative."*, once per item per run; the line still verifies in the usual way. This is
 **off by default**: the tech log is read once at duty start, on request, and in the departure
-and arrival briefings, not on checklist lines. Switch: Settings → Crew & Company → Tech Log &
-Logbook → **Flag checklist lines**. With it on, you can acknowledge the note with *"noted"*,
+and arrival briefings, not on checklist lines. Switch: Settings → Before Flight → Tech Log & Logbook → **Flag checklist lines**. With it on, you can acknowledge the note with *"noted"*,
 *"okay"*, *"copy"*, *"roger"* or *"understood"*: the FO says the line again and waits for its
 answer. These words do not complete the line.
 
@@ -311,9 +306,8 @@ answer. These words do not complete the line.
 
 SOP callouts (thrust set, one hundred, V1, rotate, positive climb, transition, one-thousand-
 to-go, approach 1000/500, minimums, rollout calls) fire from live data; minimums arm only
-from the minima you enter on Settings → Voice First Officer → Status or confirm to the FO in
-the arrival briefing. With *Check minimums against the runway* on (Settings → Flight Deck →
-Briefings & LLM → Minima Capture, off by default) the FO asks a second time when the decision
+from the minima you enter on Settings → Voice & Crew → First Officer or confirm to the FO in
+the arrival briefing. With *Check minimums against the runway* on (Settings → Flight Deck → Briefings → Minima Capture, off by default) the FO asks a second time when the decision
 altitude you gave is less than 200 ft or more than 1,500 ft above the runway: *"Decision
 altitude two six three feet — that is one zero zero feet above the runway. Confirm, or say the
 minimums again."* Say *"confirmed"* to keep it, or say the minimums again. The Approach checklist's *Minimum*
@@ -332,7 +326,7 @@ height one zero five, set"*); a stored decision altitude below the runway (typed
 page, for example) is dropped there with *"The stored minimum is below the runway"* and asked
 again, and it never arms the *one hundred above* / *minimums* callouts. Stabilized-approach gates call
 *"stabilized"* or *"unstable, go around"* at the 1000 ft gate. The gates are yours to set —
-airlines differ — on **Settings → Flight Deck → Callouts & Placards → Approach
+airlines differ — on **Settings → Flight Deck → Placards, Limits & Approach Gates → Approach
 Gates**: per gate the height, whether the gear must be down, the minimum flap lever, the
 speed band around VLS, the maximum sink rate, and whether a pass is spoken. Add a gate (a
 1500 ft gate, say) or remove one. The same page holds the flap and gear placard speeds and
@@ -351,7 +345,7 @@ call, the minima crossing — is your own PFD altitude (the captain's side, or t
 when **Your seat** is right): QNH-corrected below the transition, the pressure altitude on
 standard. The true altitude is used only while ProSim has not yet sent the PFD value.
 
-**Transition reminders** (Settings → Flight Deck → Callouts & Placards → Transition
+**Transition reminders** (Settings → Flight Deck → Callouts → Transition
 Reminders, off by default): the FO reminds you to set the altimeter when you have not.
 Climbing through the departure airport's transition altitude still on QNH: *"Transition
 altitude. Standard, please."* Descending through the destination's transition level still on
@@ -361,7 +355,7 @@ please"* when there is none). The figures come from your Navigraph database for 
 the FO waits past the crossing before speaking; set the altimeter inside that and nothing is
 said. One reminder per crossing; a go-around re-arms both.
 
-**De-icing packs procedure** (Settings → Ground Services → GSX Questions → De-Icing → *Packs
+**De-icing packs procedure** (Settings → Ground Services → De-icing & GSX Questions → De-Icing → *Packs
 procedure*, off by default): when the GSX de-icing crew is called the FO says *"De-icing
 starting — packs off, ditching on"*, waits twenty seconds and checks the overhead PACK OFF
 and DITCHING ON lights — *"Packs off, ditching on — checked"*, or one reminder naming what
@@ -392,7 +386,7 @@ page.
   position; without them it falls back to burn rate × time to the ETA. On the ground before
   the flight the answer is the plain figure: *"Not airborne yet — fuel on board 6.8 tonnes,
   plan 9.8 tonnes."*
-- **Fuel decision and holding** (Settings → Display & Flight Data → **Fuel decision**). With
+- **Fuel decision and holding** (Settings → Before Flight → Loadsheet & Fuel → **Fuel decision**). With
   **Fuel decision at dispatch** on, the FO reads the destination TAF at your ETA right after the
   OFP import and, when the weather calls for it, asks *"Destination TAF has thunderstorms around
   our arrival — recommend 20 minutes holding, 800 kilos. Take it?"* Say *"take it"* and the INIT
@@ -443,8 +437,7 @@ page.
   against 1013 — *"Standard, checked."*
 - **Wind limits.** *"Wind check"* resolves the current METAR wind onto the runway in use —
   the departure runway until you are airborne, the landing runway after — and judges it, gust
-  included, against your aircraft limits (Settings → Display & Flight Data → **Aircraft
-  limits**; A320 demonstrated values by default): *"Runway two seven: Crosswind component 24
+  included, against your aircraft limits (Settings → Flight Deck → Placards, Limits & Approach Gates → **Wind and Runway Limits**; A320 demonstrated values by default): *"Runway two seven: Crosswind component 24
   knots, headwind 12, within limits."* or *"… exceeds the wet-runway crosswind limit of 33
   knots."* *"Runway condition"* reads the Landing page's selection (Dry / Wet / RWYCC 5…1) and
   its crosswind limit. The same sentence follows the wind clause in the departure and arrival
@@ -453,7 +446,7 @@ page.
 
 ## Diversion
 
-Settings → Display & Flight Data → **Diversion → Diversion workflow** (off by default). Say
+Settings → Before Flight → Flight Plan (OFP) → **Diversion → Diversion workflow** (off by default). Say
 *"divert to the alternate"*, *"divert to echo golf lima lima"* (the ICAO in phonetics) or
 *"we are diverting for weather"* — or press **Divert to …** on the OFP page's Diversion card.
 The new destination replaces the plan's everywhere: the distance and ETA on Flight Status and
@@ -473,9 +466,9 @@ the MCDU RCVD MSGS and answers *ROGER DIVERSION, HANDLING ARRANGED LIRN, CALL ON
 the course the FMGC fills in from its database; only when ProSim answers NOT IN DATA BASE does
 the FO clear the scratchpad and enter the frequency instead.
 
-### FO works the radios (SayIntentions)
+### First Officer works the radios (SayIntentions)
 
-Settings → SayIntentions → **FO works the radios** (off by default). The
+Settings → Radio & ATC → First Officer on the Radio → **First Officer works the radios** (off by default). The
 SayIntentions copilot is switched off and your FO does its job in one voice: every ATC
 instruction is read back and closed with your callsign (*"Climb FL140, Speedbird 850."*,
 *"Contacting Tower on 119.355, Speedbird 850."*), COM1 is tuned on a hand-off (standby first,
@@ -530,14 +523,14 @@ comes from MSFS, not from the PC clock, and when MSFS is not running the FO open
   fix names from your SimBrief plan, then the Navigraph database; a fix neither knows is
   spelled phonetically. The FO's radio check-ins use the same names. With an LLM configured the wording is
   natural and the FO starts speaking after the model's first sentence, not after the whole
-  reply (Settings → Flight Deck → Briefings & LLM → **Speak while the model writes**, on by
+  reply (Settings → Language Model (LLM) → **Speak while the model writes**, on by
   default; the same switch covers the debrief). Every sentence is checked before it is spoken
   — numbers written as words included — and if one is wrong, or the model stops, the plain
   template finishes the briefing without starting again. A safety callout (minimums, V1) cuts
   a briefing short for good; ask again for a fresh one. With open tech-log items the departure briefing ends with *"Open tech log items:
   …"* (three titles, then "and N more"); the arrival briefing names only the items that
   bear on the landing — MEL category A or B, or anything about brakes, gear, spoilers,
-  reversers, autobrake or anti-skid (Settings → Crew & Company → Tech Log & Logbook →
+  reversers, autobrake or anti-skid (Settings → Before Flight → Tech Log & Logbook →
   **Open items in the briefings**).
 - The briefings say an ILS ident letter by letter in spelling words: *"I L S Uniform Sierra
   Alpha"*, not the ident as a word.
@@ -545,14 +538,13 @@ comes from MSFS, not from the PC clock, and when MSFS is not running the FO open
   *"no"*, *"nothing"*) and the FO closes with *"Briefing complete."*; ask something and the FO
   answers it, then asks *"Anything else, captain?"* (three questions at most); a minute of
   silence also closes the briefing. On a departure this comes after *"any other threats?"*.
-  Switch: Settings → Flight Deck → Briefings & LLM → Briefings → **Ask for questions after the
+  Switch: Settings → Flight Deck → Briefings → Briefings → **Ask for questions after the
   briefing** (on). The arrival briefing still opens with *"Confirm the approach minimums."*:
   say the value, the FO reads it back, say *"confirmed"* — and if the FO has to ask again, a bare
   *"confirmed"* is enough, you never repeat the number. While the FO waits for your answer in
   any such dialogue, the other prompts (cabin questions, ground calls, small talk) wait too, and
   the listening window does not count the FO's own talking time.
-- **Emergency brief and threats** (Settings → Flight Deck → Briefings & LLM →
-  **Emergency Briefing & Threats**, off by default). With **Takeoff emergency brief** on, the
+- **Emergency brief and threats** (Settings → Flight Deck → Briefings → **Emergency Briefing & Threats**, off by default). With **Takeoff emergency brief** on, the
   departure briefing ends the way a line crew briefs it: the rejected-takeoff split (*below one
   hundred knots we stop for any ECAM caution or master warning, engine failure, fire, or if the
   aircraft is unsafe to fly; above one hundred knots only for engine failure, fire, or if the
@@ -571,8 +563,7 @@ comes from MSFS, not from the PC clock, and when MSFS is not running the FO open
   server. **Arrival go-around brief** adds the missed-approach altitude, the MSA and *go around,
   flaps, positive climb gear up, navigation, …* with the published legs after the minimums.
 - Radio management: *"set one two one decimal nine"*, box selection, standby-then-swap only.
-- SayIntentions comms hand-over (Settings → SayIntentions → **Comms
-  hand-over**, off by default): the SayIntentions copilot works the radios at the gate, on
+- SayIntentions comms hand-over (Settings → Radio & ATC → Hand-over & Check-in → **Radio Hand-over**, off by default): the SayIntentions copilot works the radios at the gate, on
   the taxi and in the cruise; the FO reads the taxi clearance and announces each hand-off.
   Close to the departure runway the FO says *"Comms are yours, Captain"* — the takeoff
   request and clearance are yours — and takes them back in the climb (*"I have the
@@ -590,7 +581,7 @@ comes from MSFS, not from the PC clock, and when MSFS is not running the FO open
 
 ## Persona
 
-Off by default — Settings → Voice First Officer → **FO Persona**.
+Off by default — Settings → Voice & Crew → First Officer → **FO Persona**.
 When enabled, the FO gets a personality:
 
 - **Name, experience** (junior/standard/senior), **formality** (casual/standard/formal),
@@ -644,7 +635,7 @@ again** draws now.
 
 ### Small talk in the cruise
 
-Off by default — the **Small Talk** card on Settings → Flight Deck → Briefings & LLM. A few times per flight, in the cruise, after a stretch of silence, the
+Off by default — the card **Used by: Small Talk** on Settings → Language Model (LLM). A few times per flight, in the cruise, after a stretch of silence, the
 FO says something that is not about the flight:
 
 - **Coffee offer** — *"Coffee, captain?"* It is a captain's question (yes / no by voice, or on
@@ -667,7 +658,7 @@ checked against the facts; otherwise the built-in line speaks.
 
 ### The walkaround
 
-Off by default — the **Walkaround** card on Settings → Crew & Company → Ground Crew. Once per departure, when the aircraft is parked with the
+Off by default — the **Walkaround** card on Settings → Voice & Crew → Ground Crew. Once per departure, when the aircraft is parked with the
 engines off and the ground preparation (jetway or stairs) has completed, the FO says *"I'll do
 the walkaround, captain"* and is away for six to ten minutes:
 
@@ -715,9 +706,9 @@ pick the voices, see [chapter 10](10-voices.md); for ElevenLabs — key, plan, c
 
 ### Picking voices
 
-You pick the four voices on Settings → Voice First Officer → **Voices**: each dropdown lists
+You pick the four voices on Settings → Voice & Crew → **Voices**: each dropdown lists
 every voice from every connected provider. The providers themselves, each with its own
-**Fallback voice**, are on Settings → Voice First Officer → **Voice Providers**. Nothing is
+**Fallback voice**, are on Settings → Voice & Crew → **Voices** (the provider tabs under the voice card). Nothing is
 pre-filled; until a provider is connected the FO speaks with a Windows voice. The steps, the
 fallback rules and the troubleshooting table: see [chapter 10](10-voices.md).
 
@@ -734,7 +725,7 @@ When GSX ends a refuelling with the fuel on board more than 100 kg below the blo
 crew says *"refueling stopped at 4.2 tonnes, 1.0 tonnes short"* in place of *"refueling
 complete"*, and the refuelling stays open on the status board. When boarding completes with
 the fuel still short and no truck on its way, the crew says so once more before the doors
-close. Both wordings are on Settings → Crew & Company → Ground Crew → Ground Crew Wording.
+close. Both wordings are on Settings → Voice & Crew → Ground Crew → Ground Crew Wording.
 A request the crew cannot place gets "Say again — I can do boarding, fuel, catering, ground
 power, pushback or de-icing" and one more listening window. The Voice Reference drawer
 lists every phrase live.
@@ -750,7 +741,7 @@ A third, quieter call closes the arrival: *"Cabin's empty, captain."* once GSX d
 completes — the moment the Flight Status card's TURNAROUND chip lights. Once per
 leg, no FO acknowledgement.
 
-**FO answers cabin calls** is two switches (Settings → Crew & Company → Cabin Crew; both off
+**FO answers cabin calls** is two switches (Settings → Voice & Crew → Cabin Crew; both off
 by default). With **FO answers cabin calls on the ground** — during pushback, engine start
 and taxi-out — and/or **FO answers cabin calls in the air** — descent and approach — the FO
 answers the call for you after the delay you set (4 s on the ground, 2.5 s in the air), the
@@ -763,7 +754,7 @@ selection: select CAB during the delay and the call is yours.
 
 ### The purser's cruise query
 
-**Purser cruise query** (Settings → Crew & Company → Cabin Crew, off by default) has
+**Purser cruise query** (Settings → Voice & Crew → Cabin Crew, off by default) has
 the purser call the flight deck once per flight: about ten minutes into the cruise (your
 setting, give or take thirty percent), the chime rings, the purser waits for CAB as for every
 report, and asks *"Flight deck, cabin. Any update on arrival time or turbulence for the
@@ -787,7 +778,7 @@ late answer is an ordinary sentence to the FO.
 
 ### Movement messages and delay codes
 
-**Movement messages** (Settings → Crew & Company → Company & Debrief, off by default)
+**Movement messages** (Settings → Before Flight → Duty Day & Company, off by default)
 has the company receive the airline's MVT telex twice a flight: at take-off, with your
 off-blocks and airborne times and the estimated arrival (*AD 1022/1035 EA 1240 LIRF*), and on
 blocks, with the landing and on-blocks times (*AA 1203/1210*). The messages arrive in the
@@ -809,7 +800,7 @@ and the words you say for them; your edits survive updates.
 
 ### Turbulence and the captain's PA
 
-**Detect turbulence** (Settings → Crew & Company → Cabin Crew → Turbulence, off by
+**Detect turbulence** (Settings → Voice & Crew → Cabin Crew → Turbulence, off by
 default) watches the aircraft's vertical acceleration and judges the ride: none, light,
 moderate or severe. A chip in the Flight Status hero shows the level while it is rough. The
 raw value's unit is not documented by ProSim, so the app learns it while you are parked: the
@@ -830,7 +821,7 @@ Two cabin reactions, each its own switch and off by default:
   Silence for five minutes counts as no. At severe the crew seats itself and tells you.
   Two minutes after the ride settles the purser reports *"the cabin's back to normal"*.
 
-**"Captain, your PA" prompts** (Settings → Crew & Company → Cabin Crew → **Captain's PA**, off
+**"Captain, your PA" prompts** (Settings → Voice & Crew → Cabin Crew → **Captain's PA**, off
 by default) remind you of your own announcements:
 ten minutes after take-off (setting), at the top-of-descent notice, and when you switch the
 seat-belt sign on in cruise turbulence. Each time the FO says *"Captain, your PA"* and a
@@ -872,7 +863,7 @@ ground with *"engine failure after V1"*. The drill is a JSON file like the other
 
 ### The FO's own side: altimeter, ND and the cross-check
 
-Three switches under Settings → Flight Deck → MCDU → **FO-side duties**, all off by
+Three switches under Settings → Flight Deck → MCDU & FO Duties → **FO-side duties**, all off by
 default. They let the FO do what a pilot monitoring does on their own side — and nothing on
 yours.
 
@@ -907,7 +898,7 @@ is said.
   airport without a known name is spelled. Cost index has no dataref, so it is read from the
   plan, not checked. Nothing is pressed on the MCDU.
 
-With the pilot seat set to right (Settings → Voice First Officer → General), the FO's side is the
+With the pilot seat set to right (Settings → Voice & Crew → First Officer), the FO's side is the
 left one and all of this applies there.
 
 ### Check the box
@@ -916,14 +907,14 @@ Say *"check the box"* (or *"box check"*, *"check the MCDU"*) and the FO opens ev
 its own MCDU in the **D-I-F-S-R-I-P-P** order, compares what is entered with your flight
 plan, the loadsheet and the computed takeoff figures, and reports the differences. Then it
 offers to enter what it knows, one question at a time; answer *yes* or *no*. The check works
-as soon as the MCDU voice features are on (Settings → Flight Deck → MCDU, **Enabled**, on by
+as soon as the MCDU voice features are on (Settings → Flight Deck → MCDU & FO Duties, **Enabled**, on by
 default); corrections that need MCDU keys also need **Allow actuation**, which is off by
 default. The pages, the report, the **MCDU CHECK** card and the corrections: see
 [chapter 19](19-mcdu-box-check.md).
 
 ### Step-climb advice and the FDP warning
 
-**Step-climb advice** (Settings → Flight Deck → Callouts & Placards → In-flight
+**Step-climb advice** (Settings → Flight Deck → Flow Monitor → In-flight
 monitoring, off by default) reads the planned steps off your SimBrief navlog — every fix where
 the planned altitude goes up after the top of climb. In the cruise, when the next step fix is
 within the lead distance (20 nautical miles unless you change it) and you are still below the
@@ -932,7 +923,7 @@ captain."* With SayIntentions on, the FO adds *"say request climb when you want 
 *"request climb"* asks ATC for the planned level. Ask *"when is our next step?"* at any time for
 the level, the fix and the distance. The FO only advises; the climb is yours and ATC's.
 
-**FDP warning** (Settings → Crew & Company → Company & Debrief → Company Day, off by default)
+**FDP warning** (Settings → Before Flight → Duty Day & Company → Company Day, off by default)
 estimates your flight duty period in day mode. The report time is the one in your rotation file,
 or the day's first session start minus the report lead (60 minutes unless you change it). The
 maximum is the EASA ORO.FTL.205 basic table for the report hour and the number of sectors

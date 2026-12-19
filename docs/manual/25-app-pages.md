@@ -8,15 +8,16 @@ installed app; a phone message also needs a service such as ntfy or Discord.
 In every version since **0.3.0-beta.30**. Later arrivals: Appearance in **0.4.0-beta.4**,
 Notifications and **Keep the screen awake** in **0.6.0-rc.1**, **After a restart in
 flight** in **0.7.0-rc.5**, the language choice in **0.7.0-rc.8**, **Last-Minute
-Changes**, **Aircraft limits**, **Fuel decision** and **Diversion** in **0.8.0-rc.1**.
+Changes**, **Wind and Runway Limits** (first named Aircraft limits), **Fuel decision** and **Diversion** in **0.8.0-rc.1**.
 
 | Page | Where | Address |
 |---|---|---|
-| Notifications | **Settings → Notifications** | `http://localhost:5320/settings/notifications` |
-| Appearance | **Settings → Appearance** | `http://localhost:5320/settings/appearance` |
-| Flight Phase Engine | **Settings → Advanced → Flight Phase Engine** | `http://localhost:5320/settings/flight-phase` |
-| Aircraft Profiles | **Settings → Aircraft Profiles** | `http://localhost:5320/settings/profiles` |
-| Display & Flight Data | **Settings → Display & Flight Data** | `http://localhost:5320/settings/app` |
+| Notifications | **Settings → Setup → Notifications** | `http://localhost:5320/settings/setup/notifications` |
+| Appearance | **Settings → Setup → Appearance & Units** | `http://localhost:5320/settings/setup/appearance` |
+| Flight Phase Engine | **Settings → Diagnostics & Logs → Flight Phase Engine** | `http://localhost:5320/settings/diagnostics/phase-engine` |
+| Aircraft Profiles | **Settings → Setup → Aircraft Profiles** | `http://localhost:5320/settings/setup/profiles` |
+| Flight Plan (OFP) | **Settings → Before Flight → Flight Plan (OFP)** | `http://localhost:5320/settings/before-flight/ofp` |
+| Loadsheet & Fuel | **Settings → Before Flight → Loadsheet & Fuel** | `http://localhost:5320/settings/before-flight/loadsheet` |
 
 Some fields are tuning fields. They are hidden until you tick **Show advanced settings**
 at the top of the settings menu. This chapter says so where it matters.
@@ -46,7 +47,7 @@ stores the URL and the token encrypted on this PC and never writes them to the l
 
 1. Install the ntfy app on your phone and subscribe to a topic with a name nobody can
    guess. Treat the topic name as a password.
-2. Open **Settings → Notifications** and press **Add target**. A card **Target 1** appears.
+2. Open **Settings → Setup → Notifications** and press **Add target**. A card **Target 1** appears.
 3. **Name**: type a name you will recognise, for example `My phone`.
 4. **Kind**: leave **ntfy**.
 5. **URL**: type `https://ntfy.sh/` followed by your topic name.
@@ -74,7 +75,7 @@ from **NEVER SENT** to **OK**. The test also works with **Send notifications** u
 | "Failed · HTTP" and a number, for example 401, 403 or 404 | The service refused the message: a wrong or missing token, or a wrong topic or webhook address. | Check **URL** and **Bearer token**. |
 | The pill reads **FAILED** and a later milestone did not arrive | After a failed send the target is left alone for one minute. Milestones in that minute are not sent later. | Repair the target and press **Send test**. |
 | The test arrives, the milestones do not | **Send notifications** is unticked, the event is unticked on the target, or you did not press **Save**. | Tick them and **Save**. |
-| "Top of descent approaching" never arrives | **Top of descent notice** on Display & Flight Data is `0`, which means off. | Set it back to `10` min (tick **Show advanced settings** to see it). |
+| "Top of descent approaching" never arrives | **Top of descent notice** (**Settings → Setup → Appearance & Units**, card **Flight Status card**) is `0`, which means off. | Set it back to `10` min (tick **Show advanced settings** to see it). |
 | "Stored key can't be decrypted on this PC/user (settings copied from elsewhere) — re-enter it and save." | `settings.json` came from another PC or Windows account. | Type the URL and the token again and **Save**. |
 
 ## Appearance
@@ -212,25 +213,23 @@ card shows **ACTIVE**. Load another aircraft: it changes or reads **— (default
 | **Set Active** does nothing on a new profile | The profile is not saved yet. | Press **Save** first. |
 | Ground Services settings changed "by themselves" | Another profile became active and brought its own settings. | Look at **Active Profile**. |
 
-## Display & Flight Data
+<a id="display--flight-data"></a>
 
-![Display & Flight Data settings](../img/display-flight-data.png)
+## Units, loadsheets and flight helpers
 
-**What it is for.** The weight unit, the automatic loadsheets, and a number of flight
-helpers that are off until you want them. Change a card, then press **Save** in the bar
-at the bottom.
+**What it is for.** The weight unit, the automatic loadsheets, and a number of flight helpers that are off until you want them. Until **1.0.0-rc.20** these cards were one page, **Display & Flight Data**. Each card is now on the page of its job; the table says where. Change a card, then press **Save** in the bar at the bottom.
 
 | Card | The settings that matter | Start value |
 |---|---|---|
-| **Display** | **Weight unit source**: **App** uses the unit below, **Aircraft** follows ProSim's weight unit. **Weight unit**: only what the pages show; values are stored in kg. **Split-flap animation**: the moving letters in the header. | **App**, kg, on |
-| **Loadsheets** | **Preliminary loadsheet when refuel starts**. **Final loadsheet when boarding completes**, after the **Final loadsheet delay**. **Preliminary loadsheet before departure time** adds a second moment for the preliminary one. **Send final figures to the MCDU** puts ZFW, ZFWCG and block fuel into INIT B for you. | On. On, `90` to `150` s. Off. Off. |
-| **Last-Minute Changes** | **Last-minute change check**: compares the load on board with the final loadsheet before departure. Limits: **Max passenger difference**, **Max weight difference**, **Max MAC shift**. | Off; `4`, `300` kg, `0.5` % |
-| **Aircraft limits** | The wind limits for the Takeoff and Landing pages, the briefings and the FO's wind check: **Max crosswind, takeoff**, **Max crosswind, landing**, **Max crosswind, wet runway**, **Max tailwind, takeoff**, **Max tailwind, landing**. They are advice; they do not stop a takeoff or a landing. | `38`, `38`, `33`, `15`, `15` kt |
-| **Fuel decision** | **Fuel decision at dispatch**: after the flight plan import the FO reads the destination forecast and asks "take it?" when holding fuel is advised. **Holding burn** is the fuel flow used for it. | Off; `2200` kg/h |
-| **Diversion** | **Diversion workflow**: the pages, the weather, the briefing and the GSX gate follow a new destination. | Off |
-| **Flight Status card** | **Tile layout** shows the saved order of the Flight Status tiles; **Reset** puts the default order back. The other four fields are tuning fields. | default order |
-| **After a restart in flight** | **Remember the flight across a restart**: when the app starts again in the same flight, it takes back the flight plan, the times, the fuel log and the minima. **Ignore a saved flight older than** sets the limit. | On; `18` h |
-| **Checklists** | **Allow manual ticks**: you may tick automatically checked lines by hand on the Checklists page. | Off |
+| **Units & Display** (Setup → Appearance & Units) | **Weight unit source**: **App** uses the unit below, **Aircraft** follows ProSim's weight unit. **Weight unit**: only what the pages show; values are stored in kg. **Split-flap animation**: the moving letters in the header. | **App**, kg, on |
+| **Loadsheets** (Before Flight → Loadsheet & Fuel) | **Preliminary loadsheet when refuel starts**. **Final loadsheet when boarding completes**, after the **Final loadsheet delay**. **Preliminary loadsheet before departure time** adds a second moment for the preliminary one. **Send final figures to the MCDU** puts ZFW, ZFWCG and block fuel into INIT B for you. | On. On, `90` to `150` s. Off. Off. |
+| **Last-Minute Changes** (Before Flight → Loadsheet & Fuel) | **Last-minute change check**: compares the load on board with the final loadsheet before departure. Limits: **Max passenger difference**, **Max weight difference**, **Max MAC shift**. | Off; `4`, `300` kg, `0.5` % |
+| **Wind and Runway Limits** (Flight Deck → Placards, Limits & Approach Gates) | The wind limits for the Takeoff and Landing pages, the briefings and the FO's wind check: **Max crosswind, takeoff**, **Max crosswind, landing**, **Max crosswind, wet runway**, **Max tailwind, takeoff**, **Max tailwind, landing**. They are advice; they do not stop a takeoff or a landing. | `38`, `38`, `33`, `15`, `15` kt |
+| **Fuel decision** (Before Flight → Loadsheet & Fuel) | **Fuel decision at dispatch**: after the flight plan import the FO reads the destination forecast and asks "take it?" when holding fuel is advised. **Holding burn** is the fuel flow used for it. | Off; `2200` kg/h |
+| **Diversion** (Before Flight → Flight Plan (OFP)) | **Diversion workflow**: the pages, the weather, the briefing and the GSX gate follow a new destination. | Off |
+| **Flight Status card** (Setup → Appearance & Units) | **Tile layout** shows the saved order of the Flight Status tiles; **Reset** puts the default order back. The other four fields are tuning fields. | default order |
+| **After a restart in flight** (Before Flight → Flight Plan (OFP)) | **Remember the flight across a restart**: when the app starts again in the same flight, it takes back the flight plan, the times, the fuel log and the minima. **Ignore a saved flight older than** sets the limit. | On; `18` h |
+| **Checklists** (Flight Deck → Checklists) | **Allow manual ticks**: you may tick automatically checked lines by hand on the Checklists page. | Off |
 
 Grey fields belong to a switch that is off: tick the switch first. For a first flight
 leave everything as it is. Only if you fly in pounds, choose `lb` in **Weight unit**.
@@ -265,7 +264,7 @@ cabin belongs to the leg before and reads *Not called*.
 - [Using the app](02-using-the-app.md): the settings menu, phone notifications, themes.
 - [The app on a tablet](07-tablet-install.md): HTTPS, home-screen app, keeping the screen on.
 - [GSX settings](20-gsx-settings.md): the Ground Services settings a profile keeps.
-- [Screen & FOV](14-screen-fov.md): your screens; not the Display & Flight Data page.
+- [Screen & FOV](14-screen-fov.md): your screens; not the unit cards of this chapter.
 - [Settings reference](04-settings-reference.md) and [Troubleshooting](05-troubleshooting.md).
 
 ---

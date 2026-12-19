@@ -89,7 +89,7 @@ On the **Stream Deck PC**, drag a **Camera View** key onto a page and pick the v
 | Key says **re-pair** | The token was changed. Paste a fresh onboarding link into any key's settings. |
 | Key says **API off** | **Command API** is off on the sim PC: Settings → Setup → **Stream Deck & External Tools**. The keys recover by themselves once it is on. |
 | Key says **not found** | The switch line or the view was renamed or removed in ProsimCompanion. Pick again. |
-| Key says **switches off** | Settings → Cockpit Switches: the tick box **Cockpit switches** is off. The key still shows the state; every press is refused. |
+| Key says **switches off** | Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views: the tick box **Cockpit switches** is off. The key still shows the state; every press is refused. |
 | Key says **relay off** | Settings → Setup → **vJoy relay** is switched off. Switch it on and save. |
 | Key says **prosim away** / **no value** | ProSim is not connected, or it has not sent this switch's value yet. |
 | Amber ring + a reason | ProsimCompanion refused the press; the reason is the app's own words. |

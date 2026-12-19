@@ -6,8 +6,19 @@ the arrival. All of this is set under **Settings → Ground Services**. This cha
 what to set first, and then walks through each menu item with the few settings that matter.
 The app adds no cost; you need GSX Pro (version 4 or later) installed in MSFS.
 
-In every version since **0.3.0-beta.30**. The **Voices** item, the **Beacon Sequence Steps**
-card and **Release the steering after pushback** arrived in **1.0.0-rc.6**.
+In every version since **0.3.0-beta.30**. The **Ground Voices** page (first named Voices), the **Beacon Sequence Steps** card and **Release the steering after pushback** arrived in **1.0.0-rc.6**. Since **1.0.0-rc.20** the menu has eight pages; the table shows where each part of this chapter is.
+
+| Part of this chapter | Page under **Settings → Ground Services** |
+|---|---|
+| Status, Operators & Hubs, Connection & Timeouts | **GSX Link & Operators** |
+| Departure Services, Cold & Dark Check | **Departure Services** |
+| SimBrief / VDGS | Not in this group: **Settings → Before Flight → Flight Plan (OFP)** |
+| Refuel & Boarding, Passengers | **Refuel & Boarding** |
+| Doors & Jetway, Ground Equipment | **Doors, Jetway & Equipment** |
+| GSX Questions, De-icing from the weather | **De-icing & GSX Questions** |
+| Pushback | **Pushback** |
+| Arrival | **Arrival** (the card **Fuel memory** is on **Settings → Before Flight → Loadsheet & Fuel**) |
+| Voices | **Ground Voices** |
 
 ![Ground Services, the Status page](../img/gsx.png)
 
@@ -28,7 +39,7 @@ the app follows by itself. There is no port field in the app.
 
 1. **ProSim does the same job.** ProSim has its own door logic, automatic ground power and
    datalink loading. With those on, doors reopen and fuel or passengers load twice. Open
-   **Settings → Setup**, card **ProSim Setup Check**, and press **Apply recommended** when
+   **Settings → Setup → Connections**, card **ProSim Setup Check**, and press **Apply recommended** when
    it shows amber rows.
 2. **The INT/RAD switch.** By default the INT/RAD rocker set to INT on either audio panel
    calls the next ground service. If your panel or audio bridge keys the interphone
@@ -39,11 +50,11 @@ then stores the Ground Services settings in that profile.
 
 ## Set it up: the first five minutes
 
-1. Open **Settings → Setup**. In the card **Features**, check that **GSX ground services**
+1. Open **Settings → Setup → Connections**. In the card **Features**, check that **GSX ground services**
    is ticked (it is by default). With it off the pages stay, but nothing runs.
 2. On the same page, look at **ProSim Setup Check** and clear any amber rows.
 3. Open **Settings → Ground Services → Departure Services**
-   (`http://localhost:5320/settings/gsx/departure`).
+   (`http://localhost:5320/settings/ground/departure`).
 4. Check that **Ground automation** is ticked (default: on).
 5. Tick **Auto-start departure services** if you want the services to start by themselves
    once the aircraft is ready. It is off by default: you then press **Start departure
@@ -61,8 +72,8 @@ does not repeat it.
 ## Status
 
 The live page, not a settings page: is GSX connected, what is the automation doing, and
-why. It is the first item, **Settings → Ground Services → Status**
-(`http://localhost:5320/settings/gsx`).
+why. It is the first item, **Settings → Ground Services → GSX Link & Operators**
+(`http://localhost:5320/settings/ground/link`).
 
 - **Status** card: **Readiness** must read `Ready`. **Airport** and **Gate context** show
   where GSX thinks you are. **GSX plan** shows the flight plan GSX itself has loaded
@@ -432,7 +443,7 @@ One place to silence the voices that talk about ground services.
   runs on, and questions that need your answer are still asked.
 - **Voice requests for ground services** (on): lets you say *"request boarding"*,
   *"cockpit to ground"* or *"request pushback"*.
-- Below these, each voice has its own switch; the crew ones are also on **Crew & Company**.
+- Below these are the two advisories of the First Officer. The switches of the ground crew and of the purser are on **Settings → Voice & Crew → Ground Crew** and **Cabin Crew**; the page has a link to each. The question switches are on **De-icing & GSX Questions**.
 
 **Check it:** untick **Ground service voices**, save, and run a service. It runs, and nobody
 reports it.
@@ -470,7 +481,7 @@ page. The texts below are what you will read there, or hear.
 | The FO says "Captain, ground did not pick up the … call. Check the GSX menu and call it again." | GSX dropped the call, often because one of its menus was open. | Close the GSX menu. Call the service again. |
 | The FO says "Captain, GSX has not found our stand yet, and its menu won't open for me." | GSX names your stand only once its menu has been opened. | Open the GSX menu once from the MSFS toolbar. |
 | The FO says "Captain, GSX doesn't recognise our parking position — restarting won't help." | GSX does not know the stand you are on. | As the FO says: select the stand in the GSX menu, or reposition the aircraft. |
-| Doors reopen, ground power connects by itself, fuel or passengers load twice | ProSim's own options do the same job. | **Settings → Setup → ProSim Setup Check**, **Apply recommended**. |
+| Doors reopen, ground power connects by itself, fuel or passengers load twice | ProSim's own options do the same job. | **Settings → Setup → Connections → ProSim Setup Check**, **Apply recommended**. |
 | The interphone microphone is keyed whenever you call a service from the cockpit | Your panel keys the microphone on INT. | Untick **Hardware next-service button**, or choose another **Trigger switch**. |
 | After pushback NW STRG DISC stays on and the tiller does nothing | GSX left its "aircraft held" flag set. | Tick **Release the steering after pushback** (it is on by default). |
 

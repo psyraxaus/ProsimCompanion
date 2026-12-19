@@ -84,7 +84,7 @@ procedure for this failure. The first lines of the file explain every field.
 ### Part 2: the settings
 
 1. Open **Settings → Flight Deck → Abnormals & Drills**
-   (`http://localhost:5320/settings/speech/abnormals`).
+   (`http://localhost:5320/settings/flight-deck/abnormals`).
 2. In the card **ECAM Abnormals**, leave **Detect and announce failures** and **Work the
    ECAM line by line** ticked.
 3. In the card **Scenarios**, tick **Enabled**. The other fields unlock.
@@ -193,7 +193,7 @@ The log lines are on the Logs page.
 | Log: "scenarios.json loaded (19 scenarios, 0 verified)" | No entry is marked verified, so no scenario can be picked. | Do "Set it up" part 1. |
 | Log: "ProSim failure API: 691 failures listed; 19 catalogue name(s) not in the list: …" (your numbers differ) | The line names each entry whose `failureName` is not in your ProSim's list. | Correct these names from `prosim-failures.json`. |
 | The file `prosim-failures.json` is not there | ProSim was not connected yet, or the version is older than 1.0.0-rc.6. | Start ProSim, wait for the green **PROSIM** dot, look again. |
-| `SDK FAILURE API N/A` under the SCENARIO row. Log: "This ProSimSDK.dll has no failure API this app binds — scenario mode is off until the SDK matches" | ProSim is not connected, or the ProSim SDK the app uses has no failure list. | Connect ProSim. Check the ProSim SDK folder on **Settings → Setup**. |
+| `SDK FAILURE API N/A` under the SCENARIO row. Log: "This ProSimSDK.dll has no failure API this app binds — scenario mode is off until the SDK matches" | ProSim is not connected, or the ProSim SDK the app uses has no failure list. | Connect ProSim. Check the ProSim SDK folder on **Settings → Setup → Connections**. |
 | The row stays `IDLE` at the gate. Log: "Scenario roll: a quiet leg" | The app decided against a scenario for this flight, or no entry is allowed by your settings. | Normal with `0.1`. For a test use `1`. |
 | The row shows `FAILED`. Log: "… ProSim refused the failure or is unreachable — no further attempt this leg" | The failure name is not in ProSim's list, or ProSim is not reachable. | Correct the name. The next flight tries again. |
 | The row stays `PLANNED` in the right phase. Log: "Scenario … held: below the 1500 ft floor" (or "sterile cockpit", "an abnormal is open", "a drill or ECAM dialogue is running", "the tech log holds a no-go item", "the takeoff or landing roll") | The app waits for a safe moment. | Nothing. It starts when the reason is gone. |

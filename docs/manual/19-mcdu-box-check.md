@@ -37,7 +37,7 @@ When one of these is missing, the FO still reads the page, but does not compare 
 
 ## Set it up
 
-1. Open **Settings → Flight Deck → MCDU** (`http://localhost:5320/settings/speech/mcdu`).
+1. Open **Settings → Flight Deck → MCDU & FO Duties** (`http://localhost:5320/settings/flight-deck/mcdu`).
 2. In the card **MCDU**, leave **Enabled** ticked. It is on by default. With it off, none of
    the MCDU voice features work and the check card is hidden.
 3. **Allow actuation**: off by default. Leave it off if you want the FO to read and report
@@ -65,7 +65,7 @@ Hold your FO push-to-talk key and say one of:
 - *"stop the check"* or *"cancel the check"*: stop it. The FO says *"Check stopped."*
 
 You can also press the **Check the box** button on the **MCDU CHECK** card. The card is at
-the top of **Settings → Flight Deck → MCDU** and on the **INIT** page.
+the top of **Settings → Flight Deck → MCDU & FO Duties** and on the **INIT** page.
 
 ### What the FO does
 
@@ -191,8 +191,7 @@ own side".
 
 ## Check that it works
 
-1. At the gate, with ProSim running and the flight plan loaded, open **Settings → Flight
-   Deck → MCDU** (or the **INIT** page). The **MCDU CHECK** card shows **NOT RUN**.
+1. At the gate, with ProSim running and the flight plan loaded, open **Settings → Flight Deck → MCDU & FO Duties** (or the **INIT** page). The **MCDU CHECK** card shows **NOT RUN**.
 2. Say *"check the box"*. You hear *"Checking the box."*, the card shows **CHECKING…**, and
    the pages on the FO's MCDU change.
 3. After about a minute you hear the report. The card shows **CHECKED** with the time, and
@@ -205,7 +204,7 @@ own side".
 | There is no **MCDU CHECK** card | **Enabled** is unticked in the **MCDU** card. | Tick it and **Save**. |
 | The FO says "Unable — I can't see the M C D U. ProSim is not sending its display." | The app gets no MCDU screen from ProSim. | Start ProSim and wait until the app shows it as connected. |
 | Under the button: "The MCDU is off in Settings, or its display is not arriving from ProSim." | The same, when you pressed the button. | The same. |
-| Under the button: "The voice First Officer is not running." | The voice FO is switched off. | Switch it on under **Settings → Voice First Officer**. |
+| Under the button: "The voice First Officer is not running." | The voice FO is switched off. | Switch it on under **Settings → Voice & Crew → First Officer**. |
 | The FO says "Still checking." | A check is already running. | Wait for the report, or say *"stop the check"*. |
 | The FO says "Unable to finish the check — I lost the M C D U." | A page key was not accepted, because the MCDU screen went away during the check. | Check that ProSim is still connected, then start again. |
 | The FO says "I could not read …" for a page | The FO does not recognise the layout of that page. | Check that page yourself. If it happens at the gate every time, send a diagnostics export. |

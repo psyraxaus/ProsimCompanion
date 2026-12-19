@@ -11,7 +11,7 @@ Available from **0.5.0-rc.12**.
 ## Before you start
 
 **How the app picks a voice.** Every voice names its provider: you pick
-the First Officer and the crew voices on **Settings → Voice First Officer → Voices** from
+the First Officer and the crew voices on **Settings → Voice & Crew → Voices** from
 one list over every connected provider, and the provider you picked speaks that role. So an
 ElevenLabs First Officer works even with a Kokoro server configured — Kokoro then only
 covers when ElevenLabs is down, over budget or not answering, with its own fallback voice.
@@ -22,7 +22,7 @@ The full walk-through is [chapter 10](10-voices.md). Two things to know:
   each provider (*Healthy*, *Cooling down*, *Disabled*) with a short detail. The voice that
   spoke last is on **Diagnostics**, page **VOICE**; the reason for a failure is on the
   **Logs** page.
-- **Local only** (Settings → Voice First Officer → General) switches every network voice
+- **Local only** (Settings → Voice & Crew → First Officer) switches every network voice
   off, ElevenLabs included. Leave it unticked.
 
 **Which ElevenLabs plan.** Figures from elevenlabs.io/pricing in October 2026 — check the
@@ -43,8 +43,8 @@ Creator is the realistic choice.
 
 1. **Get your API key.** Sign in at <https://elevenlabs.io>, open your profile, then
    **API keys**, and create a key. Copy it.
-2. In ProsimCompanion open **Settings → Voice First Officer → Voice Providers** and pick the
-   **ElevenLabs** tab (`http://localhost:5320/settings/speech/providers/elevenlabs`).
+2. In ProsimCompanion open **Settings → Voice & Crew → Voices** and pick the
+   **ElevenLabs** tab (`http://localhost:5320/settings/crew/voices/elevenlabs`).
 3. Paste the key into **API key**. The other fields unlock.
 4. Press **Refresh voices**. The ElevenLabs premade voices are read with the key, each with
    its accent and gender. Pick a **Fallback voice** — the voice ElevenLabs uses when it covers
@@ -61,7 +61,7 @@ ElevenLabs is active as soon as the key and a voice id are both saved. No restar
 
 ## Check that it works
 
-1. Open **Settings → Voice First Officer → Status**.
+1. Open **Settings → Voice & Crew → First Officer**.
 2. In the **TTS Providers** table find the `elevenlabs` row and press **Test**. The test
    speaks with ElevenLabs only, in the **Fallback voice** of the ElevenLabs tab — there is
    no fallback, so if you hear the voice, it works.
@@ -93,7 +93,7 @@ The **TTS** dot in the footer of every page shows Kokoro only (hold the mouse ov
 ## Crew voices
 
 The purser, the company voice and the ground crew each have their own dropdown on
-**Settings → Voice First Officer → Voices**, listing every connected provider's voices.
+**Settings → Voice & Crew → Voices**, listing every connected provider's voices.
 Pick any voice from the "ElevenLabs · …" groups; the voice names its provider, so ElevenLabs
 speaks that crew member even while Kokoro speaks the First Officer (and the other way round).
 If ElevenLabs is down or over budget, the chain covers with the next provider's fallback
