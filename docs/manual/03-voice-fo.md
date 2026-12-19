@@ -539,6 +539,8 @@ comes from MSFS, not from the PC clock, and when MSFS is not running the FO open
   bear on the landing — MEL category A or B, or anything about brakes, gear, spoilers,
   reversers, autobrake or anti-skid (Settings → Crew & Company → Tech Log & Logbook →
   **Open items in the briefings**).
+- The briefings say an ILS ident letter by letter in spelling words: *"I L S Uniform Sierra
+  Alpha"*, not the ident as a word.
 - **After the briefing** the FO asks *"Any questions, captain?"*. Say *"no questions"* (or
   *"no"*, *"nothing"*) and the FO closes with *"Briefing complete."*; ask something and the FO
   answers it, then asks *"Anything else, captain?"* (three questions at most); a minute of

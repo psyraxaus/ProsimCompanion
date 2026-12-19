@@ -50,6 +50,34 @@ public static class NatoPhonetics
         return upper is >= 'A' and <= 'Z' ? LetterWords[upper - 'A'] : null;
     }
 
+    /// <summary>Every letter as its NATO word and every digit as its ICAO word: "USA" →
+    /// "Uniform Sierra Alpha", "IMEA" → "India Mike Echo Alpha" (rc.20, CG). For a navaid or
+    /// ILS ident, which is a code and never a word — <see cref="SpeakIdentifier"/> keeps a
+    /// run of three letters as it is (a SID name), and the briefing then said "ILS USA".
+    /// Other characters are dropped; empty for null or blank.</summary>
+    public static string SpellAll(string? ident)
+    {
+        if (string.IsNullOrWhiteSpace(ident))
+        {
+            return "";
+        }
+
+        var parts = new List<string>();
+        foreach (var c in ident)
+        {
+            if (c is >= '0' and <= '9')
+            {
+                parts.Add(DigitWords[c - '0']);
+            }
+            else if (Word(c) is { } word)
+            {
+                parts.Add(word);
+            }
+        }
+
+        return string.Join(' ', parts);
+    }
+
     /// <summary>Spoken form of a single-letter string ("M" → "Mike"). Null stays null (so
     /// omit-blank fact lines keep omitting); anything longer than one letter passes through
     /// unchanged rather than being mangled.</summary>

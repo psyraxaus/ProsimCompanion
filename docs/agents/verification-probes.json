@@ -7769,6 +7769,22 @@
         "Also: a 'voice.unmatched' with reason 'reject', not suppressed, within 15 s after a 'speech.spoken' whose letters it shares at 75 % or more, is a miss of the rule - report it."
       ],
       "notes": "Commit CF part 3 (rc.20; working default, no option; unverified live). Flight 2026-12-18 23:38:15Z: FO 'De-icing complete — packs on, ditching off.'; 23:38:24Z the captain's repeat was transcribed 'Paxson Ditchingoff.', the intent tier answered NONE and the FO said 'Didn't catch that.'. PilotEchoRule.Match (letters only, approximate match inside the line, MinSimilarity 0.75, MinLetters 10, Window 15 s, lines with outcome Spoken / Segment) runs first in UtteranceRouter.TryIdleMissFirstTiers, before the language model. It is not the SelfEchoGuard (the FO's own voice at the microphone). Event confirmed against the Record call: 'voice.pilot-echo' { heard, line, similarity, ageMs } in UtteranceRouter.TryPilotEcho."
+    },
+    {
+      "id": "briefing-ils-ident-spelled-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "For every 'briefing.spoken' whose narrative names the ILS ('ILS', 'I L S' or 'localizer'): take the words between that mention and 'on' / 'frequency' / the next comma. assert-absent: one upper-case token of 2 to 4 letters there (the ident as a code, for example 'ILS USA on'), or the same letters with spaces, dots or hyphens ('U S A', 'U.S.A.').",
+        "assert-present in the same place: 2 to 4 NATO spelling words in a row (for example 'Uniform Sierra Alpha'). A narrative that names the ILS frequency and no ident is a pass.",
+        "Human: the FO said the ident letter by letter in spelling words."
+      ],
+      "notes": "Commit CG (rc.20; working default, no option; unverified live). Flight 2026-12-18 23:11:19Z ESSA departure briefing (language model): 'ILS USA on one one one decimal three five, glideslope three degrees.' Cause: BriefingComposer.FactBlock gave the model the raw ident ('- ILS identifier: USA') and the arrival template wrote it raw too; NatoPhonetics.SpeakIdentifier keeps a run of three letters (a SID name) and was not used for it. Fix: NatoPhonetics.SpellAll (every letter and digit), used in the template sentence 'ILS <words>, frequency ...' and in the fact line 'ILS identifier (say exactly these words)'; the system prompt says the ident is a code; BriefingComposer.SpellIlsIdent rewrites an ident the model still wrote as a code, with spaces, dots or hyphens, in a sentence that names the ILS or the localizer (BriefingService: the streamed sentences and the whole non-streamed narrative). An ident that reads 'ILS' is not rewritten. No new event: the probe reads the narrative of 'briefing.spoken'."
     }
   ]
 }

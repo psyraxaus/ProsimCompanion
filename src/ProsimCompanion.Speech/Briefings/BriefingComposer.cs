@@ -188,7 +188,9 @@ public static class BriefingComposer
 
             if (f.Nav is { IlsIdent: { } ilsIdent, IlsFrequencyMhz: { } ilsFrequency })
             {
-                s.Add(new("ils", $"ILS {ilsIdent}, frequency {ilsFrequency:0.00}.") { Numbers = [ilsFrequency] });
+                // The ident is a code: every letter as its NATO word (rc.20, CG; ESSA
+                // 2026-12-18: "ILS USA on one one one decimal three five").
+                s.Add(new("ils", $"ILS {Core.Speech.NatoPhonetics.SpellAll(ilsIdent)}, frequency {ilsFrequency:0.00}.") { Numbers = [ilsFrequency] });
             }
 
             if (f.Nav.GlideSlopeAngle is { } glideSlope)
@@ -570,12 +572,49 @@ public static class BriefingComposer
             + "speeds normally. Speak single letters as their NATO phonetic words: 'information "
             + "Mike' (never 'information M'), 'VOLA three Victor' (never 'VOLA3V'). "
             + "Say runway letters as words: L is 'left', R is 'right', C is 'center'; use the 'say:' "
-            + "form given in the facts."
+            + "form given in the facts. The ILS identifier is a code, never a word: say it with the "
+            + "words given in the facts ('I L S India Mike Echo Alpha')."
             + (timeOfDay is { Length: > 0 } word
                 ? $" It is {word} at the aircraft. Your first words must be exactly '{Core.Aircraft.TimeOfDayGreeting.Phrase(word)}, Captain.'"
                   + " — no other time-of-day word."
                 : " The time of day at the aircraft is unknown. Open with 'Captain,' and use no "
                   + "time-of-day greeting at all — never guess morning, afternoon or evening.");
+
+    private static readonly Regex MentionsIls = new(
+        @"\bI\s?L\s?S\b|\blocali[sz]er\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>Deterministic guard on the ILS ident (rc.20, CG): the model is given the
+    /// spelled words and told to use them, and this is the belt to that brace. In a sentence
+    /// that names the ILS (or the localizer), the ident written as a code ("USA"), with spaces
+    /// ("U S A") or with dots ("U.S.A.") becomes its NATO words. Upper case only: "usa" in
+    /// another word is never touched. Any other sentence is returned unchanged. Pure.</summary>
+    public static string SpellIlsIdent(string sentence, string? ilsIdent)
+    {
+        ArgumentNullException.ThrowIfNull(sentence);
+        var ident = ilsIdent?.Trim().ToUpperInvariant() ?? "";
+        // An ident that reads "ILS" cannot be told from the word: left to the facts and the prompt.
+        if (ident.Length < 2 || ident == "ILS" || !ident.All(char.IsAsciiLetterOrDigit) || !MentionsIls.IsMatch(sentence))
+        {
+            return sentence;
+        }
+
+        // "USA", "U S A", "U.S.A", "U-S-A": the letters in order with at most one separator
+        // between two of them, as a whole word.
+        var letters = string.Join(@"[\s.\-]?", ident.Select(c => Regex.Escape(c.ToString())));
+        var pattern = new Regex($@"(?<![A-Za-z0-9]){letters}\.?(?![A-Za-z0-9])", RegexOptions.CultureInvariant);
+        var spelled = Core.Speech.NatoPhonetics.SpellAll(ident);
+        return pattern.Replace(sentence, match =>
+        {
+            var compact = new string([.. match.Value.Where(char.IsAsciiLetterOrDigit)]);
+            if (compact.Length != ident.Length)
+            {
+                return match.Value;
+            }
+
+            // A sentence end that was the ident's last dot stays a sentence end.
+            return match.Value.EndsWith('.') && match.Index + match.Length == sentence.Length ? spelled + "." : spelled;
+        });
+    }
 
     private static readonly Regex GreetingOpening = new(
         @"^\s*Good\s+(morning|afternoon|evening|day)\b[,.!]?\s*",
@@ -649,7 +688,7 @@ public static class BriefingComposer
         Line("AIRAC", f.Nav.AiracCycle);
         Line("Runway true heading (deg)", f.Nav.RunwayTrueHeading?.ToString("0", CultureInfo.InvariantCulture));
         Line("Runway length (ft)", f.Nav.RunwayLengthFt?.ToString("0", CultureInfo.InvariantCulture));
-        Line("ILS identifier", f.Nav.IlsIdent);
+        Line("ILS identifier (say exactly these words)", Core.Speech.NatoPhonetics.SpellAll(f.Nav.IlsIdent));
         Line("ILS frequency (MHz)", f.Nav.IlsFrequencyMhz?.ToString("0.00", CultureInfo.InvariantCulture));
         Line("Glideslope (deg)", f.Nav.GlideSlopeAngle?.ToString("0.0", CultureInfo.InvariantCulture));
         Line("Transition altitude (ft)", f.Nav.TransitionAltitudeFt?.ToString("0", CultureInfo.InvariantCulture));

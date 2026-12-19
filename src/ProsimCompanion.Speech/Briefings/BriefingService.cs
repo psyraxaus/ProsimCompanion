@@ -269,14 +269,17 @@ public sealed class BriefingService : IVoiceFeature, IDisposable
                 {
                     // The sim-clock greeting is pinned here as well as in the prompt
                     // (2026-10-29: the model copied the prompt's example word twice).
-                    Rewrite = sentence => BriefingComposer.FixGreeting(sentence, facts.TimeOfDay),
+                    // And the ILS ident as its NATO words (rc.20, CG).
+                    Rewrite = sentence => BriefingComposer.SpellIlsIdent(
+                        BriefingComposer.FixGreeting(sentence, facts.TimeOfDay), facts.Nav.IlsIdent),
                 }).ConfigureAwait(false);
                 _eventLog.Record("briefing.spoken", new { departure, narrative = result.Text, streamed = true, timeOfDay = facts.TimeOfDay });
                 AskForQuestionsAfter(AskForThreats(facts), departure);
                 return;
             }
 
-            var narrative = BriefingComposer.FixGreeting(await ComposeAsync(facts).ConfigureAwait(false), facts.TimeOfDay);
+            var narrative = BriefingComposer.SpellIlsIdent(
+                BriefingComposer.FixGreeting(await ComposeAsync(facts).ConfigureAwait(false), facts.TimeOfDay), facts.Nav.IlsIdent);
             if (epilogue.Count > 0)
             {
                 narrative = string.Join(" ", epilogue.Prepend(narrative));

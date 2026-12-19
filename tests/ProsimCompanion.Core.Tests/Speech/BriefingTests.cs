@@ -113,7 +113,7 @@ public sealed class BriefingTests
 
         var text = BriefingComposer.Template(facts);
         Assert.EndsWith("Minimums, decision altitude three two zero feet.", text, StringComparison.Ordinal);
-        Assert.Contains("ILS IMEA, frequency 110.30.", text, StringComparison.Ordinal);
+        Assert.Contains("ILS India Mike Echo Alpha, frequency 110.30.", text, StringComparison.Ordinal);
     }
 
     [Fact]
