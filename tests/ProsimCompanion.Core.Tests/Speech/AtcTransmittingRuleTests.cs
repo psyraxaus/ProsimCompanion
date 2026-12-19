@@ -24,7 +24,7 @@ public sealed class AtcTransmittingRuleTests
         public Rig(bool readable = true)
         {
             Watch = new AtcRadioWatch(NullLogger<AtcRadioWatch>.Instance, Sim, () => Now);
-            Rule = new AtcTransmittingRule(() => On, Watch.Judge, Released.Add, () => Now);
+            Rule = new AtcTransmittingRule(() => On, Watch.Judge, Released.Add, () => Now, () => Watch.LastAtcTextUtc);
             Core = new SpeechArbiterCore([Rule]);
             _ = Watch.Sample(); // opens the subscriptions
             if (readable)
@@ -299,6 +299,56 @@ public sealed class AtcTransmittingRuleTests
 
         Assert.Null(result.PreWait);
         Assert.InRange(result.Waited, RadioClearGate.Settle - TimeSpan.FromMilliseconds(50), TimeSpan.FromSeconds(2));
+    }
+
+    // ---- rc.20, CJ: was the wait for a call to us, or for other traffic? ----
+
+    [Fact]
+    public void AWaitForOtherTraffic_SaysNoAtcTextInTheWait()
+    {
+        var rig = new Rig();
+        rig.At(-120).AtcText("Testair four two one, taxi via Yankee.");   // an old text: not of this wait
+        rig.At(0).AtcTalks(true);
+        rig.Enqueue("Transponder, set", SpeechPriority.Normal, "checklist");
+        Assert.Null(rig.Take());
+
+        rig.At(5).AtcTalks(false);
+        Assert.Equal("Transponder, set", rig.At(6).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("released", release.Outcome);
+        Assert.False(release.AtcTextDuringWait);
+    }
+
+    [Fact]
+    public void TheFlightsCapCase_TheTextCameLateInTheWait_SoItWasACallToUs()
+    {
+        // 2026-12-18 23:50:14Z: the radio is busy for 21.2 s; the text comes 15.7 s after the start.
+        var rig = new Rig();
+        rig.At(0).AtcTalks(true);
+        rig.Enqueue("ECAM memo, takeoff no blue", SpeechPriority.Normal, "checklist");
+        Assert.Null(rig.Take());
+        rig.At(15.7).AtcText("Testair four two one, new instructions: taxi to holding point runway one nine left.");
+        Assert.Null(rig.At(19.9).Take());
+
+        Assert.Equal("ECAM memo, takeoff no blue", rig.At(20.4).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("max-wait", release.Outcome);
+        Assert.True(release.AtcTextDuringWait);
+    }
+
+    [Fact]
+    public void AWaitThatStartsInTheRiseWindowOfANewText_CountsThatText()
+    {
+        var rig = new Rig();
+        rig.At(0).AtcText("Testair four two one, hold position.");
+        rig.At(1).Enqueue("Parking brake, set", SpeechPriority.Normal, "checklist");
+        Assert.Null(rig.Take());
+
+        Assert.Equal("Parking brake, set", rig.At(3.5).Take());
+
+        Assert.True(Assert.Single(rig.Released).AtcTextDuringWait);
     }
 
     // ---- the judge ----

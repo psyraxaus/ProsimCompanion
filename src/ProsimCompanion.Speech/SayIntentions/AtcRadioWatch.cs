@@ -131,6 +131,18 @@ public sealed class AtcRadioWatch : IDisposable
         }
     }
 
+    /// <summary>When the comms-history poll last saw a new ATC text for this aircraft; null = none.</summary>
+    public DateTimeOffset? LastAtcTextUtc
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _textAtUtc;
+            }
+        }
+    }
+
     /// <summary>The radio now.</summary>
     public AtcRadioSample Sample()
     {

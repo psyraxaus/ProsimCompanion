@@ -7,7 +7,11 @@ namespace ProsimCompanion.Speech.Arbiter;
 /// ran out and the line was spoken over a busy frequency.</param>
 /// <param name="Basis">Why it first waited (<c>lvar</c>, <c>settle</c>, <c>rise-window</c>,
 /// <c>text-estimate</c>).</param>
-public sealed record AtcWaitRelease(SpeechRequest Request, TimeSpan Waited, string Outcome, string Basis);
+/// <param name="AtcTextDuringWait">rc.20, CJ: an ATC text for this aircraft arrived in the
+/// wait (or in the 3 s before it). False = the frequency was busy with other traffic, as far
+/// as the app can tell: SayIntentions gives the text late, on 2026-12-18 15.7 s after the
+/// audio of a 21 s instruction started. Logging only; the rule does not use it.</param>
+public sealed record AtcWaitRelease(SpeechRequest Request, TimeSpan Waited, string Outcome, string Basis, bool AtcTextDuringWait = false);
 
 /// <summary>
 /// While ATC transmits on COM1, cockpit speech waits (2026-12-19, option
@@ -70,17 +74,21 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
     private readonly Func<(bool Hold, string Basis)> _atcTalking;
     private readonly Action<AtcWaitRelease>? _released;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly Func<DateTimeOffset?>? _lastAtcText;
     private readonly ConditionalWeakTable<SpeechRequest, Wait> _waits = [];
 
     /// <param name="enabled">Live "the option is on" accessor.</param>
     /// <param name="atcTalking">Live "ATC is talking now, and why" accessor
     /// (<see cref="SayIntentions.AtcRadioWatch.Judge"/>).</param>
     /// <param name="released">Told once for each line that waited, when it is let go.</param>
+    /// <param name="lastAtcText">When the last ATC text for this aircraft was seen
+    /// (<see cref="SayIntentions.AtcRadioWatch.LastAtcTextUtc"/>), for the telemetry only.</param>
     public AtcTransmittingRule(
         Func<bool> enabled,
         Func<(bool Hold, string Basis)> atcTalking,
         Action<AtcWaitRelease>? released = null,
-        Func<DateTimeOffset>? clock = null)
+        Func<DateTimeOffset>? clock = null,
+        Func<DateTimeOffset?>? lastAtcText = null)
     {
         ArgumentNullException.ThrowIfNull(enabled);
         ArgumentNullException.ThrowIfNull(atcTalking);
@@ -88,6 +96,7 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
         _atcTalking = atcTalking;
         _released = released;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _lastAtcText = lastAtcText;
     }
 
     public string Name => "atc-transmitting";
@@ -165,7 +174,9 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
         wait.Reported = true;
         try
         {
-            _released?.Invoke(new AtcWaitRelease(request, now - wait.SinceUtc, outcome, wait.Basis));
+            var text = _lastAtcText?.Invoke();
+            var during = text is { } seen && seen >= wait.SinceUtc - SayIntentions.AtcTalkJudge.RiseWindow && seen <= now;
+            _released?.Invoke(new AtcWaitRelease(request, now - wait.SinceUtc, outcome, wait.Basis, during));
         }
         catch
         {

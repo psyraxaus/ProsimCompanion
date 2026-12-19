@@ -111,7 +111,8 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             new AtcTransmittingRule(
                 () => atcRadio is not null && sayIntentions?.CurrentValue is { Enabled: true, WaitForAtcBeforeSpeaking: true },
                 () => atcRadio?.Judge() ?? (false, "unknown"),
-                OnAtcWaitReleased),
+                OnAtcWaitReleased,
+                lastAtcText: () => atcRadio?.LastAtcTextUtc),
         ]);
         _store.Update(s => s with { Enabled = options.CurrentValue.Enabled });
         _pump = Task.Run(PumpAsync);
@@ -138,6 +139,7 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             waitedMs = (int)release.Waited.TotalMilliseconds,
             outcome = release.Outcome,
             basis = release.Basis,
+            atcTextDuringWait = release.AtcTextDuringWait,
         });
     }
 

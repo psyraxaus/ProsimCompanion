@@ -7872,6 +7872,33 @@
         "Human: with ProSim up, the start ding was ProSim's chime, once; it came a few seconds after the app start, not at once."
       ],
       "notes": "Commit CI (rc.20; working default, no option; unverified live). 2026-12-19 (local 09:39, 09:52, 09:57): three app starts, each start ding 80 ms after 'Connecting to ProSim', each fell back with the warning 'CALLS FWD press for the cabin chime failed' and the stack trace of InvalidOperationException 'ProSim is not connected'. LEAD confirmed in the log. CabinDingService waits for ConnectionStatusStore Subsystems.Prosim = Connected (poll 500 ms, StartupProsimWait 60 s) before the start ding only; the final-loadsheet ding never waits. CabinChime.RingAsync reads the connection before the press: not connected = no press, one INFO line per episode with no exception, synth chime, 'fallbackReason' 'prosim-not-connected'; a press that throws keeps the warning, 'fallbackReason' 'press-failed'. Side effect: with ProSim off, the start ding comes 60 s after the app start."
+    },
+    {
+      "id": "atc-wait-chatter-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "speech.atc-wait",
+        "fields": [
+          "waitedMs",
+          "outcome",
+          "basis",
+          "atcTextDuringWait"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Only with sayIntentions.waitForAtcBeforeSpeaking on (default off). No 'speech.atc-wait': report 'option off' or 'not exercised'.",
+        "assert-present: every 'speech.atc-wait' has 'atcTextDuringWait'.",
+        "Session: report two groups, atcTextDuringWait false (other traffic) and true (a call to this aircraft): the count, the median and the largest 'waitedMs', and the count of outcome 'max-wait' in each group.",
+        "Finding to report, not a failure: a 'max-wait' with atcTextDuringWait false (a line held 20 s by other traffic). Two or more on one flight = bring back the proposal of a shorter cap for chatter (scratchpad report CJ, Option 2).",
+        "Caution: false can be a call to this aircraft whose text came after the wait ended. Check: a 'sayintentions.atc-line' within 20 s after the event."
+      ],
+      "notes": "Commit CJ (rc.20; logging only, the rule is not changed; unverified live). Study of the flight of 2026-12-18 (ESSA): 67 busy periods of L:SIAI_COM1_RECEIVING in 62 minutes (median 5.0 s, gaps median 2.5 s), 65 with no ATC text for the aircraft; 14 lines waited, median 4.1 s; 13 waited for other traffic (longest 8.2 s); the one 'max-wait' (23:50:34Z, 20.4 s, checklist) was one 21.2 s taxi instruction for the aircraft whose text reached the poll 15.7 s after the audio started. The LEAD 'chatter held a line to the cap' was disproved. A shorter cap 'when no ATC text arrived in the last N s' would have spoken over that instruction, so it was not built (owner: Option 1 with the logging field). AtcTransmittingRule gets lastAtcText (AtcRadioWatch.LastAtcTextUtc); AtcWaitRelease.AtcTextDuringWait = a text seen between the start of the wait minus AtcTalkJudge.RiseWindow (3 s) and the release."
     }
   ]
 }
