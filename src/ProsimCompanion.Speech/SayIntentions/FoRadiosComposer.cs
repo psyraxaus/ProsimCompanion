@@ -291,7 +291,7 @@ public static partial class ReadbackComposer
     /// standard RT: "Push and start approved, face South-East, Speedbird-eight-five-zero.") — a
     /// blank callsign leaves the line as it was.</summary>
     /// <param name="atcText">ATC's line as the comms history gives it (the English form).</param>
-    /// <param name="callsign">Our callsign as SayIntentions writes it ("Finnair-niner-six-two").</param>
+    /// <param name="callsign">Our callsign as SayIntentions writes it ("Testair-niner-seven-two").</param>
     /// <param name="station">The station's long name when known ("Kastrup Tower") — stripped
     /// from the front of the instruction, where SI ATC identifies itself on a check-in reply.</param>
     /// <param name="ourAtisLetter">The ATIS letter we hold for the airport in question (null
@@ -795,7 +795,7 @@ public static partial class ClearedLevelParser
 
 /// <summary>What the FO says when it first calls a new station.</summary>
 /// <param name="Greeting">"Good evening" by the sim's local clock, or null for none.</param>
-/// <param name="Callsign">As SayIntentions writes it ("Finnair-niner-six-two").</param>
+/// <param name="Callsign">As SayIntentions writes it ("Testair-niner-seven-two").</param>
 /// <param name="AltitudeFt">Current altitude.</param>
 /// <param name="ClearedLevel">The last cleared level as <see cref="ClearedLevelParser"/> writes it, or null.</param>
 /// <param name="DistanceToDepartureRunwayNm">Distance to the departure runway strip (owner

@@ -309,7 +309,7 @@ public sealed class RunwayChangeOfferTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Finnair 1898, line up and wait runway 34.")]
+    [InlineData("Testair 1298, line up and wait runway 34.")]
     [InlineData("Runway 34, cleared for takeoff.")]
     public async Task AfterTheLineUpClearance_NoOffer(string atc)
     {

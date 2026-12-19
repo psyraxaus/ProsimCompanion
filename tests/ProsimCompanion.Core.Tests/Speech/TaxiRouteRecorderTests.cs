@@ -6,7 +6,7 @@ namespace ProsimCompanion.Core.Tests.Speech;
 
 /// <summary>
 /// SayIntentions' taxi route out of flight.json (rc.16). The shapes are the live file's after
-/// the LGTS arrival of 2026-12-11 (FIN1897): taxi_route "A, RWY28, A4, D", taxi_path of
+/// the LGTS arrival of 2026-12-11 (TST1297): taxi_route "A, RWY28, A4, D", taxi_path of
 /// {"heading", "point": {"lat", "lon"}} entries, and the origin hold point of EFHK.
 /// </summary>
 public class TaxiRouteRecorderTests
@@ -17,7 +17,7 @@ public class TaxiRouteRecorderTests
         {
           "flight_details": {
             "api_key": "SECRET-KEY-123",
-            "callsign": "Finnair 1897",
+            "callsign": "Testair 1297",
             "current_airport": "LGTS",
             "current_flight": {
               "taxi_route": "A, RWY28, A4, D",
@@ -89,7 +89,7 @@ public class TaxiRouteRecorderTests
     public void NoCurrentFlight_ReadsAsNone_AndNeverThrows()
     {
         Assert.Equal(TaxiRouteReading.None, TaxiRouteReader.Read(default));
-        Assert.Null(Read("{ \"callsign\": \"Finnair 1897\" }").Route);
+        Assert.Null(Read("{ \"callsign\": \"Testair 1297\" }").Route);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class TaxiRouteRecorderTests
 
         Assert.DoesNotContain("SECRET", written, StringComparison.Ordinal);
         Assert.DoesNotContain("api", written, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Finnair", written, StringComparison.Ordinal);       // the callsign is not a taxi field
+        Assert.DoesNotContain("Testair", written, StringComparison.Ordinal);       // the callsign is not a taxi field
         Assert.DoesNotContain("si_orb", written, StringComparison.Ordinal);        // nor taxi_object
     }
 

@@ -8,7 +8,7 @@ namespace ProsimCompanion.Core.Tests.Speech;
 /// advisor had answered "Gate 545W" (the scenery's nearest parking) while GSX showed 545L.</summary>
 public sealed class SayIntentionsDepartureStandTests
 {
-    private const string Callsign = "Finnair-one-three-three-eight";
+    private const string Callsign = "Testair-one-three-four-eight";
     private const string PushIcao = "Ground, {callsign}, stand {gate}, request push and start";
 
     [Fact]
@@ -56,6 +56,6 @@ public sealed class SayIntentionsDepartureStandTests
 
         var text = AtcRequestTemplate.Fill(PushIcao, new AtcRequestValues(Callsign, stand?.Name, null, null, null));
 
-        Assert.Equal("Ground, Finnair-one-three-three-eight, stand five-four-five-Lima, request push and start", text);
+        Assert.Equal("Ground, Testair-one-three-four-eight, stand five-four-five-Lima, request push and start", text);
     }
 }

@@ -4,7 +4,7 @@ using ProsimCompanion.Core.Flight;
 namespace ProsimCompanion.Core.Tests.Airports;
 
 /// <summary>
-/// The real SayIntentions taxi routes and ATC lines of FIN1898 LGTS-EFHK, 2026-12-12
+/// The real SayIntentions taxi routes and ATC lines of TST1298 LGTS-EFHK, 2026-12-12
 /// (session-20261212-003340, rc.16), and the LGTS arrival of 2026-12-11 - times UTC, the
 /// first and last point and the length as the <c>sayintentions.taxi-route</c> events have
 /// them. Shared by the taxi tests.
@@ -38,7 +38,7 @@ internal static class TaxiFlight20261212
         "A, RWY28, A4, D", (40.5167022, 22.9737324), (40.5222397, 22.9769511), 1362, "Terminal 2 Gate 10B", FlightPhase.TaxiIn, new DateTimeOffset(2026, 12, 11, 6, 12, 0, TimeSpan.Zero));
 
     /// <summary>01:17:04Z Makedonia Ground.</summary>
-    public const string LgtsTaxiClearance = "Finnair-one-eight-niner-eight, Taxi to holding point runway 34 via Charlie, Alpha-4, Alpha, hold-short-of runway 28.";
+    public const string LgtsTaxiClearance = "Testair-one-two-niner-eight, Taxi to holding point runway 34 via Charlie, Alpha-4, Alpha, hold-short-of runway 28.";
 
     /// <summary>01:20:56Z Makedonia Ground.</summary>
     public const string LgtsCrossClearance = "cross-runway two-eight, then continue taxi via A6";

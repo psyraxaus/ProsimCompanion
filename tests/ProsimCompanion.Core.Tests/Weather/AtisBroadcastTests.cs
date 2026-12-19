@@ -10,7 +10,7 @@ using Xunit;
 
 namespace ProsimCompanion.Core.Tests.Weather;
 
-/// <summary>ATIS changes heard on the frequency (EFHK–LGTS, FIN1897, 2026-12-11 on rc.15:
+/// <summary>ATIS changes heard on the frequency (EFHK–LGTS, TST1297, 2026-12-11 on rc.15:
 /// Kilo broadcast 02:25:09Z, on the board 02:29:19Z; Lima 02:55:29Z → 02:59:20Z).</summary>
 public sealed class AtisBroadcastTests
 {
@@ -32,8 +32,8 @@ public sealed class AtisBroadcastTests
     }
 
     [Theory]
-    [InlineData("Finnair-one-eight-niner-seven, have you got information Victor?")]
-    [InlineData("Finnair-one-eight-niner-seven, QNH 991, taxi to holding point runway 04R.")]
+    [InlineData("Testair-one-two-niner-seven, have you got information Victor?")]
+    [InlineData("Testair-one-two-niner-seven, QNH 991, taxi to holding point runway 04R.")]
     [InlineData("When you're a little closer, grab the ATIS at MAKEDONIA for your arrival runway.")]
     [InlineData("All aircraft, information Banana is now current.")]
     [InlineData("")]
@@ -196,7 +196,7 @@ public sealed class AtisBroadcastTests
         Assert.Empty(h.Arbiter.Requests);             // the FO's call is off by default
         // The same broadcast again, and a line that is none: nothing.
         Assert.Null(h.Service.Observe(Kilo, T0.AddSeconds(30)));
-        Assert.Null(h.Service.Observe("Finnair-one-eight-niner-seven, taxi to holding point runway 04R via Y.", T0));
+        Assert.Null(h.Service.Observe("Testair-one-two-niner-seven, taxi to holding point runway 04R via Y.", T0));
     }
 
     [Fact]

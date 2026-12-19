@@ -18,7 +18,7 @@ using Xunit;
 namespace ProsimCompanion.Core.Tests.Speech;
 
 /// <summary>
-/// The voice lock-out of 2026-12-12 (LGTS, FIN1898, rc.16 7b0320a3, session-20261211-225434),
+/// The voice lock-out of 2026-12-12 (LGTS, TST1298, rc.16 7b0320a3, session-20261211-225434),
 /// through the real checklist engine, router and mic ownership. 10:06:20 Cockpit Preparation
 /// "Gear Pins and Covers" done; 10:06:20.9 the wrong-frequency question borrowed the mic
 /// between two items (window closed); 10:06:22.1 the checklist opened "Fuel Quantity"'s

@@ -6,7 +6,7 @@ using Xunit;
 namespace ProsimCompanion.Core.Tests.Speech;
 
 /// <summary>
-/// The lookout call and the greetings (EFHK 2026-12-11 on rc.15, FIN1897): "Clear left side."
+/// The lookout call and the greetings (EFHK 2026-12-11 on rc.15, TST1297): "Clear left side."
 /// at 02:58:01Z got the place answer, "Welcome aboard." at 02:13:54Z got "Repeat please.",
 /// "How you doing?" at 02:48:31Z got "Didn't catch that.".
 /// </summary>

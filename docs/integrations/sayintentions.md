@@ -149,11 +149,11 @@ Reply shapes — live captures 2026-10-05, EFHK→LKPR (the SAPI docs show no sa
                 {"side":1,"station":"CPDLC","state":"normal","freq":"EFIN","long_station":null}]}
 
 // getCommsHistory (one entry)
-{"flight_id":883498018,"comm_history":[
- {"id":81242944,"channel":"COM1","position":"GROUND","frequency":"118.125","station_name":"Helsinki Ground",
+{"flight_id":900000001,"comm_history":[
+ {"id":70000026,"channel":"COM1","position":"GROUND","frequency":"118.125","station_name":"Helsinki Ground",
   "copilot":0,"is_acars":0,"stamp_zulu":"2026-10-04T19:42:16Z","ident":"EFHK","incoming_message":"",
   "outgoing_message":"Contact Tower on 119.7. Have a Good morning",
-  "outgoing_message_english":"Finnair-one-two-two-one, Contact Tower on 119.7. Have a Good morning"}]}
+  "outgoing_message_english":"Testair-one-two-four-one, Contact Tower on 119.7. Have a Good morning"}]}
 ```
 
 - `outgoing_message` = ATC to pilot, `incoming_message` = pilot to ATC, `copilot` 1 = the SI
@@ -228,8 +228,8 @@ legacy departure gate are inert) and answers every ATC COM1 line the frequency m
   it would have put the SI copilot on the takeoff clearance beside our FO).
 - **Tune** on a hand-off through the Core `IRadioTuner` (standby → verify → swap) when
   `tuneOnHandoff`; a failed tune is spoken ("Could not tune …, Captain — the radios are yours").
-- **Check-in** `checkInDelaySeconds` (4; 8 until 2026-11-01) later (`CheckInComposer`): "Good evening, Finnair-niner-
-  six-two, climbing through 2,500 on KEMA5C." / "… climbing through FL180 for FL210 on KEMA5C." /
+- **Check-in** `checkInDelaySeconds` (4; 8 until 2026-11-01) later (`CheckInComposer`): "Good evening, Testair-niner-
+  seven-two, climbing through 2,500 on KEMA5C." / "… climbing through FL180 for FL210 on KEMA5C." /
   "… maintaining FL370." (copilot wording, verified in the transcript); descent / approach mirror
   it with the STAR and "inbound runway 15"; TaxiOut "taxiing to holding point runway 22R";
   TaxiIn "runway 15 vacated, request taxi to stand Bravo-one-six" — the arrival forms are **unverified**
@@ -262,7 +262,7 @@ legacy departure gate are inert) and answers every ATC COM1 line the frequency m
   `incoming_message` = the pilot's words, `outgoing_message` empty) and writes ATC's reply into
   the SAME record 2–3 s later (the reply mp3's own stamp). A poll landing in that gap and a
   `since_id` moved past the record lost the push approval and the taxi clearance for good
-  (`#100134783`, `#100137176`; Nov 1 lost the push approval the same way). Rules now:
+  (`#70000101`, `#100137176`; Nov 1 lost the push approval the same way). Rules now:
   `CommEntry.IsPendingReply` (COM1 + pilot text + no ATC text) holds the tracker's `since_id`
   marker below the record until it completes or 30 s pass (a pilot read-back ATC never
   answers looks identical); records behind a held marker are re-fetched and handed out once.
@@ -368,7 +368,7 @@ whether its pick exists in the loaded scenery — a miss falls into the normal
 
 `atc-requests.json` templates are filled by `AtcRequestTemplate` (Speech, pure): a template
 is a list of comma-separated clauses and a clause whose token has no value is dropped whole —
-all four requests of the 2026-10-10 flight went out as "Ground, Finnair-one-three-six-one,
+all four requests of the 2026-10-10 flight went out as "Ground, Testair-one-three-four-one,
 stand , request push and start" because `assigned_gate` was empty when the pilot asked.
 `{gate}` falls back to the stand GSX loaded when SayIntentions has none: the GSX gate
 context's last `|` segment ("Stand 546R"), else the pushback advisor's stand
@@ -424,7 +424,7 @@ spoken on the tuned COM1 either way.
 
 ## Taxi route in flight.json (rc.16, 2026-12-12, recorded only)
 
-Seen on the live file after the LGTS arrival of 2026-12-11 (FIN1897, Gate 10B), all under
+Seen on the live file after the LGTS arrival of 2026-12-11 (TST1297, Gate 10B), all under
 `current_flight`:
 
 | Field | Shape | Note |

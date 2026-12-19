@@ -17,7 +17,7 @@ using Xunit;
 namespace ProsimCompanion.Core.Tests.Gsx;
 
 /// <summary>
-/// LGTS 2026-12-11 (rc.15, FIN1897): SayIntentions assigned "TERMINAL 2 GATE 10B". The
+/// LGTS 2026-12-11 (rc.15, TST1297): SayIntentions assigned "TERMINAL 2 GATE 10B". The
 /// catalogue of profile and scenery knew 55 stands and no 10B (the scenery names PARKING 10,
 /// 10L, 10M), the text as typed was refused, and the refusal listed GSX's own "Gate 10",
 /// "Gate 10A", "Gate 10B" as nearest. The pilot picked Gate 10B in GSX; the app sent its

@@ -20,7 +20,7 @@ using Xunit;
 namespace ProsimCompanion.Core.Tests.Gsx;
 
 /// <summary>
-/// LGTS Gate 10B, 2026-12-11 (rc.15, FIN1897), a stand whose GSX menu reads "No Jetways here":
+/// LGTS Gate 10B, 2026-12-11 (rc.15, TST1297), a stand whose GSX menu reads "No Jetways here":
 /// 06:15:35Z "connecting OperateJetways at Terminal/Main Apron|Gate 10B (GSX lists
 /// OperateJetways as available; jetway LVAR=2 ignored)"; GSX brought stairs (06:16:10Z Active,
 /// docked 06:17:51Z); "stairs docked — opening L4" - the front door stayed closed, the jetway

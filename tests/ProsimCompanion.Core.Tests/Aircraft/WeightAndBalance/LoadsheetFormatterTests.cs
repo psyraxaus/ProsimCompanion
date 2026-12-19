@@ -8,7 +8,7 @@ public sealed class LoadsheetFormatterTests
     private static LoadsheetContext Context() => new()
     {
         Ident = "1722",
-        Callsign = "FIN536",
+        Callsign = "TST546",
         DepartureIata = "RVN",
         ArrivalIata = "HEL",
         AircraftTailNumber = "OH-LXK",
@@ -44,7 +44,7 @@ public sealed class LoadsheetFormatterTests
         var lines = text.Split(Environment.NewLine);
 
         Assert.Equal("- LOADSHEET PRELIM 1722 EDNO 1", lines[0]);
-        Assert.Equal("FIN536/10 10MAY26", lines[1]);
+        Assert.Equal("TST546/10 10MAY26", lines[1]);
         Assert.Equal("RVN HEL OH-LXK 2/4", lines[2]);
         Assert.Equal("ZFW  59000  MAX  62500  ", lines[3]);       // no L marker (3.5 t margin)
         Assert.Equal("TOF  7000", lines[4]);

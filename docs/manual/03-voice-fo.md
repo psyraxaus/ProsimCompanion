@@ -480,7 +480,7 @@ SayIntentions copilot is switched off and your FO does its job in one voice: eve
 instruction is read back and closed with your callsign (*"Climb FL140, Speedbird 850."*,
 *"Contacting Tower on 119.355, Speedbird 850."*), COM1 is tuned on a hand-off (standby first,
 then swap), and four seconds later the FO checks in on the new frequency: *"Good evening,
-Finnair 962, climbing through FL180 for FL210 on KEMA5C."* — the greeting from the sim's local
+Testair 972, climbing through FL180 for FL210 on KEMA5C."* — the greeting from the sim's local
 clock, the level from ProSim, the cleared level from ATC's last instruction, the SID or STAR from
 SayIntentions. In the descent and on the approach, once the FO has read back a heading or the
 approach clearance, the check-in names the approach and not the arrival route: *"… descending

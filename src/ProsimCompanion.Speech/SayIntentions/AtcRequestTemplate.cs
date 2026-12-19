@@ -16,8 +16,8 @@ internal sealed record AtcRequestValues(string? Callsign, string? Gate, string? 
 
 /// <summary>
 /// Fills an atc-requests.json template (<c>{callsign} {gate} {runway} {airport} {origin} {diversion}</c>).
-/// Issue #140: every request of the 2026-10-10 flight went out as "Ground, Finnair-one-three-
-/// six-one, stand , request push and start" because SayIntentions had no stand text yet and
+/// Issue #140: every request of the 2026-10-10 flight went out as "Ground, Testair-one-three-
+/// four-one, stand , request push and start" because SayIntentions had no stand text yet and
 /// the old fill left the label and its comma behind. The rule now: a template is a list of
 /// comma-separated clauses, and a clause whose token has no value is dropped whole — label,
 /// token and separator — so "stand ," or ", ," can never be transmitted. A stand label

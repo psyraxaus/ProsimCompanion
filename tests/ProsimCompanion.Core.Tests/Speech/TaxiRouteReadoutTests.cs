@@ -17,7 +17,7 @@ namespace ProsimCompanion.Core.Tests.Speech;
 
 /// <summary>
 /// The First Officer reads out SayIntentions' taxi route (2026-12-13, speech.taxiRouteReadout)
-/// - with the routes, the ATC lines and the times of FIN1898 LGTS-EFHK, 2026-12-12.
+/// - with the routes, the ATC lines and the times of TST1298 LGTS-EFHK, 2026-12-12.
 /// </summary>
 public sealed class TaxiRouteReadoutTests : IDisposable
 {
@@ -189,7 +189,7 @@ public sealed class TaxiRouteReadoutTests : IDisposable
     [InlineData(TaxiFlight20261212.LgtsTaxiClearance, true)]
     [InlineData(TaxiFlight20261212.EfhkTaxiClearance, true)]
     [InlineData(TaxiFlight20261212.LgtsCrossClearance, true)]
-    [InlineData("Finnair 1898, contact Tower on 118.1", false)]
+    [InlineData("Testair 1298, contact Tower on 118.1", false)]
     [InlineData("hold position", false)]
     [InlineData("", false)]
     public void WhichAtcLineIsATaxiClearance(string atc, bool expected) => Assert.Equal(expected, TaxiRouteReadoutService.IsTaxiClearance(atc));

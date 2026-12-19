@@ -243,7 +243,7 @@ public sealed class FoRadiosOptions
     [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.foRadios.tune", DependsOn = "../Enabled; Enabled")]
     public bool TuneOnHandoff { get; set; } = true;
 
-    /// <summary>Call the new station after a hand-off ("Good evening, Finnair 962, climbing
+    /// <summary>Call the new station after a hand-off ("Good evening, Testair 972, climbing
     /// through FL180 for FL210 on KEMA5C").</summary>
     [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.foRadios.checkIn", DependsOn = "../Enabled; Enabled")]
     public bool CheckIn { get; set; } = true;

@@ -42,7 +42,7 @@ public sealed class FlightStateSnapshotTests : IDisposable
             FlightStateSnapshotFile.CurrentVersion,
             writtenUtc ?? Now.AddMinutes(-40),
             "session-20261010-205753",
-            new FlightStateIdentity(requestId, "EFHK", "EGCC", "FIN1361", title),
+            new FlightStateIdentity(requestId, "EFHK", "EGCC", "TST1341", title),
             parts ?? []);
 
     // ---- the startup rule ----------------------------------------------------------------------
@@ -236,7 +236,7 @@ public sealed class FlightStateSnapshotTests : IDisposable
         RequestId = requestId,
         OriginIcao = "EFHK",
         DestinationIcao = "EGCC",
-        FlightNumber = "FIN1361",
+        FlightNumber = "TST1341",
         PaxCount = 122,
         Navlog = [new OfpFix("EFHK", new GeoPoint(60.3, 24.9), 9000, TimeSpan.Zero, 0, false), new OfpFix("EGCC", new GeoPoint(53.4, -2.3), 5000, TimeSpan.FromHours(3), 0, false)],
     };

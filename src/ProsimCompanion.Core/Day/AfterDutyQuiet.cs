@@ -6,7 +6,7 @@ namespace ProsimCompanion.Core.Day;
 /// "The duty day is over and nothing new was planned": from the end of the duty day until a
 /// flight plan with another plan id is loaded or a new duty day starts, the crew stays quiet
 /// and the old plan is not handled again.
-/// <para>LGTS 2026-12-11 (rc.15, FIN1897): 06:22:46Z day.ended; at 06:25:39Z the phase went
+/// <para>LGTS 2026-12-11 (rc.15, TST1297): 06:22:46Z day.ended; at 06:25:39Z the phase went
 /// Preflight on the plan just flown and the app spoke the tech log brief, noted the arrival
 /// gate as the departure gate, called "a few passengers still to board" and ran a "new OFP"
 /// SimBrief reload for the same plan 196419102.</para>

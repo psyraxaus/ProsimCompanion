@@ -12,7 +12,7 @@ using Xunit;
 namespace ProsimCompanion.Core.Tests.TechLog;
 
 /// <summary>
-/// The tech log never gets the same defect twice (LGTS 2026-12-12 on rc.16, FIN1898: 22:57:12Z
+/// The tech log never gets the same defect twice (LGTS 2026-12-12 on rc.16, TST1298: 22:57:12Z
 /// the FO briefed three open items, "Right navigation light unserviceable" among them, raised
 /// by the walkaround at EFHK the day before and due 2026-12-21; 23:04:32Z the walkaround
 /// "found" nav-light-us again; 23:04:48Z techlog.raised def-20261211230448229, a second CAT C

@@ -18,7 +18,7 @@ public sealed class SayIntentionsFrequencyTests
     [InlineData("Contact Tower on 119.7. Have a Good morning", "Tower", 119_700)]
     [InlineData("Contact Helsinki radar on 119.1", "Helsinki radar", 119_100)]
     [InlineData("Contact Helsinki Control on 127.425.", "Helsinki Control", 127_425)]
-    [InlineData("Finnair-one-two-two-one, Contact Tallinn Control on 134.325.", "Tallinn Control", 134_325)]
+    [InlineData("Testair-one-two-four-one, Contact Tallinn Control on 134.325.", "Tallinn Control", 134_325)]
     [InlineData("cross runway 22L, contact Ground on 121.9", "Ground", 121_900)]
     [InlineData("Contact departure 124.5, good day", "departure", 124_500)]
     [InlineData("Monitor Tower on 118.12", "Tower", 118_125)]
@@ -70,22 +70,22 @@ public sealed class SayIntentionsFrequencyTests
     public void CommHistory_ParsesTheLiveShape()
     {
         const string body = """
-            {"flight_id":883498018,"comm_history":[
-              {"channel":"INTERCOM3","position":"GUIDE","id":81213949,"outgoing_message":"Ground to flight deck, jetway is operating.","frequency":"124.85"},
-              {"channel":"COM1","position":"GROUND","id":81242944,"copilot":0,"frequency":"118.125",
+            {"flight_id":900000001,"comm_history":[
+              {"channel":"INTERCOM3","position":"GUIDE","id":70000001,"outgoing_message":"Ground to flight deck, jetway is operating.","frequency":"124.85"},
+              {"channel":"COM1","position":"GROUND","id":70000026,"copilot":0,"frequency":"118.125",
                "outgoing_message":"Contact Tower on 119.7. Have a Good morning",
-               "outgoing_message_english":"Finnair-one-two-two-one, Contact Tower on 119.7. Have a Good morning"},
-              {"channel":"COM1","position":"GROUND","id":81242969,"copilot":1,"outgoing_message":null,"outgoing_message_english":null,
+               "outgoing_message_english":"Testair-one-two-four-one, Contact Tower on 119.7. Have a Good morning"},
+              {"channel":"COM1","position":"GROUND","id":70000051,"copilot":1,"outgoing_message":null,"outgoing_message_english":null,
                "incoming_message":"Contacting Tower on 119.7."}
             ]}
             """;
 
         var (flightId, entries) = CommHistory.Parse(body);
 
-        Assert.Equal(883498018, flightId);
+        Assert.Equal(900000001, flightId);
         Assert.Equal(3, entries.Count);
-        Assert.Equal(new CommEntry(81242944, "COM1", "Contact Tower on 119.7. Have a Good morning",
-            "Finnair-one-two-two-one, Contact Tower on 119.7. Have a Good morning", FrequencyKhz: 118_125), entries[1]);
+        Assert.Equal(new CommEntry(70000026, "COM1", "Contact Tower on 119.7. Have a Good morning",
+            "Testair-one-two-four-one, Contact Tower on 119.7. Have a Good morning", FrequencyKhz: 118_125), entries[1]);
         Assert.Null(entries[2].Outgoing);
     }
 
@@ -220,10 +220,10 @@ public sealed class SayIntentionsFrequencyTests
     public void CommHistory_ReadsThePilotsMessageAndTheStamp_BlankIncomingIsNull()
     {
         const string body = """
-            {"flight_id":884189196,"comm_history":[
-              {"id":100134783,"channel":"COM1","station_name":"Heathrow Ground","stamp_zulu":"2026-11-06T23:55:45Z",
+            {"flight_id":900000002,"comm_history":[
+              {"id":70000101,"channel":"COM1","station_name":"Heathrow Ground","stamp_zulu":"2026-11-06T23:55:45Z",
                "incoming_message":"Ground, stand 511, request push and start.","outgoing_message":"","outgoing_message_english":null},
-              {"id":100122709,"channel":"COM1","station_name":"Heathrow Ground","stamp_zulu":"2026-11-06T23:28:30Z",
+              {"id":70000076,"channel":"COM1","station_name":"Heathrow Ground","stamp_zulu":"2026-11-06T23:28:30Z",
                "incoming_message":"","outgoing_message":"All aircraft be advised, information Uniform is now current. QNH 1023."}
             ]}
             """;

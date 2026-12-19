@@ -18,7 +18,7 @@ namespace ProsimCompanion.Core.Tests.Speech;
 
 /// <summary>
 /// "Noted." and "Okay." after the tech-log note on a checklist line (LGTS 2026-12-12 on rc.16,
-/// FIN1898: 23:05:35Z FO "Gear Pins and Covers - note, open tech log item: Hydraulic weep, left
+/// TST1298: 23:05:35Z FO "Gear Pins and Covers - note, open tech log item: Hydraulic weep, left
 /// main landing gear strut."; 23:05:38Z "Noted." and 23:05:42Z "Okay." were voice.unmatched
 /// not-an-answer, "Didn't catch that."; 23:05:49Z "Gear pins and covers, removed" accepted).
 /// Through the real engine, router and tech log.

@@ -269,14 +269,14 @@ public sealed class FlowMonitorTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Finnair-one-eight-niner-seven, Runway 22R, Winds 240 at 8, cleared for takeoff.", true)]
-    [InlineData("Finnair-one-eight-niner-seven, line up and wait runway 22R.", true)]
-    [InlineData("Finnair-one-eight-niner-seven, behind the landing Airbus, line-up runway 04R behind.", true)]
-    [InlineData("Finnair-one-eight-niner-seven, cleared takeoff runway 22R.", true)]
-    [InlineData("Finnair-one-eight-niner-seven, hold short of runway 22R, expect line up after the landing traffic.", false)]
-    [InlineData("Finnair-one-eight-niner-seven, cancel takeoff clearance, hold position.", false)]
-    [InlineData("Finnair-one-eight-niner-seven, taxi to holding point runway 22R via Zulu.", false)]
-    [InlineData("Finnair-one-eight-niner-seven, cleared to Thessaloniki via the VALOX 2M departure.", false)]
+    [InlineData("Testair-one-two-niner-seven, Runway 22R, Winds 240 at 8, cleared for takeoff.", true)]
+    [InlineData("Testair-one-two-niner-seven, line up and wait runway 22R.", true)]
+    [InlineData("Testair-one-two-niner-seven, behind the landing Airbus, line-up runway 04R behind.", true)]
+    [InlineData("Testair-one-two-niner-seven, cleared takeoff runway 22R.", true)]
+    [InlineData("Testair-one-two-niner-seven, hold short of runway 22R, expect line up after the landing traffic.", false)]
+    [InlineData("Testair-one-two-niner-seven, cancel takeoff clearance, hold position.", false)]
+    [InlineData("Testair-one-two-niner-seven, taxi to holding point runway 22R via Zulu.", false)]
+    [InlineData("Testair-one-two-niner-seven, cleared to Thessaloniki via the VALOX 2M departure.", false)]
     [InlineData("", false)]
     public void LineUpAndTakeoffClearance_AreReadFromTheAtcLine(string atc, bool expected)
         => Assert.Equal(expected, ProsimCompanion.Speech.SayIntentions.TakeoffClearanceLine.IsLineUpOrTakeoff(atc));
