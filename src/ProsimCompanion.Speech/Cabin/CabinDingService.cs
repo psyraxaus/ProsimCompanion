@@ -12,6 +12,11 @@ namespace ProsimCompanion.Speech.Cabin;
 /// final loadsheet is transmitted. Plays through the synthesized cabin chime directly (not the
 /// speech arbiter) — a ding is an ambience cue, not an utterance, and must not queue behind or
 /// suppress FO speech.
+/// <para>rc.20, CI: with ProSim's own chime on, the start ding was always the synthesized
+/// one, because the app starts before its ProSim connection is up (2026-12-19: three starts,
+/// three warnings with a stack trace). The start ding now waits for ProSim, up to
+/// <see cref="StartupProsimWait"/>; when ProSim is still away the synthesized chime plays.
+/// The final-loadsheet ding never waits.</para>
 /// </summary>
 public sealed class CabinDingService : IHostedService, IDisposable
 {
@@ -19,6 +24,11 @@ public sealed class CabinDingService : IHostedService, IDisposable
     private readonly ISpeechPlayback _playback;
     private readonly IOptionsMonitor<CabinOptions> _options;
     private readonly ILogger<CabinDingService> _logger;
+    /// <summary>The longest wait of the start ding for the ProSim connection.</summary>
+    public static readonly TimeSpan StartupProsimWait = TimeSpan.FromSeconds(60);
+
+    private static readonly TimeSpan ProsimPoll = TimeSpan.FromMilliseconds(500);
+
     private readonly ICabinChime? _cabinChime;
     private readonly CancellationTokenSource _shutdown = new();
     private LoadsheetSlotStatus _lastFinalStatus = LoadsheetSlotStatus.None;
@@ -49,7 +59,7 @@ public sealed class CabinDingService : IHostedService, IDisposable
 
         if (_options.CurrentValue.DingOnStartup)
         {
-            Play("startup");
+            Play("startup", waitForProsim: true);
         }
         return Task.CompletedTask;
     }
@@ -77,11 +87,40 @@ public sealed class CabinDingService : IHostedService, IDisposable
         }
     }
 
-    private void Play(string reason)
-        => _ = Task.Run(async () =>
+    /// <summary>Test seam: the poll wait of the start ding.</summary>
+    internal Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = Task.Delay;
+
+    /// <summary>The start ding task, for the tests to await.</summary>
+    internal Task LastPlay { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Waits until ProSim is connected, <see cref="StartupProsimWait"/> at most.
+    /// Only with ProSim's chime on: the synthesized chime needs no ProSim.</summary>
+    private async Task WaitForProsimAsync(CabinChime chime, CancellationToken cancellationToken)
+    {
+        var waited = TimeSpan.Zero;
+        while (_options.CurrentValue.UseProsimChime && !chime.ProsimConnected && waited < StartupProsimWait)
+        {
+            await Delay(ProsimPoll, cancellationToken).ConfigureAwait(false);
+            waited += ProsimPoll;
+        }
+
+        if (waited > TimeSpan.Zero)
+        {
+            _logger.LogInformation(
+                "Start ding: waited {WaitedMs} ms for ProSim (connected: {Connected})", (int)waited.TotalMilliseconds, chime.ProsimConnected);
+        }
+    }
+
+    private void Play(string reason, bool waitForProsim = false)
+        => LastPlay = Task.Run(async () =>
         {
             try
             {
+                if (waitForProsim && _cabinChime is CabinChime own)
+                {
+                    await WaitForProsimAsync(own, _shutdown.Token).ConfigureAwait(false);
+                }
+
                 // Through the one cabin-chime seam: the synthesized chime, or ProSim's own.
                 if (_cabinChime is not null)
                 {

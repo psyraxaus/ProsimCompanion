@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using ProsimCompanion.Core.Aircraft;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.EventLog;
+using ProsimCompanion.Core.State;
 using ProsimCompanion.Speech.Arbiter;
 using ProsimCompanion.Speech.Playback;
 
@@ -29,7 +30,10 @@ public interface ICabinChime
 /// pipeline plays the sound through ProSim audio — the same way the ground crew's MECH call is
 /// rung (<see cref="Crew.InterphoneRing"/>). On the real aircraft that button calls the cabin.
 /// <para>A chime is never lost: when the press fails (ProSim is not connected, the write is
-/// refused) the synthesized chime plays in the same call, with one warning per episode.</para>
+/// refused) the synthesized chime plays in the same call, with one warning per episode.
+/// rc.20, CI: "ProSim is not connected" is an expected state (the app starts before ProSim,
+/// ProSim is off), so it is seen before the press and gets one INFO line with no stack
+/// trace; a press that fails with ProSim connected keeps the warning.</para>
 /// <para>ProSim plays its chime asynchronously, so after the press the call waits
 /// <see cref="ProsimChimeSettle"/> before it returns. With
 /// <c>sayIntentions.waitForAtcBeforeSpeaking</c> on, the press waits while ATC transmits
@@ -41,6 +45,8 @@ public sealed class CabinChime : ICabinChime, IDisposable
     public const string EventName = "cabin.chime";
     public const string ButtonFwd = "FWD";
     public const string ButtonAft = "AFT";
+    public const string FallbackNotConnected = "prosim-not-connected";
+    public const string FallbackPressFailed = "press-failed";
 
     /// <summary>The wait after the press before a voice may follow: the length of the
     /// synthesized cabin chime (190 + 45 + 240 ms), rounded up.</summary>
@@ -64,7 +70,9 @@ public sealed class CabinChime : ICabinChime, IDisposable
     private IDataRefSubscription<int>[]? _lamps;
     private IDataRefSubscription<int>? _switchFwd;
     private IDataRefSubscription<int>? _switchAft;
+    private readonly ConnectionStatusStore? _connections;
     private bool _fallbackLogged;
+    private bool _notConnectedLogged;
 
     public CabinChime(
         IOptionsMonitor<CabinOptions> options,
@@ -73,7 +81,8 @@ public sealed class CabinChime : ICabinChime, IDisposable
         JsonlEventLog eventLog,
         ILogger<CabinChime> logger,
         SayIntentions.AtcRadioWatch? atcRadio = null,
-        IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null)
+        IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null,
+        ConnectionStatusStore? connections = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(playback);
@@ -87,7 +96,14 @@ public sealed class CabinChime : ICabinChime, IDisposable
         _logger = logger;
         _atcRadio = atcRadio;
         _sayIntentions = sayIntentions;
+        _connections = connections;
     }
+
+    /// <summary>True when ProSim is connected, or when this chime was built with no
+    /// connection store (then the press itself gives the answer).</summary>
+    public bool ProsimConnected
+        => _connections is null
+            || _connections.Snapshot().Any(pair => pair.Key == Subsystems.Prosim && pair.Value == ConnectionState.Connected);
 
     /// <summary>Test seam: the waits (settle, ATC poll, sample poll).</summary>
     internal Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = Task.Delay;
@@ -116,6 +132,19 @@ public sealed class CabinChime : ICabinChime, IDisposable
         }
 
         var button = Button(options);
+        if (!ProsimConnected)
+        {
+            if (!_notConnectedLogged)
+            {
+                _notConnectedLogged = true;
+                _logger.LogInformation("ProSim is not connected — the synthesized cabin chime plays in place of ProSim's ({Reason})", why);
+            }
+
+            await SynthAsync(why, button, fallback: true, cancellationToken, FallbackNotConnected).ConfigureAwait(false);
+            return;
+        }
+
+        _notConnectedLogged = false;
         var atcWaitedMs = waitForAtc ? await WaitForAtcAsync(cancellationToken).ConfigureAwait(false) : 0;
         var watch = StartWatch(button);
         try
@@ -142,7 +171,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
                 _logger.LogDebug(ex, "CALLS {Button} press failed again — synthesized chime", button);
             }
 
-            await SynthAsync(why, button, fallback: true, cancellationToken).ConfigureAwait(false);
+            await SynthAsync(why, button, fallback: true, cancellationToken, FallbackPressFailed).ConfigureAwait(false);
             return;
         }
 
@@ -153,9 +182,9 @@ public sealed class CabinChime : ICabinChime, IDisposable
         await Delay(ProsimChimeSettle, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task SynthAsync(string reason, string? button, bool fallback, CancellationToken cancellationToken)
+    private async Task SynthAsync(string reason, string? button, bool fallback, CancellationToken cancellationToken, string? fallbackReason = null)
     {
-        _eventLog.Record(EventName, new { source = "synth", button, reason, fallback });
+        _eventLog.Record(EventName, new { source = "synth", button, reason, fallback, fallbackReason });
         await _playback.PlayChimeAsync("cabin", cancellationToken, reason).ConfigureAwait(false);
     }
 

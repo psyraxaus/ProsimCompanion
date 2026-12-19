@@ -7842,6 +7842,36 @@
         "Human: was ProSim's chime heard at each event? Heard with 'prosimSoundSeen' false and the audio datarefs not in 'updatedRefs' = those datarefs are not a signal of the sound."
       ],
       "notes": "Commit CH (rc.20; logging only, no option; unverified live: ProSim was off when it was written). Flight 2026-12-18 ESSA, ProSim 1.76b8: four 'cabin.chime' with source 'prosim' (23:23:56Z, 23:29:04Z, 23:32:57Z, 23:42:05Z), the owner heard ProSim's chime, all four read prosimSoundSeen false and acpCallLampSeen false. ProSim's audio config has the sounds 'Cabin call fwd' and 'Cabin call aft' enabled (group Overhead); ProSim's audio log has no line per sound. CabinChime.Watch read the cached values every 50 ms: a value that goes to 1 and back between two reads was never seen. Now every push is looked at (ValueChanged), the pressed switch is watched (DataRefTier.Frequent) and the names of the datarefs that sent an update are kept (a name with no value at the start needs two pushes: the first value is not an answer to the press). The two old fields keep their names. Adds to probe 'cabin-chime-prosim-rc19'."
+    },
+    {
+      "id": "cabin-ding-startup-waits-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "cabin.chime",
+        "where": {
+          "reason": "cabin ding: startup"
+        },
+        "fields": [
+          "source",
+          "fallback"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "Precondition: 'Ding on startup' and 'Use ProSim's cabin chime (overhead CALLS button)' are on. Option off: every start ding has source 'synth', fallback false and no 'fallbackReason': report 'option off'.",
+        "assert-present: ProSim was running at the app start, or came up within 60 s: the 'cabin.chime' with reason 'cabin ding: startup' has source 'prosim' and fallback false. The log has 'Start ding: waited N ms for ProSim (connected: True)' when the ding had to wait.",
+        "ProSim was away for more than 60 s: the event has source 'synth', fallback true and fallbackReason 'prosim-not-connected', about 60 s after the app start. That is a pass.",
+        "assert-absent (log): a warning 'CALLS ... press for the cabin chime failed' with 'ProSim is not connected' in its stack trace. Any 'cabin.chime' with fallbackReason 'press-failed' while ProSim was connected is a finding: report the warning line.",
+        "Human: with ProSim up, the start ding was ProSim's chime, once; it came a few seconds after the app start, not at once."
+      ],
+      "notes": "Commit CI (rc.20; working default, no option; unverified live). 2026-12-19 (local 09:39, 09:52, 09:57): three app starts, each start ding 80 ms after 'Connecting to ProSim', each fell back with the warning 'CALLS FWD press for the cabin chime failed' and the stack trace of InvalidOperationException 'ProSim is not connected'. LEAD confirmed in the log. CabinDingService waits for ConnectionStatusStore Subsystems.Prosim = Connected (poll 500 ms, StartupProsimWait 60 s) before the start ding only; the final-loadsheet ding never waits. CabinChime.RingAsync reads the connection before the press: not connected = no press, one INFO line per episode with no exception, synth chime, 'fallbackReason' 'prosim-not-connected'; a press that throws keeps the warning, 'fallbackReason' 'press-failed'. Side effect: with ProSim off, the start ding comes 60 s after the app start."
     }
   ]
 }
