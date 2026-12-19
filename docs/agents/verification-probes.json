@@ -7785,6 +7785,63 @@
         "Human: the FO said the ident letter by letter in spelling words."
       ],
       "notes": "Commit CG (rc.20; working default, no option; unverified live). Flight 2026-12-18 23:11:19Z ESSA departure briefing (language model): 'ILS USA on one one one decimal three five, glideslope three degrees.' Cause: BriefingComposer.FactBlock gave the model the raw ident ('- ILS identifier: USA') and the arrival template wrote it raw too; NatoPhonetics.SpeakIdentifier keeps a run of three letters (a SID name) and was not used for it. Fix: NatoPhonetics.SpellAll (every letter and digit), used in the template sentence 'ILS <words>, frequency ...' and in the fact line 'ILS identifier (say exactly these words)'; the system prompt says the ident is a code; BriefingComposer.SpellIlsIdent rewrites an ident the model still wrote as a code, with spaces, dots or hyphens, in a sentence that names the ILS or the localizer (BriefingService: the streamed sentences and the whole non-streamed narrative). An ident that reads 'ILS' is not rewritten. No new event: the probe reads the narrative of 'briefing.spoken'."
+    },
+    {
+      "id": "view-press-verdict-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "view.pressed",
+        "fields": [
+          "requested",
+          "changed",
+          "verdict"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Precondition: the vJoy relay is on and at least two view keys were pressed in the session. No 'view.pressed' at all: report 'not exercised'.",
+        "assert-present: every 'view.pressed' has 'verdict' ('changed', 'unchanged' or 'unknown'); the second and later presses have 'requestedBefore'.",
+        "Session: list per press 'requested', 'requestedBefore', 'verdict', 'viewTypeAfter', 'viewIndexAfter', 'zoomBefore' -> 'zoomAfter', 'heightBefore' -> 'heightAfter'. Report which of zoom and height moved between two different custom cameras on this rig, and whether they were present at all (absent = MSFS gave no value).",
+        "assert-absent: 'verdict' 'unchanged' with 'viewTypeAfter' 5; 'verdict' 'unknown' with 'changed' true.",
+        "Human: for each press with 'verdict' 'unknown', did the view change on the screen? All 'unknown' with a view that changed = MSFS gives no signal for custom cameras on this rig (ChasePlane or the MSFS custom cameras): expected, not a failure."
+      ],
+      "notes": "Commit CH (rc.20; logging only, no option; unverified live). Flight 2026-12-18 ESSA: presses FWD_LEFT / FWD_RIGHT / Refueling read camera state 5, sub-state 0, view type 5, option 0, pitch 0 and yaw 0 before and after, so 'changed: false', with the view changed on the screen. The MSFS SDK Camera Variables page (read 2026-12-19) has no SimVar for the custom-camera slot and none for the eye position; 'CAMERA ACTION COCKPIT VIEW SAVE:index' is a save action, not a reading. ViewPressProbe now also reads COCKPIT CAMERA ZOOM and COCKPIT CAMERA HEIGHT (a move of more than 0.5 percent of either sets 'changed'), writes 'verdict' (ViewPressProbe.Verdict: 'unknown' when nothing differs and the view type is 5) and 'requestedBefore'. All earlier fields keep their names and meaning. Not known: whether zoom or height moves between two custom cameras on the owner's rig, where ChasePlane may own the camera."
+    },
+    {
+      "id": "cabin-chime-sample-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "cabin.chime",
+        "where": {
+          "source": "prosim"
+        },
+        "fields": [
+          "prosimSoundSeen",
+          "acpCallLampSeen",
+          "callsSwitchSeen",
+          "updatedRefs"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Precondition: 'Use ProSim's cabin chime (overhead CALLS button)' is on and ProSim is connected. No 'cabin.chime' with source 'prosim': report 'option off' or 'not exercised'.",
+        "assert-present: every 'cabin.chime' with source 'prosim' has 'callsSwitchSeen' and 'updatedRefs'.",
+        "Session: list per event 'reason', 'prosimSoundSeen', 'acpCallLampSeen', 'callsSwitchSeen', 'updatedRefs'. 'callsSwitchSeen' true on every event = ProSim took each press. 'updatedRefs' empty on every event = ProSim sent no update for the switch, the two audio datarefs or the three ACP lamps in 2 s: the audio datarefs do not follow the sound on this ProSim version; propose to drop 'prosimSoundSeen' and 'acpCallLampSeen'.",
+        "Human: was ProSim's chime heard at each event? Heard with 'prosimSoundSeen' false and the audio datarefs not in 'updatedRefs' = those datarefs are not a signal of the sound."
+      ],
+      "notes": "Commit CH (rc.20; logging only, no option; unverified live: ProSim was off when it was written). Flight 2026-12-18 ESSA, ProSim 1.76b8: four 'cabin.chime' with source 'prosim' (23:23:56Z, 23:29:04Z, 23:32:57Z, 23:42:05Z), the owner heard ProSim's chime, all four read prosimSoundSeen false and acpCallLampSeen false. ProSim's audio config has the sounds 'Cabin call fwd' and 'Cabin call aft' enabled (group Overhead); ProSim's audio log has no line per sound. CabinChime.Watch read the cached values every 50 ms: a value that goes to 1 and back between two reads was never seen. Now every push is looked at (ValueChanged), the pressed switch is watched (DataRefTier.Frequent) and the names of the datarefs that sent an update are kept (a name with no value at the start needs two pushes: the first value is not an answer to the press). The two old fields keep their names. Adds to probe 'cabin-chime-prosim-rc19'."
     }
   ]
 }

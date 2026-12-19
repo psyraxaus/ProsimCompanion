@@ -17,12 +17,31 @@ namespace ProsimCompanion.Core.Commands;
 /// recorded apart (<c>lookChanged</c>): a camera tool such as ChasePlane moves the camera
 /// without a change of the MSFS view, and a head tracker moves it without a press.
 /// Unverified live: which of these fields moves on the owner's rig.</para>
+/// <para>rc.20, CH (ESSA 2026-12-18): three presses between saved custom cameras read view
+/// type 5, option 0, pitch 0 and yaw 0 before and after, and so <c>changed: false</c>, with
+/// the view changed on the screen. The MSFS SDK has no SimVar for the custom-camera slot and
+/// none for the eye position (Camera Variables page, read 2026-12-19). What it has for a
+/// cockpit camera is the zoom and the height modifier: both are read now, and a move of
+/// either is a change. When nothing that MSFS gives differs and the view is of type 5, the
+/// truth is "cannot tell", not "unchanged": the new field <c>verdict</c> says
+/// <c>unknown</c> there, and <c>requestedBefore</c> gives the view of the press before.</para>
 /// </summary>
 public sealed class ViewPressProbe : IDisposable
 {
     /// <summary>Pitch or yaw must move by more than this (about 3 degrees) to count as a
     /// change of look.</summary>
     public const double LookToleranceRad = 0.05;
+
+    /// <summary>The zoom or the height must move by more than this (percent of the slider).</summary>
+    public const double ModifierTolerancePct = 0.5;
+
+    /// <summary>MSFS view type 5 ("View"): the saved custom cameras read this type with
+    /// option 0, and MSFS says no more about them.</summary>
+    public const int OpaqueViewType = 5;
+
+    public const string VerdictChanged = "changed";
+    public const string VerdictUnchanged = "unchanged";
+    public const string VerdictUnknown = "unknown";
 
     /// <summary>The wait before the second read: the session gate samples the camera every
     /// 500 ms, and a view change takes a few frames.</summary>
@@ -37,6 +56,9 @@ public sealed class ViewPressProbe : IDisposable
     private readonly IDataRefSubscription<int>? _viewIndex;
     private readonly IDataRefSubscription<double>? _pitch;
     private readonly IDataRefSubscription<double>? _yaw;
+    private readonly IDataRefSubscription<double>? _zoom;
+    private readonly IDataRefSubscription<double>? _height;
+    private string? _lastRequested;
 
     public ViewPressProbe(SimSessionStore session, JsonlEventLog eventLog, ILogger<ViewPressProbe> logger, ISimVars? simVars = null)
         : this(session, eventLog, logger, delay => Task.Delay(delay), simVars)
@@ -67,6 +89,10 @@ public sealed class ViewPressProbe : IDisposable
             _viewIndex = simVars.Subscribe(ProsimDataRefNames.SimVars.CameraViewIndex);
             _pitch = simVars.Subscribe(ProsimDataRefNames.SimVars.CameraPitch);
             _yaw = simVars.Subscribe(ProsimDataRefNames.SimVars.CameraYaw);
+            // The catalogue entry is read every 2 s (the Screen & FOV page); the settle of a
+            // press is 1.2 s, so this reader asks for the 500 ms rate.
+            _zoom = simVars.Subscribe(ProsimDataRefNames.SimVars.CockpitCameraZoom with { Tier = DataRefTier.Normal });
+            _height = simVars.Subscribe(ProsimDataRefNames.SimVars.CockpitCameraHeight);
         }
         catch (Exception ex)
         {
@@ -85,7 +111,9 @@ public sealed class ViewPressProbe : IDisposable
         Fresh(_viewType),
         Fresh(_viewIndex),
         FreshAngle(_pitch),
-        FreshAngle(_yaw));
+        FreshAngle(_yaw),
+        FreshPercent(_zoom),
+        FreshPercent(_height));
 
     /// <summary>As <see cref="ObserveAsync(string, ViewReading, string)"/> with the camera
     /// state alone as the "before" reading.</summary>
@@ -102,10 +130,14 @@ public sealed class ViewPressProbe : IDisposable
             await _delay(SettleDelay).ConfigureAwait(false);
             var snapshot = _session.Snapshot();
             var after = Capture();
+            var modifierChanged = Shifted(before.ZoomPct, after.ZoomPct) || Shifted(before.HeightPct, after.HeightPct);
             var changed = before.CameraState != after.CameraState
                 || Differs(before.SubState, after.SubState)
                 || Differs(before.ViewType, after.ViewType)
-                || Differs(before.ViewIndex, after.ViewIndex);
+                || Differs(before.ViewIndex, after.ViewIndex)
+                || modifierChanged;
+            var requestedBefore = Interlocked.Exchange(ref _lastRequested, requested);
+            var verdict = Verdict(changed, after.ViewType);
             var lookChanged = Moved(before.PitchRad, after.PitchRad) || Moved(before.YawRad, after.YawRad);
             _logger.LogInformation(
                 "View press {View}: camera state {CameraBefore} -> {CameraAfter}, sub-state {SubBefore} -> {SubAfter}, view {TypeBefore}/{IndexBefore} -> {TypeAfter}/{IndexAfter} (changed {Changed}, look changed {LookChanged})",
@@ -132,6 +164,14 @@ public sealed class ViewPressProbe : IDisposable
                 yawBefore = before.YawRad,
                 yawAfter = after.YawRad,
                 lookChanged,
+                // rc.20, CH: the two values MSFS gives for a saved cockpit camera, the
+                // honest verdict, and the view of the press before.
+                zoomBefore = before.ZoomPct,
+                zoomAfter = after.ZoomPct,
+                heightBefore = before.HeightPct,
+                heightAfter = after.HeightPct,
+                verdict,
+                requestedBefore,
             });
         }
         catch (Exception ex)
@@ -147,7 +187,23 @@ public sealed class ViewPressProbe : IDisposable
         _viewIndex?.Dispose();
         _pitch?.Dispose();
         _yaw?.Dispose();
+        _zoom?.Dispose();
+        _height?.Dispose();
     }
+
+    /// <summary><c>changed</c>, or — when nothing MSFS gives differs — <c>unknown</c> for a
+    /// view of type 5 (MSFS cannot tell two saved custom cameras apart) and
+    /// <c>unchanged</c> for every other view. Pure.</summary>
+    public static string Verdict(bool changed, int? viewTypeAfter)
+        => changed ? VerdictChanged
+            : viewTypeAfter == OpaqueViewType ? VerdictUnknown
+            : VerdictUnchanged;
+
+    private static bool Shifted(double? before, double? after)
+        => before is not null && after is not null && Math.Abs(after.Value - before.Value) > ModifierTolerancePct;
+
+    private static double? FreshPercent(IDataRefSubscription<double>? subscription)
+        => subscription is null || subscription.IsStale || subscription.LastUpdatedUtc is null ? null : Math.Round(subscription.Value, 1);
 
     // A reading that is missing on one side is not a change: only two known values can differ.
     private static bool Differs(int? before, int? after) => before is not null && after is not null && before != after;
@@ -163,4 +219,6 @@ public sealed class ViewPressProbe : IDisposable
 }
 
 /// <summary>What the camera read at one moment; null = no value from MSFS.</summary>
-public sealed record ViewReading(int? CameraState, int? SubState, int? ViewType, int? ViewIndex, double? PitchRad, double? YawRad);
+public sealed record ViewReading(
+    int? CameraState, int? SubState, int? ViewType, int? ViewIndex, double? PitchRad, double? YawRad,
+    double? ZoomPct = null, double? HeightPct = null);

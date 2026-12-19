@@ -62,6 +62,8 @@ public sealed class CabinChime : ICabinChime, IDisposable
     private readonly object _gate = new();
     private IDataRefSubscription<int>[]? _sounds;
     private IDataRefSubscription<int>[]? _lamps;
+    private IDataRefSubscription<int>? _switchFwd;
+    private IDataRefSubscription<int>? _switchAft;
     private bool _fallbackLogged;
 
     public CabinChime(
@@ -115,7 +117,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
 
         var button = Button(options);
         var atcWaitedMs = waitForAtc ? await WaitForAtcAsync(cancellationToken).ConfigureAwait(false) : 0;
-        var watch = StartWatch();
+        var watch = StartWatch(button);
         try
         {
             await _dataRefs.PressMomentaryAsync(
@@ -179,6 +181,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
         try
         {
             var (sound, lamp) = await watch.FinishAsync(SampleWindow).ConfigureAwait(false);
+            var updated = watch.Updated;
             _eventLog.Record(EventName, new
             {
                 source = "prosim",
@@ -187,6 +190,10 @@ public sealed class CabinChime : ICabinChime, IDisposable
                 fallback = false,
                 prosimSoundSeen = sound,
                 acpCallLampSeen = lamp,
+                // rc.20, CH: did ProSim take the press (the switch read back as pushed), and
+                // which of the watched datarefs sent an update in the window at all.
+                callsSwitchSeen = watch.SwitchSeen,
+                updatedRefs = updated,
                 atcWaitedMs = atcWaitedMs > 0 ? (int?)atcWaitedMs : null,
             });
             if (!sound)
@@ -202,7 +209,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
 
     /// <summary>Starts to watch ProSim's cabin-call sound state and the three ACP CALL lamps
     /// (read-only, subscribed once, the cached value is read — never a round trip).</summary>
-    private Watch StartWatch()
+    private Watch StartWatch(string button)
     {
         lock (_gate)
         {
@@ -217,9 +224,12 @@ public sealed class CabinChime : ICabinChime, IDisposable
                 _dataRefs.Subscribe(ProsimDataRefNames.Asp2CabCall),
                 _dataRefs.Subscribe(ProsimDataRefNames.Asp3CabCall),
             ];
+
+            _switchFwd ??= _dataRefs.Subscribe(new DataRef<int>(ProsimDataRefNames.OhCallsFwd, DataRefTier.Frequent, 0));
+            _switchAft ??= _dataRefs.Subscribe(new DataRef<int>(ProsimDataRefNames.OhCallsAft, DataRefTier.Frequent, 0));
         }
 
-        return new Watch(_sounds, _lamps, Delay, SamplePoll);
+        return new Watch(_sounds, _lamps, button == ButtonAft ? _switchAft : _switchFwd, Delay, SamplePoll);
     }
 
     public void Dispose()
@@ -231,13 +241,25 @@ public sealed class CabinChime : ICabinChime, IDisposable
                 subscription?.Dispose();
             }
 
+            _switchFwd?.Dispose();
+            _switchAft?.Dispose();
+            _switchFwd = null;
+            _switchAft = null;
+
             _sounds = null;
             _lamps = null;
         }
     }
 
-    /// <summary>One press's watch: polls the cached values from before the press until the
-    /// window after it has passed.</summary>
+    /// <summary>One press's watch: from before the press until the window after it has passed.
+    /// <para>rc.20, CH (ESSA 2026-12-18: four presses, the owner heard ProSim's chime each
+    /// time, and all four samples read "no sound state, no lamp"). The first watch read the
+    /// cached values every 50 ms only: a value that goes to 1 and back between two reads was
+    /// never seen. Now every push is looked at as it comes (<c>ValueChanged</c>), the switch
+    /// itself is watched (it reads 1 while ProSim holds the press), and the names of the
+    /// datarefs that sent any update in the window are kept. Not confirmed live: ProSim was
+    /// off when this was written. The ACP CAB CALL lamps are for the cabin calling the flight
+    /// deck; a call from the flight deck may never light them.</para></summary>
     private sealed class Watch
     {
         private readonly IDataRefSubscription<int>[] _sounds;
@@ -246,16 +268,78 @@ public sealed class CabinChime : ICabinChime, IDisposable
         private readonly TimeSpan _poll;
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _loop;
+        private readonly IDataRefSubscription<int>? _switch;
+        private readonly List<IDataRefSubscription<int>> _all;
+        private readonly Dictionary<string, DateTimeOffset?> _stampAtStart;
+        private readonly Dictionary<string, HashSet<DateTimeOffset>> _stamps = new(StringComparer.Ordinal);
         private volatile bool _sound;
         private volatile bool _lamp;
+        private volatile bool _switchSeen;
 
-        public Watch(IDataRefSubscription<int>[] sounds, IDataRefSubscription<int>[] lamps, Func<TimeSpan, CancellationToken, Task> delay, TimeSpan poll)
+        public Watch(
+            IDataRefSubscription<int>[] sounds, IDataRefSubscription<int>[] lamps, IDataRefSubscription<int>? callsSwitch,
+            Func<TimeSpan, CancellationToken, Task> delay, TimeSpan poll)
         {
             _sounds = sounds;
             _lamps = lamps;
+            _switch = callsSwitch;
             _delay = delay;
             _poll = poll;
+            _all = [.. sounds.Concat(lamps).Append(callsSwitch!).Where(s => s is { Name.Length: > 0 })];
+
+            // A dataref with no value yet gets its first value right after the subscribe: that
+            // one push is not an answer to the press, so such a name needs two pushes.
+            _stampAtStart = _all.GroupBy(s => s.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().LastUpdatedUtc, StringComparer.Ordinal);
+            foreach (var subscription in _all)
+            {
+                subscription.ValueChanged += OnPush;
+            }
+
             _loop = Task.Run(LoopAsync);
+        }
+
+        /// <summary>The switch read 1 (pushed) in the window: ProSim took the press.</summary>
+        public bool SwitchSeen => _switchSeen;
+
+        /// <summary>The watched datarefs that sent an update in the window, by name.</summary>
+        public IReadOnlyList<string> Updated
+        {
+            get
+            {
+                lock (_stamps)
+                {
+                    return [.. _stamps
+                        .Where(pair => pair.Value.Count > (_stampAtStart.GetValueOrDefault(pair.Key) is null ? 1 : 0))
+                        .Select(pair => pair.Key)
+                        .Order(StringComparer.Ordinal)];
+                }
+            }
+        }
+
+        private void OnPush(object? sender, EventArgs e) => Look();
+
+        private void NoteUpdates()
+        {
+            foreach (var subscription in _all)
+            {
+                if (subscription.LastUpdatedUtc is not { } now || now == _stampAtStart.GetValueOrDefault(subscription.Name))
+                {
+                    continue;
+                }
+
+                lock (_stamps)
+                {
+                    if (!_stamps.TryGetValue(subscription.Name, out var seen))
+                    {
+                        _stamps[subscription.Name] = seen = [];
+                    }
+
+                    if (seen.Count < 8)
+                    {
+                        seen.Add(now);
+                    }
+                }
+            }
         }
 
         private static bool Lit(IDataRefSubscription<int>? subscription)
@@ -265,6 +349,16 @@ public sealed class CabinChime : ICabinChime, IDisposable
         {
             _sound |= _sounds.Any(Lit);
             _lamp |= _lamps.Any(Lit);
+            _switchSeen |= Lit(_switch);
+            NoteUpdates();
+        }
+
+        private void Unhook()
+        {
+            foreach (var subscription in _all)
+            {
+                subscription.ValueChanged -= OnPush;
+            }
         }
 
         private async Task LoopAsync()
@@ -285,6 +379,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
 
         public void Stop()
         {
+            Unhook();
             _stop.Cancel();
         }
 
@@ -301,6 +396,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
 
             await _loop.ConfigureAwait(false);
             Look();
+            Unhook();
             _stop.Dispose();
             return (_sound, _lamp);
         }

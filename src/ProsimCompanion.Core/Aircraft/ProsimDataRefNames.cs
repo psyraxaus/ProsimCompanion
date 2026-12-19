@@ -1115,6 +1115,12 @@ public static class ProsimDataRefNames
         /// <summary>MSFS option number in the view type. <c>view.pressed</c> telemetry only.</summary>
         public static readonly SimVarRef<int> CameraViewIndex = new("CAMERA VIEW TYPE AND INDEX:1", "number", DataRefTier.Normal, 0);
 
+        /// <summary>The cockpit camera height modifier, percent (50 = the view's own height).
+        /// <c>view.pressed</c> telemetry only (rc.20, CH): MSFS gives no custom-camera slot
+        /// number and no eye position, and this modifier is one of the two values of a
+        /// saved cockpit camera that it does give (the other is the zoom).</summary>
+        public static readonly SimVarRef<double> CockpitCameraHeight = new("COCKPIT CAMERA HEIGHT", "percent", DataRefTier.Normal, 50.0);
+
         /// <summary>Pitch of the gameplay camera, radians. <c>view.pressed</c> telemetry only.</summary>
         public static readonly SimVarRef<double> CameraPitch = new("CAMERA GAMEPLAY PITCH YAW:0", "Radians", DataRefTier.Normal, 0.0);
 
