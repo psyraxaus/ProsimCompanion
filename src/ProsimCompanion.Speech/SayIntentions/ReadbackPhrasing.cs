@@ -4,6 +4,54 @@ using System.Text.RegularExpressions;
 namespace ProsimCompanion.Speech.SayIntentions;
 
 /// <summary>
+/// A runway ATC wrote digit by digit with hyphens, as a designator (ESSA on rc.19, 2026-12-18:
+/// SayIntentions wrote "Taxi to holding point runway 1-9-left" and the FO read back "runway
+/// zero one-9-left" — the two-digit rule of commit BF took the "1" alone for the runway).
+/// "runway 1-9-left" → "runway 19L", "runway 0-4-right" → "runway 04R", "runway 2-7" →
+/// "runway 27", "runway 19-left" → "runway 19L". Only a hyphenated form is rewritten: a
+/// designator that is written compact ("runway 4R", "runway 03") stays as written, so the
+/// text sent to SayIntentions does not change for the forms that worked. A runway in digit
+/// WORDS ("cross-runway one-two") also stays: it is said correctly as written, and the
+/// read-back keeps SayIntentions' own words (pinned in FoRadiosComposerTests). Pure.
+/// </summary>
+public static partial class SpokenRunway
+{
+    [GeneratedRegex(
+        @"\b(?<word>runway|rwy)[\s-]+(?<number>\d{2}|\d(?:-\d)?)(?:-(?<side>left|right|cent(?:er|re)|[LRC]))?\b(?![-\d])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Hyphenated();
+
+    /// <summary>The text with every hyphenated runway as "runway &lt;digits&gt;&lt;side letter&gt;";
+    /// a number that is no runway (0, above 36) is left as written.</summary>
+    public static string Normalize(string text)
+    {
+        if (string.IsNullOrEmpty(text) || !text.Contains('-', StringComparison.Ordinal))
+        {
+            return text;
+        }
+
+        return Hyphenated().Replace(text, match =>
+        {
+            var number = match.Groups["number"].Value;
+            var side = match.Groups["side"];
+            if (!side.Success && !number.Contains('-', StringComparison.Ordinal))
+            {
+                return match.Value; // "runway 27", "cross-runway 04": nothing hyphenated in the designator
+            }
+
+            var digits = number.Replace("-", "", StringComparison.Ordinal);
+            if (!int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value is < 1 or > 36)
+            {
+                return match.Value;
+            }
+
+            var letter = side.Success ? char.ToUpperInvariant(side.Value[0]).ToString() : "";
+            return $"{match.Groups["word"].Value} {digits}{letter}";
+        });
+    }
+}
+
+/// <summary>
 /// A flight level ATC wrote in words, as "FL100" (EGLL→EFHK on rc.13, 2026-12-10: SayIntentions
 /// wrote "descend Flight-level-1-hundred" and the FO read it back letter for letter — the
 /// digit form "Flight-level-140" was the only one known). Pure.
@@ -180,10 +228,10 @@ public static partial class ArrivalApproachParser
 
     /// <summary>The approach a clearance names. A clearance says "approach" or names the
     /// runway — "cleared ILS" alone is not one.</summary>
-    public static (string Type, string? Runway)? Cleared(string atcText) => Read(ClearedApproach().Match(atcText), needsApproach: true);
+    public static (string Type, string? Runway)? Cleared(string atcText) => Read(ClearedApproach().Match(SpokenRunway.Normalize(atcText)), needsApproach: true);
 
     /// <summary>The approach ATC told us to expect.</summary>
-    public static (string Type, string? Runway)? Expected(string atcText) => Read(ExpectedApproach().Match(atcText), needsApproach: false);
+    public static (string Type, string? Runway)? Expected(string atcText) => Read(ExpectedApproach().Match(SpokenRunway.Normalize(atcText)), needsApproach: false);
 
     /// <summary>True when the line gives a heading to fly.</summary>
     public static bool HasHeading(string atcText) => Heading().IsMatch(atcText);

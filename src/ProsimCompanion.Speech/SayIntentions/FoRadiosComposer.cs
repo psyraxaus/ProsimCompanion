@@ -318,6 +318,9 @@ public static partial class ReadbackComposer
         // "Flight-level-1-hundred" / "flight level one hundred" → FL100, before anything is split.
         text = SpokenFlightLevel.Normalize(text);
 
+        // "runway 1-9-left" → "runway 19L", before the two-digit rule reads the "1" alone (rc.20, CB).
+        text = SpokenRunway.Normalize(text);
+
         // The ATIS question is answered, never read back: the clause goes, the answer closes
         // the transmission (EHAM 2026-11-01).
         string? atisAnswer = null;

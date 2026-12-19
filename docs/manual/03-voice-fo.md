@@ -497,7 +497,9 @@ gives only the taxi instruction). *"You need to be below 250 knots"* is read bac
 zero knots"*.
 An ATIS letter that ATC names in passing (*"..., information Kilo"*) is read back only when the
 weather card holds that letter. A runway is always said with two digits (*"holding point runway
-zero three"*, *"zero four right"*) in the ICAO and UK styles, also when it is written "3" or "4R".
+zero three"*, *"zero four right"*) in the ICAO and UK styles, also when it is written "3" or "4R". A runway that
+ATC writes digit by digit with hyphens (*"runway 1-9-left"*) is read back as the runway: *"runway
+one niner left"*.
 The traffic ATC names after a hold-short (*"hold short of runway 34, landing traffic, an ATR 1
 mile final"*) is not read back: *"Hold short of runway 34, ..."*. Stands are always
 spelled digit by digit on the radio (*"stand three one one"*, never "three hundred and eleven").

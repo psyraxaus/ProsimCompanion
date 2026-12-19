@@ -7572,6 +7572,30 @@
         "Human: ProSim's own chime was heard through ProSim audio, once per call; the purser's voice began after the chime, not over it; the overhead CALLS button did not stay pushed; whether the button light or an ATTND indication showed."
       ],
       "notes": "Commit BX (2026-12-19, rc.19 fixes 2; option cabin.useProsimChime, off by default; unverified live). Owner's observation on the hardware (ProSim 1.76b8): a push of the overhead CALLS button plays ProSim's cabin chime. CabinChime.RingAsync is the one seam of CabinCrewService.RingAndWaitAsync, CabinDingService.Play and the arbiter's Chime 'cabin' path; the press is ProsimDataRefs.PressMomentaryAsync on S_OH_CALLS_FWD / _AFT (write gate, press-only); after the press the call waits CabinChime.ProsimChimeSettle (500 ms). Fields confirmed against the Record calls in CabinChime.SynthAsync and ReportAfterSampleAsync; 'button' is absent on a synth event with the option off (null is not written), so it is not a required field."
+    },
+    {
+      "id": "runway-hyphen-readback-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "sayintentions.readback",
+        "fields": [
+          "payload",
+          "spoken",
+          "sent"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "For every 'sayintentions.readback' whose payload.atc has a runway written with hyphens ('runway 1-9-left', 'runway 0-4-right', 'runway 2-7'): assert-absent in 'spoken': a digit with a hyphen after the word 'runway' ('one-9-left', '1-9'), and 'runway zero <digit>' followed by a hyphen.",
+        "assert-present for the same events: payload.transmit has the designator ('runway 19L', 'runway 04R', 'runway 27'), and 'spoken' has the runway as digit words and the side ('runway one niner left'; ICAO and UK: two digit words).",
+        "No ATC line with a hyphenated runway in the session: report 'not seen', not a failure. A runway written compact ('runway 19L', 'runway 03') is the case of probe atc-phraseology-rc19."
+      ],
+      "notes": "Commit CB (rc.20; working default, no option; unverified live). Flight 2026-12-18 23:50:29Z, Arlanda Ground: '... Taxi to holding point runway 1-9-left via Y, PA, X, W, W8' was spoken 'runway zero one-9-left' (BF's NamedRunway read the '1' alone). SpokenRunway.Normalize (Speech/SayIntentions/ReadbackPhrasing.cs) rewrites a hyphenated runway (digits only, 1 to 36; a runway in digit words such as 'cross-runway one-two' stays as written, side left/right/center/centre/L/R/C) to '<digits><side letter>' in ReadbackComposer.Compose, after SpokenFlightLevel.Normalize, and in ArrivalApproachParser.Cleared / Expected. Compact forms are not changed. The taxi route reader (TaxiRunwayNames.InAtcLine) took the hyphen form already. Event fields confirmed in FoRadiosService (Record 'sayintentions.readback' { payload { atc, kind, transmit }, spoken, radioWaitMs, radioBusyAtTx, sent })."
     }
   ]
 }
