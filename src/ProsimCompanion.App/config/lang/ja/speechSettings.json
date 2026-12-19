@@ -318,6 +318,7 @@
         "label": "サーバー信頼度の下限",
         "hint": "認識サーバーの信頼度がこの値より低い文は破棄されます。0 でチェックはオフ。"
       },
+      "tuning": { "title": "音声認識の調整" },
       "hallucinationPhrases": "認識サーバーが無音時に作り出す言葉（\"thank you\" など）は音を出さずに破棄されます。一覧は config/settings.json の speech.asrHallucinationPhrases です。",
       "noConfirmBelow": {
         "label": "これ未満では 'did you mean' なし",
@@ -481,7 +482,7 @@
       "title": "地上クルー",
       "hint": "地上クルーを呼び出し、その呼び出しを聞く",
       "enabled": { "label": "地上クルーの音声", "hint": "地上クルーが呼びかけに応答し、コックピットを呼び出します。" },
-      "allVoicesBefore": "地上サービスのすべての音声を 1 つの一覧で：",
+      "allVoicesBefore": "1 つのスイッチで地上サービスのすべての音声を消せます：",
       "allVoicesLink": "地上サービス → 音声",
       "pushbackCrew": {
         "title": "プッシュバック担当",
@@ -731,6 +732,7 @@
           "hint": "パーサーの客室PAを客室フィルター経由で聞きます：ビーコン点灯でドアアーム、エンジン停止でドアをマニュアルへ、10,000 ftで着陸準備。"
         }
       },
+      "reports": { "title": "キャビンの報告" },
       "wording": {
         "title": "キャビンの言い回し",
         "hint": "そのまま読み上げられます",

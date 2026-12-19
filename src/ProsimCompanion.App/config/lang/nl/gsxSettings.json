@@ -182,6 +182,8 @@
       "hint": "Elke stap heeft een eigen schakelaar. Een uitgeschakelde stap wordt overgeslagen en blijft bij jou."
     },
     "voices": {
+      "crewPages": "De schakelaars voor de oproepen van de grondcrew en de meldingen van de purser staan op de pagina's van die crews:",
+      "questionsNote": "Een vraag die uw antwoord nodig heeft, wordt niet gestopt door de hoofdschakelaar. De schakelaars van de vragen staan onder Vertrekdiensten, Pushback en Aankomst.",
       "title": "Stemmen van de gronddiensten",
       "hint": "De stemmen dempen die over GSX-gronddiensten spreken",
       "master": { "label": "Stemmen van de gronddiensten", "hint": "Eén schakelaar voor elke stem die uit zichzelf over een gronddienst spreekt.", "more": "Uit: de oproepen van de grondploeg, de pushbackploeg, de instap- en uitstapmeldingen van de purser en de GSX-meldingen van de First Officer zwijgen. De automatisering loopt door. Vragen die jouw antwoord nodig hebben, worden nog gesteld, en antwoorden op je eigen spraakverzoeken worden nog gesproken." },

@@ -182,6 +182,8 @@
       "hint": "Cada paso tiene su propio interruptor. Un paso desactivado se omite y queda en tus manos."
     },
     "voices": {
+      "crewPages": "Los interruptores de las llamadas del personal de tierra y de los informes del sobrecargo están en las páginas de esas tripulaciones:",
+      "questionsNote": "El interruptor principal no detiene una pregunta que necesita su respuesta. Los interruptores de las preguntas están en Servicios de salida, Pushback y Llegada.",
       "title": "Voces de los servicios de tierra",
       "hint": "Silenciar las voces que hablan de los servicios de tierra de GSX",
       "master": { "label": "Voces de los servicios de tierra", "hint": "Un interruptor para todas las voces que hablan por sí solas de un servicio de tierra.", "more": "Desactivado: se silencian las llamadas del personal de tierra, el equipo de pushback, los informes de embarque y desembarque del sobrecargo y los avisos de GSX del First Officer. La automatización sigue. Las preguntas que necesitan tu respuesta se siguen haciendo y las respuestas a tus propias peticiones de voz se siguen diciendo." },

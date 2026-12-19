@@ -22,7 +22,7 @@
 }
 else
 {
-    var folded = Folds.IsFolded(_foldId, DefaultFolded);
+    var folded = Folds.IsFolded(_foldId, StartsFolded);
     <section class="section @(folded ? "section-folded section-user-folded" : null)">
         <div class="section-header">
             <h3 class="section-title">
@@ -62,6 +62,17 @@ else
     [Parameter]
     public bool DefaultFolded { get; set; }
 
+    /// <summary>Set by a page around a group of cards that all start closed (rc.20, B3: the
+    /// live status cards above the settings of "First Officer" and "GSX Link &amp; Operators").
+    /// The pilot's own fold or unfold of a card is remembered as for any card.</summary>
+    [CascadingParameter(Name = FoldedGroup)]
+    public bool GroupFolded { get; set; }
+
+    /// <summary>The name of the cascading value for <see cref="GroupFolded"/>.</summary>
+    public const string FoldedGroup = "SectionsStartFolded";
+
+    private bool StartsFolded => DefaultFolded || GroupFolded;
+
     /// <summary>A stable fold id when the title is not one (a numbered or named card); the
     /// title otherwise.</summary>
     [Parameter]
@@ -90,7 +101,7 @@ else
         }
 
         _foldId = id;
-        Folds.Register(_foldId, DefaultFolded);
+        Folds.Register(_foldId, StartsFolded);
     }
 
     public override void Dispose()

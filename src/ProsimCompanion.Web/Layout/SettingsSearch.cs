@@ -87,10 +87,7 @@ public static class SettingsSearch
         ["gsxSettings.passengers"] = "refuel",
         ["gsxSettings.beaconDelays"] = "pushback",
         ["gsxSettings.pushbackSteps"] = "pushback",
-        ["gsxSettings.voicesGround"] = "voices",
-        ["gsxSettings.voicesCabin"] = "voices",
         ["gsxSettings.voicesFo"] = "voices",
-        ["gsxSettings.voicesQuestions"] = "voices",
         ["gsxSettings.pushbackDirection"] = "pushback",
         ["gsxSettings.fuelMemory"] = "loadsheet",
         ["gsxSettings.standKnowledge"] = "arrival",
@@ -142,6 +139,9 @@ public static class SettingsSearch
     private static readonly HashSet<string> SkippedBlocks = new(StringComparer.Ordinal)
     {
         "speechSettings.common", "speechSettings.options", "gsxSettings.options", "setup.pageTitle",
+        // The three cards that showed crew switches a second time on Ground Services → Voices
+        // (removed in rc.20, B3). Their texts stay in the packs until B8.
+        "gsxSettings.voicesGround", "gsxSettings.voicesCabin", "gsxSettings.voicesQuestions",
     };
 
     /// <summary>Builds the index over one language's strings (ids are <c>root.block.rest</c>).</summary>
@@ -233,7 +233,7 @@ public static class SettingsSearch
         // The root's own section, else the mapped section, else a block named after its
         // section (case-insensitive); a block that names no section lands on the first page.
         var section = entry.Section ?? (BlockSections.TryGetValue(block, out var mapped) ? mapped : name);
-        var page = pages.FirstOrDefault(i => string.Equals(i.Section, section, StringComparison.OrdinalIgnoreCase)) ?? pages[0];
+        var page = pages.FirstOrDefault(i => i.Renders(section)) ?? pages[0];
         var group = SettingsNav.Groups.First(g => g.Items.Contains(page));
         return (group, page, page.Href);
     }

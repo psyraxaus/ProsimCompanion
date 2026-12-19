@@ -6,8 +6,6 @@
 @using ProsimCompanion.Web.Settings
 @inherits SettingsPageBase
 @inject IOptionsMonitor<GsxOptions> GsxMonitor
-@inject IOptionsMonitor<GroundCrewOptions> GroundCrewMonitor
-@inject IOptionsMonitor<CabinOptions> CabinMonitor
 @inject ProfileGsxMirror ProfileMirror
 @inject SwitchCatalogStore SwitchList
 @inject IStringLocalizer T
@@ -15,18 +13,21 @@
 <PageTitle>@T["gsxSettings.pageTitle"]</PageTitle>
 <h1 class="sr-only">@T["gsxSettings.heading"]</h1>
 
-@* Sections are URL-driven (settings/gsx/{section}, ADR-0010) so refresh, Back and banner
+@* Sections are URL-driven (settings/ground/{page}; settings/gsx/{section} before rc.20, ADR-0010) so refresh, Back and banner
    links land on the right cards; the rail lives in SettingsLayout. The GSX master switch
    moved to Setup with the other pillar switches. Since C3 (2026-10-19) a field is one
    <OptionField Draft For /> line — its texts, bounds, choice list and parent switch are
    declared on the GsxOptions property; the page keeps the grouping, the list editors and the
    smart-button picker that depends on the live switch catalogue. *@
 
-@if (CurrentSection == "status")
+@if (Shows("status"))
 {
-    <GsxStatusPanel />
+    @* The live cards start closed: the page is a settings page first (owner, 2026-12-19). *@
+    <CascadingValue Name="@(ProsimCompanion.Web.Components.Section.FoldedGroup)" Value="true" IsFixed="true">
+        <GsxStatusPanel />
+    </CascadingValue>
 }
-else if (CurrentSection == "doors")
+@if (Shows("doors"))
 {
     <Section Title="@T["gsxSettings.doors.title"]">
         <OptionField Draft="_gsx" For="o => o.DoorAutomationEnabled" />
@@ -53,7 +54,7 @@ else if (CurrentSection == "doors")
         <OptionField Draft="_gsx" For="o => o.CallJetwayStairsOnArrival" />
     </Section>
 }
-else if (CurrentSection == "equipment")
+@if (Shows("equipment"))
 {
     <Section Title="@T["gsxSettings.equipment.title"]">
         <OptionField Draft="_gsx" For="o => o.AutoGroundEquipment" />
@@ -73,7 +74,7 @@ else if (CurrentSection == "equipment")
         </AdvancedFields>
     </Section>
 }
-else if (CurrentSection == "departure")
+@if (Shows("departure"))
 {
     <Section Title="@T["gsxSettings.automation.title"]">
         <OptionField Draft="_gsx" For="o => o.AutomationEnabled" />
@@ -187,7 +188,7 @@ else if (CurrentSection == "departure")
         </div>
     </Section>
 }
-else if (CurrentSection == "refuel")
+@if (Shows("refuel"))
 {
     <Section Title="@T["gsxSettings.refuel.title"]">
         <OptionField Draft="_gsx" For="o => o.RefuelCall" />
@@ -216,7 +217,7 @@ else if (CurrentSection == "refuel")
         <OptionField Draft="_gsx" For="o => o.WeightPerBagKg" />
     </Section>
 }
-else if (CurrentSection == "pushback")
+@if (Shows("pushback"))
 {
     <Section Title="@T["gsxSettings.pushbackDirection.title"]" Hint="@T["gsxSettings.pushbackDirection.hint"]">
         <OptionField Draft="_gsx" For="o => o.PushbackPreference" />
@@ -244,7 +245,7 @@ else if (CurrentSection == "pushback")
         <OptionField Draft="_gsx" For="o => o.SeqGpuDisconnectDelayMinSec" />
     </Section>
 }
-else if (CurrentSection == "arrival")
+@if (Shows("arrival"))
 {
     <Section Title="@T["gsxSettings.arrival.title"]">
         <OptionField Draft="_gsx" For="o => o.DeboardingSyncEnabled" />
@@ -266,7 +267,7 @@ else if (CurrentSection == "arrival")
         <OptionField Draft="_gsx" For="o => o.AnchorDepartureGate" />
     </Section>
 }
-else if (CurrentSection == "operators")
+@if (Shows("operators"))
 {
     <Section Title="@T["gsxSettings.operators.title"]">
         <OptionField Draft="_gsx" For="o => o.AutoSelectOperator" />
@@ -320,7 +321,7 @@ else if (CurrentSection == "operators")
         </div>
     </Section>
 }
-else if (CurrentSection == "questions")
+@if (Shows("questions"))
 {
     <Section Title="@T["gsxSettings.questions.title"]">
         <OptionField Draft="_gsx" For="o => o.SkipFollowMe" />
@@ -349,48 +350,29 @@ else if (CurrentSection == "questions")
         <OptionField Draft="_gsx" For="o => o.Deice.PacksProcedure" />
     </Section>
 }
-else if (CurrentSection == "voices")
+@if (Shows("voices"))
 {
-    @* Every voice that speaks about a ground service, in one list (owner report 2026-11-14:
-       "I can't seem to turn off our voices for the GSX messaging"). The crew switches are the
-       SAME options the Crew & Company pages edit — shown here too, never a second setting. *@
-    var voicesOff = !_gsx.Value.GroundVoicesEnabled;
+    @* The master switch and the First Officer's own GSX advisories. Until rc.20 this page also
+       showed the switches of the ground crew, of the purser's reports and of the three questions
+       a second time (owner report 2026-11-14: "I can't seem to turn off our voices for the GSX
+       messaging"). A setting has one place now (B3, 2026-12-19): the page names where the
+       others are, and the master switch still silences them all. *@
     <Section Title="@T["gsxSettings.voices.title"]" Hint="@T["gsxSettings.voices.hint"]">
         <OptionField Draft="_gsx" For="o => o.GroundVoicesEnabled" />
         <OptionField Draft="_gsx" For="o => o.VoiceControlEnabled" />
-    </Section>
-    <Section Title="@T["gsxSettings.voicesGround.title"]" Hint="@T["gsxSettings.voicesGround.hint"]">
-        <OptionField Draft="_groundCrew" For="o => o.Enabled" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.CallOnGroundPower" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.CallOnChocks" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.CallOnRefuelStarted" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.CallOnRefuelComplete" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.CallOnCateringComplete" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.CallOnDeiceComplete" Disabled="voicesOff" />
-        <OptionField Draft="_groundCrew" For="o => o.PushbackCrew.Enabled" Disabled="voicesOff" />
         <div class="field-hint" style="max-width:640px;">
-            @T["gsxSettings.voicesGround.moreBefore"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("groundCrew"))">@T["gsxSettings.voicesGround.moreLink"]</a>
+            @T["gsxSettings.voices.crewPages"]
+            <a href="@(SettingsNav.HrefOf<SpeechSettings>("groundCrew"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<SpeechSettings>("groundCrew"))</a>,
+            <a href="@(SettingsNav.HrefOf<SpeechSettings>("cabin"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<SpeechSettings>("cabin"))</a>
         </div>
-    </Section>
-    <Section Title="@T["gsxSettings.voicesCabin.title"]" Hint="@T["gsxSettings.voicesCabin.hint"]">
-        <OptionField Draft="_cabin" For="o => o.BoardingCompleteReport" Disabled="voicesOff" />
-        <OptionField Draft="_cabin" For="o => o.CabinEmptyReport" Disabled="voicesOff" />
-        <div class="field-hint" style="max-width:640px;">
-            @T["gsxSettings.voicesCabin.moreBefore"] <a href="@(SettingsNav.HrefOf<SpeechSettings>("cabin"))">@T["gsxSettings.voicesCabin.moreLink"]</a>
-        </div>
+        <div class="field-hint" style="max-width:640px;">@T["gsxSettings.voices.questionsNote"]</div>
     </Section>
     <Section Title="@T["gsxSettings.voicesFo.title"]" Hint="@T["gsxSettings.voicesFo.hint"]">
-        <OptionField Draft="_gsx" For="o => o.AircraftStateCheckAnnounce" Disabled="voicesOff" />
         <OptionField Draft="_gsx" For="o => o.AnnounceParkingConflict" />
         <OptionField Draft="_gsx" For="o => o.AnnounceDroppedCalls" />
     </Section>
-    <Section Title="@T["gsxSettings.voicesQuestions.title"]" Hint="@T["gsxSettings.voicesQuestions.hint"]">
-        <OptionField Draft="_gsx" For="o => o.PushbackAskWhenUnsure" />
-        <OptionField Draft="_gsx" For="o => o.AskPilotOnAmbiguousGate" />
-        <OptionField Draft="_gsx" For="o => o.TurnaroundAskFirst" />
-    </Section>
 }
-else if (CurrentSection == "connection")
+@if (Shows("connection"))
 {
     <Section Title="@T["gsxSettings.connection.title"]" Hint="@T["gsxSettings.connection.hint"]" Advanced="true">
         <OptionField Draft="_gsx" For="o => o.ReconnectIntervalMs" />
@@ -414,7 +396,10 @@ else if (CurrentSection == "connection")
     [Parameter]
     public string? Section { get; set; }
 
-    private string CurrentSection => SettingsNav.ResolveSection(SettingsNav.GsxSections, Section);
+    /// <summary>True when the open page shows <paramref name="block"/>, a section of the old
+    /// layout. A page of the rail can hold more than one (rc.20, B3): GSX Link &amp; Operators
+    /// is the status panel, the operators and the connection.</summary>
+    private bool Shows(string block) => SettingsNav.ShowsBlock(SettingsNav.GsxSections, Section, block);
 
     // GSX's own service ids — identifiers, never translated.
     private static readonly string[] ServiceIds =
@@ -567,15 +552,11 @@ else if (CurrentSection == "connection")
     }
 
     private OptionsDraft<GsxOptions> _gsx = default!;
-    private OptionsDraft<GroundCrewOptions> _groundCrew = default!;
-    private OptionsDraft<CabinOptions> _cabin = default!;
 
     protected override void OnInitialized()
     {
         _gsx = Draft(GsxMonitor);
         // The Voices section shows the crew pages' own switches (2026-11-14).
-        _groundCrew = Draft(GroundCrewMonitor);
-        _cabin = Draft(CabinMonitor);
         // The switch list swaps from the shipped CSV to ProSim's own on connect; the picker
         // re-renders with it like every other live card.
         Watch(SwitchList, snapshot => _switches = snapshot);

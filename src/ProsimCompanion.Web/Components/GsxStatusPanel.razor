@@ -50,9 +50,13 @@
    the same questions; a press here answers the same Core store. *@
 <SetupWarningsBanner />
 
-<Section Title="@T["gsxSettings.captainsQuestions.title"]" Hint="@T["gsxSettings.captainsQuestions.hint"]">
-    <OpenQuestionsCard ShowWhenEmpty="true" Surface="Status board" />
-</Section>
+@* A question that waits for an answer is never behind a closed card: this one starts open
+   also where the page folds the other live cards (rc.20, B3). *@
+<CascadingValue Name="@(ProsimCompanion.Web.Components.Section.FoldedGroup)" Value="false" IsFixed="true">
+    <Section Title="@T["gsxSettings.captainsQuestions.title"]" Hint="@T["gsxSettings.captainsQuestions.hint"]">
+        <OpenQuestionsCard ShowWhenEmpty="true" Surface="Status board" />
+    </Section>
+</CascadingValue>
 
 <Section Title="@T["gsxSettings.arrivalGate.title"]">
     <div class="row">

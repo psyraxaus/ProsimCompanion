@@ -318,6 +318,7 @@
         "label": "Confianza mínima del servidor",
         "hint": "Una frase que el servidor de reconocimiento oyó con menos confianza que esta se descarta. 0 apaga la comprobación."
       },
+      "tuning": { "title": "Ajuste del reconocimiento de voz" },
       "hallucinationPhrases": "Las palabras que el servidor de reconocimiento inventa en el silencio («thank you») se descartan sin sonido. La lista es speech.asrHallucinationPhrases en config/settings.json.",
       "noConfirmBelow": {
         "label": "Sin 'did you mean' por debajo de",
@@ -481,7 +482,7 @@
       "title": "Personal de tierra",
       "hint": "Llama al personal de tierra y escucha sus llamadas",
       "enabled": { "label": "Voces del personal de tierra", "hint": "El personal de tierra responde a tu llamada y llama a la cabina de vuelo." },
-      "allVoicesBefore": "Todas las voces de los servicios de tierra en una lista:",
+      "allVoicesBefore": "Un interruptor silencia todas las voces de los servicios de tierra:",
       "allVoicesLink": "Servicios de tierra → Voces",
       "pushbackCrew": {
         "title": "Equipo de pushback",
@@ -731,6 +732,7 @@
           "hint": "Oír los PA del sobrecargo por el filtro de cabina: armar puertas con el beacon, puertas en manual con motores parados, preparar la cabina a 10.000 ft."
         }
       },
+      "reports": { "title": "Informes de cabina" },
       "wording": {
         "title": "Frases de cabina",
         "hint": "Dichas palabra por palabra",

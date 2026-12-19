@@ -323,6 +323,8 @@ public sealed partial class ShippedLanguagePackGuardTests
     /// every entry needs the reason beside it.</summary>
     private static readonly HashSet<string> InvariantIds = new(StringComparer.Ordinal)
     {
+        // The role name: every pack says "First Officer" in its own sentences (the pack's choice).
+        "settings.nav.voiceCrew.firstOfficer",
         // The ECAM control-panel legends the Checklists page copies (cockpit English).
         "checklists.actions.menu",
         "checklists.actions.msgList",

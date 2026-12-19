@@ -318,6 +318,7 @@
         "label": "서버 신뢰도 하한",
         "hint": "인식 서버의 신뢰도가 이 값보다 낮은 문장은 버립니다. 0이면 검사를 끕니다."
       },
+      "tuning": { "title": "음성 인식 조정" },
       "hallucinationPhrases": "인식 서버가 무음에서 지어내는 말(\"thank you\" 등)은 소리 없이 버립니다. 목록은 config/settings.json의 speech.asrHallucinationPhrases입니다.",
       "noConfirmBelow": {
         "label": "이 값 아래에서는 'did you mean' 없음",
@@ -481,7 +482,7 @@
       "title": "지상 승무원",
       "hint": "지상 승무원을 호출하고 그들의 호출을 듣습니다",
       "enabled": { "label": "지상 크루 음성", "hint": "지상 크루가 호출에 응답하고 조종실을 호출합니다." },
-      "allVoicesBefore": "모든 지상 서비스 음성을 하나의 목록으로:",
+      "allVoicesBefore": "스위치 하나로 모든 지상 서비스 음성을 끕니다:",
       "allVoicesLink": "지상 서비스 → 음성",
       "pushbackCrew": {
         "title": "푸시백 지상요원",
@@ -731,6 +732,7 @@
           "hint": "사무장의 객실 PA를 객실 필터로 듣습니다: 비콘 켜짐에 도어 암, 엔진 정지에 도어 매뉴얼, 10,000 ft에서 착륙 준비."
         }
       },
+      "reports": { "title": "객실 보고" },
       "wording": {
         "title": "객실 문구",
         "hint": "글자 그대로 말합니다",

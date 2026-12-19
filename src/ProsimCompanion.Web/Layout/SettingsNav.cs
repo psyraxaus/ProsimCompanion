@@ -17,6 +17,16 @@ public sealed record SettingsNavItem(string Key, string Label, string Href)
     /// holds more than one page (its <c>Section</c> parameter); null for a one-page component.</summary>
     public string? Section { get; init; }
 
+    /// <summary>The sections of the old layout that this page shows, when it shows more than
+    /// its own <see cref="Section"/> (rc.20, B3: "GSX Link &amp; Operators" is the old Status,
+    /// Operators and Connection pages). Each one's old address lands on this page.</summary>
+    public IReadOnlyList<string> Blocks { get; init; } = [];
+
+    /// <summary>True when this page shows <paramref name="section"/> of its component.</summary>
+    public bool Renders(string section)
+        => string.Equals(Section, section, StringComparison.OrdinalIgnoreCase)
+           || Blocks.Contains(section, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The address this page had before the rail was grouped by what the pilot does
     /// (rc.20, 2026-12-19). <see cref="SettingsNav.Redirect"/> sends it to <see cref="Href"/>.</summary>
     public string OldHref { get; init; } = "";
@@ -80,6 +90,15 @@ public static class SettingsNav
     private static SettingsNavItem Speech(string group, string page, string section, string label)
         => Page<SpeechSettings>(group, page, label, "settings.nav.speech." + section, "settings/speech/" + section, section, "speech");
 
+    /// <summary>A Ground Services page that shows one or more sections of the old page; the
+    /// first one is its Section.</summary>
+    private static SettingsNavItem GsxPage(string page, string label, string labelTextId, params string[] blocks)
+        => Page<GsxSettings>("ground", page, label, labelTextId, "settings/gsx/" + blocks[0], blocks[0], "gsx") with { Blocks = blocks };
+
+    /// <summary>The same for a page of the voice component.</summary>
+    private static SettingsNavItem SpeechPage(string group, string page, string label, string labelTextId, params string[] blocks)
+        => Page<SpeechSettings>(group, page, label, labelTextId, "settings/speech/" + blocks[0], blocks[0], "speech") with { Blocks = blocks };
+
     private static SettingsNavItem Audio(string section, string label)
         => Page<AudioSettings>("hardware", "audio/" + section, label, "settings.nav.audio." + section, "settings/audio/" + section, section, "audio", "settings.nav.audio");
 
@@ -112,18 +131,17 @@ public static class SettingsNav
         ]),
         new("gsx", "Ground Services",
         [
-            Gsx("status", "Status"),
-            Gsx("connection", "Connection & Timeouts"),
-            Gsx("operators", "Operators & Hubs"),
+            // The live status panel, the operators and the connection (three pages before B3).
+            GsxPage("link", "GSX Link & Operators", "settings.nav.gsx.link", "status", "operators", "connection"),
             Gsx("departure", "Departure Services"),
             Gsx("refuel", "Refuel & Boarding"),
-            Gsx("doors", "Doors & Jetway"),
-            Gsx("equipment", "Ground Equipment"),
-            Gsx("questions", "GSX Questions"),
+            GsxPage("doors", "Doors, Jetway & Equipment", "settings.nav.gsx.doorsEquipment", "doors", "equipment"),
+            GsxPage("deicing", "De-icing & GSX Questions", "settings.nav.gsx.deicing", "questions"),
             Gsx("pushback", "Pushback"),
             Gsx("arrival", "Arrival"),
-            // Every ground-service voice in one list (2026-11-14).
-            Gsx("voices", "Voices"),
+            // The master switch for every ground-service voice (2026-11-14) and the First
+            // Officer's advisories; a crew's own switches are on that crew's page.
+            GsxPage("voices", "Ground Voices & Questions", "settings.nav.gsx.voicesQuestions", "voices"),
         ]),
         new("flightDeck", "Flight Deck",
         [
@@ -143,13 +161,14 @@ public static class SettingsNav
         ]),
         new("voiceCrew", "Voice & Crew",
         [
-            Speech("crew", "status", "status", "Status"),
-            Speech("crew", "first-officer", "general", "General"),
-            Speech("crew", "persona", "persona", "FO Persona"),
-            Speech("crew", "listening", "listening", "Listening & PTT"),
-            Speech("crew", "voices", "voices", "Voices"),
-            Speech("crew", "providers", "providers", "Voice Providers"),
+            // The live status panel, the general cards and the persona (three pages before B3).
+            SpeechPage("crew", "first-officer", "First Officer", "settings.nav.voiceCrew.firstOfficer", "status", "general", "persona"),
+            SpeechPage("crew", "listening", "Listening & Push-to-Talk", "settings.nav.voiceCrew.listening", "listening"),
+            // Who sounds like what, then one tab for each provider (settings/crew/voices/{tab}).
+            SpeechPage("crew", "voices", "Voices", "settings.nav.speech.voices", "voices", "providers"),
             Speech("crew", "cabin", "cabin", "Cabin Crew"),
+            // The card "Cabin Wording" of the Cabin Crew page: 22 sentences (no old address).
+            Page<SpeechSettings>("crew", "cabin-wording", "Cabin Wording", "settings.nav.voiceCrew.cabinWording", "", "cabinWording", "speech"),
             Speech("crew", "ground-crew", "groundCrew", "Ground Crew"),
         ]),
         new("llm", "Language Model (LLM)",
@@ -222,13 +241,13 @@ public static class SettingsNav
         var moved = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             // The short routes of the predecessor apps and the old page roots.
-            ["gsx"] = "settings/ground/status",
-            ["speech"] = "settings/crew/status",
+            ["gsx"] = "settings/ground/link",
+            ["speech"] = "settings/crew/first-officer",
             ["audio"] = "settings/hardware/audio/status",
             ["profiles"] = "settings/setup/profiles",
             ["logs"] = "settings/diagnostics/logs",
-            ["settings/gsx"] = "settings/ground/status",
-            ["settings/speech"] = "settings/crew/status",
+            ["settings/gsx"] = "settings/ground/link",
+            ["settings/speech"] = "settings/crew/first-officer",
             ["settings/audio"] = "settings/hardware/audio/status",
             ["settings/display"] = "settings/hardware/screen/displays",
             ["settings/hardware"] = "settings/hardware/skalarki",
@@ -236,13 +255,20 @@ public static class SettingsNav
             ["settings/hardware/screen"] = "settings/hardware/screen/displays",
             // The old "crew" and "elevenlabs" sections (manual, bookmarks, 2026-10-12).
             ["settings/speech/crew"] = "settings/crew/voices",
-            ["settings/speech/elevenlabs"] = "settings/crew/providers",
+            ["settings/speech/elevenlabs"] = "settings/crew/voices/elevenlabs",
         };
         foreach (var item in Groups.SelectMany(group => group.Items))
         {
             if (item.OldHref.Length > 0 && !item.OldHref.Equals(item.Href, StringComparison.OrdinalIgnoreCase))
             {
                 moved[item.OldHref] = item.Href;
+            }
+
+            // A page that shows more than one old section takes the old address of each.
+            var oldRoot = item.OldHref.Contains('/', StringComparison.Ordinal) ? item.OldHref[..item.OldHref.LastIndexOf('/')] : "";
+            foreach (var block in item.Blocks.Skip(1))
+            {
+                moved[oldRoot + "/" + block] = item.Href;
             }
         }
 
@@ -257,9 +283,14 @@ public static class SettingsNav
         return moved;
     }
 
-    /// <summary>The old roots whose unknown sub-paths land on the root's landing page
-    /// (settings/speech/no-such-section showed Status before, and still does).</summary>
-    private static readonly string[] OldRoots = ["settings/gsx", "settings/speech", "settings/audio", "settings/display"];
+    /// <summary>The roots whose unknown sub-paths land on the root's landing page: the old
+    /// page roots (settings/speech/no-such-section showed Status before, and still does) and
+    /// the roots of the groups (settings/crew/no-such-page opens the group's first page).</summary>
+    private static readonly string[] OldRoots =
+    [
+        "settings/gsx", "settings/speech", "settings/audio", "settings/display",
+        .. Groups.Select(group => group.Items[0].Href[..group.Items[0].Href.IndexOf('/', "settings/".Length)]).Distinct(),
+    ];
 
     /// <summary>Base-relative path with query and fragment cut off, and no outer slashes.</summary>
     public static string NormalizePath(string relativePath)
@@ -328,8 +359,28 @@ public static class SettingsNav
     /// <summary>The current address of the page that renders <paramref name="section"/> of
     /// <typeparamref name="TComponent"/> — for links, so a link never names an old address.</summary>
     public static string HrefOf<TComponent>(string? section = null)
-        => AllItems.First(item => item.Component == typeof(TComponent)
-                                  && (section is null || string.Equals(item.Section, section, StringComparison.OrdinalIgnoreCase))).Href;
+        => AllItems.First(item => item.Component == typeof(TComponent) && (section is null || item.Renders(section))).Href;
+
+    /// <summary>
+    /// True when a many-page component shows <paramref name="block"/> (a section of the old
+    /// layout) for the <c>Section</c> value <paramref name="requested"/>. The value names a
+    /// page: the page shows all its blocks. It can also name one block of a page: then only
+    /// that block shows. An unknown or missing value is the first page.
+    /// </summary>
+    public static bool ShowsBlock(IReadOnlyList<SettingsNavItem> sections, string? requested, string block)
+    {
+        ArgumentNullException.ThrowIfNull(sections);
+        ArgumentNullException.ThrowIfNull(block);
+        var page = sections.FirstOrDefault(s => string.Equals(s.Section, requested, StringComparison.OrdinalIgnoreCase));
+        if (page is not null)
+        {
+            return page.Renders(block);
+        }
+
+        return requested is not null && sections.Any(s => s.Renders(requested))
+            ? string.Equals(requested, block, StringComparison.OrdinalIgnoreCase)
+            : sections[0].Renders(block);
+    }
 
     /// <summary>Resolves a component's <c>Section</c> value against its pages — an unknown or
     /// missing value lands on the first (Status) section.</summary>

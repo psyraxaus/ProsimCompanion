@@ -16,9 +16,12 @@ public sealed partial class SettingsHubTests
     // ---- SettingsNav: nine groups, every page at settings/{group}/{page} (rc.20, B1) ----
 
     [Theory]
-    [InlineData("settings/crew/status", "voiceCrew", "status")]
-    [InlineData("settings/crew/first-officer", "voiceCrew", "general")]
-    [InlineData("settings/crew/providers/kokoro", "voiceCrew", "providers")]
+    [InlineData("settings/crew/first-officer", "voiceCrew", "status")]
+    [InlineData("settings/crew/voices/kokoro", "voiceCrew", "voices")]
+    [InlineData("settings/crew/cabin-wording", "voiceCrew", "cabinWording")]
+    [InlineData("settings/ground/link", "gsx", "status")]
+    [InlineData("settings/ground/doors", "gsx", "doors")]
+    [InlineData("settings/ground/deicing", "gsx", "questions")]
     [InlineData("settings/flight-deck/callouts", "flightDeck", "callouts")]
     [InlineData("settings/radio/link", "radio", "sayIntentions")]
     [InlineData("settings/flight-deck/mcdu", "flightDeck", "mcdu")]
@@ -102,14 +105,56 @@ public sealed partial class SettingsHubTests
         var sections = SettingsNav.SpeechSections.Select(s => s.Section).ToList();
 
         Assert.Equal(sections.Count, sections.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(16, sections.Count);
+        Assert.Equal(14, sections.Count); // 16 old sections on 14 pages since B3 (+ cabin wording)
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, null));
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "no-such-section"));
         Assert.Equal("callouts", SettingsNav.ResolveSection(SettingsNav.SpeechSections, "CALLOUTS"));
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.GsxSections, null));
-        Assert.Equal(11, SettingsNav.GsxSections.Length);
+        Assert.Equal(8, SettingsNav.GsxSections.Length); // 11 old sections on 8 pages since B3
         Assert.Equal("status", SettingsNav.ResolveSection(SettingsNav.AudioSections, null));
         Assert.Equal("displays", SettingsNav.ResolveSection(SettingsNav.DisplaySections, null));
+    }
+
+    [Fact]
+    public void APage_CanShowSeveralSectionsOfTheOldLayout()
+    {
+        // The page shows all its blocks; a block id alone shows only that block (the render tests).
+        var gsx = SettingsNav.GsxSections;
+        Assert.True(SettingsNav.ShowsBlock(gsx, "status", "status"));
+        Assert.True(SettingsNav.ShowsBlock(gsx, "status", "operators"));
+        Assert.True(SettingsNav.ShowsBlock(gsx, "status", "connection"));
+        Assert.False(SettingsNav.ShowsBlock(gsx, "status", "doors"));
+        Assert.True(SettingsNav.ShowsBlock(gsx, "doors", "equipment"));
+        Assert.True(SettingsNav.ShowsBlock(gsx, "operators", "operators"));
+        Assert.False(SettingsNav.ShowsBlock(gsx, "operators", "status"));
+        Assert.True(SettingsNav.ShowsBlock(gsx, null, "status"));
+        Assert.True(SettingsNav.ShowsBlock(gsx, "no-such-section", "connection"));
+
+        var speech = SettingsNav.SpeechSections;
+        Assert.True(SettingsNav.ShowsBlock(speech, "status", "persona"));
+        Assert.True(SettingsNav.ShowsBlock(speech, "voices", "providers"));
+        Assert.False(SettingsNav.ShowsBlock(speech, "cabin", "cabinWording"));
+        Assert.True(SettingsNav.ShowsBlock(speech, "cabinWording", "cabinWording"));
+
+        // A link to an old section finds the page that shows it.
+        Assert.Equal("settings/ground/link", SettingsNav.HrefOf<ProsimCompanion.Web.Pages.GsxSettings>("connection"));
+        Assert.Equal("settings/crew/first-officer", SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SpeechSettings>("persona"));
+        Assert.Equal("settings/crew/voices", SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SpeechSettings>("providers"));
+    }
+
+    /// <summary>The live status cards above the settings start closed on the two pages that
+    /// have them (owner, 2026-12-19); the card of the captain's questions stays open.</summary>
+    [Fact]
+    public void TheLiveStatusCards_StartFolded_ButNotTheCaptainsQuestions()
+    {
+        string Source(params string[] parts) => File.ReadAllText(Path.Combine([RepoRoot(), "src", "ProsimCompanion.Web", .. parts]));
+
+        Assert.Matches(@"FoldedGroup\)"" Value=""true"" IsFixed=""true"">\s*<GsxStatusPanel />", Source("Pages", "GsxSettings.razor"));
+        Assert.Matches(@"FoldedGroup\)"" Value=""true"" IsFixed=""true"">\s*<SpeechStatusPanel />", Source("Pages", "SpeechSettings.razor"));
+        Assert.Matches(@"FoldedGroup\)"" Value=""false"" IsFixed=""true"">\s*<Section Title=""@T\[""gsxSettings\.captainsQuestions\.title""\]", Source("Components", "GsxStatusPanel.razor"));
+        Assert.Contains("private bool StartsFolded => DefaultFolded || GroupFolded;", Source("Components", "Section.razor"), StringComparison.Ordinal);
+        // The body of a card is display:flex: the hidden attribute alone does not hide it.
+        Assert.Contains(".section-body[hidden] { display: none; }", Source("wwwroot", "css", "app.css"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -128,16 +173,25 @@ public sealed partial class SettingsHubTests
     // ---- The old addresses (bookmarks, the manual, Stream Deck docs) ----
 
     [Theory]
-    [InlineData("gsx", "settings/ground/status")]
-    [InlineData("speech", "settings/crew/status")]
+    [InlineData("gsx", "settings/ground/link")]
+    [InlineData("speech", "settings/crew/first-officer")]
     [InlineData("audio", "settings/hardware/audio/status")]
     [InlineData("profiles", "settings/setup/profiles")]
     [InlineData("logs", "settings/diagnostics/logs")]
-    [InlineData("settings/gsx", "settings/ground/status")]
+    [InlineData("settings/gsx", "settings/ground/link")]
+    [InlineData("settings/gsx/status", "settings/ground/link")]
+    [InlineData("settings/gsx/operators", "settings/ground/link")]
+    [InlineData("settings/gsx/connection", "settings/ground/link")]
+    [InlineData("settings/gsx/equipment", "settings/ground/doors")]
+    [InlineData("settings/gsx/questions", "settings/ground/deicing")]
+    [InlineData("settings/speech/status", "settings/crew/first-officer")]
+    [InlineData("settings/speech/persona", "settings/crew/first-officer")]
+    [InlineData("settings/speech/providers", "settings/crew/voices")]
+    [InlineData("settings/crew/no-such-page/x", "settings/crew/first-officer")]
     [InlineData("settings/gsx/pushback", "settings/ground/pushback")]
     [InlineData("settings/gsx/voices", "settings/ground/voices")]
-    [InlineData("settings/gsx/no-such-section", "settings/ground/status")]
-    [InlineData("settings/speech", "settings/crew/status")]
+    [InlineData("settings/gsx/no-such-section", "settings/ground/link")]
+    [InlineData("settings/speech", "settings/crew/first-officer")]
     [InlineData("settings/speech/general", "settings/crew/first-officer")]
     [InlineData("settings/speech/callouts", "settings/flight-deck/callouts")]
     [InlineData("settings/speech/sterile", "settings/flight-deck/sterile")]
@@ -146,10 +200,10 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/speech/groundCrew", "settings/crew/ground-crew")]
     [InlineData("settings/speech/company", "settings/before-flight/company")]
     [InlineData("settings/speech/techlog", "settings/before-flight/techlog")]
-    [InlineData("settings/speech/providers/kokoro", "settings/crew/providers/kokoro")]
+    [InlineData("settings/speech/providers/kokoro", "settings/crew/voices/kokoro")]
     [InlineData("settings/speech/crew", "settings/crew/voices")]
-    [InlineData("settings/speech/elevenlabs", "settings/crew/providers")]
-    [InlineData("settings/speech/no-such-section", "settings/crew/status")]
+    [InlineData("settings/speech/elevenlabs", "settings/crew/voices/elevenlabs")]
+    [InlineData("settings/speech/no-such-section", "settings/crew/first-officer")]
     [InlineData("settings/audio/mixer", "settings/hardware/audio/mixer")]
     [InlineData("settings/display", "settings/hardware/screen/displays")]
     [InlineData("settings/display/chaseplane", "settings/hardware/screen/chaseplane")]
@@ -163,7 +217,7 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/flight-phase", "settings/diagnostics/phase-engine")]
     [InlineData("settings/logs", "settings/diagnostics/logs")]
     [InlineData("settings/diagnostics", "settings/diagnostics/pages")]
-    [InlineData("settings/ground", "settings/ground/status")]
+    [InlineData("settings/ground", "settings/ground/link")]
     [InlineData("settings/flight-deck", "settings/flight-deck/callouts")]
     [InlineData("settings/llm", "settings/llm/model")]
     [InlineData("settings/no-such-page", "settings")]
@@ -178,7 +232,7 @@ public sealed partial class SettingsHubTests
     [Theory]
     [InlineData("settings")]
     [InlineData("settings/ground/pushback")]
-    [InlineData("settings/crew/providers/kokoro")]
+    [InlineData("settings/crew/voices/kokoro")]
     [InlineData("settings/hardware/skalarki")]
     [InlineData("settings/setup/connections?x=1")]
     [InlineData("flight")]
@@ -198,7 +252,7 @@ public sealed partial class SettingsHubTests
         // cut out of the Setup page and the flight-data page (B2) are new.
         Assert.Equal(
             ["settings/setup/connections", "settings/setup/web", "settings/before-flight/ofp", "settings/flight-deck/checklists",
-                "settings/flight-deck/limits", "settings/radio/weather", "settings/hardware/vjoy"],
+                "settings/flight-deck/limits", "settings/radio/weather", "settings/crew/cabin-wording", "settings/hardware/vjoy"],
             SettingsNav.AllItems.Where(i => i.OldHref.Length == 0).Select(i => i.Href));
 
         foreach (var item in old)
@@ -295,10 +349,15 @@ public sealed partial class SettingsHubTests
     [InlineData("flightPhase.speeds", "diagnosticsLogs", null, "settings/diagnostics/phase-engine")]
     [InlineData("logs.capture", "diagnosticsLogs", null, "settings/diagnostics/logs")]
     [InlineData("skalarkiSettings.link", "devices", null, "settings/hardware/skalarki")]
-    [InlineData("speechStatus.fo", "voiceCrew", "status", "settings/crew/status")]
+    [InlineData("speechStatus.fo", "voiceCrew", "status", "settings/crew/first-officer")]
+    [InlineData("speechSettings.persona", "voiceCrew", "status", "settings/crew/first-officer")]
+    [InlineData("speechSettings.providers", "voiceCrew", "voices", "settings/crew/voices")]
+    [InlineData("gsxSettings.equipment", "gsx", "doors", "settings/ground/doors")]
+    [InlineData("gsxSettings.deice", "gsx", "questions", "settings/ground/deicing")]
+    [InlineData("gsxSettings.timeouts", "gsx", "status", "settings/ground/link")]
     [InlineData("speechSettings.smallTalk", "llm", "briefing", "settings/llm/model")]
     [InlineData("speechSettings.techLog", "beforeFlight", "techlog", "settings/before-flight/techlog")]
-    [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/ground/status")]
+    [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/ground/link")]
     [InlineData("audioSettings.housekeeping", "devices", "advanced", "settings/hardware/audio/advanced")]
     [InlineData("display.multi", "devices", "multiwindow", "settings/hardware/screen/multiwindow")]
     public void Locate_MapsBlocksToTheirRailPlace(string block, string group, string? section, string href)
@@ -380,7 +439,7 @@ public sealed partial class SettingsHubTests
             }
 
             var location = SettingsSearch.Locate(block);
-            if (location is null || location.Value.Item?.Section is null || !sections.Contains(location.Value.Item.Section))
+            if (location is null || location.Value.Item?.Section is null || !sections.Any(location.Value.Item.Renders))
             {
                 problems.Add($"{block}: located at {location?.Href ?? "nowhere"}, rendered in {string.Join("/", sections)}");
             }
@@ -462,7 +521,7 @@ public sealed partial class SettingsHubTests
     [GeneratedRegex(@"(?:href=""|NavigateTo\(\$?"")(?<href>settings(?:/[A-Za-z-]+)*)[""?#/{]")]
     private static partial Regex SettingsLink();
 
-    [GeneratedRegex(@"CurrentSection\s*==\s*""(\w+)""")]
+    [GeneratedRegex(@"(?:CurrentSection\s*==\s*|Shows\()""(\w+)""")]
     private static partial Regex SectionBranch();
 
     [GeneratedRegex(@"T\[""(?<root>\w+)\.(?<block>\w+)(?:\.|"")")]

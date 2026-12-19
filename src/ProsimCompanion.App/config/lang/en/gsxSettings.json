@@ -182,6 +182,8 @@
       "hint": "Each step has its own switch. A step that is off is skipped and stays with you."
     },
     "voices": {
+      "crewPages": "The switches of the ground crew's calls and of the purser's reports are on the pages of those crews:",
+      "questionsNote": "A question that needs your answer is not stopped by the master switch. The switches of the questions are on Departure Services, Pushback and Arrival.",
       "title": "Ground Service Voices",
       "hint": "Mute or silence the voices that speak about GSX ground services",
       "master": { "label": "Ground service voices", "hint": "One switch for every voice that speaks on its own about a ground service.", "more": "Off silences the ground crew's calls, the pushback crew, the purser's boarding and deboarding reports and the First Officer's GSX advisories. The automation runs on. Questions that need your answer are still asked, and replies to your own voice requests are still spoken." },

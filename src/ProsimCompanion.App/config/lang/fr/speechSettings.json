@@ -318,6 +318,7 @@
         "label": "Confiance minimale du serveur",
         "hint": "Une phrase que le serveur de reconnaissance a entendue avec moins de confiance est rejetée. 0 désactive le contrôle."
       },
+      "tuning": { "title": "Réglage de la reconnaissance vocale" },
       "hallucinationPhrases": "Les mots que le serveur de reconnaissance invente dans le silence (« thank you ») sont rejetés sans bruit. La liste est speech.asrHallucinationPhrases dans config/settings.json.",
       "noConfirmBelow": {
         "label": "Pas de 'did you mean' en dessous de",
@@ -481,7 +482,7 @@
       "title": "Personnel au sol",
       "hint": "Appelle le personnel au sol et entends ses appels",
       "enabled": { "label": "Voix de l'équipe au sol", "hint": "L'équipe au sol répond à ton appel et appelle le poste de pilotage." },
-      "allVoicesBefore": "Toutes les voix des services au sol dans une liste :",
+      "allVoicesBefore": "Un seul interrupteur coupe toutes les voix des services au sol :",
       "allVoicesLink": "Services au sol → Voix",
       "pushbackCrew": {
         "title": "Équipe de repoussage",
@@ -731,6 +732,7 @@
           "hint": "Entendre les PA cabine du chef de cabine par le filtre cabine : armer les portes au beacon, portes en manuel moteurs coupés, préparer la cabine à 10 000 ft."
         }
       },
+      "reports": { "title": "Comptes rendus cabine" },
       "wording": {
         "title": "Formulation cabine",
         "hint": "Dite mot pour mot",

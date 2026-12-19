@@ -318,6 +318,7 @@
         "label": "Laagste serverbetrouwbaarheid",
         "hint": "Een zin die de herkenningsserver met minder zekerheid hoorde, wordt weggegooid. 0 zet de controle uit."
       },
+      "tuning": { "title": "Afstelling van de spraakherkenning" },
       "hallucinationPhrases": "Woorden die de herkenningsserver in stilte verzint (‘thank you’) worden zonder geluid weggegooid. De lijst is speech.asrHallucinationPhrases in config/settings.json.",
       "noConfirmBelow": {
         "label": "Geen 'did you mean' onder",
@@ -481,7 +482,7 @@
       "title": "Grondcrew",
       "hint": "Roep de grondcrew op en hoor hun oproepen",
       "enabled": { "label": "Stemmen van de grondploeg", "hint": "De grondploeg beantwoordt je oproep en roept de cockpit." },
-      "allVoicesBefore": "Alle stemmen van de gronddiensten in één lijst:",
+      "allVoicesBefore": "Eén schakelaar zet alle stemmen van de gronddiensten uit:",
       "allVoicesLink": "Gronddiensten → Stemmen",
       "pushbackCrew": {
         "title": "Pushbackploeg",
@@ -731,6 +732,7 @@
           "hint": "Hoor de cabine-PA's van de purser via het cabinefilter: deuren op armed bij beacon aan, deuren op manual met motoren uit, cabine gereedmaken op 10.000 ft."
         }
       },
+      "reports": { "title": "Cabinemeldingen" },
       "wording": {
         "title": "Bewoording cabine",
         "hint": "Woord voor woord uitgesproken",

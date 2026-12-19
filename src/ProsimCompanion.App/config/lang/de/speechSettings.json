@@ -318,6 +318,7 @@
         "label": "Niedrigste Server-Konfidenz",
         "hint": "Ein Satz, den der Erkennungsserver mit weniger Konfidenz gehört hat, wird verworfen. 0 schaltet die Prüfung ab."
       },
+      "tuning": { "title": "Feinabstimmung der Spracherkennung" },
       "hallucinationPhrases": "Wörter, die der Erkennungsserver in der Stille erfindet („thank you“), werden lautlos verworfen. Die Liste ist speech.asrHallucinationPhrases in config/settings.json.",
       "noConfirmBelow": {
         "label": "Kein 'did you mean' unterhalb",
@@ -481,7 +482,7 @@
       "title": "Bodencrew",
       "hint": "Die Bodencrew anrufen und ihre Rufe hören",
       "enabled": { "label": "Stimmen der Bodencrew", "hint": "Die Bodencrew antwortet auf deinen Ruf und ruft das Cockpit." },
-      "allVoicesBefore": "Alle Stimmen der Bodendienste in einer Liste:",
+      "allVoicesBefore": "Ein Schalter schaltet alle Stimmen der Bodendienste stumm:",
       "allVoicesLink": "Bodendienste → Stimmen",
       "pushbackCrew": {
         "title": "Pushback-Crew",
@@ -731,6 +732,7 @@
           "hint": "Die Kabinendurchsagen des Pursers über den Kabinenfilter hören: Türen scharf bei Beacon an, Türen auf manuell bei Triebwerken aus, Kabine vorbereiten bei 10.000 ft."
         }
       },
+      "reports": { "title": "Meldungen der Kabine" },
       "wording": {
         "title": "Wortlaut der Kabine",
         "hint": "Wörtlich gesprochen",

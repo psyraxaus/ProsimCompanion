@@ -156,6 +156,15 @@
         _ => null,
     };
 
+    /// <summary>The name of the page at <paramref name="href"/> for a link in a hint:
+    /// "Voice &amp; Crew → Ground Crew", in the language of the page. A link text made this way
+    /// follows the rail when a page moves or gets another name.</summary>
+    public static string PathOf(IStringLocalizer text, string href)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return SettingsNav.FindPage(href) is { } found ? $"{text[found.Group.LabelTextId]} → {LabelOf(text, found.Item)}" : href;
+    }
+
     /// <summary>A page's label as the rail, the heading, the hub and the search show it:
     /// "Audio Control · Status" for a page that carries a prefix, else its own label.</summary>
     public static string LabelOf(IStringLocalizer text, SettingsNavItem item)

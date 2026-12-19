@@ -182,6 +182,8 @@
       "hint": "Jeder Schritt hat seinen eigenen Schalter. Ein ausgeschalteter Schritt wird übersprungen und bleibt bei dir."
     },
     "voices": {
+      "crewPages": "Die Schalter für die Rufe der Bodencrew und die Meldungen des Pursers stehen auf den Seiten dieser Crews:",
+      "questionsNote": "Eine Frage, die Ihre Antwort braucht, wird vom Hauptschalter nicht gestoppt. Die Schalter der Fragen stehen unter Abflugdienste, Pushback und Ankunft.",
       "title": "Stimmen der Bodendienste",
       "hint": "Die Stimmen stummschalten, die über GSX-Bodendienste sprechen",
       "master": { "label": "Stimmen der Bodendienste", "hint": "Ein Schalter für jede Stimme, die von sich aus über einen Bodendienst spricht.", "more": "Aus: die Rufe der Bodencrew, die Pushback-Crew, die Boarding- und Deboarding-Meldungen des Pursers und die GSX-Hinweise des First Officers schweigen. Die Automatik läuft weiter. Fragen, die deine Antwort brauchen, werden weiter gestellt, und Antworten auf deine eigenen Sprachanforderungen werden weiter gesprochen." },

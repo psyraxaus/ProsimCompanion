@@ -41,11 +41,14 @@
 
 <LlmHealthBanner />
 
-@if (CurrentSection == "status")
+@if (Shows("status"))
 {
-    <SpeechStatusPanel />
+    @* The live cards start closed: the page is a settings page first (owner, 2026-12-19). *@
+    <CascadingValue Name="@(ProsimCompanion.Web.Components.Section.FoldedGroup)" Value="true" IsFixed="true">
+        <SpeechStatusPanel />
+    </CascadingValue>
 }
-else if (CurrentSection == "general")
+@if (Shows("general"))
 {
     <Section Title="@T["speechSettings.general.title"]" Hint="@T["speechSettings.general.hint"]">
         <OptionField Draft="_speech" For="o => o.LocalOnly" />
@@ -78,7 +81,7 @@ else if (CurrentSection == "general")
         <div class="field-hint" style="max-width:640px;">@T["speechSettings.general.airportNamesFile"]</div>
     </Section>
 }
-else if (CurrentSection == "persona")
+@if (Shows("persona"))
 {
     @* FO persona (Phase 7, 2026-08-08) — settings.json only until the 2026-10-08 audit. *@
     <Section Title="@T["speechSettings.persona.title"]" Hint="@T["speechSettings.persona.hint"]">
@@ -182,7 +185,7 @@ else if (CurrentSection == "persona")
         </div>
     </Section>
 }
-else if (CurrentSection == "listening")
+@if (Shows("listening"))
 {
     <Section Title="@T["speechSettings.listening.title"]" Hint="@T["speechSettings.listening.hint"]">
         <OptionField Draft="_speech" For="o => o.RecognitionMode" />
@@ -258,11 +261,7 @@ else if (CurrentSection == "listening")
             <OptionField Draft="_speech" For="o => o.ConfirmBelowScore" />
             <OptionField Draft="_speech" For="o => o.ClarifierMinAglFt" />
             <OptionField Draft="_speech" For="o => o.RecognitionConfidenceThreshold" />
-            <OptionField Draft="_speech" For="o => o.NoSpeechCeiling" />
-            <OptionField Draft="_speech" For="o => o.ConfidenceFloor" />
         </AdvancedFields>
-        @* speech.asrHallucinationPhrases is a JSON-edited list; the page names it (owner rule 2026-08-14). *@
-        <div class="field-hint" style="max-width:640px;">@T["speechSettings.listening.hallucinationPhrases"]</div>
     </Section>
 
     <Section Title="@T["speechSettings.listening.server.title"]" Hint="@T["speechSettings.listening.server.hint"]">
@@ -275,11 +274,19 @@ else if (CurrentSection == "listening")
             <OptionField Draft="_speech" For="o => o.SelfEchoWindowSeconds" />
             <OptionField Draft="_speech" For="o => o.VadThreshold" />
             <OptionField Draft="_speech" For="o => o.VadEndSilenceMs" />
-            <OptionField Draft="_speech" For="o => o.VadMinSpeechMs" />
-            <OptionField Draft="_speech" For="o => o.VadPreRollMs" />
-            <OptionField Draft="_speech" For="o => o.VadMaxUtteranceMs" />
-            <OptionField Draft="_speech" For="o => o.AsrTimeoutMs" />
         </AdvancedFields>
+    </Section>
+
+    @* Tuned one time for a microphone, with the log open (rc.20, B3): the whole card is Advanced. *@
+    <Section Title="@T["speechSettings.listening.tuning.title"]" Advanced="true">
+        <OptionField Draft="_speech" For="o => o.AsrTimeoutMs" />
+        <OptionField Draft="_speech" For="o => o.VadMinSpeechMs" />
+        <OptionField Draft="_speech" For="o => o.VadPreRollMs" />
+        <OptionField Draft="_speech" For="o => o.VadMaxUtteranceMs" />
+        <OptionField Draft="_speech" For="o => o.NoSpeechCeiling" />
+        <OptionField Draft="_speech" For="o => o.ConfidenceFloor" />
+        @* speech.asrHallucinationPhrases is a JSON-edited list; the page names it (owner rule 2026-08-14). *@
+        <div class="field-hint" style="max-width:640px;">@T["speechSettings.listening.hallucinationPhrases"]</div>
     </Section>
 
     <Section Title="@T["speechSettings.listening.interphone.title"]" Hint="@T["speechSettings.listening.interphone.hint"]">
@@ -287,7 +294,7 @@ else if (CurrentSection == "listening")
         <OptionField Draft="_speech" For="o => o.AcpIntKeyRequired" />
     </Section>
 }
-else if (CurrentSection == "sterile")
+@if (Shows("sterile"))
 {
     <Section Title="@T["speechSettings.sterile.title"]" Hint="@T["speechSettings.sterile.hint"]">
         <OptionField Draft="_speech" For="o => o.SterileEnabled" />
@@ -297,7 +304,7 @@ else if (CurrentSection == "sterile")
         <OptionField Draft="_speech" For="o => o.SterileExemptCabinReports" />
     </Section>
 }
-else if (CurrentSection == "voices")
+@if (Shows("voices"))
 {
     <Section Title="@T["speechSettings.voices.fo.title"]" Hint="@T["speechSettings.voices.fo.hint"]">
         <OptionField Draft="_speech" For="o => o.FoVoice" VoiceGroups="_allVoiceGroups" />
@@ -340,11 +347,11 @@ else if (CurrentSection == "voices")
         </div>
     </Section>
 }
-else if (CurrentSection == "groundCrew")
+@if (Shows("groundCrew"))
 {
-    @* Every ground-service voice also sits in one list under Ground Services → Voices (2026-11-14). *@
+    @* One switch on the Ground Services page silences every voice of this page (2026-11-14). *@
     <div class="field-hint" style="max-width:640px; margin-bottom:10px;">
-        @T["speechSettings.groundCrew.allVoicesBefore"] <a href="@(SettingsNav.HrefOf<GsxSettings>("voices"))">@T["speechSettings.groundCrew.allVoicesLink"]</a>
+        @T["speechSettings.groundCrew.allVoicesBefore"] <a href="@(SettingsNav.HrefOf<GsxSettings>("voices"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<GsxSettings>("voices"))</a>
     </div>
     <Section Title="@T["speechSettings.groundCrew.title"]" Hint="@T["speechSettings.groundCrew.hint"]">
         <OptionField Draft="_groundCrew" For="o => o.Enabled" />
@@ -412,7 +419,7 @@ else if (CurrentSection == "groundCrew")
         <OptionField Draft="_groundCrew" For="o => o.DeiceCompleteText" />
     </Section>
 }
-else if (CurrentSection == "cabin")
+@if (Shows("cabin"))
 {
     <Section Title="@T["speechSettings.cabin.title"]" Hint="@T["speechSettings.cabin.hint"]">
         <OptionField Draft="_cabin" For="o => o.Enabled" />
@@ -421,8 +428,6 @@ else if (CurrentSection == "cabin")
         <OptionField Draft="_cabin" For="o => o.CabinSecureSecondsPerPax" />
         <OptionField Draft="_cabin" For="o => o.CabinReady" />
         <OptionField Draft="_cabin" For="o => o.CabinReadyBelowAltFt" />
-        <OptionField Draft="_cabin" For="o => o.BoardingCompleteReport" />
-        <OptionField Draft="_cabin" For="o => o.CabinEmptyReport" />
         <OptionField Draft="_cabin" For="o => o.FoAcknowledge" />
         <OptionField Draft="_cabin" For="o => o.RequireCabChannel" />
         <AdvancedFields>
@@ -447,6 +452,16 @@ else if (CurrentSection == "cabin")
         <OptionField Draft="_cabin" For="o => o.CruiseQueryLateAnswer" />
     </Section>
 
+    @* The purser's two ground-service reports. The master switch for every ground-service
+       voice is on the Ground Services page. *@
+    <Section Title="@T["speechSettings.cabin.reports.title"]" Hint="@T["gsxSettings.voicesCabin.hint"]">
+        <OptionField Draft="_cabin" For="o => o.BoardingCompleteReport" />
+        <OptionField Draft="_cabin" For="o => o.CabinEmptyReport" />
+        <div class="field-hint" style="max-width:640px;">
+            @T["speechSettings.groundCrew.allVoicesBefore"] <a href="@(SettingsNav.HrefOf<GsxSettings>("voices"))">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<GsxSettings>("voices"))</a>
+        </div>
+    </Section>
+
     <Section Title="@T["speechSettings.cabin.turbulence.title"]" Hint="@T["speechSettings.cabin.turbulence.hint"]">
         <OptionField Draft="_cabin" For="o => o.TurbulenceDetection" />
         <OptionField Draft="_cabin" For="o => o.TurbulenceUnit" />
@@ -464,7 +479,9 @@ else if (CurrentSection == "cabin")
         <OptionField Draft="_cabin" For="o => o.PaAfterTakeoffMinutes" />
         <OptionField Draft="_cabin" For="o => o.PurserPaAudible" />
     </Section>
-
+}
+@if (Shows("cabinWording"))
+{
     <Section Title="@T["speechSettings.cabin.wording.title"]" Hint="@T["speechSettings.cabin.wording.hint"]">
         <OptionField Draft="_cabin" For="o => o.HailReplyText" />
         <OptionField Draft="_cabin" For="o => o.CabinSecuringReplyText" />
@@ -490,7 +507,7 @@ else if (CurrentSection == "cabin")
         <OptionField Draft="_cabin" For="o => o.PaPrepareLandingText" />
     </Section>
 }
-else if (CurrentSection == "company")
+@if (Shows("company"))
 {
     @* company / debrief / day (Phase 6) — settings.json only until the 2026-10-08 audit. *@
     <Section Title="@T["speechSettings.company.title"]" Hint="@T["speechSettings.company.hint"]">
@@ -532,7 +549,7 @@ else if (CurrentSection == "company")
         </AdvancedFields>
     </Section>
 }
-else if (CurrentSection == "techlog")
+@if (Shows("techlog"))
 {
     @* techLog / logbook (Phase 6) — settings.json only until the 2026-10-08 audit. *@
     <Section Title="@T["speechSettings.techLog.title"]" Hint="@T["speechSettings.techLog.hint"]">
@@ -567,7 +584,7 @@ else if (CurrentSection == "techlog")
         </div>
     </Section>
 }
-else if (CurrentSection == "sayIntentions")
+@if (Shows("sayIntentions"))
 {
     <Section Title="@T["speechSettings.sayIntentions.title"]" Hint="@T["speechSettings.sayIntentions.hint"]">
         <OptionField Draft="_sayIntentions" For="o => o.Enabled" />
@@ -622,7 +639,7 @@ else if (CurrentSection == "sayIntentions")
         </AdvancedFields>
     </Section>
 }
-else if (CurrentSection == "providers")
+@if (Shows("providers"))
 {
     @* One tab per provider (owner, 2026-10-12): connection settings only. Who sounds like what
        is picked on the Voices page; each tab keeps a fallback voice for when this provider
@@ -749,7 +766,7 @@ else if (CurrentSection == "providers")
         <OptionField Draft="_speech" For="o => o.CacheFolder" />
     </Section>
 }
-else if (CurrentSection == "mcdu")
+@if (Shows("mcdu"))
 {
     @* The FO's MCDU check (2026-11-15): the eight D-I-F-S-R-I-P-P letters, what was found and the
        button, beside the settings of the check. It was on Flight Status until 2026-11-16 (owner
@@ -771,7 +788,7 @@ else if (CurrentSection == "mcdu")
         <div class="field-hint" style="max-width:640px;">@T["speechSettings.foSide.fileCommandsHint"]</div>
     </Section>
 }
-else if (CurrentSection == "briefing")
+@if (Shows("briefing"))
 {
     <Section Title="@T["speechSettings.briefing.title"]" Hint="@T["speechSettings.briefing.hint"]">
         <OptionField Draft="_briefing" For="o => o.ProcedureSource" />
@@ -905,7 +922,7 @@ else if (CurrentSection == "briefing")
         </div>
     </Section>
 }
-else if (CurrentSection == "callouts")
+@if (Shows("callouts"))
 {
     <Section Title="@T["speechSettings.callouts.title"]" Hint="@T["speechSettings.callouts.hint"]">
         <OptionField Draft="_sop" For="o => o.CalloutsEnabled" />
@@ -1040,7 +1057,7 @@ else if (CurrentSection == "callouts")
         <OptionField Draft="_speech" For="o => o.StepClimbLeadNm" />
     </Section>
 }
-else if (CurrentSection == "abnormals")
+@if (Shows("abnormals"))
 {
     @* abnormals (2026-10-08): the dialogue ran on constants and had no switch before this. *@
     <Section Title="@T["speechSettings.abnormals.title"]" Hint="@T["speechSettings.abnormals.hint"]">
@@ -1112,20 +1129,18 @@ else if (CurrentSection == "abnormals")
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        if (CurrentSection == "providers" && !string.IsNullOrWhiteSpace(Tab))
+        if (Shows("providers") && !string.IsNullOrWhiteSpace(Tab))
         {
             ProviderTab = Tab.ToLowerInvariant();
         }
     }
 
-    /// <summary>The old "crew" and "elevenlabs" routes (manual, bookmarks) land on the Voices page
-    /// and the ElevenLabs provider tab (2026-10-12).</summary>
-    private string CurrentSection => Section?.ToLowerInvariant() switch
-    {
-        "crew" => "voices",
-        "elevenlabs" => "providers",
-        _ => SettingsNav.ResolveSection(SettingsNav.SpeechSections, Section),
-    };
+    // The old "crew" and "elevenlabs" addresses are sent on by SettingsNav.Redirect.
+    /// <summary>True when the open page shows <paramref name="block"/>, a section of the old
+    /// layout. A page of the rail can hold more than one (rc.20, B3): First Officer is the
+    /// status panel, the general cards and the persona; Voices is the voices and the
+    /// provider tabs.</summary>
+    private bool Shows(string block) => SettingsNav.ShowsBlock(SettingsNav.SpeechSections, Section, block);
 
     private void ResetFlapPlacards() => _sop.Value.FlapPlacards = [.. SopOptions.DefaultFlapPlacards];
 

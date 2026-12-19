@@ -318,6 +318,7 @@
         "label": "Lowest server confidence",
         "hint": "A sentence that the recognition server heard with less confidence than this is dropped. 0 turns the check off."
       },
+      "tuning": { "title": "Speech Recognition Tuning" },
       "hallucinationPhrases": "Words that the recognition server invents in silence (\"thank you\") are dropped without a sound. The list is speech.asrHallucinationPhrases in config/settings.json.",
       "noConfirmBelow": {
         "label": "No 'did you mean' below",
@@ -481,7 +482,7 @@
       "title": "Ground Crew",
       "hint": "Hail the ground crew and hear their calls",
       "enabled": { "label": "Ground crew voices", "hint": "The ground crew answers your hail and calls the flight deck." },
-      "allVoicesBefore": "Every ground-service voice in one list:",
+      "allVoicesBefore": "One switch silences every ground-service voice:",
       "allVoicesLink": "Ground Services → Voices",
       "pushbackCrew": {
         "title": "Pushback Crew",
@@ -731,6 +732,7 @@
           "hint": "Hear the purser's cabin PAs over the cabin filter: arm doors on beacon on, doors to manual with the engines off, prepare the cabin at 10,000 ft."
         }
       },
+      "reports": { "title": "Cabin Reports" },
       "wording": {
         "title": "Cabin Wording",
         "hint": "Spoken word for word",

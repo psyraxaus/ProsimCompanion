@@ -720,6 +720,10 @@ split-flap { display: inline-flex; align-items: center; justify-content: center;
   color: var(--text-muted);
 }
 .section-folded .section-header { border-bottom: none; }
+/* A folded card hides its body. The body is display:flex, and that wins over the browser's
+   own rule for the hidden attribute: without this line a folded card showed everything
+   (found 2026-12-19, rc.20 B3; so on main since the card fold of issue #199). */
+.section-body[hidden] { display: none; }
 /* The card chevron (issue #199): the title is the button, the body hides but stays rendered. */
 .section-fold {
   appearance: none;
