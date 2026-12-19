@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "CoreAudio Devices",
       "hint": "Windows per-app volumes",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "Dump failed — see the app log"
       },
       "mappings": {
-        "title": "App Mappings",
+        "title": "CoreAudio App Mappings",
         "hint": "A channel may drive several processes",
         "empty": "No app mappings configured.",
         "channel": "Channel",
@@ -74,7 +75,7 @@
         "moreBody": "Latch off: mute is never written, so an app muted elsewhere stays muted. An app run as administrator needs ProsimCompanion run as administrator too; the Status section flags them. LOUDSPEAKER is the cockpit loudspeaker dial (captain and first officer only); its Latch tick mutes the app with the dial fully down."
       },
       "blacklist": {
-        "title": "Device Blacklist",
+        "title": "CoreAudio Device Blacklist",
         "hint": "Matched on the start of the device name",
         "placeholder": "Device friendly name prefix",
         "remove": "Remove",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "VoiceMeeter Mapping Rules",
+      "title": "VoiceMeeter Link",
       "hint": "Strips and buses through VoiceMeeter's remote API",
       "dllPath": {
         "label": "VoicemeeterRemote64.dll path",
@@ -90,7 +93,7 @@
       "reload": "Reload strips",
       "found": "{0} strips / {1} buses found",
       "notReachable": "VoiceMeeter not reachable — generic strip/bus numbers shown",
-      "acpMappings": "{0} Mappings",
+      "acpMappings": "VoiceMeeter Mappings — {0}",
       "driveFrom": "Drive targets from the {0} ACP",
       "channel": "Channel",
       "target": "Target",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"Map it to the strip or bus that feeds your cockpit speakers. The dial has no REC latch: fully down mutes the target. Manual chapter 8 (Loudspeaker dial) shows the VoiceMeeter wiring that puts the headset sound on the speakers."
     },
     "mixer": {
-      "title": "Remote Mixer",
+      "title": "Remote Mixer Link",
       "hint": "Voicemeeter on another PC, through the VoicemeeterBridge agent",
       "enable": {
         "label": "Enable remote mixer",
@@ -129,8 +132,8 @@
         "hint": "From the agent's tray menu, Copy token. Stored encrypted, never logged."
       },
       "agent": {
-        "title": "Agent — {0}",
-        "untitled": "New agent",
+        "title": "Remote Mixer Agent — {0}",
+        "untitled": "Remote Mixer Agent — New",
         "hint": "One VoicemeeterBridge agent: the PC it runs on and the strips and buses the Status section shows for it",
         "name": {
           "label": "Name",
@@ -213,7 +216,7 @@
         "summaryOffline": "Agent not connected — generic strip/bus numbers shown"
       },
       "mappings": {
-        "title": "Mappings",
+        "title": "Remote Mixer Mappings",
         "hint": "An audio-panel channel drives one strip or bus on the mixer PC",
         "empty": "No mappings yet. Add one below.",
         "on": "On",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "Housekeeping",
+      "title": "Audio Housekeeping",
       "hint": "Proven timings. Rarely need changing",
       "runInterval": {
         "label": "Run interval",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "Volume Control",
+      "title": "Audio Status",
       "hint": "ACP knobs / REC latches → app volumes",
       "enabled": "Enabled",
       "disabled": "Disabled",
@@ -278,7 +281,7 @@
         "notRunning": "Not running"
       },
       "appMappings": {
-        "title": "App Mappings",
+        "title": "App Sessions (Live)",
         "hint": "Live session state per mapped process",
         "emptyBefore": "No app mappings configured —",
         "emptyLink": "add them in the CoreAudio section",
@@ -295,7 +298,7 @@
         "no": "No"
       },
       "voiceMeeterTargets": {
-        "title": "VoiceMeeter Targets",
+        "title": "VoiceMeeter Targets (Live)",
         "hint": "Live strip/bus state per bound channel",
         "emptyBefore": "No targets bound —",
         "emptyLink": "configure mappings in the VoiceMeeter section",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "Remote Mixer",
+      "title": "Remote Mixer Status",
       "hint": "Voicemeeter on the mixer PC, through VoicemeeterBridge",
       "state": {
         "connected": "Agent connected",

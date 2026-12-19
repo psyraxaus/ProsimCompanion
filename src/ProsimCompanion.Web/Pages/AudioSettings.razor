@@ -19,11 +19,14 @@
    Since C3 (2026-10-19) a field is one <OptionField Draft For /> line over its described
    property; the mapping tables and the strip/bus text bridges stay the page's own. *@
 
-            @if (CurrentSection == "status")
+            @if (Shows("status"))
             {
-                <AudioStatusPanel />
+                @* The live status cards start closed, as on the other pages with settings (B3). *@
+                <CascadingValue Name="@(ProsimCompanion.Web.Components.Section.FoldedGroup)" Value="true" IsFixed="true">
+                    <AudioStatusPanel />
+                </CascadingValue>
             }
-            else if (CurrentSection == "general")
+            @if (Shows("general"))
             {
                 <Section Title="@T["audioSettings.general.title"]" Hint="@T["audioSettings.general.hint"]">
                     <OptionField Draft="_audio" For="o => o.Backend" />
@@ -31,9 +34,9 @@
                     <OptionField Draft="_audio" For="o => o.RequireAcpPower" />
                 </Section>
             }
-            else if (CurrentSection == "coreaudio")
+            @if (Shows("coreaudio"))
             {
-                <Section Title="CoreAudio" Hint="@T["audioSettings.coreAudio.hint"]">
+                <Section Title="@T["audioSettings.coreAudio.title"]" Hint="@T["audioSettings.coreAudio.hint"]" DefaultFolded="@(!UsesCoreAudio)">
                     <OptionField Draft="_audio" For="o => o.CoreAudioAcp" />
                     <AdvancedFields Label="@T["audioSettings.coreAudio.troubleshooting"]">
                         <OptionField Draft="_audio" For="o => o.DeviceFilterFlow" />
@@ -50,7 +53,7 @@
                     </AdvancedFields>
                 </Section>
 
-                <Section Title="@T["audioSettings.coreAudio.mappings.title"]" Hint="@T["audioSettings.coreAudio.mappings.hint"]">
+                <Section Title="@T["audioSettings.coreAudio.mappings.title"]" Hint="@T["audioSettings.coreAudio.mappings.hint"]" DefaultFolded="@(!UsesCoreAudio)">
                     @if (_audio.Value.AppMappings.Count == 0)
                     {
                         <div class="empty">@T["audioSettings.coreAudio.mappings.empty"]</div>
@@ -98,7 +101,7 @@
                     </div>
                 </Section>
 
-                <Section Title="@T["audioSettings.coreAudio.blacklist.title"]" Hint="@T["audioSettings.coreAudio.blacklist.hint"]">
+                <Section Title="@T["audioSettings.coreAudio.blacklist.title"]" Hint="@T["audioSettings.coreAudio.blacklist.hint"]" DefaultFolded="@(!UsesCoreAudio)">
                     <div class="list-editor">
                         @for (var i = 0; i < _audio.Value.DeviceBlacklist.Count; i++)
                         {
@@ -117,9 +120,9 @@
                     </div>
                 </Section>
             }
-            else if (CurrentSection == "voicemeeter")
+            @if (Shows("voicemeeter"))
             {
-                <Section Title="VoiceMeeter" Hint="@T["audioSettings.voiceMeeter.hint"]">
+                <Section Title="@T["audioSettings.voiceMeeter.title"]" Hint="@T["audioSettings.voiceMeeter.hint"]" DefaultFolded="@UsesCoreAudio">
                     <AdvancedFields>
                         <OptionField Draft="_audio" For="o => o.VoiceMeeterDllPath" />
                     </AdvancedFields>
@@ -135,7 +138,7 @@
 
                 @foreach (var acp in Enum.GetValues<AcpSide>())
                 {
-                    <Section Title="@T["audioSettings.voiceMeeter.acpMappings", AudioPresentation.AcpLabel(acp)]">
+                    <Section Title="@T["audioSettings.voiceMeeter.acpMappings", AudioPresentation.AcpLabel(acp)]" DefaultFolded="@UsesCoreAudio">
                         <BoolField Label="@T["audioSettings.voiceMeeter.driveFrom", AudioPresentation.AcpLabel(acp)]"
                                    Value="_audio.Value.ActiveAcps.Contains(acp)"
                                    ValueChanged="active => SetAcpActive(acp, active)" />
@@ -191,6 +194,7 @@
 
                 @* #179: two rows on one strip/bus means one fader for two headsets — say so
                    while editing, not only after the binder refused the set. *@
+                <Section Title="@T["audioSettings.voiceMeeter.rules"]" DefaultFolded="@UsesCoreAudio">
                 @foreach (var shared in VoiceMeeterSharedTargets())
                 {
                     <div class="field-hint field-hint-warn" style="max-width:640px;">
@@ -224,8 +228,9 @@
                         </span>
                     </details>
                 </div>
+                </Section>
             }
-            else if (CurrentSection == "mixer")
+            @if (Shows("mixer"))
             {
                 <Section Title="@T["audioSettings.mixer.title"]" Hint="@T["audioSettings.mixer.hint"]">
                     <OptionField Draft="_mixer" For="o => o.Enabled" />
@@ -441,7 +446,13 @@
     [Parameter]
     public string? Section { get; set; }
 
-    private string CurrentSection => SettingsNav.ResolveSection(SettingsNav.AudioSections, Section);
+    /// <summary>The page shows all its blocks; one block alone when the address names it (B6).</summary>
+    private bool Shows(string block) => SettingsNav.ShowsBlock(SettingsNav.AudioSections, Section, block);
+
+    /// <summary>The cards of the backend that is not in use start closed: the page has the
+    /// cards of both, and only one of them does something (the saved backend; the pilot's
+    /// own fold is remembered after that).</summary>
+    private bool UsesCoreAudio => AudioMonitor.CurrentValue.Backend == AudioBackend.CoreAudio;
 
     private bool _debugDumpBusy;
     private string? _debugDumpResult;

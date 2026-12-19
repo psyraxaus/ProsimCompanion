@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "Périphériques CoreAudio",
       "hint": "Volumes Windows par application",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "Export échoué — voir le journal de l'application"
       },
       "mappings": {
-        "title": "Affectations d'applications",
+        "title": "Affectations d'applications CoreAudio",
         "hint": "Un canal peut piloter plusieurs processus",
         "empty": "Aucune affectation d'application configurée.",
         "channel": "Canal",
@@ -74,7 +75,7 @@
         "moreBody": "Verrou désactivé : le mute n'est jamais écrit, une application coupée ailleurs reste coupée. Une application lancée en administrateur demande que ProsimCompanion le soit aussi ; la section État les signale. LOUDSPEAKER est le bouton du haut-parleur du cockpit (commandant et copilote seulement) ; sa case Verrou coupe l'application quand le bouton est à fond en bas."
       },
       "blacklist": {
-        "title": "Liste noire des périphériques",
+        "title": "Liste de blocage des périphériques CoreAudio",
         "hint": "Comparé au début du nom du périphérique",
         "placeholder": "Préfixe du nom convivial",
         "remove": "Retirer",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "Règles d'affectation VoiceMeeter",
+      "title": "Liaison VoiceMeeter",
       "hint": "Strips et bus via l'API distante de VoiceMeeter",
       "dllPath": {
         "label": "Chemin de VoicemeeterRemote64.dll",
@@ -90,7 +93,7 @@
       "reload": "Recharger les strips",
       "found": "{0} strips / {1} bus trouvés",
       "notReachable": "VoiceMeeter injoignable — numéros génériques de strip/bus affichés",
-      "acpMappings": "Affectations {0}",
+      "acpMappings": "Affectations VoiceMeeter — {0}",
       "driveFrom": "Piloter les cibles depuis l'ACP {0}",
       "channel": "Canal",
       "target": "Cible",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"Affecte-le au strip ou au bus qui alimente les haut-parleurs de ton cockpit. Le bouton n'a pas de verrou REC : à fond en bas, il coupe la cible. Le chapitre 8 du manuel (bouton du haut-parleur) montre le câblage VoiceMeeter qui envoie le son du casque sur les haut-parleurs."
     },
     "mixer": {
-      "title": "Mixeur distant",
+      "title": "Liaison du mixeur distant",
       "hint": "Voicemeeter sur un autre PC, via l'agent VoicemeeterBridge",
       "enable": {
         "label": "Activer le mixeur distant",
@@ -129,8 +132,8 @@
         "hint": "Depuis le menu de la zone de notification de l'agent, Copier le jeton. Stocké chiffré, jamais journalisé."
       },
       "agent": {
-        "title": "Agent — {0}",
-        "untitled": "Nouvel agent",
+        "title": "Agent du mixeur distant — {0}",
+        "untitled": "Agent du mixeur distant — nouveau",
         "hint": "Un agent VoicemeeterBridge : le PC sur lequel il tourne et les strips et bus que la section État affiche pour lui",
         "name": {
           "label": "Nom",
@@ -213,7 +216,7 @@
         "summaryOffline": "Agent non connecté — numéros génériques de strip/bus affichés"
       },
       "mappings": {
-        "title": "Affectations",
+        "title": "Affectations du mixeur distant",
         "hint": "Un canal du panneau audio pilote un strip ou un bus sur le PC mixeur",
         "empty": "Pas encore d'affectation. Ajoutes-en une ci-dessous.",
         "on": "On",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "Entretien",
+      "title": "Maintenance audio",
       "hint": "Temporisations éprouvées. Rarement à changer",
       "runInterval": {
         "label": "Intervalle d'exécution",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "Contrôle du volume",
+      "title": "État de l'audio",
       "hint": "Boutons ACP / verrous REC → volumes des applications",
       "enabled": "Activé",
       "disabled": "Désactivé",
@@ -278,7 +281,7 @@
         "notRunning": "Pas lancé"
       },
       "appMappings": {
-        "title": "Affectations d'applications",
+        "title": "Sessions d'applications (en direct)",
         "hint": "État de session en direct par processus affecté",
         "emptyBefore": "Aucune affectation d'application configurée —",
         "emptyLink": "ajoute-les dans la section CoreAudio",
@@ -295,7 +298,7 @@
         "no": "Non"
       },
       "voiceMeeterTargets": {
-        "title": "Cibles VoiceMeeter",
+        "title": "Cibles VoiceMeeter (en direct)",
         "hint": "État strip/bus en direct par canal lié",
         "emptyBefore": "Aucune cible liée —",
         "emptyLink": "configure les affectations dans la section VoiceMeeter",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "Mixeur distant",
+      "title": "État du mixeur distant",
       "hint": "Voicemeeter sur le PC mixeur, via VoicemeeterBridge",
       "state": {
         "connected": "Agent connecté",

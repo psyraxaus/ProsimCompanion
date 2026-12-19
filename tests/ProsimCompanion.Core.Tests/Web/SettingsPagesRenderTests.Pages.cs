@@ -121,8 +121,6 @@ public sealed partial class SettingsPagesRenderTests
     [InlineData("configured", "web")]
     [InlineData("defaults", "weather")]
     [InlineData("configured", "weather")]
-    [InlineData("defaults", "relay")]
-    [InlineData("configured", "relay")]
     public async Task SetupSettings_Renders_WithoutLeakingTextIds(string fixture, string section)
     {
         var configured = fixture == "configured";
@@ -139,10 +137,6 @@ public sealed partial class SettingsPagesRenderTests
         Options(services, new WakeTargetsOptions { Targets = configured ? [new WakeTarget { Name = "LLM box", MacAddress = "AA:BB:CC:DD:EE:FF" }, new WakeTarget { Enabled = false }] : [] });
         services.AddSingleton(Mock.Of<IWakeOnLanControl>());
         // vJoy relay card (2026-10-24): rows + the status pill in a non-Off state.
-        Options(services, new InputRelayOptions { Enabled = configured, Views = configured ? [new InputViewButton { Name = "Wing", Button = 5 }, new InputViewButton()] : [] });
-        services.AddSingleton(Mock.Of<IInputRelay>(relay => relay.Snapshot() == (configured
-            ? new InputRelaySnapshot(InputRelayState.Ready, "vJoy device 1 acquired — 32 buttons.", 32, DateTimeOffset.UtcNow, "Wing")
-            : InputRelaySnapshot.Off)));
         AddProfileMirror(services);
         services.AddSingleton<WebListenerStatus>();
         services.AddSingleton<ProsimSetupStore>();
@@ -159,7 +153,7 @@ public sealed partial class SettingsPagesRenderTests
         Assert.Equal(section == "weather", html.Contains("Weather Sources", StringComparison.Ordinal));
         Assert.Equal(section == "weather", html.Contains("SayIntentions Weather", StringComparison.Ordinal)); // both weather cards, one page (B5)
         Assert.Equal(section == "weather", html.Contains("SayIntentions is switched off", StringComparison.Ordinal)); // the fixture has it off
-        Assert.Equal(section == "relay", html.Contains("vJoy relay", StringComparison.Ordinal));
+        Assert.DoesNotContain("vJoy relay", html, StringComparison.Ordinal); // on the cockpit page since B6
         Dump($"setup-{section}-{fixture}", html);
     }
 
@@ -230,10 +224,17 @@ public sealed partial class SettingsPagesRenderTests
 
         services.AddSingleton(states);
         services.AddSingleton(Mock.Of<ICockpitSwitchControl>());
+        // The camera views card (the vJoy relay) is on this page since B6.
+        Options(services, new InputRelayOptions { Enabled = configured, Views = configured ? [new InputViewButton { Name = "Wing", Button = 5 }, new InputViewButton()] : [] });
+        services.AddSingleton(Mock.Of<IInputRelay>(relay => relay.Snapshot() == (configured
+            ? new InputRelaySnapshot(InputRelayState.Ready, "vJoy device 1 acquired — 32 buttons.", 32, DateTimeOffset.UtcNow, "Wing")
+            : InputRelaySnapshot.Off)));
 
         var html = await RenderPageAsync<ProsimCompanion.Web.Pages.CockpitSettings>(services, "settings/cockpit", new Dictionary<string, object?>());
 
         Assert.Contains("<section", html, StringComparison.Ordinal);
+        Assert.Contains("vJoy relay", html, StringComparison.Ordinal);
+        Assert.Equal(configured, html.Contains("value=\"Wing\"", StringComparison.Ordinal));
         Assert.DoesNotMatch(LeakedTextId(), html);
         if (configured)
         {

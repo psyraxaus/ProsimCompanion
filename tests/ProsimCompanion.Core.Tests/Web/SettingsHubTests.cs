@@ -36,8 +36,8 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/flight-deck/briefings", "flightDeck", "briefing")]
     [InlineData("settings/flight-deck/steering", "flightDeck", null)]
     [InlineData("settings/ground/pushback", "gsx", "pushback")]
-    [InlineData("settings/hardware/audio/mixer", "devices", "mixer")]
-    [InlineData("settings/hardware/screen/apply", "devices", "apply")]
+    [InlineData("settings/hardware/audio", "devices", "status")]
+    [InlineData("settings/hardware/screen", "devices", "displays")]
     [InlineData("settings/hardware/skalarki", "devices", null)]
     [InlineData("settings/setup/connections", "setup", "connections")]
     [InlineData("settings/setup/web", "setup", "web")]
@@ -47,7 +47,6 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/before-flight/company", "beforeFlight", "company")]
     [InlineData("settings/flight-deck/checklists", "flightDeck", "checklists")]
     [InlineData("settings/radio/weather", "radio", "weather")]
-    [InlineData("settings/hardware/vjoy", "devices", "relay")]
     public void FindPage_GivesTheGroupAndTheSectionOfTheComponent(string path, string group, string? section)
     {
         var page = SettingsNav.FindPage(path);
@@ -185,6 +184,62 @@ public sealed partial class SettingsHubTests
         Assert.Contains("_sop.Value.AltitudeCallouts[i]", page, StringComparison.Ordinal);
     }
 
+    /// <summary>Audio, Screen &amp; Hardware (B6): one page for each device family, and each
+    /// page shows all the blocks of its component.</summary>
+    [Fact]
+    public void AudioAndScreen_AreOnePageEach_WithAllTheirBlocks()
+    {
+        var audio = Assert.Single(SettingsNav.AudioSections);
+        Assert.Equal("settings/hardware/audio", audio.Href);
+        Assert.Equal(["status", "general", "coreaudio", "voicemeeter", "mixer", "advanced"], audio.Blocks);
+        var screen = Assert.Single(SettingsNav.DisplaySections);
+        Assert.Equal("settings/hardware/screen", screen.Href);
+        Assert.Equal(["displays", "apply", "multiwindow", "chaseplane"], screen.Blocks);
+
+        foreach (var block in audio.Blocks!)
+        {
+            Assert.True(SettingsNav.ShowsBlock(SettingsNav.AudioSections, null, block), block);
+            Assert.Equal("settings/hardware/audio", SettingsNav.Redirect("settings/audio/" + block));
+        }
+
+        // One block alone, for a test or a link that names it.
+        Assert.True(SettingsNav.ShowsBlock(SettingsNav.AudioSections, "mixer", "mixer"));
+        Assert.False(SettingsNav.ShowsBlock(SettingsNav.AudioSections, "mixer", "general"));
+
+        // The vJoy relay is a card of the cockpit page, and no page of the Setup component.
+        Assert.DoesNotContain(SettingsNav.SetupSections, page => page.Section == "relay");
+        var web = Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages");
+        Assert.Contains("setup.inputRelay.title", File.ReadAllText(Path.Combine(web, "CockpitSettings.razor")), StringComparison.Ordinal);
+        Assert.DoesNotContain("inputRelay", File.ReadAllText(Path.Combine(web, "SetupSettings.razor")), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Owner (2026-12-19): each card of the audio page has a real title: no two
+    /// cards with one name, no card named only "Mappings", none with a bare "{0}".</summary>
+    [Fact]
+    public void EveryAudioCard_HasItsOwnTitle()
+    {
+        var english = English().Strings;
+        string[] ids =
+        [
+            "audioSettings.general.title", "audioSettings.coreAudio.title", "audioSettings.coreAudio.mappings.title",
+            "audioSettings.coreAudio.blacklist.title", "audioSettings.voiceMeeter.title", "audioSettings.voiceMeeter.acpMappings",
+            "audioSettings.mixer.title", "audioSettings.mixer.agent.title", "audioSettings.mixer.agent.untitled",
+            "audioSettings.mixer.mappings.title", "audioSettings.housekeeping.title", "audioSettings.voiceMeeter.rules",
+            // The live status cards are on the same page since B6.
+            "audioSettings.status.title", "audioSettings.status.appMappings.title", "audioSettings.status.voiceMeeterTargets.title", "audioSettings.remoteMixer.title",
+        ];
+        var titles = ids.Select(id => english[id]).ToList();
+
+        Assert.Equal(titles.Count, titles.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(titles, title => Assert.True(title.Replace("{0}", "", StringComparison.Ordinal).Trim(' ', '—').Length >= 12, title));
+        Assert.All(ids.Where(id => id.Contains(".coreAudio.", StringComparison.Ordinal)), id => Assert.StartsWith("CoreAudio ", english[id], StringComparison.Ordinal));
+        Assert.All(ids.Where(id => id.Contains(".voiceMeeter.", StringComparison.Ordinal)), id => Assert.StartsWith("VoiceMeeter ", english[id], StringComparison.Ordinal));
+        Assert.All(ids.Where(id => id.Contains(".mixer.", StringComparison.Ordinal)), id => Assert.StartsWith("Remote Mixer ", english[id], StringComparison.Ordinal));
+
+        var page = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", "AudioSettings.razor"));
+        Assert.DoesNotMatch(new Regex("<Section Title=\"[^@]"), page); // no title that is not a text of the packs
+    }
+
     /// <summary>The steering page is reserved (C2 is not built): it shows the planned fields
     /// greyed out and reads and writes no setting.</summary>
     [Fact]
@@ -222,7 +277,7 @@ public sealed partial class SettingsHubTests
         Assert.All(SettingsNav.SpeechSections, i => Assert.Equal("speech", i.Pillar));
         Assert.All(SettingsNav.GsxSections, i => Assert.Equal("gsx", i.Pillar));
         Assert.All(SettingsNav.AudioSections, i => Assert.Equal("audio", i.Pillar));
-        Assert.Null(SettingsNav.FindPage("settings/hardware/screen/displays")!.Value.Item.Pillar);
+        Assert.Null(SettingsNav.FindPage("settings/hardware/screen")!.Value.Item.Pillar);
         Assert.Null(SettingsNav.FindPage("settings/before-flight/loadsheet")!.Value.Item.Pillar);
         // The speech component's pages are in five groups now; each still says "switched off".
         Assert.Equal("speech", SettingsNav.FindPage("settings/before-flight/company")!.Value.Item.Pillar);
@@ -234,7 +289,7 @@ public sealed partial class SettingsHubTests
     [Theory]
     [InlineData("gsx", "settings/ground/link")]
     [InlineData("speech", "settings/crew/first-officer")]
-    [InlineData("audio", "settings/hardware/audio/status")]
+    [InlineData("audio", "settings/hardware/audio")]
     [InlineData("profiles", "settings/setup/profiles")]
     [InlineData("logs", "settings/diagnostics/logs")]
     [InlineData("settings/gsx", "settings/ground/link")]
@@ -263,12 +318,14 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/speech/crew", "settings/crew/voices")]
     [InlineData("settings/speech/elevenlabs", "settings/crew/voices/elevenlabs")]
     [InlineData("settings/speech/no-such-section", "settings/crew/first-officer")]
-    [InlineData("settings/audio/mixer", "settings/hardware/audio/mixer")]
-    [InlineData("settings/display", "settings/hardware/screen/displays")]
-    [InlineData("settings/display/chaseplane", "settings/hardware/screen/chaseplane")]
+    [InlineData("settings/audio/mixer", "settings/hardware/audio")]
+    [InlineData("settings/audio/status", "settings/hardware/audio")]
+    [InlineData("settings/audio", "settings/hardware/audio")]
+    [InlineData("settings/display", "settings/hardware/screen")]
+    [InlineData("settings/hardware/vjoy", "settings/hardware/cockpit")]
+    [InlineData("settings/display/chaseplane", "settings/hardware/screen")]
     [InlineData("settings/cockpit", "settings/hardware/cockpit")]
     [InlineData("settings/hardware", "settings/hardware/skalarki")]
-    [InlineData("settings/hardware/audio", "settings/hardware/audio/status")]
     [InlineData("settings/app", "settings/before-flight/loadsheet")]
     [InlineData("settings/appearance", "settings/setup/appearance")]
     [InlineData("settings/profiles", "settings/setup/profiles")]
@@ -313,7 +370,7 @@ public sealed partial class SettingsHubTests
             ["settings/setup/connections", "settings/setup/web", "settings/before-flight/ofp", "settings/flight-deck/placards",
                 "settings/flight-deck/flow", "settings/flight-deck/checklists", "settings/flight-deck/steering",
                 "settings/radio/handover", "settings/radio/fo-radio", "settings/radio/weather",
-                "settings/crew/cabin-wording", "settings/llm/model", "settings/hardware/vjoy"],
+                "settings/crew/cabin-wording", "settings/llm/model"],
             SettingsNav.AllItems.Where(i => i.OldHref.Length == 0).Select(i => i.Href));
 
         foreach (var item in old)
@@ -396,7 +453,7 @@ public sealed partial class SettingsHubTests
     [InlineData("setup.web", "setup", "web", "settings/setup/web")]
     [InlineData("setup.wake", "setup", "web", "settings/setup/web")]
     [InlineData("setup.weather", "radio", "weather", "settings/radio/weather")]
-    [InlineData("setup.inputRelay", "devices", "relay", "settings/hardware/vjoy")]
+    [InlineData("setup.inputRelay", "devices", null, "settings/hardware/cockpit")]
     [InlineData("appSettings.loadsheets", "beforeFlight", "loadsheet", "settings/before-flight/loadsheet")]
     [InlineData("appSettings.restart", "beforeFlight", "ofp", "settings/before-flight/ofp")]
     [InlineData("appSettings.checklists", "flightDeck", "checklists", "settings/flight-deck/checklists")]
@@ -428,8 +485,9 @@ public sealed partial class SettingsHubTests
     [InlineData("speechSettings.sayIntentions", "radio", "sayIntentions", "settings/radio/link")]
     [InlineData("speechSettings.techLog", "beforeFlight", "techlog", "settings/before-flight/techlog")]
     [InlineData("gsxSettings.menuCard", "gsx", "status", "settings/ground/link")]
-    [InlineData("audioSettings.housekeeping", "devices", "advanced", "settings/hardware/audio/advanced")]
-    [InlineData("display.multi", "devices", "multiwindow", "settings/hardware/screen/multiwindow")]
+    [InlineData("audioSettings.housekeeping", "devices", "status", "settings/hardware/audio")]
+    [InlineData("audioSettings.mixer", "devices", "status", "settings/hardware/audio")]
+    [InlineData("display.multi", "devices", "displays", "settings/hardware/screen")]
     public void Locate_MapsBlocksToTheirRailPlace(string block, string group, string? section, string href)
     {
         var location = SettingsSearch.Locate(block);

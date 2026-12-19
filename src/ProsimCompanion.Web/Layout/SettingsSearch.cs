@@ -62,7 +62,6 @@ public static class SettingsSearch
         // Setup (SetupSettings.razor): blocks not named here are on Connections
         ["setup.streamDeck"] = "web",
         ["setup.wake"] = "web",
-        ["setup.inputRelay"] = "relay",
         // Flight data (AppSettings.razor)
         ["appSettings.loadsheets"] = "loadsheet",
         ["appSettings.fuelDecision"] = "loadsheet",
@@ -140,6 +139,8 @@ public static class SettingsSearch
     {
         // The unit and Flight Status cards are the lower half of Appearance & Units.
         ["appSettings.display"] = typeof(AppearanceSettings),
+        // The vJoy relay card is on the page of the cockpit switches (B6).
+        ["setup.inputRelay"] = typeof(CockpitSettings),
         ["appSettings.flightStatus"] = typeof(AppearanceSettings),
         // The SimBrief and fuel-memory cards of the Ground Services pages are on Before Flight.
         // The wind limits are a card of the placards page (B4); the steering page is its own component.

@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "CoreAudio 장치",
       "hint": "Windows 앱별 볼륨",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "덤프 실패 — 앱 로그를 확인하세요"
       },
       "mappings": {
-        "title": "앱 매핑",
+        "title": "CoreAudio 앱 매핑",
         "hint": "한 채널이 여러 프로세스를 구동할 수 있습니다",
         "empty": "설정된 앱 매핑이 없습니다.",
         "channel": "채널",
@@ -74,7 +75,7 @@
         "moreBody": "래치 끔: 음소거는 절대 기록되지 않으므로 다른 곳에서 음소거된 앱은 그대로 유지됩니다. 관리자 권한으로 실행된 앱은 ProsimCompanion도 관리자 권한으로 실행해야 합니다. 상태 섹션이 해당 앱을 표시합니다. LOUDSPEAKER는 조종석 스피커 다이얼(기장과 부기장만)이며, 래치 체크는 다이얼을 끝까지 내리면 앱을 음소거합니다."
       },
       "blacklist": {
-        "title": "장치 차단 목록",
+        "title": "CoreAudio 장치 차단 목록",
         "hint": "장치 이름의 시작 부분으로 일치시킵니다",
         "placeholder": "장치 표시 이름 접두사",
         "remove": "제거",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "VoiceMeeter 매핑 규칙",
+      "title": "VoiceMeeter 연결",
       "hint": "VoiceMeeter 원격 API를 통한 스트립과 버스",
       "dllPath": {
         "label": "VoicemeeterRemote64.dll 경로",
@@ -90,7 +93,7 @@
       "reload": "스트립 다시 불러오기",
       "found": "스트립 {0}개 / 버스 {1}개 발견",
       "notReachable": "VoiceMeeter에 연결할 수 없음 — 일반 스트립/버스 번호 표시",
-      "acpMappings": "{0} 매핑",
+      "acpMappings": "VoiceMeeter 매핑 — {0}",
       "driveFrom": "{0} ACP에서 대상 구동",
       "channel": "채널",
       "target": "대상",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"조종석 스피커로 출력하는 스트립이나 버스에 매핑하세요. 이 다이얼에는 REC 래치가 없으며 끝까지 내리면 대상을 음소거합니다. 매뉴얼 8장(스피커 다이얼)에 헤드셋 소리를 스피커로 보내는 VoiceMeeter 배선이 나와 있습니다."
     },
     "mixer": {
-      "title": "원격 믹서",
+      "title": "원격 믹서 연결",
       "hint": "VoicemeeterBridge 에이전트를 통한 다른 PC의 Voicemeeter",
       "enable": {
         "label": "원격 믹서 사용",
@@ -129,8 +132,8 @@
         "hint": "에이전트 트레이 메뉴의 '토큰 복사'에서. 암호화되어 저장되며 로그에 기록되지 않습니다."
       },
       "agent": {
-        "title": "에이전트 — {0}",
-        "untitled": "새 에이전트",
+        "title": "원격 믹서 에이전트 — {0}",
+        "untitled": "원격 믹서 에이전트 — 새로 만들기",
         "hint": "VoicemeeterBridge 에이전트 하나: 실행 중인 PC와 상태 섹션에 표시할 해당 PC의 스트립과 버스",
         "name": {
           "label": "이름",
@@ -213,7 +216,7 @@
         "summaryOffline": "에이전트 미연결 — 일반 스트립/버스 번호 표시"
       },
       "mappings": {
-        "title": "매핑",
+        "title": "원격 믹서 매핑",
         "hint": "오디오 패널 채널 하나가 믹서 PC의 스트립 또는 버스 하나를 구동합니다",
         "empty": "아직 매핑이 없습니다. 아래에서 추가하세요.",
         "on": "켬",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "유지 관리",
+      "title": "오디오 유지 관리",
       "hint": "검증된 타이밍. 바꿀 일이 거의 없습니다",
       "runInterval": {
         "label": "실행 간격",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "볼륨 제어",
+      "title": "오디오 상태",
       "hint": "ACP 노브 / REC 래치 → 앱 볼륨",
       "enabled": "켜짐",
       "disabled": "꺼짐",
@@ -278,7 +281,7 @@
         "notRunning": "실행 안 함"
       },
       "appMappings": {
-        "title": "앱 매핑",
+        "title": "앱 세션 (실시간)",
         "hint": "매핑된 프로세스별 실시간 세션 상태",
         "emptyBefore": "설정된 앱 매핑이 없습니다 —",
         "emptyLink": "CoreAudio 섹션에서 추가",
@@ -295,7 +298,7 @@
         "no": "아니요"
       },
       "voiceMeeterTargets": {
-        "title": "VoiceMeeter 대상",
+        "title": "VoiceMeeter 대상 (실시간)",
         "hint": "바인딩된 채널별 실시간 스트립/버스 상태",
         "emptyBefore": "바인딩된 대상이 없습니다 —",
         "emptyLink": "VoiceMeeter 섹션에서 매핑 설정",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "원격 믹서",
+      "title": "원격 믹서 상태",
       "hint": "VoicemeeterBridge를 통한 믹서 PC의 Voicemeeter",
       "state": {
         "connected": "에이전트 연결됨",

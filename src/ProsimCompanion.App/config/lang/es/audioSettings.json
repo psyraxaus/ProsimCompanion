@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "Dispositivos CoreAudio",
       "hint": "Volúmenes de Windows por app",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "Volcado fallido — consulta el registro de la app"
       },
       "mappings": {
-        "title": "Asignaciones de apps",
+        "title": "Asignaciones de apps CoreAudio",
         "hint": "Un canal puede gobernar varios procesos",
         "empty": "No hay asignaciones de apps configuradas.",
         "channel": "Canal",
@@ -74,7 +75,7 @@
         "moreBody": "Enclavamiento apagado: el silencio nunca se escribe, así que una app silenciada en otro sitio sigue silenciada. Una app ejecutada como administrador necesita que ProsimCompanion también lo sea; la sección Estado las señala. LOUDSPEAKER es el mando del altavoz de cabina (solo comandante y primer oficial); su marca de enclavamiento silencia la app con el mando a fondo."
       },
       "blacklist": {
-        "title": "Lista negra de dispositivos",
+        "title": "Lista de bloqueo de dispositivos CoreAudio",
         "hint": "Coincide con el inicio del nombre del dispositivo",
         "placeholder": "Prefijo del nombre descriptivo",
         "remove": "Quitar",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "Reglas de asignación de VoiceMeeter",
+      "title": "Enlace con VoiceMeeter",
       "hint": "Strips y buses a través de la API remota de VoiceMeeter",
       "dllPath": {
         "label": "Ruta de VoicemeeterRemote64.dll",
@@ -90,7 +93,7 @@
       "reload": "Recargar strips",
       "found": "{0} strips / {1} buses encontrados",
       "notReachable": "VoiceMeeter no accesible — se muestran números genéricos de strip/bus",
-      "acpMappings": "Asignaciones {0}",
+      "acpMappings": "Asignaciones de VoiceMeeter — {0}",
       "driveFrom": "Gobernar destinos desde el ACP {0}",
       "channel": "Canal",
       "target": "Destino",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"Asígnalo al strip o bus que alimenta los altavoces de tu cabina. El mando no tiene enclavamiento REC: a fondo silencia el destino. El capítulo 8 del manual (mando del altavoz) muestra el cableado de VoiceMeeter que pone el sonido de los cascos en los altavoces."
     },
     "mixer": {
-      "title": "Mezclador remoto",
+      "title": "Enlace con el mezclador remoto",
       "hint": "Voicemeeter en otro PC, a través del agente VoicemeeterBridge",
       "enable": {
         "label": "Activar el mezclador remoto",
@@ -129,8 +132,8 @@
         "hint": "Desde el menú de bandeja del agente, Copiar token. Guardado cifrado, nunca registrado."
       },
       "agent": {
-        "title": "Agente — {0}",
-        "untitled": "Nuevo agente",
+        "title": "Agente del mezclador remoto — {0}",
+        "untitled": "Agente del mezclador remoto — nuevo",
         "hint": "Un agente VoicemeeterBridge: el PC en el que se ejecuta y los strips y buses que la sección Estado muestra para él",
         "name": {
           "label": "Nombre",
@@ -213,7 +216,7 @@
         "summaryOffline": "Agente no conectado — se muestran números genéricos de strip/bus"
       },
       "mappings": {
-        "title": "Asignaciones",
+        "title": "Asignaciones del mezclador remoto",
         "hint": "Un canal del panel de audio gobierna un strip o bus en el PC mezclador",
         "empty": "Aún no hay asignaciones. Añade una abajo.",
         "on": "On",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "Mantenimiento",
+      "title": "Mantenimiento de audio",
       "hint": "Tiempos probados. Rara vez hay que cambiarlos",
       "runInterval": {
         "label": "Intervalo de ejecución",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "Control de volumen",
+      "title": "Estado del audio",
       "hint": "Mandos ACP / enclavamientos REC → volúmenes de apps",
       "enabled": "Activado",
       "disabled": "Desactivado",
@@ -278,7 +281,7 @@
         "notRunning": "No en ejecución"
       },
       "appMappings": {
-        "title": "Asignaciones de apps",
+        "title": "Sesiones de apps (en vivo)",
         "hint": "Estado de sesión en vivo por proceso asignado",
         "emptyBefore": "No hay asignaciones de apps configuradas —",
         "emptyLink": "añádelas en la sección CoreAudio",
@@ -295,7 +298,7 @@
         "no": "No"
       },
       "voiceMeeterTargets": {
-        "title": "Destinos de VoiceMeeter",
+        "title": "Destinos de VoiceMeeter (en vivo)",
         "hint": "Estado en vivo de strip/bus por canal enlazado",
         "emptyBefore": "No hay destinos enlazados —",
         "emptyLink": "configura las asignaciones en la sección VoiceMeeter",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "Mezclador remoto",
+      "title": "Estado del mezclador remoto",
       "hint": "Voicemeeter en el PC mezclador, a través de VoicemeeterBridge",
       "state": {
         "connected": "Agente conectado",

@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "CoreAudio デバイス",
       "hint": "Windows のアプリごとの音量",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "ダンプに失敗しました — アプリのログを確認してください"
       },
       "mappings": {
-        "title": "アプリのマッピング",
+        "title": "CoreAudio アプリの割り当て",
         "hint": "1 つのチャンネルで複数のプロセスを駆動できます",
         "empty": "アプリのマッピングは設定されていません。",
         "channel": "チャンネル",
@@ -74,7 +75,7 @@
         "moreBody": "ラッチがオフのときミュートは一切書き込まれないため、別の場所でミュートされたアプリはそのままです。管理者として実行されているアプリは ProsimCompanion も管理者として実行する必要があります。ステータスセクションがそれらを表示します。LOUDSPEAKER はコックピットのラウドスピーカーダイヤル（機長と副操縦士のみ）で、そのラッチのチェックはダイヤルを完全に絞ったときにアプリをミュートします。"
       },
       "blacklist": {
-        "title": "デバイスのブラックリスト",
+        "title": "CoreAudio デバイスのブロックリスト",
         "hint": "デバイス名の先頭で照合します",
         "placeholder": "デバイス表示名の先頭部分",
         "remove": "削除",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "VoiceMeeter の割り当てルール",
+      "title": "VoiceMeeter との接続",
       "hint": "VoiceMeeter のリモート API によるストリップとバス",
       "dllPath": {
         "label": "VoicemeeterRemote64.dll のパス",
@@ -90,7 +93,7 @@
       "reload": "ストリップを再読み込み",
       "found": "ストリップ {0} 個 / バス {1} 個が見つかりました",
       "notReachable": "VoiceMeeter に接続できません — 汎用のストリップ／バス番号を表示しています",
-      "acpMappings": "{0} のマッピング",
+      "acpMappings": "VoiceMeeter の割り当て — {0}",
       "driveFrom": "{0} ACP からターゲットを駆動",
       "channel": "チャンネル",
       "target": "ターゲット",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"コックピットのスピーカーに出力するストリップまたはバスに割り当ててください。このダイヤルに REC ラッチはなく、完全に絞るとターゲットをミュートします。マニュアル第 8 章（ラウドスピーカーダイヤル）に、ヘッドセットの音声をスピーカーへ出す VoiceMeeter の配線があります。"
     },
     "mixer": {
-      "title": "リモートミキサー",
+      "title": "リモートミキサーとの接続",
       "hint": "VoicemeeterBridge エージェントを介した別 PC 上の Voicemeeter",
       "enable": {
         "label": "リモートミキサーを有効にする",
@@ -129,8 +132,8 @@
         "hint": "エージェントのトレイメニューの「トークンをコピー」から。暗号化して保存され、ログには記録されません。"
       },
       "agent": {
-        "title": "エージェント — {0}",
-        "untitled": "新しいエージェント",
+        "title": "リモートミキサーのエージェント — {0}",
+        "untitled": "リモートミキサーのエージェント — 新規",
         "hint": "VoicemeeterBridge エージェント 1 台：動作する PC と、ステータス欄に表示するそのストリップとバス",
         "name": {
           "label": "名前",
@@ -213,7 +216,7 @@
         "summaryOffline": "エージェント未接続 — 汎用のストリップ／バス番号を表示しています"
       },
       "mappings": {
-        "title": "マッピング",
+        "title": "リモートミキサーの割り当て",
         "hint": "オーディオパネルの 1 チャンネルがミキサー PC の 1 つのストリップまたはバスを駆動します",
         "empty": "マッピングはまだありません。下で追加してください。",
         "on": "オン",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "ハウスキーピング",
+      "title": "オーディオのメンテナンス",
       "hint": "実証済みのタイミング。変更が必要になることはまれです",
       "runInterval": {
         "label": "実行間隔",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "音量制御",
+      "title": "オーディオの状態",
       "hint": "ACP ノブ / REC ラッチ → アプリ音量",
       "enabled": "有効",
       "disabled": "無効",
@@ -278,7 +281,7 @@
         "notRunning": "未実行"
       },
       "appMappings": {
-        "title": "アプリのマッピング",
+        "title": "アプリのセッション(ライブ)",
         "hint": "マッピングされたプロセスごとのライブセッション状態",
         "emptyBefore": "アプリのマッピングは設定されていません —",
         "emptyLink": "CoreAudio セクションで追加",
@@ -295,7 +298,7 @@
         "no": "いいえ"
       },
       "voiceMeeterTargets": {
-        "title": "VoiceMeeter ターゲット",
+        "title": "VoiceMeeter ターゲット(ライブ)",
         "hint": "バインドされたチャンネルごとのライブなストリップ／バス状態",
         "emptyBefore": "ターゲットはバインドされていません —",
         "emptyLink": "VoiceMeeter セクションでマッピングを設定",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "リモートミキサー",
+      "title": "リモートミキサーの状態",
       "hint": "VoicemeeterBridge を介したミキサー PC 上の Voicemeeter",
       "state": {
         "connected": "エージェント接続済み",

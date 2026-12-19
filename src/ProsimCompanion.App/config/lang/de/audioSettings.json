@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "CoreAudio-Geräte",
       "hint": "Windows-Lautstärken je App",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "Dump fehlgeschlagen — siehe App-Protokoll"
       },
       "mappings": {
-        "title": "App-Zuordnungen",
+        "title": "CoreAudio-App-Zuordnungen",
         "hint": "Ein Kanal kann mehrere Prozesse steuern",
         "empty": "Keine App-Zuordnungen eingerichtet.",
         "channel": "Kanal",
@@ -74,7 +75,7 @@
         "moreBody": "Rastung aus: die Stummschaltung wird nie geschrieben, eine anderswo stummgeschaltete App bleibt stumm. Eine als Administrator laufende App braucht auch ProsimCompanion als Administrator; der Status-Abschnitt kennzeichnet sie. LOUDSPEAKER ist der Cockpit-Lautsprecherregler (nur Kapitän und Erster Offizier); sein Rastung-Häkchen schaltet die App stumm, wenn der Regler ganz unten steht."
       },
       "blacklist": {
-        "title": "Geräte-Sperrliste",
+        "title": "CoreAudio-Geräte-Sperrliste",
         "hint": "Abgeglichen mit dem Anfang des Gerätenamens",
         "placeholder": "Präfix des Anzeigenamens",
         "remove": "Entfernen",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "VoiceMeeter-Zuordnungsregeln",
+      "title": "VoiceMeeter-Verbindung",
       "hint": "Strips und Busse über die Remote-API von VoiceMeeter",
       "dllPath": {
         "label": "Pfad zu VoicemeeterRemote64.dll",
@@ -90,7 +93,7 @@
       "reload": "Strips neu laden",
       "found": "{0} Strips / {1} Busse gefunden",
       "notReachable": "VoiceMeeter nicht erreichbar — generische Strip-/Bus-Nummern angezeigt",
-      "acpMappings": "{0}-Zuordnungen",
+      "acpMappings": "VoiceMeeter-Zuordnungen — {0}",
       "driveFrom": "Ziele vom {0}-ACP steuern",
       "channel": "Kanal",
       "target": "Ziel",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"Ordne ihn dem Strip oder Bus zu, der deine Cockpit-Lautsprecher speist. Der Regler hat keine REC-Rastung: ganz unten schaltet das Ziel stumm. Handbuch Kapitel 8 (Lautsprecherregler) zeigt die VoiceMeeter-Verdrahtung, die den Headset-Ton auf die Lautsprecher legt."
     },
     "mixer": {
-      "title": "Remote-Mixer",
+      "title": "Remote-Mixer-Verbindung",
       "hint": "Voicemeeter auf einem anderen PC, über den VoicemeeterBridge-Agenten",
       "enable": {
         "label": "Remote-Mixer aktivieren",
@@ -129,8 +132,8 @@
         "hint": "Aus dem Tray-Menü des Agenten, Token kopieren. Verschlüsselt gespeichert, nie protokolliert."
       },
       "agent": {
-        "title": "Agent — {0}",
-        "untitled": "Neuer Agent",
+        "title": "Remote-Mixer-Agent — {0}",
+        "untitled": "Remote-Mixer-Agent — neu",
         "hint": "Ein VoicemeeterBridge-Agent: der PC, auf dem er läuft, und die Strips und Busse, die der Status-Bereich für ihn zeigt",
         "name": {
           "label": "Name",
@@ -213,7 +216,7 @@
         "summaryOffline": "Agent nicht verbunden — generische Strip-/Bus-Nummern angezeigt"
       },
       "mappings": {
-        "title": "Zuordnungen",
+        "title": "Remote-Mixer-Zuordnungen",
         "hint": "Ein Audio-Panel-Kanal steuert einen Strip oder Bus auf dem Mixer-PC",
         "empty": "Noch keine Zuordnungen. Füge unten eine hinzu.",
         "on": "Ein",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "Wartung",
+      "title": "Audio-Wartung",
       "hint": "Bewährte Zeiten. Müssen selten geändert werden",
       "runInterval": {
         "label": "Laufintervall",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "Lautstärkeregelung",
+      "title": "Audio-Status",
       "hint": "ACP-Knöpfe / REC-Rastungen → App-Lautstärken",
       "enabled": "Aktiviert",
       "disabled": "Deaktiviert",
@@ -278,7 +281,7 @@
         "notRunning": "Läuft nicht"
       },
       "appMappings": {
-        "title": "App-Zuordnungen",
+        "title": "App-Sitzungen (live)",
         "hint": "Live-Sitzungszustand je zugeordnetem Prozess",
         "emptyBefore": "Keine App-Zuordnungen eingerichtet —",
         "emptyLink": "im CoreAudio-Abschnitt hinzufügen",
@@ -295,7 +298,7 @@
         "no": "Nein"
       },
       "voiceMeeterTargets": {
-        "title": "VoiceMeeter-Ziele",
+        "title": "VoiceMeeter-Ziele (live)",
         "hint": "Live-Strip-/Bus-Zustand je gebundenem Kanal",
         "emptyBefore": "Keine Ziele gebunden —",
         "emptyLink": "Zuordnungen im VoiceMeeter-Abschnitt einrichten",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "Remote-Mixer",
+      "title": "Remote-Mixer-Status",
       "hint": "Voicemeeter auf dem Mixer-PC, über VoicemeeterBridge",
       "state": {
         "connected": "Agent verbunden",

@@ -23,6 +23,7 @@
       }
     },
     "coreAudio": {
+      "title": "CoreAudio-apparaten",
       "hint": "Windows-volumes per app",
       "acp": {
         "label": "ACP",
@@ -55,7 +56,7 @@
         "failed": "Dump mislukt — zie het app-logboek"
       },
       "mappings": {
-        "title": "App-koppelingen",
+        "title": "CoreAudio-app-toewijzingen",
         "hint": "Een kanaal kan meerdere processen aansturen",
         "empty": "Geen app-koppelingen ingesteld.",
         "channel": "Kanaal",
@@ -74,7 +75,7 @@
         "moreBody": "Vergrendeling uit: dempen wordt nooit geschreven, dus een elders gedempte app blijft gedempt. Een app die als administrator draait vereist dat ProsimCompanion ook als administrator draait; de sectie Status markeert ze. LOUDSPEAKER is de cockpitluidsprekerknop (alleen gezagvoerder en eerste officier); het vinkje Vergrend. dempt de app als de knop helemaal dicht staat."
       },
       "blacklist": {
-        "title": "Apparaatblokkadelijst",
+        "title": "CoreAudio-apparaatblokkeerlijst",
         "hint": "Vergeleken met het begin van de apparaatnaam",
         "placeholder": "Voorvoegsel van de weergavenaam",
         "remove": "Verwijderen",
@@ -82,6 +83,8 @@
       }
     },
     "voiceMeeter": {
+      "rules": "VoiceMeeter-toewijzingsregels",
+      "title": "VoiceMeeter-koppeling",
       "hint": "Strips en bussen via de remote-API van VoiceMeeter",
       "dllPath": {
         "label": "Pad naar VoicemeeterRemote64.dll",
@@ -90,7 +93,7 @@
       "reload": "Strips herladen",
       "found": "{0} strips / {1} bussen gevonden",
       "notReachable": "VoiceMeeter niet bereikbaar — generieke strip-/busnummers getoond",
-      "acpMappings": "{0}-koppelingen",
+      "acpMappings": "VoiceMeeter-toewijzingen — {0}",
       "driveFrom": "Doelen aansturen vanaf de {0}-ACP",
       "channel": "Kanaal",
       "target": "Doel",
@@ -109,7 +112,7 @@
       "loudspeakerMore":"Koppel hem aan de strip of bus die je cockpitluidsprekers voedt. De knop heeft geen REC-vergrendeling: helemaal dicht dempt het doel. Hoofdstuk 8 van de handleiding (luidsprekerknop) toont de VoiceMeeter-bedrading die het headsetgeluid op de luidsprekers zet."
     },
     "mixer": {
-      "title": "Externe mixer",
+      "title": "Koppeling met de externe mixer",
       "hint": "Voicemeeter op een andere pc, via de VoicemeeterBridge-agent",
       "enable": {
         "label": "Externe mixer inschakelen",
@@ -129,8 +132,8 @@
         "hint": "Uit het systeemvakmenu van de agent, Token kopiëren. Versleuteld opgeslagen, nooit gelogd."
       },
       "agent": {
-        "title": "Agent — {0}",
-        "untitled": "Nieuwe agent",
+        "title": "Agent van de externe mixer — {0}",
+        "untitled": "Agent van de externe mixer — nieuw",
         "hint": "Eén VoicemeeterBridge-agent: de pc waarop hij draait en de strips en bussen die de sectie Status ervoor toont",
         "name": {
           "label": "Naam",
@@ -213,7 +216,7 @@
         "summaryOffline": "Agent niet verbonden — generieke strip-/busnummers getoond"
       },
       "mappings": {
-        "title": "Koppelingen",
+        "title": "Toewijzingen van de externe mixer",
         "hint": "Een audiopaneelkanaal stuurt één strip of bus op de mixer-pc aan",
         "empty": "Nog geen koppelingen. Voeg er hieronder een toe.",
         "on": "Aan",
@@ -237,7 +240,7 @@
       }
     },
     "housekeeping": {
-      "title": "Onderhoud",
+      "title": "Audio-onderhoud",
       "hint": "Bewezen timings. Hoeven zelden te veranderen",
       "runInterval": {
         "label": "Uitvoerinterval",
@@ -259,7 +262,7 @@
       }
     },
     "status": {
-      "title": "Volumeregeling",
+      "title": "Audiostatus",
       "hint": "ACP-knoppen / REC-vergrendelingen → app-volumes",
       "enabled": "Ingeschakeld",
       "disabled": "Uitgeschakeld",
@@ -278,7 +281,7 @@
         "notRunning": "Draait niet"
       },
       "appMappings": {
-        "title": "App-koppelingen",
+        "title": "App-sessies (live)",
         "hint": "Live sessiestatus per gekoppeld proces",
         "emptyBefore": "Geen app-koppelingen ingesteld —",
         "emptyLink": "voeg ze toe in de sectie CoreAudio",
@@ -295,7 +298,7 @@
         "no": "Nee"
       },
       "voiceMeeterTargets": {
-        "title": "VoiceMeeter-doelen",
+        "title": "VoiceMeeter-doelen (live)",
         "hint": "Live strip-/busstatus per gekoppeld kanaal",
         "emptyBefore": "Geen doelen gekoppeld —",
         "emptyLink": "stel de koppelingen in in de sectie VoiceMeeter",
@@ -308,7 +311,7 @@
       }
     },
     "remoteMixer": {
-      "title": "Externe mixer",
+      "title": "Status van de externe mixer",
       "hint": "Voicemeeter op de mixer-pc, via VoicemeeterBridge",
       "state": {
         "connected": "Agent verbonden",

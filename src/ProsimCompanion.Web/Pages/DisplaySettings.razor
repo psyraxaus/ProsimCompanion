@@ -18,7 +18,7 @@
 <PageTitle>@T["display.pageTitle"]</PageTitle>
 <h1 class="sr-only">@T["display.heading"]</h1>
 
-@if (CurrentSection == "displays")
+@if (Shows("displays"))
 {
     <Section Title="@T["display.displays.title"]" Hint="@T["display.displays.hint"]">
         <div class="field-hint" style="max-width:640px; margin-bottom:8px;">@T["display.displays.intro"]</div>
@@ -73,7 +73,7 @@
         }
     </Section>
 }
-else if (CurrentSection == "apply")
+@if (Shows("apply"))
 {
     @if (_chasePlane)
     {
@@ -85,7 +85,7 @@ else if (CurrentSection == "apply")
             <span>
                 <strong>@T["display.apply.cpWarning"]</strong>
                 @(Plan() is { } cpPlan ? T["display.apply.cpWarningTarget", Text(cpPlan.ExpectedFovRadians, 3)].Value : "")
-                <a href="@(SettingsNav.HrefOf<DisplaySettings>("chaseplane"))">@T["display.cp.title"]</a>
+                <a href="@(SettingsNav.HrefOf<DisplaySettings>("chaseplane") + "#chaseplane")">@T["display.cp.title"]</a>
             </span>
         </div>
     }
@@ -228,7 +228,7 @@ else if (CurrentSection == "apply")
         }
     </Section>
 }
-else if (CurrentSection == "multiwindow")
+@if (Shows("multiwindow"))
 {
     <Section Title="@T["display.multi.title"]" Hint="@T["display.multi.hint"]">
         <div class="field-hint" style="max-width:640px; margin-bottom:8px;">@T["display.multi.note"]</div>
@@ -274,8 +274,9 @@ else if (CurrentSection == "multiwindow")
         }
     </Section>
 }
-else if (CurrentSection == "chaseplane")
+@if (Shows("chaseplane"))
 {
+    <div id="chaseplane"></div>
     <Section Title="@T["display.cp.title"]" Hint="@T["display.cp.hint"]">
         @if (!_chasePlane)
         {
@@ -303,7 +304,8 @@ else if (CurrentSection == "chaseplane")
     [Parameter]
     public string? Section { get; set; }
 
-    private string CurrentSection => SettingsNav.ResolveSection(SettingsNav.DisplaySections, Section);
+    /// <summary>The page shows all its blocks; one block alone when the address names it (B6).</summary>
+    private bool Shows(string block) => SettingsNav.ShowsBlock(SettingsNav.DisplaySections, Section, block);
 
     private OptionsDraft<DisplayOptions> _display = default!;
     private bool _metric;

@@ -94,8 +94,8 @@ internal static class OptionFieldAllowList
         // The select shows the legacy autoPca value while pcaMode is unset.
         ["GsxOptions.PcaMode"] = new("own select on the Ground Equipment card (GsxPageRules.EffectivePcaMode)", "GsxSettings.razor"),
         // Setup → vJoy relay: one table row per view.
-        ["InputViewButton.Name"] = new("the vJoy view table row", "SetupSettings.razor"),
-        ["InputViewButton.Button"] = new("the vJoy view table row", "SetupSettings.razor"),
+        ["InputViewButton.Name"] = new("the vJoy view table row", "CockpitSettings.razor"),
+        ["InputViewButton.Button"] = new("the vJoy view table row", "CockpitSettings.razor"),
         // Cockpit Switches: the row editor's own inputs; the description gives the texts.
         ["CockpitSwitchRow.Id"] = new("the Cockpit Switches row editor", "CockpitSettings.razor"),
         ["CockpitSwitchRow.Name"] = new("the Cockpit Switches row editor", "CockpitSettings.razor"),

@@ -99,12 +99,6 @@ public static class SettingsNav
     private static SettingsNavItem SpeechPage(string group, string page, string label, string labelTextId, params string[] blocks)
         => Page<SpeechSettings>(group, page, label, labelTextId, "settings/speech/" + blocks[0], blocks[0], "speech") with { Blocks = blocks };
 
-    private static SettingsNavItem Audio(string section, string label)
-        => Page<AudioSettings>("hardware", "audio/" + section, label, "settings.nav.audio." + section, "settings/audio/" + section, section, "audio", "settings.nav.audio");
-
-    private static SettingsNavItem Screen(string section, string label)
-        => Page<DisplaySettings>("hardware", "screen/" + section, label, "settings.nav.display." + section, "settings/display/" + section, section, null, "settings.nav.display");
-
     /// <summary>The rail: nine groups, in the order of a flight day. A page keeps the label of
     /// the old layout until it is rebuilt: Setup and Before Flight are rebuilt (B2), the other
     /// groups follow (B3 to B6). A page that left the Setup or the flight-data page and waits
@@ -186,32 +180,27 @@ public static class SettingsNav
         ]),
         new("devices", "Audio, Screen & Hardware",
         [
-            Audio("status", "Status"),
-            Audio("general", "General"),
-            Audio("coreaudio", "CoreAudio"),
-            Audio("voicemeeter", "VoiceMeeter"),
-            // Remote mixer (VoicemeeterBridge on another PC, 2026-10-10).
-            Audio("mixer", "Remote Mixer"),
-            Audio("advanced", "Housekeeping"),
+            // One page for each device family (B6). Audio: the live status, the volume control,
+            // the cards of CoreAudio, VoiceMeeter and the remote mixer (VoicemeeterBridge on
+            // another PC, 2026-10-10), the housekeeping. Each old address lands on the page.
+            Page<AudioSettings>("hardware", "audio", "Audio Control", "settings.nav.audio", "settings/audio/status", "status", "audio")
+                with { Blocks = ["status", "general", "coreaudio", "voicemeeter", "mixer", "advanced"] },
             // Screen & FOV (2026-10-28): the pilot's physical screens, the one-button cameras.cfg
             // rewrite, and the Multi Window / ChasePlane read-outs.
-            Screen("displays", "Displays"),
-            Screen("apply", "Apply FOV"),
-            Screen("multiwindow", "Multi Window"),
-            Screen("chaseplane", "ChasePlane"),
-            // Cockpit switches (2026-10-24): the Stream Deck's Korry buttons, toggles and knobs.
-            Page<CockpitSettings>("hardware", "cockpit", "Cockpit Switches", "settings.nav.cockpit", "settings/cockpit"),
-            // From the Setup page (B2); B6 puts it on the page of the cockpit switches.
-            Page<SetupSettings>("hardware", "vjoy", "vJoy relay (ChasePlane views from another PC)", "setup.inputRelay.title", "", "relay"),
+            Page<DisplaySettings>("hardware", "screen", "Screen & FOV", "settings.nav.display", "settings/display/displays", "displays")
+                with { Blocks = ["displays", "apply", "multiwindow", "chaseplane"] },
+            // Cockpit switches (2026-10-24): the Stream Deck's Korry buttons, toggles and knobs;
+            // and the vJoy relay for the camera views (from the Setup page, B2 / B6).
+            Page<CockpitSettings>("hardware", "cockpit", "Cockpit Switches & Camera Views", "settings.nav.hardware.cockpit", "settings/cockpit"),
             // The Skalarki Profiler link behind the PANELS diagnostics page (2026-10-27). Its
             // address did not move.
             Page<SkalarkiSettings>("hardware", "skalarki", "Skalarki Panels", "settings.nav.hardware.skalarki", "settings/hardware/skalarki"),
         ]),
         new("diagnosticsLogs", "Diagnostics & Logs",
         [
-            Page<Logs>("diagnostics", "logs", "Logs", "settings.nav.advanced.logs", "settings/logs"),
+            Page<Logs>("diagnostics", "logs", "Logs & Export", "settings.nav.diagnosticsLogs.logs", "settings/logs"),
             // The ECAM diagnostics pages' knobs (ADR-0016) and the steering probe.
-            Page<DiagnosticsSettings>("diagnostics", "pages", "Diagnostics", "settings.nav.advanced.diagnostics", "settings/diagnostics"),
+            Page<DiagnosticsSettings>("diagnostics", "pages", "Diagnostics Pages", "settings.nav.diagnosticsLogs.pages", "settings/diagnostics"),
             Page<FlightPhaseSettings>("diagnostics", "phase-engine", "Flight Phase Engine", "settings.nav.advanced.flightPhase", "settings/flight-phase"),
         ]),
     ];
@@ -251,16 +240,16 @@ public static class SettingsNav
             // The short routes of the predecessor apps and the old page roots.
             ["gsx"] = "settings/ground/link",
             ["speech"] = "settings/crew/first-officer",
-            ["audio"] = "settings/hardware/audio/status",
+            ["audio"] = "settings/hardware/audio",
             ["profiles"] = "settings/setup/profiles",
             ["logs"] = "settings/diagnostics/logs",
             ["settings/gsx"] = "settings/ground/link",
             ["settings/speech"] = "settings/crew/first-officer",
-            ["settings/audio"] = "settings/hardware/audio/status",
-            ["settings/display"] = "settings/hardware/screen/displays",
+            ["settings/audio"] = "settings/hardware/audio",
+            // The vJoy relay had its own page from B2 to B5 (never in a release).
+            ["settings/hardware/vjoy"] = "settings/hardware/cockpit",
+            ["settings/display"] = "settings/hardware/screen",
             ["settings/hardware"] = "settings/hardware/skalarki",
-            ["settings/hardware/audio"] = "settings/hardware/audio/status",
-            ["settings/hardware/screen"] = "settings/hardware/screen/displays",
             // The old "crew" and "elevenlabs" sections (manual, bookmarks, 2026-10-12).
             ["settings/speech/crew"] = "settings/crew/voices",
             ["settings/speech/elevenlabs"] = "settings/crew/voices/elevenlabs",
