@@ -9,7 +9,7 @@
     },
     "enable": {
       "label": "Interruptores de cabina",
-      "hint": "Permite que las teclas del Stream Deck pulsen los interruptores de abajo. Necesita la API de comandos (Ajustes → Configuración).",
+      "hint": "Permite que las teclas del Stream Deck pulsen los interruptores de abajo. Necesita la API de comandos (Ajustes → Configuración → Interfaz web y acceso remoto).",
       "more": "Apagado: las teclas muestran el estado, pero toda pulsación se rechaza."
     },
     "row": {

@@ -36,22 +36,22 @@
       "editTitle": "Your own phrases live in commands.json (user config folder)"
     },
     "off": {
-      "speechFo": "{0} is off — Settings → Voice First Officer",
-      "diversion": "{0} is off — Settings → Display & Flight Data → Diversion",
-      "mcdu": "{0} is off — Settings → Flight Deck → MCDU",
-      "monitoring": "{0} is off — Settings → Flight Deck → Callouts & Placards → In-flight monitoring",
-      "gsxSettings": "{0} is off — Settings → GSX",
+      "speechFo": "{0} is off — Settings → Voice & Crew → First Officer",
+      "diversion": "{0} is off — Settings → Before Flight → Flight Plan (OFP) → Diversion",
+      "mcdu": "{0} is off — Settings → Flight Deck → MCDU & FO Duties",
+      "monitoring": "{0} is off — Settings → Flight Deck → Flow Monitor → In-flight monitoring",
+      "gsxSettings": "{0} is off — Settings → Ground Services",
       "groundServices": "{0} is off — Settings → Ground Services",
       "bare": "{0} is off",
       "gsxPillar": "GSX pillar not running",
-      "sayIntentions": "SayIntentions is off — Settings → SayIntentions",
-      "groundCrew": "{0} is off — Settings → Crew & Company → Ground Crew",
-      "cabinCrew": "{0} is off — Settings → Crew & Company → Cabin Crew",
+      "sayIntentions": "SayIntentions is off — Settings → Radio & ATC → SayIntentions Link",
+      "groundCrew": "{0} is off — Settings → Voice & Crew → Ground Crew",
+      "cabinCrew": "{0} is off — Settings → Voice & Crew → Cabin Crew",
       "notInBuild": "not available in this build",
-      "foQuestions": "{0} is off — Settings → Flight Deck → Briefings & LLM → Ask the First Officer",
-      "cruiseQuery": "{0} is off — Settings → Crew & Company → Cabin Crew → Purser cruise query",
+      "foQuestions": "{0} is off — Settings → Language Model (LLM) → Used by: Ask the First Officer",
+      "cruiseQuery": "{0} is off — Settings → Voice & Crew → Cabin Crew → Purser cruise query",
       "abnormals": "{0} is off — Settings → Flight Deck → Abnormals & Drills",
-      "foSide": "{0} is off — Settings → Flight Deck → MCDU → FO-side duties"
+      "foSide": "{0} is off — Settings → Flight Deck → MCDU & FO Duties → FO-side duties"
     },
     "always": {
       "skip": "Skip the current checklist item.",

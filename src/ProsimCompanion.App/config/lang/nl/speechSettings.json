@@ -1534,7 +1534,7 @@
         "title": "Wake-on-LAN",
         "hint": "Verplaatst naar Setup",
         "before": "De pc's die de app bij het opstarten wekt — de taalmodelmachine, de spraakserver, elke andere — zijn één lijst onder",
-        "link": "Instellingen → Setup → Wake-on-LAN",
+        "link": "Instellingen → Setup → Webinterface & toegang op afstand → Wake-on-LAN",
         "after": ". Een oude instelling voor één pc van deze pagina wordt daarheen verplaatst zodra Setup voor het eerst opent."
       }
     },

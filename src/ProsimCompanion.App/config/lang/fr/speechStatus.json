@@ -53,7 +53,7 @@
       "micListening": "Écoute… parle maintenant",
       "mic": "Tester le micro",
       "navData": "Tester les données de navigation",
-      "wakeTitle": "Envoie un paquet magique Wake-on-LAN à chaque PC de Réglages → Installation → Wake-on-LAN — puis vérifie avec Tester la connexion LLM / Reconnecter les services vocaux",
+      "wakeTitle": "Envoie un paquet magique Wake-on-LAN à chaque PC de Réglages → Configuration → Interface web et accès distant → Wake-on-LAN — puis vérifie avec Tester la connexion LLM / Reconnecter les services vocaux",
       "sending": "Envoi…",
       "wake": "Réveiller les PC",
       "reconnectTitle": "Vérifie whisper et Kokoro maintenant. Rebascule la reconnaissance sur whisper s'il répond et efface une pause Kokoro — l'app réessaie aussi whisper toutes les 30 s d'elle-même",
@@ -89,7 +89,7 @@
     "unmatched": {
       "title": "Entendu mais pas compris",
       "hint": "Ce que tu as dit dans cette session sans qu'aucune commande, réponse de check-list ou gestionnaire de question n'agisse — groupé, le plus répété d'abord",
-      "trackingOff": "Le suivi est désactivé — Réglages → Copilote vocal → Reconnaissance et Push-to-Talk → \"Garder les phrases que le copilote n'a pas comprises\".",
+      "trackingOff": "Le suivi est désactivé — Réglages → Voix et équipage → Écoute et Push-to-Talk → Reconnaissance et Push-to-Talk → \"Garder les phrases que le copilote n'a pas comprises\".",
       "nothing": "Rien n'est encore passé à travers.",
       "absorbed": "{0} absorbées en silence dans les phases stériles (annonces, pas des commandes).",
       "heardTitle": "Chaque échec de cette session, ceux supprimés compris",

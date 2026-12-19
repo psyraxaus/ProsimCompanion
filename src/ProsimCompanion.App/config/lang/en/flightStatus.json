@@ -101,7 +101,7 @@
       "noProsim": "PROSIM OFFLINE",
       "com1NotRead": "COM1 NOT READ",
       "off": "SAYINTENTIONS OFF",
-      "offHint": "Switch SayIntentions on under Settings → SayIntentions to see which frequency ATC expects",
+      "offHint": "Switch SayIntentions on under Settings → Radio & ATC → SayIntentions Link to see which frequency ATC expects",
       "noAssignment": "SayIntentions has not named a station yet",
       "tune": "Tune",
       "tuneTitle": "Set {0} on COM1 standby and swap it to active (ProSim datarefs)",
@@ -252,7 +252,7 @@
     "cabin": {
       "label": "Cabin",
       "securing": "securing",
-      "securingTitle": "Doors closed and beacon on — the crew is securing the cabin; the report follows when their timer runs out (Settings → Crew & Company → Cabin Crew).",
+      "securingTitle": "Doors closed and beacon on — the crew is securing the cabin; the report follows when their timer runs out (Settings → Voice & Crew → Cabin Crew).",
       "secure": "secure",
       "secureTitle": "The purser has reported the cabin secure for this flight.",
       "noneTitle": "The cabin-secure wait starts when the doors are closed and the beacon is on."

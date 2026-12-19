@@ -21,7 +21,7 @@
       "nextService.complete": "completado",
       "nextService.notStarted": "no iniciado",
       "nextService.titleComplete": "Todos los servicios de salida se completaron o se omitieron.",
-      "nextService.titleNotStarted": "La secuencia de salida aún no ha comenzado (comienza con el plan de vuelo o desde Ajustes → Servicios de tierra).",
+      "nextService.titleNotStarted": "La secuencia de salida aún no ha comenzado (comienza con el plan de vuelo o desde Ajustes → Servicios de tierra → Conexión GSX y operadores).",
       "nextService.titleHolding": "Llamar a {0} ahora, saltando su regla de activación (INT/RAD). En espera: {1}",
       "nextService.titleNext": "Llamar al siguiente servicio de salida ahora, saltando su regla de activación (INT/RAD).",
       "voice": {

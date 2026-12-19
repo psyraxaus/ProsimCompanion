@@ -75,7 +75,7 @@
       "standRunway": ", Piste {0}",
       "standNoRunway": ", keine Startpiste im OFP",
       "noSuggestion": "Stand {0}{1} — noch kein Vorschlag.",
-      "footer": "Tasten wählen nur für diesen Flug · Standardmodus: {0} · Einstellungen → GSX → Pushback",
+      "footer": "Tasten wählen nur für diesen Flug · Standardmodus: {0} · Einstellungen → Bodendienste → Pushback",
       "mode": {
         "ask": "Piloten fragen",
         "tailLeft": "immer Heck links",

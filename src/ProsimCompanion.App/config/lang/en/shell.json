@@ -21,7 +21,7 @@
       "nextService.complete": "complete",
       "nextService.notStarted": "not started",
       "nextService.titleComplete": "Every departure service has completed or was skipped.",
-      "nextService.titleNotStarted": "The departure sequence has not started yet (it starts with the flight plan, or from Settings → Ground Services).",
+      "nextService.titleNotStarted": "The departure sequence has not started yet (it starts with the flight plan, or from Settings → Ground Services → GSX Link & Operators).",
       "nextService.titleHolding": "Call {0} now, bypassing its activation rule (INT/RAD). Holding: {1}",
       "nextService.titleNext": "Call the next departure service now, bypassing its activation rule (INT/RAD).",
       "voice": {

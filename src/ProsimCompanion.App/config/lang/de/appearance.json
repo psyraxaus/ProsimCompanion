@@ -34,7 +34,7 @@
       "nextService": {
         "label": "Schaltfläche NÄCHSTER DIENST in der Kopfzeile zeigen",
         "hint": "Ruft den nächsten Abflugdienst sofort — die INT/RAD-Smart-Taste, auf jeder Seite.",
-        "more": "Die Schaltfläche nennt den nächsten Dienst und warum er wartet. Sie ist ausgegraut, bis die Abflugsequenz begonnen hat, und nach ihrem Abschluss. Gleiche Aktion wie Einstellungen → Bodendienste → Nächsten Dienst jetzt rufen, die Stream-Deck-Taste und der Sprachbefehl 'next service'."
+        "more": "Die Schaltfläche nennt den nächsten Dienst und warum er wartet. Sie ist ausgegraut, bis die Abflugsequenz begonnen hat, und nach ihrem Abschluss. Gleiche Aktion wie Einstellungen → Bodendienste → GSX-Verbindung & Betreiber → Nächsten Dienst jetzt rufen, die Stream-Deck-Taste und der Sprachbefehl 'next service'."
       }
     },
     "screen": {

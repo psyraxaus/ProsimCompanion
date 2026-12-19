@@ -201,7 +201,7 @@ public sealed class CockpitSwitchService : IHostedService, ICockpitSwitchControl
         var options = _options.CurrentValue;
         if (!options.Enabled)
         {
-            return (null, CommandResult.Unavailable("Cockpit switches are off — Settings → Cockpit Switches."));
+            return (null, CommandResult.Unavailable("Cockpit switches are off — Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views."));
         }
 
         var row = CockpitSwitchLogic.FindRow(options.Rows, id);
@@ -209,7 +209,7 @@ public sealed class CockpitSwitchService : IHostedService, ICockpitSwitchControl
         {
             var known = options.Rows.Select(r => r.Id.Trim()).Where(r => r.Length > 0).ToList();
             return (null, CommandResult.PreconditionFailed(known.Count == 0
-                ? $"No cockpit switch '{id}' — add rows on Settings → Cockpit Switches."
+                ? $"No cockpit switch '{id}' — add rows on Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views."
                 : $"No cockpit switch '{id}' — known: {string.Join(", ", known)}."));
         }
 

@@ -72,7 +72,7 @@ public partial class MainWindow : Window
             ? $"HTTPS: on — {_listener.HttpsUrl}" + (_listener.HttpsWarningOnly ? " (certificate warning — see the web Settings banner)" : "")
             : _listener.HttpsEnabled
                 ? "HTTPS: failed — see the banner in the web Settings"
-                : "HTTPS: off (Settings → Setup → Web Interface)");
+                : "HTTPS: off (Settings → Setup → Web Interface & Remote Access)");
         StatusList.ItemsSource = lines;
     }
 

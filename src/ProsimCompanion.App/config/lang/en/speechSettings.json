@@ -1534,7 +1534,7 @@
         "title": "Wake-on-LAN",
         "hint": "Moved to Setup",
         "before": "The PCs the app wakes at startup — the language-model box, the speech server, any other — are one list on",
-        "link": "Settings → Setup → Wake-on-LAN",
+        "link": "Settings → Setup → Web Interface & Remote Access → Wake-on-LAN",
         "after": ". An old single-PC setting from this page is moved there the first time Setup opens."
       }
     },

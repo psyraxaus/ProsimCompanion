@@ -415,11 +415,11 @@
     },
     "deiceStatus": {
       "title": "De-Icing",
-      "hint": "The weather/OAT policy's verdict for this departure (Settings → Ground Services → Questions)",
+      "hint": "The weather/OAT policy's verdict for this departure (Settings → Ground Services → De-icing & GSX Questions)",
       "verdict": "Verdict",
       "inputs": "Inputs",
       "question": "Question",
-      "questionTitle": "Silence never declines it — only this expiry does (Settings → Ground Services → De-Icing → Answer timeout)",
+      "questionTitle": "Silence never declines it — only this expiry does (Settings → Ground Services → De-icing & GSX Questions → De-Icing → Answer timeout)",
       "questionState": "{0} · counts as no at {1}",
       "questionKeptOpen": "open · not answered in time · stands until you answer",
       "reAsked": "re-asked (step is next)",

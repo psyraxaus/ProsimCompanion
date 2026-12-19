@@ -415,11 +415,11 @@
     },
     "deiceStatus": {
       "title": "Enteisung",
-      "hint": "Das Urteil der Wetter-/OAT-Regel für diesen Abflug (Einstellungen → Bodendienste → Fragen)",
+      "hint": "Das Urteil der Wetter-/OAT-Regel für diesen Abflug (Einstellungen → Bodendienste → Enteisung & GSX-Fragen)",
       "verdict": "Urteil",
       "inputs": "Eingaben",
       "question": "Frage",
-      "questionTitle": "Schweigen lehnt sie nie ab — nur dieser Ablauf tut das (Einstellungen → Bodendienste → Enteisung → Antwort-Timeout)",
+      "questionTitle": "Schweigen lehnt sie nie ab — nur dieser Ablauf tut das (Einstellungen → Bodendienste → Enteisung & GSX-Fragen → Enteisung → Antwort-Timeout)",
       "questionState": "{0} · zählt als Nein um {1}",
       "questionKeptOpen": "offen · nicht rechtzeitig beantwortet · steht, bis du antwortest",
       "reAsked": "erneut gefragt (Schritt ist dran)",

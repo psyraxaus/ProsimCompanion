@@ -13,10 +13,10 @@ internal static class CrewHailVoiceReference
     private const string Ground = "voiceReference.group.hailGround.";
     private const string Cabin = "voiceReference.group.hailCabin.";
 
-    /// <summary>"{0} is off — Settings → Voice First Officer → Ground Crew".</summary>
+    /// <summary>"{0} is off — Settings → Voice &amp; Crew → Ground Crew".</summary>
     internal const string OffGroundCrew = "voiceReference.off.groundCrew";
 
-    /// <summary>"{0} is off — Settings → Voice First Officer → Cabin Crew".</summary>
+    /// <summary>"{0} is off — Settings → Voice &amp; Crew → Cabin Crew".</summary>
     internal const string OffCabinCrew = "voiceReference.off.cabinCrew";
 
     public static IEnumerable<VoiceReferenceGroup> Compose(IVoiceFeature feature, IReadOnlyList<string> live, VoiceReferenceContext context)

@@ -8,7 +8,7 @@
       "arrival": "Aankomstmonitor"
     },
     "logoAlt": "{0}-logo",
-    "logoTitle": "Upload het logo van deze maatschappij via Instellingen → Uiterlijk",
+    "logoTitle": "Upload het logo van deze maatschappij via Instellingen → Setup → Weergave & eenheden",
     "logoPlaceholder": "MAATSCHAPPIJLOGO",
     "noFlightPlan": "Geen vluchtplan",
     "diverted": "UITWIJKING — was {0}",

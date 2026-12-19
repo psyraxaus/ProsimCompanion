@@ -21,7 +21,7 @@
       "nextService.complete": "完了",
       "nextService.notStarted": "未開始",
       "nextService.titleComplete": "出発サービスはすべて完了またはスキップされました。",
-      "nextService.titleNotStarted": "出発シーケンスはまだ始まっていません（フライトプランの読み込み、または 設定 → 地上サービス から始まります）。",
+      "nextService.titleNotStarted": "出発シーケンスはまだ始まっていません（フライトプランの読み込み、または 設定 → 地上サービス → GSX 接続とオペレーター から始まります）。",
       "nextService.titleHolding": "{0} を今すぐ呼び出し、起動ルールを飛ばします（INT/RAD）。待機理由: {1}",
       "nextService.titleNext": "次の出発サービスを今すぐ呼び出し、起動ルールを飛ばします（INT/RAD）。",
       "voice": {

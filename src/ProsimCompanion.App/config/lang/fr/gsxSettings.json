@@ -415,11 +415,11 @@
     },
     "deiceStatus": {
       "title": "Dégivrage",
-      "hint": "Le verdict de la règle météo/OAT pour ce départ (Réglages → Services au sol → Questions)",
+      "hint": "Le verdict de la règle météo/OAT pour ce départ (Réglages → Services au sol → Dégivrage et questions GSX)",
       "verdict": "Verdict",
       "inputs": "Entrées",
       "question": "Question",
-      "questionTitle": "Le silence ne la refuse jamais — seule cette expiration le fait (Réglages → Services au sol → Dégivrage → Délai de réponse)",
+      "questionTitle": "Le silence ne la refuse jamais — seule cette expiration le fait (Réglages → Services au sol → Dégivrage et questions GSX → Dégivrage → Délai de réponse)",
       "questionState": "{0} · compte comme non à {1}",
       "questionKeptOpen": "ouverte · sans réponse à temps · reste posée jusqu'à ta réponse",
       "reAsked": "redemandée (l'étape est la suivante)",

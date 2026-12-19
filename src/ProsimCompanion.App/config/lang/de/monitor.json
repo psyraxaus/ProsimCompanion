@@ -8,7 +8,7 @@
       "arrival": "Ankunfts-Monitor"
     },
     "logoAlt": "{0}-Logo",
-    "logoTitle": "Lade das Logo dieser Airline unter Einstellungen → Darstellung hoch",
+    "logoTitle": "Lade das Logo dieser Airline unter Einstellungen → Einrichtung → Darstellung & Einheiten hoch",
     "logoPlaceholder": "AIRLINE-LOGO",
     "noFlightPlan": "Kein Flugplan",
     "diverted": "DIVERSION — war {0}",

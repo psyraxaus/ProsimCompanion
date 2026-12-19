@@ -55,7 +55,7 @@ public sealed record WebListenerPlan(
         if (path.Length == 0)
         {
             return new WebListenerPlan(host, options.Port, null, null,
-                "HTTPS is enabled but no certificate file (PFX) is set — HTTP only. Settings → Setup → Web Interface.", false);
+                "HTTPS is enabled but no certificate file (PFX) is set — HTTP only. Settings → Setup → Web Interface & Remote Access.", false);
         }
 
         if (!fileExists(path))

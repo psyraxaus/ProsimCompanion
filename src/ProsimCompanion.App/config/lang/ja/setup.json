@@ -107,7 +107,7 @@
       "state": { "off": "オフ", "notInstalled": "ドライバーなし", "deviceMissing": "デバイスなし", "deviceBusy": "デバイス使用中", "ready": "準備完了", "failed": "失敗" },
       "lastPress": "最後の押下: {0}（{1} UTC）",
       "detail": {
-        "off": "vJoy リレーはオフです — 設定 → セットアップ → vJoy リレー。",
+        "off": "vJoy リレーはオフです — 設定 → オーディオ・画面・ハードウェア → コックピットスイッチとカメラビュー → vJoy リレー。",
         "dllNotFound": "vJoyInterface.dll が見つかりません — この PC に vJoy ドライバーをインストールするか、DLL のパスを入力してください。",
         "dll32": "vJoyInterface.dll は 32 ビット版です — x64 フォルダーを指定してください。",
         "dllLoadFailed": "vJoyInterface.dll を読み込めませんでした: {0}",

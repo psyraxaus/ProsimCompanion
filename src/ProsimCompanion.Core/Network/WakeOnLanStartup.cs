@@ -48,7 +48,7 @@ public sealed class WakeOnLanStartup : IStartupModule, IWakeOnLanControl
         if (legacy.Enabled)
         {
             _logger.LogInformation(
-                "briefing.llmWakeOnLan is the old single-PC form — open Settings → Setup → Wake-on-LAN once to move it into the list");
+                "briefing.llmWakeOnLan is the old single-PC form — open Settings → Setup → Web Interface & Remote Access → Wake-on-LAN once to move it into the list");
             Stamp(WakeOnLan.Send(legacy.MacAddress, legacy.BroadcastAddress, legacy.Port, _logger));
         }
     }
@@ -105,7 +105,7 @@ public sealed class WakeOnLanStartup : IStartupModule, IWakeOnLanControl
 
         if (sent == 0 && problems.Count == 0)
         {
-            return "No PC is set up for Wake-on-LAN — add one on Settings → Setup.";
+            return "No PC is set up for Wake-on-LAN — add one on Settings → Setup → Web Interface & Remote Access.";
         }
 
         var line = sent == 1 ? "Magic packet sent to 1 PC" : $"Magic packets sent to {sent} PCs";

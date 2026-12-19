@@ -182,7 +182,7 @@ public sealed class VJoyInputRelay : IInputRelay, IDisposable
         if (!options.Enabled)
         {
             Unload();
-            return Publish(State(InputRelayState.Off, "The vJoy relay is off — Settings → Setup → vJoy relay.", "off"));
+            return Publish(State(InputRelayState.Off, "The vJoy relay is off — Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views → vJoy relay.", "off"));
         }
 
         var path = ResolvePath(options.VJoyInterfacePath);

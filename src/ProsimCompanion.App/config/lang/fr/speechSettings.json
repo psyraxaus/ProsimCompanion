@@ -1534,7 +1534,7 @@
         "title": "Wake-on-LAN",
         "hint": "Déplacé vers Installation",
         "before": "Les PC que l'app réveille au démarrage — la machine du modèle de langage, le serveur vocal, tout autre — forment une seule liste sous",
-        "link": "Réglages → Installation → Wake-on-LAN",
+        "link": "Réglages → Configuration → Interface web et accès distant → Wake-on-LAN",
         "after": ". Un ancien réglage mono-PC de cette page y est déplacé à la première ouverture d'Installation."
       }
     },

@@ -9,7 +9,7 @@
     },
     "enable": {
       "label": "Cockpit-Schalter",
-      "hint": "Lässt Stream-Deck-Tasten die Schalter unten drücken. Braucht die Befehls-API (Einstellungen → Einrichtung).",
+      "hint": "Lässt Stream-Deck-Tasten die Schalter unten drücken. Braucht die Befehls-API (Einstellungen → Einrichtung → Weboberfläche & Fernzugriff).",
       "more": "Aus: Die Tasten zeigen den Zustand, jeder Druck wird abgelehnt."
     },
     "row": {

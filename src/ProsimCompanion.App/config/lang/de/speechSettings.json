@@ -1534,7 +1534,7 @@
         "title": "Wake-on-LAN",
         "hint": "Nach Setup verschoben",
         "before": "Die PCs, die die App beim Start weckt — der Sprachmodell-Rechner, der Sprachserver, jeder weitere — sind eine Liste unter",
-        "link": "Einstellungen → Setup → Wake-on-LAN",
+        "link": "Einstellungen → Einrichtung → Weboberfläche & Fernzugriff → Wake-on-LAN",
         "after": ". Eine alte Einzel-PC-Einstellung von dieser Seite wird dorthin übernommen, sobald Setup zum ersten Mal öffnet."
       }
     },

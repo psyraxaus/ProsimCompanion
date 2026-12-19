@@ -21,7 +21,7 @@
       "nextService.complete": "terminé",
       "nextService.notStarted": "non démarré",
       "nextService.titleComplete": "Tous les services de départ sont terminés ou ont été ignorés.",
-      "nextService.titleNotStarted": "La séquence de départ n'a pas encore commencé (elle démarre avec le plan de vol, ou depuis Réglages → Services au sol).",
+      "nextService.titleNotStarted": "La séquence de départ n'a pas encore commencé (elle démarre avec le plan de vol, ou depuis Réglages → Services au sol → Liaison GSX et opérateurs).",
       "nextService.titleHolding": "Appeler {0} maintenant, en contournant sa règle d'activation (INT/RAD). En attente : {1}",
       "nextService.titleNext": "Appeler le service de départ suivant maintenant, en contournant sa règle d'activation (INT/RAD).",
       "voice": {

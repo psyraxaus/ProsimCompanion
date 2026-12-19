@@ -68,7 +68,7 @@ public static class InputCommandHandlers
         ArgumentNullException.ThrowIfNull(request);
         if (string.IsNullOrWhiteSpace(request.Name))
         {
-            throw new CommandValidationException("name is required, e.g. { \"name\": \"wing\" } — a row on Settings → Setup → vJoy relay.");
+            throw new CommandValidationException("name is required, e.g. { \"name\": \"wing\" } — a row on Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views → vJoy relay.");
         }
 
         var view = ResolveView(options, request.Name);
@@ -77,7 +77,7 @@ public static class InputCommandHandlers
             var known = options?.Views.Select(v => v.Name.Trim()).Where(n => n.Length > 0).ToList() ?? [];
             return Task.FromResult(CommandResult.PreconditionFailed(
                 known.Count == 0
-                    ? $"No view named '{request.Name.Trim()}' — add view rows on Settings → Setup → vJoy relay."
+                    ? $"No view named '{request.Name.Trim()}' — add view rows on Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views → vJoy relay."
                     : $"No view named '{request.Name.Trim()}' — known views: {string.Join(", ", known)}."));
         }
 

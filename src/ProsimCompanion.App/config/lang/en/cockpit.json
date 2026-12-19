@@ -9,7 +9,7 @@
     },
     "enable": {
       "label": "Cockpit switches",
-      "hint": "Lets Stream Deck keys press the switches below. Needs the Command API (Settings → Setup).",
+      "hint": "Lets Stream Deck keys press the switches below. Needs the Command API (Settings → Setup → Web Interface & Remote Access).",
       "more": "Off: the keys show the state but every press is refused."
     },
     "row": {

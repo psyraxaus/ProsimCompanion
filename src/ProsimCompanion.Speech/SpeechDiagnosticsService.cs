@@ -100,7 +100,7 @@ public sealed class SpeechDiagnosticsService : ISpeechDiagnostics
             if (resolved is null)
             {
                 return Task.FromResult(configured.Length == 0
-                    ? "No DFD database found — set a file OR folder path on App Settings → Nav Data "
+                    ? "No DFD database found — set a file OR folder path on Settings → Setup → Connections → Nav Data "
                         + "and SAVE (a folder is searched for the DFD database, e.g. ProSim's Navdata "
                         + "directory with ng_jeppesen_prosim.s3db)."
                     : $"No DFD database found at \"{configured}\" — a file must exist, or a folder "

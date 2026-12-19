@@ -51,7 +51,7 @@ public static class CockpitCommandHandlers
     {
         if (string.IsNullOrWhiteSpace(id))
         {
-            throw new CommandValidationException("id is required, e.g. { \"id\": \"oh_hyd_lmv_blue\" } — a row on Settings → Cockpit Switches.");
+            throw new CommandValidationException("id is required, e.g. { \"id\": \"oh_hyd_lmv_blue\" } — a row on Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views.");
         }
 
         return id.Trim();

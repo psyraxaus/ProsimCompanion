@@ -107,7 +107,7 @@
       "state": { "off": "UIT", "notInstalled": "GEEN STUURPROGRAMMA", "deviceMissing": "GEEN APPARAAT", "deviceBusy": "APPARAAT BEZET", "ready": "GEREED", "failed": "MISLUKT" },
       "lastPress": "Laatste druk: {0} om {1} UTC",
       "detail": {
-        "off": "Het vJoy-relais staat uit — Instellingen → Setup → vJoy-relais.",
+        "off": "Het vJoy-relais staat uit — Instellingen → Audio, scherm & hardware → Cockpitschakelaars en camerabeelden → vJoy-relais.",
         "dllNotFound": "vJoyInterface.dll niet gevonden — installeer het vJoy-stuurprogramma op deze pc of geef het DLL-pad op.",
         "dll32": "vJoyInterface.dll is de 32-bits DLL — kies de map x64.",
         "dllLoadFailed": "vJoyInterface.dll kon niet worden geladen: {0}",

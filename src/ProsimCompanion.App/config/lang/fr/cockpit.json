@@ -9,7 +9,7 @@
     },
     "enable": {
       "label": "Interrupteurs du cockpit",
-      "hint": "Permet aux touches du Stream Deck d'actionner les interrupteurs ci-dessous. Nécessite l'API de commandes (Réglages → Configuration).",
+      "hint": "Permet aux touches du Stream Deck d'actionner les interrupteurs ci-dessous. Nécessite l'API de commandes (Réglages → Configuration → Interface web et accès distant).",
       "more": "Désactivé : les touches affichent l'état, mais chaque appui est refusé."
     },
     "row": {

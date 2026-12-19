@@ -139,16 +139,16 @@ public static class VoiceBadges
 /// <summary>The pack text ids every declaration shares, so a typo is one place, not thirty.</summary>
 public static class VoiceReferenceTextIds
 {
-    /// <summary>"{0} is off — Settings → Voice First Officer".</summary>
+    /// <summary>"{0} is off — Settings → Voice &amp; Crew → First Officer".</summary>
     public const string OffSpeechFo = "voiceReference.off.speechFo";
 
-    /// <summary>"{0} is off — Settings → Voice First Officer → MCDU".</summary>
+    /// <summary>"{0} is off — Settings → Flight Deck → MCDU &amp; FO Duties".</summary>
     public const string OffMcdu = "voiceReference.off.mcdu";
 
-    /// <summary>"{0} is off — Settings → Voice First Officer → Callouts &amp; Placards → In-flight monitoring".</summary>
+    /// <summary>"{0} is off — Settings → Flight Deck → Flow Monitor → In-flight monitoring".</summary>
     public const string OffMonitoring = "voiceReference.off.monitoring";
 
-    /// <summary>"{0} is off — Settings → GSX".</summary>
+    /// <summary>"{0} is off — Settings → Ground Services".</summary>
     public const string OffGsxSettings = "voiceReference.off.gsxSettings";
 
     /// <summary>"{0} is off — Settings → Ground Services".</summary>
@@ -160,7 +160,7 @@ public static class VoiceReferenceTextIds
     /// <summary>"GSX pillar not running".</summary>
     public const string OffGsxPillar = "voiceReference.off.gsxPillar";
 
-    /// <summary>"SayIntentions is off — Settings → SayIntentions".</summary>
+    /// <summary>"SayIntentions is off — Settings → Radio &amp; ATC → SayIntentions Link".</summary>
     public const string OffSayIntentions = "voiceReference.off.sayIntentions";
 
     /// <summary>"switched off" — the drawer's own fallback.</summary>

@@ -927,7 +927,7 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Cockpit switches** |  | on |  | Lets Stream Deck keys press the switches below. Needs the Command API (Settings → Setup). |
+| **Cockpit switches** |  | on |  | Lets Stream Deck keys press the switches below. Needs the Command API (Settings → Setup → Web Interface & Remote Access). |
 | **vJoy relay** | vJoy relay (ChasePlane views from another PC) | off |  | Lets a remote key press a button on a vJoy virtual joystick on this PC. Bind ChasePlane views to those buttons. |
 | **vJoyInterface.dll** | vJoy relay (ChasePlane views from another PC) | (empty) |  | Leave empty to use the driver's folder (C:\Program Files\vJoy\x64). Must be the 64-bit DLL. |
 | **vJoy device** | vJoy relay (ChasePlane views from another PC) | `1` |  | The device number this app acquires (1–16). One owner per device — pick one no other program uses. |

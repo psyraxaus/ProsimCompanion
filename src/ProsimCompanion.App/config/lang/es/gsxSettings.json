@@ -415,11 +415,11 @@
     },
     "deiceStatus": {
       "title": "Deshielo",
-      "hint": "El veredicto de la política de tiempo/OAT para esta salida (Ajustes → Servicios de tierra → Preguntas)",
+      "hint": "El veredicto de la política de tiempo/OAT para esta salida (Ajustes → Servicios de tierra → Deshielo y preguntas de GSX)",
       "verdict": "Veredicto",
       "inputs": "Entradas",
       "question": "Pregunta",
-      "questionTitle": "El silencio nunca la rechaza — solo este vencimiento lo hace (Ajustes → Servicios de tierra → Deshielo → Tiempo de respuesta)",
+      "questionTitle": "El silencio nunca la rechaza — solo este vencimiento lo hace (Ajustes → Servicios de tierra → Deshielo y preguntas de GSX → Deshielo → Tiempo de respuesta)",
       "questionState": "{0} · cuenta como no a las {1}",
       "questionKeptOpen": "abierta · sin respuesta a tiempo · se mantiene hasta que respondas",
       "reAsked": "repetida (el paso es el siguiente)",

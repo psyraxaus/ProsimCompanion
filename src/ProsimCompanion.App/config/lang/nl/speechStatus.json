@@ -53,7 +53,7 @@
       "micListening": "Luistert… spreek nu",
       "mic": "Microfoon testen",
       "navData": "Navdata testen",
-      "wakeTitle": "Stuurt een Wake-on-LAN-magic packet naar elke pc onder Instellingen → Setup → Wake-on-LAN — controleer daarna met LLM-verbinding testen / Spraakdiensten opnieuw verbinden",
+      "wakeTitle": "Stuurt een Wake-on-LAN-magic packet naar elke pc onder Instellingen → Setup → Webinterface & toegang op afstand → Wake-on-LAN — controleer daarna met LLM-verbinding testen / Spraakdiensten opnieuw verbinden",
       "sending": "Verzenden…",
       "wake": "Pc's wekken",
       "reconnectTitle": "Controleert whisper en Kokoro nu. Zet de herkenning terug op whisper als die antwoordt en wist een Kokoro-afkoeling — de app probeert whisper ook zelf elke 30 s opnieuw",
@@ -89,7 +89,7 @@
     "unmatched": {
       "title": "Gehoord maar niet begrepen",
       "hint": "Wat je deze sessie zei waar geen commando, checklistantwoord of vraagafhandelaar op reageerde — gegroepeerd, meest herhaalde eerst",
-      "trackingOff": "Bijhouden staat uit — Instellingen → Spraak-First Officer → Herkenning & Push-to-Talk → \"Zinnen bewaren die de FO niet begreep\".",
+      "trackingOff": "Bijhouden staat uit — Instellingen → Stem & crew → Luisteren & Push-to-Talk → Herkenning & Push-to-Talk → \"Zinnen bewaren die de FO niet begreep\".",
       "nothing": "Er is nog niets doorheen gevallen.",
       "absorbed": "{0} stilletjes opgevangen in sterile fasen (callouts, geen commando's).",
       "heardTitle": "Elke misser deze sessie, onderdrukte inbegrepen",

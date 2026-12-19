@@ -21,7 +21,7 @@
       "nextService.complete": "완료",
       "nextService.notStarted": "시작 안 됨",
       "nextService.titleComplete": "모든 출발 서비스가 완료되었거나 건너뛰었습니다.",
-      "nextService.titleNotStarted": "출발 절차가 아직 시작되지 않았습니다 (비행 계획과 함께 시작되거나 설정 → 지상 서비스에서 시작합니다).",
+      "nextService.titleNotStarted": "출발 절차가 아직 시작되지 않았습니다 (비행 계획과 함께 시작되거나 설정 → 지상 서비스 → GSX 연결 및 운영사에서 시작합니다).",
       "nextService.titleHolding": "{0}을(를) 지금 호출하고 활성화 규칙을 건너뜁니다 (INT/RAD). 대기 사유: {1}",
       "nextService.titleNext": "다음 출발 서비스를 지금 호출하고 활성화 규칙을 건너뜁니다 (INT/RAD).",
       "voice": {

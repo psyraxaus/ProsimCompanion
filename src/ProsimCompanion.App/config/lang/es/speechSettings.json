@@ -1534,7 +1534,7 @@
         "title": "Wake-on-LAN",
         "hint": "Movido a Configuración",
         "before": "Los PC que la app despierta al arrancar — la máquina del modelo de lenguaje, el servidor de voz, cualquier otro — son una sola lista en",
-        "link": "Ajustes → Configuración → Wake-on-LAN",
+        "link": "Ajustes → Configuración → Interfaz web y acceso remoto → Wake-on-LAN",
         "after": ". Un ajuste antiguo de un solo PC de esta página se traslada allí la primera vez que se abre Configuración."
       }
     },

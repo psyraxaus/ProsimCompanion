@@ -107,7 +107,7 @@
       "state": { "off": "ARRÊT", "notInstalled": "PAS DE PILOTE", "deviceMissing": "PAS DE PÉRIPHÉRIQUE", "deviceBusy": "PÉRIPHÉRIQUE OCCUPÉ", "ready": "PRÊT", "failed": "ÉCHEC" },
       "lastPress": "Dernier appui : {0} à {1} UTC",
       "detail": {
-        "off": "Le relais vJoy est arrêté — Réglages → Configuration → Relais vJoy.",
+        "off": "Le relais vJoy est arrêté — Réglages → Audio, écran et matériel → Commutateurs du cockpit et vues caméra → Relais vJoy.",
         "dllNotFound": "vJoyInterface.dll introuvable — installez le pilote vJoy sur ce PC ou indiquez le chemin de la DLL.",
         "dll32": "vJoyInterface.dll est la DLL 32 bits — pointez vers le dossier x64.",
         "dllLoadFailed": "Impossible de charger vJoyInterface.dll : {0}",

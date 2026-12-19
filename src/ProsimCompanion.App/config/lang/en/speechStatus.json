@@ -53,7 +53,7 @@
       "micListening": "Listening… speak now",
       "mic": "Test microphone",
       "navData": "Test nav data",
-      "wakeTitle": "Sends a Wake-on-LAN magic packet to every PC on Settings → Setup → Wake-on-LAN — then verify with Test LLM connection / Reconnect voice services",
+      "wakeTitle": "Sends a Wake-on-LAN magic packet to every PC on Settings → Setup → Web Interface & Remote Access → Wake-on-LAN — then verify with Test LLM connection / Reconnect voice services",
       "sending": "Sending…",
       "wake": "Wake PCs",
       "reconnectTitle": "Checks whisper and Kokoro now. Swaps recognition back to whisper if it answers and clears a Kokoro cooldown — the app also retries whisper every 30 s by itself",
@@ -89,7 +89,7 @@
     "unmatched": {
       "title": "Heard but not understood",
       "hint": "What you said this session that no command, checklist answer or question handler acted on — grouped, most repeated first",
-      "trackingOff": "Tracking is off — Settings → Voice First Officer → Recognition & Push-to-Talk → \"Track phrases the FO did not understand\".",
+      "trackingOff": "Tracking is off — Settings → Voice & Crew → Listening & Push-to-Talk → Recognition & Push-to-Talk → \"Track phrases the FO did not understand\".",
       "nothing": "Nothing fell through yet.",
       "absorbed": "{0} absorbed silently in sterile phases (callouts, not commands).",
       "heardTitle": "Every miss this session, suppressed ones included",

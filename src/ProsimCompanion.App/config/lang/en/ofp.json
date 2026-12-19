@@ -75,7 +75,7 @@
       "standRunway": ", runway {0}",
       "standNoRunway": ", no departure runway in the OFP",
       "noSuggestion": "Stand {0}{1} — no suggestion yet.",
-      "footer": "Buttons choose for this flight only · default mode: {0} · Settings → GSX → Pushback",
+      "footer": "Buttons choose for this flight only · default mode: {0} · Settings → Ground Services → Pushback",
       "mode": {
         "ask": "ask the pilot",
         "tailLeft": "always tail left",

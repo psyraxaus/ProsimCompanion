@@ -224,7 +224,7 @@ still **Off**. This is what keeps the FO from hearing your ATC calls.
 
 | What you see or hear | Why | What to do |
 |---|---|---|
-| The Radios tile reads "Switch SayIntentions on under Settings → SayIntentions to see which frequency ATC expects" | **Use SayIntentions** is unticked, or you did not press **Save**. | Tick it and **Save**. |
+| The Radios tile reads "Switch SayIntentions on under Settings → Radio & ATC → SayIntentions Link to see which frequency ATC expects" | **Use SayIntentions** is unticked, or you did not press **Save**. | Tick it and **Save**. |
 | The FO says "SayIntentions has no active flight." | The SayIntentions program is not running, or no flight is started in it. | Start SayIntentions and start the flight there. |
 | The FO says "I can't reach SayIntentions — no API key." | With **Auto**: the app found no key file on this PC, because SayIntentions runs on another PC or another Windows account, or has never run here. With **Manual**: the **Manual API key** field is empty. | Run SayIntentions on the sim PC, or choose **Manual (entered below)** and paste the key. |
 | The FO says "The SayIntentions request failed — see the log." | SayIntentions did not accept the call: no internet, the service is down, or a pasted key is no longer valid. | Check the internet connection. With **Manual**, paste the key again. Look at the Logs page. |

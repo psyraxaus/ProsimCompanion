@@ -364,7 +364,7 @@ public static class Program
                 HttpsPort = null,
                 Certificate = null,
                 HttpsWarningOnly = false,
-                HttpsProblem = $"HTTPS port {webUi.Https.Port} is already in use on this PC — HTTP only. Pick another port on Settings → Setup → Web Interface.",
+                HttpsProblem = $"HTTPS port {webUi.Https.Port} is already in use on this PC — HTTP only. Pick another port on Settings → Setup → Web Interface & Remote Access.",
             };
         }
 

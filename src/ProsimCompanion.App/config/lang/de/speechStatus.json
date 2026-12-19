@@ -53,7 +53,7 @@
       "micListening": "Höre zu… jetzt sprechen",
       "mic": "Mikrofon testen",
       "navData": "Navdaten testen",
-      "wakeTitle": "Sendet ein Wake-on-LAN-Magic-Packet an jeden PC unter Einstellungen → Setup → Wake-on-LAN — danach mit LLM-Verbindung testen / Sprachdienste neu verbinden prüfen",
+      "wakeTitle": "Sendet ein Wake-on-LAN-Magic-Packet an jeden PC unter Einstellungen → Einrichtung → Weboberfläche & Fernzugriff → Wake-on-LAN — danach mit LLM-Verbindung testen / Sprachdienste neu verbinden prüfen",
       "sending": "Sende…",
       "wake": "PCs wecken",
       "reconnectTitle": "Prüft whisper und Kokoro jetzt. Schaltet die Erkennung zurück auf whisper, wenn es antwortet, und hebt eine Kokoro-Pause auf — die App versucht whisper auch von selbst alle 30 s",
@@ -89,7 +89,7 @@
     "unmatched": {
       "title": "Gehört, aber nicht verstanden",
       "hint": "Was du in dieser Sitzung gesagt hast, worauf kein Befehl, keine Checklistenantwort und kein Fragehandler reagiert hat — gruppiert, häufigste zuerst",
-      "trackingOff": "Erfassung ist aus — Einstellungen → Sprach-Erster-Offizier → Erkennung & Push-to-Talk → \"Nicht verstandene Sätze merken\".",
+      "trackingOff": "Erfassung ist aus — Einstellungen → Stimme & Crew → Zuhören & Push-to-Talk → Erkennung & Push-to-Talk → \"Nicht verstandene Sätze merken\".",
       "nothing": "Bisher ist nichts durchgefallen.",
       "absorbed": "{0} in sterilen Phasen stillschweigend geschluckt (Callouts, keine Befehle).",
       "heardTitle": "Jeder Treffer-Fehlschlag dieser Sitzung, unterdrückte eingeschlossen",

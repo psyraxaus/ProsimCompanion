@@ -415,11 +415,11 @@
     },
     "deiceStatus": {
       "title": "De-icing",
-      "hint": "Het oordeel van het weer-/OAT-beleid voor dit vertrek (Instellingen → Grondservices → Vragen)",
+      "hint": "Het oordeel van het weer-/OAT-beleid voor dit vertrek (Instellingen → Grondservices → De-icing & GSX-vragen)",
       "verdict": "Oordeel",
       "inputs": "Invoer",
       "question": "Vraag",
-      "questionTitle": "Zwijgen wijst ze nooit af — alleen dit verlopen doet dat (Instellingen → Grondservices → De-icing → Antwoordtime-out)",
+      "questionTitle": "Zwijgen wijst ze nooit af — alleen dit verlopen doet dat (Instellingen → Grondservices → De-icing & GSX-vragen → De-icing → Antwoordtime-out)",
       "questionState": "{0} · telt als nee om {1}",
       "questionKeptOpen": "open · niet op tijd beantwoord · blijft staan tot je antwoordt",
       "reAsked": "opnieuw gevraagd (stap is de volgende)",

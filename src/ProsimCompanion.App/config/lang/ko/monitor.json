@@ -8,7 +8,7 @@
       "arrival": "도착 모니터"
     },
     "logoAlt": "{0} 로고",
-    "logoTitle": "설정 → 모양에서 이 항공사의 로고를 올리세요",
+    "logoTitle": "설정 → 설정 마법사 → 모양 및 단위에서 이 항공사의 로고를 올리세요",
     "logoPlaceholder": "항공사 로고",
     "noFlightPlan": "비행 계획 없음",
     "diverted": "회항 — 원래 {0}",

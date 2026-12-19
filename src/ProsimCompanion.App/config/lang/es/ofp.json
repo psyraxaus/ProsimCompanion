@@ -75,7 +75,7 @@
       "standRunway": ", pista {0}",
       "standNoRunway": ", sin pista de salida en el OFP",
       "noSuggestion": "Stand {0}{1} — aún sin sugerencia.",
-      "footer": "Los botones eligen solo para este vuelo · modo por defecto: {0} · Ajustes → GSX → Pushback",
+      "footer": "Los botones eligen solo para este vuelo · modo por defecto: {0} · Ajustes → Servicios de tierra → Pushback",
       "mode": {
         "ask": "preguntar al piloto",
         "tailLeft": "siempre cola izquierda",

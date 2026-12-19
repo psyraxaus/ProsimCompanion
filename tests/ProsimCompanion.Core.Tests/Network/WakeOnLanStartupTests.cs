@@ -17,7 +17,7 @@ public sealed class WakeOnLanStartupTests
     {
         var module = Build(new WakeTargetsOptions(), new BriefingOptions());
 
-        Assert.Contains("Settings → Setup", module.SendAll(), StringComparison.Ordinal);
+        Assert.Contains("Settings → Setup → Web Interface & Remote Access", module.SendAll(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -34,7 +34,7 @@
       "nextService": {
         "label": "Show NEXT SERVICE button in the header",
         "hint": "Calls the next departure service now — the INT/RAD smart button, on every page.",
-        "more": "The button names the next service and why it is holding. It is greyed until the departure sequence has started, and after it completes. Same action as Settings → Ground Services → Call next service now, the Stream Deck button and the voice command 'next service'."
+        "more": "The button names the next service and why it is holding. It is greyed until the departure sequence has started, and after it completes. Same action as Settings → Ground Services → GSX Link & Operators → Call next service now, the Stream Deck button and the voice command 'next service'."
       }
     },
     "screen": {

@@ -53,7 +53,7 @@
       "micListening": "Escuchando… habla ahora",
       "mic": "Probar el micrófono",
       "navData": "Probar los datos de navegación",
-      "wakeTitle": "Envía un paquete mágico Wake-on-LAN a cada PC de Ajustes → Configuración → Wake-on-LAN — luego verifica con Probar la conexión LLM / Reconectar los servicios de voz",
+      "wakeTitle": "Envía un paquete mágico Wake-on-LAN a cada PC de Ajustes → Configuración → Interfaz web y acceso remoto → Wake-on-LAN — luego verifica con Probar la conexión LLM / Reconectar los servicios de voz",
       "sending": "Enviando…",
       "wake": "Despertar PCs",
       "reconnectTitle": "Comprueba whisper y Kokoro ahora. Devuelve el reconocimiento a whisper si responde y borra un enfriamiento de Kokoro — la app también reintenta whisper cada 30 s por sí sola",
@@ -89,7 +89,7 @@
     "unmatched": {
       "title": "Oído pero no entendido",
       "hint": "Lo que dijiste en esta sesión sobre lo que ningún comando, respuesta de lista o gestor de preguntas actuó — agrupado, lo más repetido primero",
-      "trackingOff": "El seguimiento está apagado — Ajustes → Primer Oficial de voz → Reconocimiento y Push-to-Talk → \"Registrar frases que el FO no entendió\".",
+      "trackingOff": "El seguimiento está apagado — Ajustes → Voz y tripulación → Escucha y Push-to-Talk → Reconocimiento y Push-to-Talk → \"Registrar frases que el FO no entendió\".",
       "nothing": "Todavía no se ha escapado nada.",
       "absorbed": "{0} absorbidas en silencio en fases estériles (avisos, no comandos).",
       "heardTitle": "Cada fallo de esta sesión, incluidos los suprimidos",

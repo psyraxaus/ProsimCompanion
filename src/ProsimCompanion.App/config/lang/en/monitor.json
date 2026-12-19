@@ -8,7 +8,7 @@
       "arrival": "Arrival monitor"
     },
     "logoAlt": "{0} logo",
-    "logoTitle": "Upload this airline's logo on Settings → Appearance",
+    "logoTitle": "Upload this airline's logo on Settings → Setup → Appearance & Units",
     "logoPlaceholder": "AIRLINE LOGO",
     "noFlightPlan": "No flight plan",
     "diverted": "DIVERSION — was {0}",

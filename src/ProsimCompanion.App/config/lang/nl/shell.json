@@ -21,7 +21,7 @@
       "nextService.complete": "voltooid",
       "nextService.notStarted": "niet gestart",
       "nextService.titleComplete": "Alle vertrekservices zijn voltooid of overgeslagen.",
-      "nextService.titleNotStarted": "De vertrekreeks is nog niet begonnen (die start met het vliegplan, of via Instellingen → Grondservices).",
+      "nextService.titleNotStarted": "De vertrekreeks is nog niet begonnen (die start met het vliegplan, of via Instellingen → Grondservices → GSX-verbinding & afhandelaars).",
       "nextService.titleHolding": "{0} nu oproepen en de activeringsregel overslaan (INT/RAD). Wacht op: {1}",
       "nextService.titleNext": "De volgende vertrekservice nu oproepen en de activeringsregel overslaan (INT/RAD).",
       "voice": {

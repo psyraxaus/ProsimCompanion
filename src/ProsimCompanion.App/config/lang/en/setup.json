@@ -107,7 +107,7 @@
       "state": { "off": "OFF", "notInstalled": "NO DRIVER", "deviceMissing": "NO DEVICE", "deviceBusy": "DEVICE BUSY", "ready": "READY", "failed": "FAILED" },
       "lastPress": "Last press: {0} at {1} UTC",
       "detail": {
-        "off": "The vJoy relay is off — Settings → Setup → vJoy relay.",
+        "off": "The vJoy relay is off — Settings → Audio, Screen & Hardware → Cockpit Switches & Camera Views → vJoy relay.",
         "dllNotFound": "vJoyInterface.dll not found — install the vJoy driver on this PC or enter the DLL path.",
         "dll32": "vJoyInterface.dll is the 32-bit DLL — point at the x64 folder.",
         "dllLoadFailed": "vJoyInterface.dll could not be loaded: {0}",

@@ -75,7 +75,7 @@
       "standRunway": ", piste {0}",
       "standNoRunway": ", aucune piste de départ dans l'OFP",
       "noSuggestion": "Poste {0}{1} — pas encore de suggestion.",
-      "footer": "Les boutons ne choisissent que pour ce vol · mode par défaut : {0} · Réglages → GSX → Pushback",
+      "footer": "Les boutons ne choisissent que pour ce vol · mode par défaut : {0} · Réglages → Services au sol → Pushback",
       "mode": {
         "ask": "demander au pilote",
         "tailLeft": "toujours queue à gauche",

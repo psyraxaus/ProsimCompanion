@@ -101,7 +101,7 @@
       "noProsim": "PROSIM OFFLINE",
       "com1NotRead": "COM1 NICHT GELESEN",
       "off": "SAYINTENTIONS AUS",
-      "offHint": "Schalte SayIntentions unter Einstellungen → SayIntentions ein, um die von ATC erwartete Frequenz zu sehen",
+      "offHint": "Schalte SayIntentions unter Einstellungen → Funk & ATC → SayIntentions-Verbindung ein, um die von ATC erwartete Frequenz zu sehen",
       "noAssignment": "SayIntentions hat noch keine Station genannt",
       "tune": "Rasten",
       "tuneTitle": "{0} auf COM1 Standby setzen und auf aktiv tauschen (ProSim-Datarefs)",
@@ -252,7 +252,7 @@
     "cabin": {
       "label": "Kabine",
       "securing": "wird gesichert",
-      "securingTitle": "Türen geschlossen und Beacon an — die Crew sichert die Kabine; die Meldung folgt, wenn ihr Timer abläuft (Einstellungen → Crew & Company → Kabinencrew).",
+      "securingTitle": "Türen geschlossen und Beacon an — die Crew sichert die Kabine; die Meldung folgt, wenn ihr Timer abläuft (Einstellungen → Stimme & Crew → Kabinencrew).",
       "secure": "gesichert",
       "secureTitle": "Der Purser hat die Kabine für diesen Flug als gesichert gemeldet.",
       "noneTitle": "Die Kabinensicherungs-Wartezeit beginnt, wenn die Türen geschlossen sind und der Beacon an ist."

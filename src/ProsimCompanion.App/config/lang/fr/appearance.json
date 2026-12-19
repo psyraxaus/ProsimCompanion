@@ -34,7 +34,7 @@
       "nextService": {
         "label": "Afficher le bouton SERVICE SUIVANT dans l'en-tête",
         "hint": "Appelle le service de départ suivant maintenant — le bouton intelligent INT/RAD, sur chaque page.",
-        "more": "Le bouton nomme le service suivant et la raison de son attente. Il est grisé tant que la séquence de départ n'a pas commencé, et après sa fin. Même action que Réglages → Services au sol → Appeler le service suivant maintenant, le bouton Stream Deck et la commande vocale 'next service'."
+        "more": "Le bouton nomme le service suivant et la raison de son attente. Il est grisé tant que la séquence de départ n'a pas commencé, et après sa fin. Même action que Réglages → Services au sol → Liaison GSX et opérateurs → Appeler le service suivant maintenant, le bouton Stream Deck et la commande vocale 'next service'."
       }
     },
     "screen": {

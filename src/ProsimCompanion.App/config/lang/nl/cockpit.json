@@ -9,7 +9,7 @@
     },
     "enable": {
       "label": "Cockpitschakelaars",
-      "hint": "Laat Stream Deck-knoppen de schakelaars hieronder indrukken. Vereist de opdracht-API (Instellingen → Setup).",
+      "hint": "Laat Stream Deck-knoppen de schakelaars hieronder indrukken. Vereist de opdracht-API (Instellingen → Setup → Webinterface & toegang op afstand).",
       "more": "Uit: de knoppen tonen de status, maar elke druk wordt geweigerd."
     },
     "row": {

@@ -31,7 +31,7 @@
       "nextService": {
         "label": "Knop VOLGENDE SERVICE in de kopbalk tonen",
         "hint": "Roept de volgende vertrekservice nu op — de INT/RAD-smartknop, op elke pagina.",
-        "more": "De knop noemt de volgende service en waarom die wacht. Hij is grijs tot de vertrekreeks is begonnen, en nadat die is voltooid. Zelfde actie als Instellingen → Grondservices → Volgende service nu oproepen, de Stream Deck-knop en het spraakcommando 'next service'."
+        "more": "De knop noemt de volgende service en waarom die wacht. Hij is grijs tot de vertrekreeks is begonnen, en nadat die is voltooid. Zelfde actie als Instellingen → Grondservices → GSX-verbinding & afhandelaars → Volgende service nu oproepen, de Stream Deck-knop en het spraakcommando 'next service'."
       }
     },
     "screen": {

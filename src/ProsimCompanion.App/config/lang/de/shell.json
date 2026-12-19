@@ -21,7 +21,7 @@
       "nextService.complete": "abgeschlossen",
       "nextService.notStarted": "nicht gestartet",
       "nextService.titleComplete": "Alle Abflugdienste sind abgeschlossen oder wurden übersprungen.",
-      "nextService.titleNotStarted": "Die Abflugsequenz hat noch nicht begonnen (sie startet mit dem Flugplan oder unter Einstellungen → Bodendienste).",
+      "nextService.titleNotStarted": "Die Abflugsequenz hat noch nicht begonnen (sie startet mit dem Flugplan oder unter Einstellungen → Bodendienste → GSX-Verbindung & Betreiber).",
       "nextService.titleHolding": "{0} jetzt rufen und die Aktivierungsregel übergehen (INT/RAD). Wartet auf: {1}",
       "nextService.titleNext": "Den nächsten Abflugdienst jetzt rufen und seine Aktivierungsregel übergehen (INT/RAD).",
       "voice": {
