@@ -7,6 +7,10 @@
       "label": "Rafraîchissement de la page",
       "hint": "Fréquence à laquelle les pages de diagnostic reconstruisent leur image. Une seconde correspond aux écrans de l'avion."
     },
+    "recordSteeringSamples": {
+      "label": "Enregistrer des échantillons de direction",
+      "hint": "Pour un roulage d'essai uniquement. Tant que l'avion est au sol, l'application écrit les valeurs de direction de la roue avant de MSFS et de ProSim dans le journal de session, jusqu'à dix fois par seconde. Elle ne fait que lire : rien n'est écrit dans MSFS ni dans ProSim. Désactivez-la après l'essai."
+    },
     "settings": {
       "pageTitle": "Réglages du diagnostic — ProsimCompanion",
       "heading": "Diagnostic",
@@ -14,6 +18,10 @@
       "refresh": {
         "title": "Rafraîchissement",
         "hint": "Les pages de type ECAM sous Diagnostic : à quelle vitesse elles se redessinent"
+      },
+      "steering": {
+        "title": "Direction",
+        "hint": "Un enregistrement du tiller, des palonniers et de la roue avant, pour savoir comment ProSim dirige l'avion dans MSFS"
       },
       "hosts": {
         "title": "Noms des machines",

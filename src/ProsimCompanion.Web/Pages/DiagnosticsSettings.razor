@@ -22,6 +22,10 @@
         </div>
     </Section>
 
+    <Section Title="@T["diagnostics.settings.steering.title"]" Hint="@T["diagnostics.settings.steering.hint"]">
+        <OptionField Draft="_o" For="o => o.RecordSteeringSamples" />
+    </Section>
+
     <Section Title="@T["diagnostics.settings.hosts.title"]" Hint="@T["diagnostics.settings.hosts.hint"]">
         @foreach (var host in Hosts())
         {

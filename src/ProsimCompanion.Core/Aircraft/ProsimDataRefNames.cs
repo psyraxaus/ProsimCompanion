@@ -568,6 +568,25 @@ public static class ProsimDataRefNames
 
     public const string FcRudderNum = "system.numerical.N_FC_RUDDER";
 
+    // Nose-wheel steering, read for the steering.sample telemetry only (rc.20, CL). The app
+    // writes none of them.
+    public static readonly DataRef<double> FcInputTillerCaptain = new("aircraft.flightControls.input.tiller.captain", DataRefTier.Critical, 0.0);
+    public static readonly DataRef<double> FcInputTillerFo = new("aircraft.flightControls.input.tiller.fo", DataRefTier.Critical, 0.0);
+    public static readonly DataRef<double> FcInputTillerTotal = new("aircraft.flightControls.input.tiller.total", DataRefTier.Critical, 0.0);
+    public static readonly DataRef<double> FcInputRudderTotal = new("aircraft.flightControls.input.rudder.total", DataRefTier.Critical, 0.0);
+    public static readonly DataRef<double> FcCaptTillerNum = new("system.numerical.N_FC_CAPT_TILLER", DataRefTier.Critical, 0.0);
+    /// <summary>Nosewheel position, degrees.</summary>
+    public static readonly DataRef<double> FcNosewheel = new("aircraft.flightControls.nosewheel", DataRefTier.Critical, 0.0);
+    /// <summary>Tiller pedals disconnect: 0 normal, 1 pushed.</summary>
+    public static readonly DataRef<int> FcCaptTillerPedalDisconnect = new("system.switches.S_FC_CAPT_TILLER_PEDAL_DISCONNECT", DataRefTier.Frequent, 0);
+    public static readonly DataRef<int> FcFoTillerPedalDisconnect = new("system.switches.S_FC_FO_TILLER_PEDAL_DISCONNECT", DataRefTier.Frequent, 0);
+    /// <summary>A/SKID &amp; N/W STRG: 0 off, 1 on.</summary>
+    public static readonly DataRef<int> FcMipAntiSkid = new("system.switches.S_FC_MIP_ANTI_SKID", DataRefTier.Frequent, 1);
+    public static readonly DataRef<bool> HydNwsOnGreen = new("aircraft.systems.hydraulic.NWS_ON_GREEN", DataRefTier.Normal, false);
+    public static readonly DataRef<bool> GateNwsInop = new("system.gates.B_INT_GNWSINOP", DataRefTier.Normal, false);
+    /// <summary>Ground rudder sensitivity factor (ProSim says read and write; the app only reads).</summary>
+    public static readonly DataRef<double> FbwGroundRudderSensitivity = new("aircraft.fbw.ground.rudderSensitivity", DataRefTier.Infrequent, 1.0);
+
     public const string Throttle1Input = "system.numerical.N_FC_THROTTLE1";
     public const string Throttle2Input = "system.numerical.N_FC_THROTTLE2";
 
@@ -1194,6 +1213,41 @@ public static class ProsimDataRefNames
         public static readonly SimVarRef<double> ExposedPartsWearLevel = new("WEAR AND TEAR EXPOSED PARTS LEVEL", "percent over 100", DataRefTier.Infrequent, 1.0);
 
         /// <summary>MSFS 2024 lowest (worst) wear among the exposed airframe parts.</summary>
+        // ---- Nose-wheel steering, read for the steering.sample telemetry only (rc.20, CL).
+        // The app never writes any of them. Units are the ones asked of SimConnect.
+
+        /// <summary>The steering (tiller) input, -1 to +1.</summary>
+        public static readonly SimVarRef<double> SteerInputControl = new("STEER INPUT CONTROL", "percent over 100", DataRefTier.Critical, 0.0);
+
+        /// <summary>The rudder input, -1 to +1.</summary>
+        public static readonly SimVarRef<double> RudderPosition = new("RUDDER POSITION", "position", DataRefTier.Critical, 0.0);
+
+        /// <summary>The rudder pedal indicator, -1 to +1.</summary>
+        public static readonly SimVarRef<double> RudderPedalIndicator = new("RUDDER PEDAL INDICATOR", "position", DataRefTier.Critical, 0.0);
+
+        /// <summary>The nose gear steer angle, degrees.</summary>
+        public static readonly SimVarRef<double> GearCenterSteerAngle = new("GEAR CENTER STEER ANGLE", "degrees", DataRefTier.Critical, 0.0);
+
+        /// <summary>The nose gear steer angle as a part of its range, -1 to +1.</summary>
+        public static readonly SimVarRef<double> GearCenterSteerAnglePct = new("GEAR CENTER STEER ANGLE PCT", "percent over 100", DataRefTier.Critical, 0.0);
+
+        /// <summary>The largest nose-wheel steering angle, radians. A settable SimVar: the forum
+        /// tool "RudderFix" writes it every frame. This app only reads it; a change is another
+        /// writer or the aircraft model (<c>steering.max-angle-changed</c>).</summary>
+        public static readonly SimVarRef<double> NosewheelMaxSteeringAngle = new("NOSEWHEEL MAX STEERING ANGLE", "radians", DataRefTier.Critical, 0.0);
+
+        /// <summary>Ground speed, knots.</summary>
+        public static readonly SimVarRef<double> GroundVelocity = new("GROUND VELOCITY", "knots", DataRefTier.Critical, 0.0);
+
+        /// <summary>MSFS "on the ground" flag.</summary>
+        public static readonly SimVarRef<bool> SimOnGround = new("SIM ON GROUND", "Bool", DataRefTier.Frequent, false);
+
+        /// <summary>Engine 1 N1, percent.</summary>
+        public static readonly SimVarRef<double> TurbEngN1Engine1 = new("TURB ENG N1:1", "percent", DataRefTier.Frequent, 0.0);
+
+        /// <summary>Engine 2 N1, percent.</summary>
+        public static readonly SimVarRef<double> TurbEngN1Engine2 = new("TURB ENG N1:2", "percent", DataRefTier.Frequent, 0.0);
+
         public static readonly SimVarRef<double> ExposedPartsLowestWearLevel = new("WEAR AND TEAR EXPOSED PARTS LOWEST LEVEL", "percent over 100", DataRefTier.Infrequent, 1.0);
     }
 }

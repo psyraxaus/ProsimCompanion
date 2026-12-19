@@ -7899,6 +7899,34 @@
         "Caution: false can be a call to this aircraft whose text came after the wait ended. Check: a 'sayintentions.atc-line' within 20 s after the event."
       ],
       "notes": "Commit CJ (rc.20; logging only, the rule is not changed; unverified live). Study of the flight of 2026-12-18 (ESSA): 67 busy periods of L:SIAI_COM1_RECEIVING in 62 minutes (median 5.0 s, gaps median 2.5 s), 65 with no ATC text for the aircraft; 14 lines waited, median 4.1 s; 13 waited for other traffic (longest 8.2 s); the one 'max-wait' (23:50:34Z, 20.4 s, checklist) was one 21.2 s taxi instruction for the aircraft whose text reached the poll 15.7 s after the audio started. The LEAD 'chatter held a line to the cap' was disproved. A shorter cap 'when no ATC text arrived in the last N s' would have spoken over that instruction, so it was not built (owner: Option 1 with the logging field). AtcTransmittingRule gets lastAtcText (AtcRadioWatch.LastAtcTextUtc); AtcWaitRelease.AtcTextDuringWait = a text seen between the start of the wait minus AtcTalkJudge.RiseWindow (3 s) and the release."
+    },
+    {
+      "id": "steering-probe-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "steering.sample",
+        "fields": [
+          "rateHz",
+          "onGround",
+          "groundSpeedKt"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Precondition: Settings -> Advanced -> Diagnostics -> 'Record steering samples' is on, and the flight has a taxi and a take-off. Option off: assert-absent 'steering.sample' and 'steering.max-angle-changed'; report 'option off'.",
+        "assert-present: 'steering.sample' events while on the ground, about 10 a second in the taxi (rateHz 10) and 1 a second at a stand with no input (rateHz 1); the last one within 30 s after the first sample with onGround false. assert-absent: a sample later than that in the air.",
+        "Report which fields are present. An MSFS field that is absent on every sample = the SimVar name or unit is not accepted by this MSFS version: name it.",
+        "The fact for the steering function (LEAD: ProSim steers MSFS through the rudder channel): in a slow turn with the tiller and the feet off the pedals, compare 'prosimTillerTotal' with 'steerInputControl' and 'rudderPosition'. Report which MSFS input follows the tiller, and the same for a pedal input ('prosimRudderTotal', 'prosimYaw') with the tiller centred. Report the largest 'gearCenterSteerAngleDeg' and 'prosimNosewheelDeg' at full tiller, and 'nosewheelMaxSteeringAngleDeg'.",
+        "Report every 'steering.max-angle-changed' (fromDeg -> toDeg, ground speed). None with no other tool running = the aircraft model does not move the limit. Many a second = another writer (for example the RudderFix tool) is running.",
+        "Human: the pilot did one slow full-tiller turn each way, one pedal-only input each way below 20 kt, and a take-off roll with small pedal inputs; RudderFix was off (or says when it was on)."
+      ],
+      "notes": "Commit CL (rc.20; option diagnostics.recordSteeringSamples, off by default; unverified live: the SimVar names and units were not read on a running MSFS). Read-only by design and by test: SteeringProbeService calls no WriteAsync and no PressMomentaryAsync (test TheShellSource_HasNoWriteCall), and holds no subscription with the option off. SteeringProbeCore: window = on the ground and 30 s after lift-off; 10 Hz while ground speed > 0.5 kt or an input field moved by more than 0.001 since the tick before, else 1 Hz; the max-angle change needs more than 0.0005 rad. Units asked of SimConnect: STEER INPUT CONTROL 'percent over 100', RUDDER POSITION and RUDDER PEDAL INDICATOR 'position', GEAR CENTER STEER ANGLE 'degrees', GEAR CENTER STEER ANGLE PCT 'percent over 100', NOSEWHEEL MAX STEERING ANGLE 'radians', GROUND VELOCITY 'knots', SIM ON GROUND 'Bool', TURB ENG N1:1 / :2 'percent' (the task said 'ENG N1 1/2'; TURB ENG N1 is the turbine N1 in percent). The limiter itself (C2) is not built."
     }
   ]
 }

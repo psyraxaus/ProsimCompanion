@@ -7,6 +7,10 @@
       "label": "Page refresh",
       "hint": "How often the diagnostics pages rebuild their picture. One second matches the aircraft displays."
     },
+    "recordSteeringSamples": {
+      "label": "Record steering samples",
+      "hint": "For a test taxi only. While the aircraft is on the ground, the app writes the nose-wheel steering values of MSFS and ProSim to the session log, up to ten times a second. It only reads: nothing is written to MSFS or ProSim. Switch it off after the test."
+    },
     "settings": {
       "pageTitle": "Diagnostics settings — ProsimCompanion",
       "heading": "Diagnostics",
@@ -14,6 +18,10 @@
       "refresh": {
         "title": "Refresh",
         "hint": "The ECAM-style pages under Diagnostics: how fast they redraw"
+      },
+      "steering": {
+        "title": "Steering",
+        "hint": "A recording of the tiller, the rudder pedals and the nose wheel, to find out how ProSim steers the aircraft in MSFS"
       },
       "hosts": {
         "title": "Host labels",

@@ -44,6 +44,15 @@ public sealed class DiagnosticsOptions : IOptionSection
     public int EcamTickMs { get; set; } = 1000;
 
     /// <summary>
+    /// Record the nose-wheel steering inputs and outputs of MSFS and ProSim as
+    /// <c>steering.sample</c> events while the aircraft is on the ground (rc.20, off by
+    /// default). Read-only: nothing is written to MSFS or ProSim. Up to ten events a second
+    /// while the aircraft moves, so it is for a test taxi, not for every flight.
+    /// </summary>
+    [OptionField(FieldKind.Bool, "diagnostics.recordSteeringSamples")]
+    public bool RecordSteeringSamples { get; set; }
+
+    /// <summary>
     /// The host labels printed above the VOICE page pipeline nodes, keyed by the host part of
     /// a configured STT / LLM / TTS URL ("10.0.1.30" → "MAC MINI"). A host with no entry shows
     /// its address. Nothing is assumed about which machine runs what: the defaults are the

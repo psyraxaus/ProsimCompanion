@@ -458,6 +458,9 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Aircraft.DoorWriteLedger>();
         services.AddSingleton<Commands.ViewPressProbe>();
         services.AddHostedService<FlightDiagnosticsWatch>();
+        // Nose-wheel steering samples (rc.20, CL; diagnostics.recordSteeringSamples, off by
+        // default). Read-only: it has no write path to MSFS or ProSim.
+        services.AddHostedService<Diagnostics.SteeringProbeService>();
         // The simulated clock as a value (issue #95): loadsheet timestamps and STD triggers
         // follow the sim's day, falling back to real UTC when the sim clock is not live.
         services.AddSingleton<Aircraft.SimClock>();

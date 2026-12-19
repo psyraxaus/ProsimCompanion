@@ -7,6 +7,10 @@
       "label": "Actualización de la página",
       "hint": "Cada cuánto las páginas de diagnóstico reconstruyen su imagen. Un segundo coincide con las pantallas del avión."
     },
+    "recordSteeringSamples": {
+      "label": "Registrar muestras de dirección",
+      "hint": "Solo para un rodaje de prueba. Mientras el avión está en tierra, la aplicación escribe los valores de dirección de la rueda de morro de MSFS y ProSim en el registro de sesión, hasta diez veces por segundo. Solo lee: no se escribe nada en MSFS ni en ProSim. Desactívalo después de la prueba."
+    },
     "settings": {
       "pageTitle": "Ajustes de diagnóstico — ProsimCompanion",
       "heading": "Diagnóstico",
@@ -14,6 +18,10 @@
       "refresh": {
         "title": "Actualización",
         "hint": "Las páginas al estilo ECAM en Diagnóstico: con qué rapidez se redibujan"
+      },
+      "steering": {
+        "title": "Dirección",
+        "hint": "Una grabación del tiller, los pedales del timón y la rueda de morro, para averiguar cómo ProSim dirige el avión en MSFS"
       },
       "hosts": {
         "title": "Etiquetas de equipos",

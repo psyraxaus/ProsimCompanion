@@ -7,6 +7,10 @@
       "label": "Paginaverversing",
       "hint": "Hoe vaak de diagnosepagina's hun beeld opnieuw opbouwen. Eén seconde komt overeen met de schermen in het vliegtuig."
     },
+    "recordSteeringSamples": {
+      "label": "Stuurgegevens opnemen",
+      "hint": "Alleen voor een testtaxi. Zolang het vliegtuig op de grond staat, schrijft de app de neuswielbesturingswaarden van MSFS en ProSim naar het sessielogboek, tot tien keer per seconde. De app leest alleen: er wordt niets naar MSFS of ProSim geschreven. Zet het na de test weer uit."
+    },
     "settings": {
       "pageTitle": "Diagnose-instellingen — ProsimCompanion",
       "heading": "Diagnose",
@@ -14,6 +18,10 @@
       "refresh": {
         "title": "Verversing",
         "hint": "De pagina's in ECAM-stijl onder Diagnose: hoe snel ze opnieuw tekenen"
+      },
+      "steering": {
+        "title": "Besturing",
+        "hint": "Een opname van de tiller, de roerpedalen en het neuswiel, om uit te zoeken hoe ProSim het vliegtuig in MSFS bestuurt"
       },
       "hosts": {
         "title": "Hostnamen",

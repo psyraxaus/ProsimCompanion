@@ -7,6 +7,10 @@
       "label": "ページ更新間隔",
       "hint": "診断ページが表示を再構築する間隔です。1 秒は機体のディスプレイと同じです。"
     },
+    "recordSteeringSamples": {
+      "label": "ステアリングのサンプルを記録",
+      "hint": "テスト走行専用です。機体が地上にある間、MSFS と ProSim の前輪ステアリングの値を最大で毎秒 10 回、セッションログに書き込みます。読み取りだけを行い、MSFS や ProSim には何も書き込みません。テスト後はオフにしてください。"
+    },
     "settings": {
       "pageTitle": "診断の設定 — ProsimCompanion",
       "heading": "診断",
@@ -14,6 +18,10 @@
       "refresh": {
         "title": "更新",
         "hint": "「診断」にある ECAM 風ページの再描画の速さ"
+      },
+      "steering": {
+        "title": "ステアリング",
+        "hint": "ProSim が MSFS で機体をどう操向しているかを調べるための、ティラー、ラダーペダル、前輪の記録"
       },
       "hosts": {
         "title": "ホスト名ラベル",

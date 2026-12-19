@@ -203,6 +203,13 @@ Settings → Advanced → **Diagnostics** holds the two knobs: how often the pag
 second by default) and the short names shown above the VOICE boxes for each configured
 server. Both apply live.
 
+The **Steering** card has one switch, **Record steering samples** (off by default). It is
+for a test taxi. With it on, the app records the nose-wheel steering values of MSFS and
+ProSim in the session log while the aircraft is on the ground, up to ten times a second. The
+app only reads these values; it writes nothing to MSFS or ProSim. Switch it off after the
+test. The record names are in `docs/integrations/diagnostics-telemetry.md`
+(`steering.sample`, `steering.max-angle-changed`).
+
 ![Diagnostics settings](../img/diagnostics-settings.png)
 
 ---

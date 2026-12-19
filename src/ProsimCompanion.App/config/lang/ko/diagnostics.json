@@ -7,6 +7,10 @@
       "label": "페이지 갱신 주기",
       "hint": "진단 페이지가 화면을 다시 그리는 주기입니다. 1초는 항공기 디스플레이와 같습니다."
     },
+    "recordSteeringSamples": {
+      "label": "조향 샘플 기록",
+      "hint": "시험 지상 활주 전용입니다. 항공기가 지상에 있는 동안 MSFS와 ProSim의 노즈휠 조향 값을 초당 최대 10회 세션 로그에 기록합니다. 읽기만 하며 MSFS나 ProSim에는 아무것도 쓰지 않습니다. 시험 후에는 끄십시오."
+    },
     "settings": {
       "pageTitle": "진단 설정 — ProsimCompanion",
       "heading": "진단",
@@ -14,6 +18,10 @@
       "refresh": {
         "title": "갱신",
         "hint": "진단 아래 ECAM 스타일 페이지를 얼마나 빨리 다시 그릴지"
+      },
+      "steering": {
+        "title": "조향",
+        "hint": "ProSim이 MSFS에서 항공기를 어떻게 조향하는지 알아보기 위한 틸러, 러더 페달, 노즈휠 기록"
       },
       "hosts": {
         "title": "호스트 이름표",
