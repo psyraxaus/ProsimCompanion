@@ -291,16 +291,6 @@ public sealed class VoiceReferenceBuilder : IVoiceReference
                 : $"{(binding.JoystickDeviceName.Length > 0 ? binding.JoystickDeviceName : $"joystick {binding.JoystickDevice}")} · button {binding.Button}";
         }
 
-        if (options.PttKey.Length > 0)
-        {
-            return $"key {options.PttKey}";
-        }
-
-        if (options.PttJoystickButton is { } button)
-        {
-            return $"{(options.PttJoystickDeviceName.Length > 0 ? options.PttJoystickDeviceName : $"joystick {options.PttJoystickDevice}")} · button {button}";
-        }
-
         return "not bound — continuous listening";
     }
 }

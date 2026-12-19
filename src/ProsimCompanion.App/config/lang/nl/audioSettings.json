@@ -119,18 +119,6 @@
         "hint": "Maakt verbinding met de agent en stuurt de koppelingen hieronder aan. Uit opent geen verbinding.",
         "more": "De lokale VoiceMeeter-backend hierboven stuurt de VoiceMeeter op deze pc aan. Deze kaart stuurt een VoiceMeeter op een andere pc aan, bijvoorbeeld die met vPilot. Instellen van beide pc's: docs/integrations/voicemeeter-bridge.md."
       },
-      "host": {
-        "label": "Host",
-        "hint": "Naam of IP-adres van de pc waarop VoicemeeterBridge draait."
-      },
-      "port": {
-        "label": "Poort",
-        "hint": "De poort van de agent. 5088 tenzij je hem daar hebt gewijzigd."
-      },
-      "token": {
-        "label": "Token",
-        "hint": "Uit het systeemvakmenu van de agent, Token kopiëren. Versleuteld opgeslagen, nooit gelogd."
-      },
       "agent": {
         "title": "Agent van de externe mixer — {0}",
         "untitled": "Agent van de externe mixer — nieuw",
@@ -159,7 +147,6 @@
         "remove": "Agent verwijderen",
         "removeTitle": "Verwijdert deze agent. Zijn mappingrijen blijven staan en tonen no_agent tot je ze naar een andere agent wijst.",
         "empty": "Nog geen agent. Voeg er een toe voor elke pc waarvan de cockpit de Voicemeeter aanstuurt.",
-        "lifted": "De opgeslagen verbinding is naar dit agentblok verplaatst. Sla op om de nieuwe indeling te behouden.",
         "count": "{0} van {1} agents verbonden",
         "twoPcs": "Twee piloten-pc's: voeg per pc een agent toe en kies de pc in de strip-/buslijst van elke mapping. Handleiding hoofdstuk 9.7."
       },

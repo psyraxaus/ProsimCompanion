@@ -141,7 +141,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
         _jetwayState.Dispose();
     }
 
-    /// <summary>Effective PCA tri-state: pcaMode when set, else the legacy autoPca bool.</summary>
+    /// <summary>Effective PCA tri-state: pcaMode when set, else "never".</summary>
     private string EffectivePcaMode
     {
         get
@@ -149,7 +149,7 @@ public sealed class GsxGroundEquipmentService : IDisposable, IGroundPowerEquipme
             var options = _options.CurrentValue;
             return !string.IsNullOrWhiteSpace(options.PcaMode)
                 ? options.PcaMode
-                : options.AutoPca ? "always" : "never";
+                : "never";
         }
     }
 

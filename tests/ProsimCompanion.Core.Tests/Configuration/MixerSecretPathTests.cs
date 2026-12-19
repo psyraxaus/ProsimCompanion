@@ -4,13 +4,14 @@ using Xunit;
 
 namespace ProsimCompanion.Core.Tests.Configuration;
 
-/// <summary>#178: every agent's token is a registered secret, next to the legacy flat one.</summary>
+/// <summary>#178: every agent's token is a registered secret. The flat <c>mixer:token</c> of older
+/// files is moved into an agent by settings version 5, so it is no secret path any more.</summary>
 public sealed class MixerSecretPathTests
 {
     [Fact]
-    public void SecretPaths_NameTheLegacyToken_AndEveryAgentToken()
+    public void SecretPaths_NameEveryAgentToken_AndNotTheOldFlatToken()
     {
-        Assert.Contains("mixer:token", SecretProtector.SecretPaths);
+        Assert.DoesNotContain("mixer:token", SecretProtector.SecretPaths);
         Assert.Contains("mixer:agents:*:token", SecretProtector.SecretPaths);
     }
 
@@ -26,7 +27,6 @@ public sealed class MixerSecretPathTests
             {
               "mixer": {
                 "enabled": true,
-                "token": "legacy-plain",
                 "agents": [
                   { "name": "PC1", "host": "pc1", "token": "plain-1" },
                   { "name": "PC2", "host": "pc2", "token": "" },
@@ -39,7 +39,6 @@ public sealed class MixerSecretPathTests
         Assert.True(SecretProtector.ProtectKnownSecrets(root));
 
         var agents = (JsonArray)root["mixer"]!["agents"]!;
-        Assert.True(SecretProtector.IsProtected((string?)root["mixer"]!["token"]));
         Assert.True(SecretProtector.IsProtected((string?)agents[0]!["token"]));
         Assert.True(SecretProtector.TryUnprotect((string?)agents[0]!["token"], out var plain));
         Assert.Equal("plain-1", plain);
@@ -58,6 +57,6 @@ public sealed class MixerSecretPathTests
         Assert.Contains("mixer:agents:0:token", expanded);
         Assert.Contains("mixer:agents:1:token", expanded);
         Assert.DoesNotContain("mixer:agents:0:host", expanded);
-        Assert.Contains("mixer:token", expanded); // the flat path returns itself
+        Assert.DoesNotContain("mixer:token", expanded);
     }
 }

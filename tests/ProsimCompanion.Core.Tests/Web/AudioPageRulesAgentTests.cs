@@ -8,51 +8,6 @@ namespace ProsimCompanion.Core.Tests.Web;
 public sealed class AudioPageRulesAgentTests
 {
     [Fact]
-    public void MigrateLegacyAgent_LiftsHostPortTokenAndPanelLists_IntoAgentZero_AndClearsThem()
-    {
-        var mixer = new MixerOptions
-        {
-            Enabled = true,
-            Host = " 10.0.1.40 ",
-            Port = 5090,
-            Token = "tok",
-            PanelStrips = [3, 1, 3],
-            PanelBuses = [0],
-            Mappings = [new MixerMapping { Channel = AudioChannel.Vhf1 }],
-        };
-
-        Assert.True(AudioPageRules.MigrateLegacyAgent(mixer));
-
-        var agent = Assert.Single(mixer.Agents);
-        Assert.Equal(MixerAgentOptions.LegacyName, agent.Name);
-        Assert.Equal("10.0.1.40", agent.Host);
-        Assert.Equal(5090, agent.Port);
-        Assert.Equal("tok", agent.Token);
-        Assert.Equal([1, 3], agent.PanelStrips);
-        Assert.Equal([0], agent.PanelBuses);
-        Assert.Equal("", mixer.Host);
-        Assert.Equal("", mixer.Token);
-        Assert.Equal(5088, mixer.Port);
-        Assert.Empty(mixer.PanelStrips);
-        Assert.Empty(mixer.PanelBuses);
-        Assert.True(mixer.Enabled);
-        Assert.Equal("", mixer.Mappings[0].Agent); // "the first agent" — nothing to rewrite
-        Assert.False(mixer.HasLegacyAgent);
-    }
-
-    [Fact]
-    public void MigrateLegacyAgent_NothingToLift_IsANoOp()
-    {
-        var fresh = new MixerOptions();
-        var listed = new MixerOptions { Host = "legacy", Agents = [new MixerAgentOptions { Name = "PC1", Host = "pc1" }] };
-
-        Assert.False(AudioPageRules.MigrateLegacyAgent(fresh));
-        Assert.False(AudioPageRules.MigrateLegacyAgent(listed));
-        Assert.Single(listed.Agents);
-        Assert.Equal("legacy", listed.Host); // the list wins; the stale field is harmless and left alone
-    }
-
-    [Fact]
     public void TidyAgents_NamesBlanks_SuffixesDuplicates_SortsPanelLists_AndRepointsRows()
     {
         var mixer = new MixerOptions

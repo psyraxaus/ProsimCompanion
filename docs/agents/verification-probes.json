@@ -138,7 +138,7 @@
         "log"
       ],
       "checks": [
-        "At startup one 'Wake-on-LAN magic packet sent to <MAC> via <broadcast>:<port>' log line per enabled row of wakeOnLan.targets; a config still carrying briefing.llmWakeOnLan enabled additionally logs 'briefing.llmWakeOnLan is the old single-PC form — open Settings → Setup → Wake-on-LAN once to move it into the list'.",
+        "At startup one 'Wake-on-LAN magic packet sent to <MAC> via <broadcast>:<port>' log line per enabled row of wakeOnLan.targets; since 1.0.0-rc.20 a config that still has briefing.llmWakeOnLan is moved at the start: the log has 'Settings migration: briefing.llmWakeOnLan is now a row of wakeOnLan.targets' one time, and that row gets its packet like each other row.",
         "requires-human: after the first visit to Settings → Setup the old LLM row appears in the list and the dirty bar asks to save; after that save the legacy log line is gone on the next start.",
         "requires-human: 'Send now' on a row wakes that PC; 'Wake PCs' on the Voice FO status section wakes them all."
       ],

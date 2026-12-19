@@ -128,7 +128,9 @@ public sealed class PredecessorConfigImporterTests
         Assert.Equal("continuous", (string?)root["speech"]?["recognitionMode"]);
         // The /transcribe suffix is stripped — ours stores the base URL.
         Assert.Equal("http://192.168.1.50:8000", (string?)root["speech"]?["asrBaseUrl"]);
-        Assert.Equal("F12", (string?)root["speech"]?["pttKey"]);
+        Assert.Equal("keyboard", (string?)root["speech"]?["pttBinding"]?["kind"]);
+        Assert.Equal("F12", (string?)root["speech"]?["pttBinding"]?["key"]);
+        Assert.Null(root["speech"]?["pttKey"]); // the flat field is gone (settings version 5)
         Assert.True((bool?)root["briefing"]?["llmEnabled"]);
         Assert.Equal("llama3", (string?)root["briefing"]?["llmModel"]);
         Assert.Equal("C:\\navdata\\dfd.s3db", (string?)root["briefing"]?["dfdPath"]);

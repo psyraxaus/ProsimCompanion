@@ -242,9 +242,6 @@ public static class SettingsSearch
         "InputViewButton.Name", "InputViewButton.Button",
         "DisplayEntry.Name", "DisplayEntry.Role", "DisplayEntry.DiagonalInches", "DisplayEntry.AspectWidth",
         "DisplayEntry.AspectHeight", "DisplayEntry.DistanceMetres", "DisplayEntry.YawDegrees", "DisplayEntry.CentreAboveEyeMetres",
-        // The remote mixer of before the agents (one host): no page shows these three; the
-        // page shows the same fields of each agent.
-        "MixerOptions.Host", "MixerOptions.Port", "MixerOptions.Token",
     };
 
     /// <summary>Old names: a setting (by its name), a card (by its pack id) or a rail page (by

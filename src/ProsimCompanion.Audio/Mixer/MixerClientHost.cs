@@ -102,7 +102,7 @@ public sealed class MixerClientHost : BackgroundService, IMixerClients
         await _reconcile.WaitAsync().ConfigureAwait(false);
         try
         {
-            var agents = options.EffectiveAgents();
+            var agents = options.Agents;
             var desired = new Dictionary<string, MixerAgentOptions>(StringComparer.OrdinalIgnoreCase);
             if (options.Enabled)
             {
@@ -259,7 +259,7 @@ public sealed class MixerClientHost : BackgroundService, IMixerClients
         if (clients.Count == 0)
         {
             var reason = !options.Enabled ? null
-                : options.EffectiveAgents().Count == 0 ? "no agent configured"
+                : options.Agents.Count == 0 ? "no agent configured"
                 : "no agent enabled";
             _status.Set(Subsystems.Mixer, ConnectionState.Disabled, reason);
             return;

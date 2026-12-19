@@ -53,7 +53,6 @@ public sealed partial class SettingsPagesRenderTests
             AutoDeIce = configured,
             Deice = { AutoRequest = configured ? GsxDeiceOptions.AutoRequestAsk : GsxDeiceOptions.AutoRequestOff, OatThresholdC = configured ? 12 : 3 },
             PcaMode = configured ? "onlyJetway" : "",
-            AutoPca = configured,
             GroundVoicesEnabled = !configured,
         });
         // The Voices section shows the crew pages' own switches (2026-11-14).
@@ -85,15 +84,13 @@ public sealed partial class SettingsPagesRenderTests
         var services = new ServiceCollection();
         Options(services, new AudioOptions { Backend = configured ? AudioBackend.VoiceMeeter : AudioBackend.CoreAudio, CoreAudioAcp = configured ? AcpSide.Observer : AcpSide.Captain });
         // "configured": two agents (#178) with a shared target (#179) so the warning renders;
-        // "legacy": the pre-#178 flat host, lifted into agent block 1 on the page's first visit.
+        // "legacy": the one agent that settings version 5 makes from the pre-#178 flat host.
         Options(services, new MixerOptions
         {
             Enabled = configured || legacy,
-            Host = legacy ? "10.0.1.40" : "",
-            PanelStrips = legacy ? [0, 2] : [],
             Agents = configured
-                ? [new MixerAgentOptions { Name = "PC1", Host = "10.0.1.40", PanelStrips = [0, 2] }, new MixerAgentOptions { Name = "PC2", Host = "10.0.1.41", Enabled = false }]
-                : [],
+                ? [new MixerAgentOptions { Name = "PC1", Host = "192.0.2.10", PanelStrips = [0, 2] }, new MixerAgentOptions { Name = "PC2", Host = "192.0.2.11", Enabled = false }]
+                : legacy ? [new MixerAgentOptions { Name = MixerAgentOptions.LegacyName, Host = "192.0.2.10", PanelStrips = [0, 2] }] : [],
             Mappings = configured
                 ? [new MixerMapping { Acp = AcpSide.Captain, Channel = AudioChannel.Vhf1, Agent = "PC1", IsBus = true, StripIndex = 1 }, new MixerMapping { Acp = AcpSide.FirstOfficer, Channel = AudioChannel.Vhf1, Agent = "PC1", IsBus = true, StripIndex = 1 }]
                 : [],

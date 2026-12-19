@@ -119,18 +119,6 @@
         "hint": "Se conecta al agente y gobierna las asignaciones de abajo. Desactivado no abre ninguna conexión.",
         "more": "El backend VoiceMeeter local de arriba gobierna el VoiceMeeter de este PC. Esta tarjeta gobierna un VoiceMeeter en otro PC, por ejemplo el que ejecuta vPilot. Configuración de ambos PC: docs/integrations/voicemeeter-bridge.md."
       },
-      "host": {
-        "label": "Host",
-        "hint": "Nombre o dirección IP del PC que ejecuta VoicemeeterBridge."
-      },
-      "port": {
-        "label": "Puerto",
-        "hint": "El puerto del agente. 5088 salvo que lo hayas cambiado allí."
-      },
-      "token": {
-        "label": "Token",
-        "hint": "Desde el menú de bandeja del agente, Copiar token. Guardado cifrado, nunca registrado."
-      },
       "agent": {
         "title": "Agente del mezclador remoto — {0}",
         "untitled": "Agente del mezclador remoto — nuevo",
@@ -159,7 +147,6 @@
         "remove": "Quitar agente",
         "removeTitle": "Quita este agente. Sus filas de mapeo se conservan y muestran no_agent hasta que las apuntes a otro agente.",
         "empty": "Aún no hay agentes. Añade uno por cada PC cuyo Voicemeeter controle la cabina.",
-        "lifted": "La conexión guardada se movió a este bloque de agente. Guarda para conservar la nueva disposición.",
         "count": "{0} de {1} agentes conectados",
         "twoPcs": "Dos PC de piloto: añade un agente por PC y elige el PC en la lista de strip / bus de cada mapeo. Manual, capítulo 9.7."
       },

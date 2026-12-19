@@ -119,18 +119,6 @@
         "hint": "Connects to the agent and drives the mappings below. Off opens no connection.",
         "more": "The local VoiceMeeter backend above drives the VoiceMeeter on this PC. This card drives a VoiceMeeter on another PC, for example the one running vPilot. Setup for both PCs: docs/integrations/voicemeeter-bridge.md."
       },
-      "host": {
-        "label": "Host",
-        "hint": "Name or IP address of the PC running VoicemeeterBridge."
-      },
-      "port": {
-        "label": "Port",
-        "hint": "The agent's port. 5088 unless you changed it there."
-      },
-      "token": {
-        "label": "Token",
-        "hint": "From the agent's tray menu, Copy token. Stored encrypted, never logged."
-      },
       "agent": {
         "title": "Remote Mixer Agent — {0}",
         "untitled": "Remote Mixer Agent — New",
@@ -159,7 +147,6 @@
         "remove": "Remove agent",
         "removeTitle": "Remove this agent. Its mapping rows stay and read no_agent until you point them at another agent.",
         "empty": "No agent yet. Add one for each PC whose Voicemeeter the cockpit drives.",
-        "lifted": "The saved connection was moved into this agent block. Save to keep the new layout.",
         "count": "{0} of {1} agents connected",
         "twoPcs": "Two pilot PCs: add one agent per PC and pick the PC in the strip / bus list of each mapping. Manual chapter 9.7."
       },

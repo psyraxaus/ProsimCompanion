@@ -34,16 +34,6 @@ internal static class OptionFieldAllowList
         ["NotificationEventSwitches.*"] = "the ten tick boxes of a target card, one row",
         ["ApproachGate.Name"] = "derived from the height (SopOptions.SyncApproachGateNames)",
         // Legacy fields: read only as a fallback for old settings files.
-        ["GsxOptions.AutoPca"] = "legacy, remove later (old bool behind pcaMode, GsxPageRules.EffectivePcaMode)",
-        ["SpeechOptions.PttKey"] = "legacy, remove later (flat PTT field, migrated into PttBinding)",
-        ["SpeechOptions.PttJoystickDevice"] = "legacy, remove later (flat PTT field)",
-        ["SpeechOptions.PttJoystickButton"] = "legacy, remove later (flat PTT field)",
-        ["SpeechOptions.PttJoystickDeviceName"] = "legacy, remove later (flat PTT field)",
-        ["SpeechOptions.AtcMuteKey"] = "legacy, remove later (flat PTT field)",
-        ["SpeechOptions.AtcMuteJoystickDevice"] = "legacy, remove later (flat PTT field)",
-        ["SpeechOptions.AtcMuteJoystickButton"] = "legacy, remove later (flat PTT field)",
-        ["SpeechOptions.AtcMuteJoystickDeviceName"] = "legacy, remove later (flat PTT field)",
-        ["WakeOnLanOptions.*"] = "legacy, remove later (briefing.llmWakeOnLan, migrated into wakeOnLan.targets)",
         // JSON-edited power-user structure; the Manual Procedure Overrides card names it.
         ["BriefingFmsDatarefs.*"] = "JSON-edited (dataref names vary per ProSim build); named in the Manual Procedure Overrides hint",
         // The SOP callout wording, altitude callouts and flow-monitor reminders: row types that
@@ -115,8 +105,5 @@ internal static class OptionFieldAllowList
         ["DisplayEntry.YawDegrees"] = new("the Your screens table row", "DisplaySettings.razor"),
         ["DisplayEntry.CentreAboveEyeMetres"] = new("the Your screens table row", "DisplaySettings.razor"),
         // The pre-#178 single remote-mixer agent; the Audio page moves it into mixer.agents.
-        ["MixerOptions.Host"] = new("legacy, remove later (single agent, read only while mixer.agents is empty)"),
-        ["MixerOptions.Port"] = new("legacy, remove later (single agent)"),
-        ["MixerOptions.Token"] = new("legacy, remove later (single agent)"),
     };
 }

@@ -172,8 +172,7 @@ else if (CurrentSection == "web")
     </Section>
 
     @* Wake-on-LAN (owner idea 2026-10-08): one list of PCs instead of one switch per feature.
-       The old briefing.llmWakeOnLan block is migrated into the list on this page's first load
-       (SetupPageRules.MigrateLegacyWake) and saved with the dirty bar. *@
+       The old briefing.llmWakeOnLan block is moved into the list by settings version 5. *@
     for (var i = 0; i < _wake.Value.Targets.Count; i++)
     {
         var index = i;
@@ -310,7 +309,6 @@ else if (CurrentSection == "weather")
         _sayIntentions = Draft(SayIntentionsMonitor);
         _updateCheck = Draft(UpdateCheckMonitor);
         _wake = Draft(WakeMonitor);
-        SetupPageRules.MigrateLegacyWake(_briefing.Value, _wake.Value);
 
         Watch(SetupStore, snapshot => _setup = snapshot);
         WatchChanged(h => Status.Changed += h, h => Status.Changed -= h, () => _prosimConnected = ProsimConnectedNow());
@@ -341,10 +339,6 @@ else if (CurrentSection == "weather")
             _ = SetupCheck.RefreshAsync();
         }
     }
-
-    // A discard reloads the live options, which may still carry only the legacy block —
-    // re-synthesize so the row keeps showing (same pattern as the PTT bindings).
-    protected override void OnDiscarded() => SetupPageRules.MigrateLegacyWake(_briefing.Value, _wake.Value);
 
     // ---- Wake-on-LAN card ----
 

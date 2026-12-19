@@ -16,14 +16,13 @@ namespace ProsimCompanion.Web.Settings;
 public static class SpeechPageRules
 {
     /// <summary>What the page does to its drafts after their declared normalisation and before
-    /// the diff: the FO voice fills its provider's empty fallback field, the legacy flat PTT
-    /// fields are blanked, and the approach gates keep unique names.</summary>
+    /// the diff: the FO voice fills its provider's empty fallback field, and the approach
+    /// gates keep unique names.</summary>
     public static void BeforeSave(SpeechOptions speech, SopOptions sop)
     {
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(sop);
         FillProviderFallbackFromFoVoice(speech);
-        BlankLegacyPttFields(speech);
         // The monitor latches fired gates by name — keep names unique and in step with heights.
         SopOptions.SyncApproachGateNames(sop.ApproachGates);
     }
@@ -59,22 +58,6 @@ public static class SpeechPageRules
         }
     }
 
-    /// <summary>Legacy flat PTT fields blanked: the typed bindings are authoritative from the
-    /// first save on (they were migrated into the draft at load). The diff only writes these
-    /// when the file still carries values.</summary>
-    public static void BlankLegacyPttFields(SpeechOptions speech)
-    {
-        ArgumentNullException.ThrowIfNull(speech);
-        speech.PttKey = "";
-        speech.AtcMuteKey = "";
-        speech.PttJoystickDevice = null;
-        speech.PttJoystickButton = null;
-        speech.PttJoystickDeviceName = "";
-        speech.AtcMuteJoystickDevice = null;
-        speech.AtcMuteJoystickButton = null;
-        speech.AtcMuteJoystickDeviceName = "";
-    }
-
     /// <summary>Picking a SayIntentions PTT switch also sets the ATC mute to the same switch
     /// while that is still Off — the FO must not listen while the pilot talks to ATC. Both
     /// drafts save in the one Save.</summary>
@@ -85,51 +68,6 @@ public static class SpeechPageRules
         if (sayIntentions.PttSource != "none" && speech.AtcMuteSource == "none")
         {
             speech.AtcMuteSource = sayIntentions.PttSource;
-        }
-    }
-
-    /// <summary>One-way migration: pre-binding configs carried flat key/joystick fields; the
-    /// first page load synthesizes bindings from them (joystick wins when both were set —
-    /// hardware buttons were the deliberate choice). The synthesized binding dirties the
-    /// draft, so the bar prompts for the save that persists it; the legacy keys are blanked
-    /// at save time in <see cref="BlankLegacyPttFields"/>.</summary>
-    public static void MigrateLegacyBindings(SpeechOptions draft)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        if (!draft.PttBinding.IsSet)
-        {
-            if (draft.PttJoystickButton is not null)
-            {
-                draft.PttBinding = new PttBindingOptions
-                {
-                    Kind = "joystickButton",
-                    JoystickDevice = draft.PttJoystickDevice,
-                    JoystickDeviceName = draft.PttJoystickDeviceName,
-                    Button = draft.PttJoystickButton,
-                };
-            }
-            else if (!string.IsNullOrWhiteSpace(draft.PttKey))
-            {
-                draft.PttBinding = new PttBindingOptions { Kind = "keyboard", Key = draft.PttKey.Trim() };
-            }
-        }
-
-        if (!draft.AtcMuteBinding.IsSet)
-        {
-            if (draft.AtcMuteJoystickButton is not null)
-            {
-                draft.AtcMuteBinding = new PttBindingOptions
-                {
-                    Kind = "joystickButton",
-                    JoystickDevice = draft.AtcMuteJoystickDevice,
-                    JoystickDeviceName = draft.AtcMuteJoystickDeviceName,
-                    Button = draft.AtcMuteJoystickButton,
-                };
-            }
-            else if (!string.IsNullOrWhiteSpace(draft.AtcMuteKey))
-            {
-                draft.AtcMuteBinding = new PttBindingOptions { Kind = "keyboard", Key = draft.AtcMuteKey.Trim() };
-            }
         }
     }
 

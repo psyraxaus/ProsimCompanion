@@ -443,19 +443,16 @@ public sealed class PushToTalkService : Core.Hosting.IStartupModule, IDisposable
         }
     }
 
-    /// <summary>True when any PTT/ATC-mute binding (new shape or legacy flat fields) names a
+    /// <summary>True when the PTT or the ATC-mute binding names a
     /// joystick button — the only reason to touch winmm at all. Keyboard-only rigs never
     /// enter the joystick layer, which is where the 2026-09-20 crash lived.</summary>
     public static bool JoystickPollingWanted(SpeechOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return WantsJoystick(options.PttBinding, options.PttJoystickDeviceName, options.PttJoystickDevice, options.PttJoystickButton)
-            || WantsJoystick(options.AtcMuteBinding, options.AtcMuteJoystickDeviceName, options.AtcMuteJoystickDevice, options.AtcMuteJoystickButton);
+        return WantsJoystick(options.PttBinding) || WantsJoystick(options.AtcMuteBinding);
 
-        static bool WantsJoystick(PttBindingOptions binding, string legacyName, int? legacyDevice, int? legacyButton)
-            => binding.IsSet
-                ? binding.Kind.Equals("joystickButton", StringComparison.OrdinalIgnoreCase)
-                : legacyButton is not null && (!string.IsNullOrWhiteSpace(legacyName) || legacyDevice is not null);
+        static bool WantsJoystick(PttBindingOptions binding)
+            => binding.IsSet && binding.Kind.Equals("joystickButton", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The winmm ids one pass reads: every id that answered last time, plus — only
@@ -669,11 +666,8 @@ public sealed class PushToTalkService : Core.Hosting.IStartupModule, IDisposable
         lock (_recomputeGate)
         {
             var options = _options.CurrentValue;
-            var own = Matches(options.PttBinding, options.PttKey,
-                options.PttJoystickDeviceName, options.PttJoystickDevice, options.PttJoystickButton);
-            var atc = Matches(options.AtcMuteBinding, options.AtcMuteKey,
-                options.AtcMuteJoystickDeviceName, options.AtcMuteJoystickDevice, options.AtcMuteJoystickButton)
-                || _externalAtcPressed;
+            var own = Matches(options.PttBinding);
+            var atc = Matches(options.AtcMuteBinding) || _externalAtcPressed;
 
             var pressedEdge = own != _ownPressed || atc != _atcPressed;
             if (own != _ownPressed)
@@ -720,20 +714,14 @@ public sealed class PushToTalkService : Core.Hosting.IStartupModule, IDisposable
         }
     }
 
-    /// <summary>Prosim2FO's Matches(): the binding wins when set; unset falls back to the
-    /// legacy flat fields (key AND joystick both apply there, preserving old configs).</summary>
-    private bool Matches(PttBindingOptions binding, string legacyKey,
-        string legacyName, int? legacyDevice, int? legacyButton)
-    {
-        if (binding.IsSet)
-        {
-            return binding.Kind.Equals("keyboard", StringComparison.OrdinalIgnoreCase)
-                ? KeyDown(binding.Key)
-                : ButtonDown(binding.JoystickDeviceName, binding.JoystickDevice, binding.Button);
-        }
-
-        return KeyDown(legacyKey) || ButtonDown(legacyName, legacyDevice, legacyButton);
-    }
+    /// <summary>True while the key or the joystick button of a set binding is down. An unset
+    /// binding never matches (the flat fields of older files are moved into the binding by
+    /// settings version 5).</summary>
+    private bool Matches(PttBindingOptions binding)
+        => binding.IsSet
+           && (binding.Kind.Equals("keyboard", StringComparison.OrdinalIgnoreCase)
+               ? KeyDown(binding.Key)
+               : ButtonDown(binding.JoystickDeviceName, binding.JoystickDevice, binding.Button));
 
     private bool KeyDown(string key)
     {

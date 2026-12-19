@@ -17,20 +17,16 @@ namespace ProsimCompanion.Core.Network;
 public sealed class WakeOnLanStartup : IStartupModule, IWakeOnLanControl
 {
     private readonly IOptionsMonitor<WakeTargetsOptions> _targets;
-    private readonly IOptionsMonitor<BriefingOptions> _briefing;
     private readonly ILogger<WakeOnLanStartup> _logger;
     private DateTimeOffset? _lastSentUtc;
 
     public WakeOnLanStartup(
         IOptionsMonitor<WakeTargetsOptions> targets,
-        IOptionsMonitor<BriefingOptions> briefing,
         ILogger<WakeOnLanStartup> logger)
     {
         ArgumentNullException.ThrowIfNull(targets);
-        ArgumentNullException.ThrowIfNull(briefing);
         ArgumentNullException.ThrowIfNull(logger);
         _targets = targets;
-        _briefing = briefing;
         _logger = logger;
     }
 
@@ -42,14 +38,6 @@ public sealed class WakeOnLanStartup : IStartupModule, IWakeOnLanControl
         foreach (var target in _targets.CurrentValue.Targets.Where(t => t.Enabled))
         {
             Stamp(WakeOnLan.Send(target.MacAddress, target.BroadcastAddress, target.Port, _logger));
-        }
-
-        var legacy = _briefing.CurrentValue.LlmWakeOnLan;
-        if (legacy.Enabled)
-        {
-            _logger.LogInformation(
-                "briefing.llmWakeOnLan is the old single-PC form — open Settings → Setup → Web Interface & Remote Access → Wake-on-LAN once to move it into the list");
-            Stamp(WakeOnLan.Send(legacy.MacAddress, legacy.BroadcastAddress, legacy.Port, _logger));
         }
     }
 
@@ -86,20 +74,6 @@ public sealed class WakeOnLanStartup : IStartupModule, IWakeOnLanControl
             else
             {
                 problems.Add($"{(target.Name.Length > 0 ? target.Name : target.MacAddress)}: {outcome}");
-            }
-        }
-
-        var legacy = _briefing.CurrentValue.LlmWakeOnLan;
-        if (legacy.Enabled)
-        {
-            var outcome = Stamp(WakeOnLan.Send(legacy.MacAddress, legacy.BroadcastAddress, legacy.Port, _logger));
-            if (outcome.StartsWith("Magic packet sent", StringComparison.Ordinal))
-            {
-                sent++;
-            }
-            else
-            {
-                problems.Add("language-model PC (old setting): " + outcome);
             }
         }
 

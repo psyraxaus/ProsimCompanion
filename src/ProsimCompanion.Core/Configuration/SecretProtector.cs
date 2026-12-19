@@ -55,9 +55,8 @@ public static class SecretProtector
         // an ntfy topic nobody should learn) as much as its token does. `*` = every target.
         "notifications:targets:*:url",
         "notifications:targets:*:token",
-        // Remote mixer (2026-10-10): the VoicemeeterBridge shared secret. Since #178 one per
-        // agent; the flat path stays readable for the legacy single-agent fields.
-        "mixer:token",
+        // Remote mixer (2026-10-10): the VoicemeeterBridge shared secret, one per agent since
+        // #178. The flat mixer:token of older files is moved into agents by settings version 5.
         "mixer:agents:*:token",
         // The airport-extras hook (2026-12-13): the bearer token of the user's own service.
         "briefing:airportExtrasToken",

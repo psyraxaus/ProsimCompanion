@@ -39,8 +39,6 @@ public static class AudioPageRules
         audio.ActiveAcps = audio.ActiveAcps.Distinct().ToList();
 
         mixer.Mappings.RemoveAll(m => !m.Channel.ExistsOn(m.Acp));
-        mixer.PanelStrips = mixer.PanelStrips.Distinct().OrderBy(i => i).ToList();
-        mixer.PanelBuses = mixer.PanelBuses.Distinct().OrderBy(i => i).ToList();
         TidyAgents(mixer);
     }
 
@@ -85,39 +83,6 @@ public static class AudioPageRules
         {
             mapping.Agent = mapping.Agent.Trim();
         }
-    }
-
-    /// <summary>
-    /// Lifts the pre-#178 single agent (<c>host</c>/<c>port</c>/<c>token</c> + the section-level
-    /// panel lists) into <c>agents[0]</c> and clears the legacy fields, so the page shows one
-    /// block and the next Save writes the new shape (wake-on-LAN precedent: the page moves the
-    /// old value on its first visit). Rows keep an empty agent name, which means "the first
-    /// agent". Returns true when something moved — the page then marks the draft dirty.
-    /// </summary>
-    public static bool MigrateLegacyAgent(MixerOptions mixer)
-    {
-        ArgumentNullException.ThrowIfNull(mixer);
-        if (!mixer.HasLegacyAgent)
-        {
-            return false;
-        }
-
-        mixer.Agents.Add(new MixerAgentOptions
-        {
-            Name = MixerAgentOptions.LegacyName,
-            Enabled = true,
-            Host = mixer.Host.Trim(),
-            Port = mixer.Port,
-            Token = mixer.Token,
-            PanelStrips = mixer.PanelStrips.Distinct().OrderBy(i => i).ToList(),
-            PanelBuses = mixer.PanelBuses.Distinct().OrderBy(i => i).ToList(),
-        });
-        mixer.Host = "";
-        mixer.Port = 5088;
-        mixer.Token = "";
-        mixer.PanelStrips = [];
-        mixer.PanelBuses = [];
-        return true;
     }
 
     /// <summary>Re-points every mapping row that named <paramref name="oldName"/> (case-

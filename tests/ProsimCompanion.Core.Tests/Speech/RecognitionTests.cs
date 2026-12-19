@@ -272,13 +272,10 @@ public sealed class RecognitionTests
     }
 
     [Fact]
-    public void JoystickPolling_Wanted_ForLegacyFlatJoystickFields_OnlyWhenComplete()
+    public void JoystickPolling_NotWanted_ForAKeyboardBinding_OrNoBinding()
     {
-        var options = new SpeechOptions { PttJoystickDevice = 1, PttJoystickButton = 3 };
-        Assert.True(PushToTalkService.JoystickPollingWanted(options));
-
-        var buttonOnly = new SpeechOptions { PttJoystickButton = 3 };
-        Assert.False(PushToTalkService.JoystickPollingWanted(buttonOnly));
+        var keyboard = new SpeechOptions { PttBinding = { Kind = "keyboard", Key = "F12" } };
+        Assert.False(PushToTalkService.JoystickPollingWanted(keyboard));
 
         Assert.False(PushToTalkService.JoystickPollingWanted(new SpeechOptions()));
     }

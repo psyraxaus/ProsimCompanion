@@ -17,24 +17,9 @@ public sealed class MixerOptions : IOptionSection
     [OptionField(FieldKind.Bool, "audioSettings.mixer.enable")]
     public bool Enabled { get; set; }
 
-    /// <summary>LEGACY single agent (pre-#178): host name or IP of the PC running
-    /// VoicemeeterBridge. Still honoured while <see cref="Agents"/> is empty — see
-    /// <see cref="EffectiveAgents"/>; the Audio page moves it into the list on its first
-    /// visit (wake-on-LAN precedent). Remove with the release after 0.8.</summary>
-    [OptionField(FieldKind.Text, "audioSettings.mixer.host", TextKind = TextFieldKind.Host, Placeholder = "192.168.1.20", Normalize = FieldNormalization.Trim)]
-    public string Host { get; set; } = "";
-
-    /// <summary>LEGACY single agent: listening port (the agent's default is 5088).</summary>
-    [OptionField(FieldKind.Number, "audioSettings.mixer.port", Min = "1", Max = "65535")]
-    public int Port { get; set; } = 5088;
-
-    /// <summary>LEGACY single agent: shared secret. DPAPI-protected on disk
-    /// (<see cref="SecretProtector.SecretPaths"/>, <c>mixer:token</c>) and never logged.</summary>
-    [OptionField(FieldKind.Text, "audioSettings.mixer.token", Password = true, Normalize = FieldNormalization.Trim)]
-    public string Token { get; set; } = "";
-
     /// <summary>The VoicemeeterBridge agents, one per PC whose Voicemeeter the cockpit
-    /// drives (#178). Empty = fall back to the legacy single-agent fields.</summary>
+    /// drives (#178). The single host / port / token of older files is moved into this
+    /// list by settings version 5.</summary>
     public List<MixerAgentOptions> Agents { get; set; } = [];
 
     /// <summary>First reconnect delay after a drop or a refused connection (every agent).</summary>
@@ -50,13 +35,6 @@ public sealed class MixerOptions : IOptionSection
     [OptionField(FieldKind.Number, "audioSettings.mixer.writeTimeout", Suffix = "ms", Min = "250", Advanced = true)]
     public int SetTimeoutMs { get; set; } = 3000;
 
-    /// <summary>LEGACY single agent: strip indices (0-based) the mixer status panel shows.
-    /// Moved into <see cref="MixerAgentOptions.PanelStrips"/> with the host.</summary>
-    public List<int> PanelStrips { get; set; } = [];
-
-    /// <summary>LEGACY single agent: bus indices (0-based) the mixer status panel shows.</summary>
-    public List<int> PanelBuses { get; set; } = [];
-
     /// <summary>Gain sent with the knob fully down. −60 dB is as good as silent.</summary>
     [OptionField(FieldKind.Number, "audioSettings.mixer.gainMin", Suffix = "dB", Step = "0.5", Advanced = true)]
     public double GainMinDb { get; set; } = -60;
@@ -70,48 +48,12 @@ public sealed class MixerOptions : IOptionSection
     /// <summary>Audio-panel channel → strip/bus bindings, one row per channel. Empty by default.</summary>
     public List<MixerMapping> Mappings { get; set; } = [];
 
-    /// <summary>True while the pre-#178 fields still carry a connection the list does not.</summary>
-    public bool HasLegacyAgent => Agents.Count == 0 && !string.IsNullOrWhiteSpace(Host);
-
-    /// <summary>
-    /// The agents to run: <see cref="Agents"/> when the list has entries, else one agent built
-    /// from the legacy single-agent fields (name <see cref="MixerAgentOptions.LegacyName"/>),
-    /// else nothing. Every consumer reads the agents through this, so a settings.json written
-    /// before #178 keeps working unchanged.
-    /// </summary>
-    public IReadOnlyList<MixerAgentOptions> EffectiveAgents()
-    {
-        if (Agents.Count > 0)
-        {
-            return Agents;
-        }
-
-        if (string.IsNullOrWhiteSpace(Host))
-        {
-            return [];
-        }
-
-        return
-        [
-            new MixerAgentOptions
-            {
-                Name = MixerAgentOptions.LegacyName,
-                Enabled = true,
-                Host = Host,
-                Port = Port,
-                Token = Token,
-                PanelStrips = [.. PanelStrips],
-                PanelBuses = [.. PanelBuses],
-            },
-        ];
-    }
-
     /// <summary>The agent a mapping names: an empty name means the first agent (every mapping
     /// written before #178 has no name), otherwise an exact, case-insensitive match on
     /// <see cref="MixerAgentOptions.Name"/>. Null when nothing matches.</summary>
     public MixerAgentOptions? FindAgent(string? name)
     {
-        var agents = EffectiveAgents();
+        var agents = Agents;
         if (string.IsNullOrWhiteSpace(name))
         {
             return agents.Count > 0 ? agents[0] : null;
@@ -128,7 +70,7 @@ public sealed class MixerOptions : IOptionSection
 /// </summary>
 public sealed class MixerAgentOptions
 {
-    /// <summary>Name the legacy single agent gets when it is lifted into the list.</summary>
+    /// <summary>Name the single agent of an older file gets when settings version 5 moves it into the list.</summary>
     public const string LegacyName = "Mixer PC";
 
     /// <summary>Your label for the PC ("PC1", "Captain PC"). Mapping rows and the status

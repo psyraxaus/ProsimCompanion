@@ -26,14 +26,13 @@ public static class GsxPageRules
             .ToList();
     }
 
-    /// <summary>pcaMode falls back to the legacy autoPca bool while unset — the select shows
-    /// the effective value and writes the tri-state key from then on.</summary>
+    /// <summary>An unset pcaMode means "never" — the select shows the effective value.</summary>
     public static string EffectivePcaMode(GsxOptions value)
     {
         ArgumentNullException.ThrowIfNull(value);
         return !string.IsNullOrWhiteSpace(value.PcaMode)
             ? value.PcaMode
-            : value.AutoPca ? "always" : "never";
+            : "never";
     }
 
     /// <summary>"folder; folder" ↔ the scenery package folder list; quotes from Explorer's

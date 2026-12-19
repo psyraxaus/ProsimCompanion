@@ -306,7 +306,7 @@ public static class PredecessorConfigImporter
                 if (recognition["pushToTalkBinding"] is JsonObject ptt
                     && string.Equals(ReadString(ptt, "kind"), "keyboard", StringComparison.OrdinalIgnoreCase))
                 {
-                    CopyString(ptt, "key", speech, "pttKey");
+                    CopyKeyBinding(ptt, speech, "pttBinding");
                 }
             }
 
@@ -314,7 +314,7 @@ public static class PredecessorConfigImporter
                 && atcMute["binding"] is JsonObject muteBinding
                 && string.Equals(ReadString(muteBinding, "kind"), "keyboard", StringComparison.OrdinalIgnoreCase))
             {
-                CopyString(muteBinding, "key", speech, "atcMuteKey");
+                CopyKeyBinding(muteBinding, speech, "atcMuteBinding");
             }
 
             var briefing = JsonSettingsFile.GetOrCreateSection(root, BriefingOptions.SectionName);
@@ -438,6 +438,16 @@ public static class PredecessorConfigImporter
         if (ReadString(from, fromKey) is { Length: > 0 } text)
         {
             to[toKey] = text;
+        }
+    }
+
+    /// <summary>A keyboard binding of Prosim2FO as our binding (the flat pttKey / atcMuteKey
+    /// fields this wrote before 1.0.0-rc.20 are gone).</summary>
+    private static void CopyKeyBinding(JsonObject from, JsonNode speech, string bindingName)
+    {
+        if (ReadString(from, "key") is { Length: > 0 } text)
+        {
+            speech[bindingName] = new JsonObject { ["kind"] = "keyboard", ["key"] = text };
         }
     }
 

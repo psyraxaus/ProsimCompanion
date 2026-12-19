@@ -234,10 +234,6 @@
             {
                 <Section Title="@T["audioSettings.mixer.title"]" Hint="@T["audioSettings.mixer.hint"]">
                     <OptionField Draft="_mixer" For="o => o.Enabled" />
-                    @if (_mixerLifted)
-                    {
-                        <div class="field-hint field-hint-warn" style="max-width:640px;">@T["audioSettings.mixer.agent.lifted"]</div>
-                    }
                     <div class="field-hint" style="max-width:640px;">@T["audioSettings.mixer.agent.twoPcs"]</div>
                     <AdvancedFields>
                         <OptionField Draft="_mixer" For="o => o.ReconnectDelayMs" />
@@ -479,7 +475,6 @@
 
     private OptionsDraft<MixerOptions> _mixer = default!;
     private MixerStatusSnapshot _mixerLive = MixerStatusSnapshot.Empty;
-    private bool _mixerLifted;
     private readonly HashSet<int> _agentTestBusy = [];
     private readonly Dictionary<int, MixerProbeResult> _agentTestResults = [];
     private readonly HashSet<int> _agentReloadBusy = [];
@@ -843,9 +838,6 @@
         _audio = Draft(AudioMonitor);
         _mixer = Draft(MixerMonitor);
         AudioPageRules.NormalizeVoiceMeeterAcpNames(_audio.Value);
-        // Pre-#178 settings: the single host/port/token becomes agent block 1 in the draft
-        // (the draft is dirty from here, so the pilot sees a Save).
-        _mixerLifted = AudioPageRules.MigrateLegacyAgent(_mixer.Value);
         SyncAgentState();
         Watch(MixerStatus, snapshot => _mixerLive = snapshot);
         WatchChanged(h => Mixers.ClientsChanged += h, h => Mixers.ClientsChanged -= h, AttachChannelWatches);
@@ -961,14 +953,12 @@
     protected override void OnDiscarded()
     {
         AudioPageRules.NormalizeVoiceMeeterAcpNames(_audio.Value);
-        _mixerLifted = AudioPageRules.MigrateLegacyAgent(_mixer.Value);
         _agentTestResults.Clear();
         SyncAgentState();
     }
 
     protected override void OnAfterSave()
     {
-        _mixerLifted = false;
         SyncAgentState();
     }
 }

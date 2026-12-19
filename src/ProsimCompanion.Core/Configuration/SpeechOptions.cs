@@ -397,9 +397,9 @@ public sealed class SpeechOptions : IOptionSection
     [OptionField(FieldKind.Number, "speechSettings.listening.server.ownWords", Suffix = "s", Min = "0", Max = "120", Step = "1", DependsOn = "MuteMicWhileSpeaking", Advanced = true)]
     public int SelfEchoWindowSeconds { get; set; } = 15;
 
-    /// <summary>FO push-to-talk binding (key OR joystick button, Prosim2FO process). When
-    /// unset, the legacy flat fields below still apply, so pre-binding configs migrate
-    /// silently.</summary>
+    /// <summary>FO push-to-talk binding (key OR joystick button, Prosim2FO process). The
+    /// flat fields of older files (pttKey, pttJoystick…) are moved here by settings
+    /// version 5.</summary>
     public PttBindingOptions PttBinding { get; set; } = new();
 
     /// <summary>ATC-mute binding — same shape; while held the FO ignores everything.</summary>
@@ -413,32 +413,6 @@ public sealed class SpeechOptions : IOptionSection
     /// needed on the sim PC.</summary>
     [OptionField(FieldKind.Select, "speechSettings.listening.atcMuteSource", Choices = "pttSwitch")]
     public string AtcMuteSource { get; set; } = "none";
-
-    /// <summary>LEGACY push-to-talk key (pre-binding configs): a virtual-key name ("F12",
-    /// "RightCtrl", "Space", a letter) or a decimal VK code; empty disables keyboard PTT.
-    /// Ignored once <see cref="PttBinding"/> is set.</summary>
-    public string PttKey { get; set; } = "";
-
-    /// <summary>Joystick PTT: winmm joystick id (0–15) and button index (0–31); a null button
-    /// (or no device) disables joystick PTT.</summary>
-    public int? PttJoystickDevice { get; set; }
-    public int? PttJoystickButton { get; set; }
-
-    /// <summary>Product name of the FO PTT joystick. When set it wins over the numeric id —
-    /// winmm ids shuffle when devices are re-plugged, product names don't. Matched on prefix
-    /// both ways (winmm truncates names to 31 chars).</summary>
-    public string PttJoystickDeviceName { get; set; } = "";
-
-    /// <summary>ATC push-to-talk key — while held, the FO stops listening (a suppression, not
-    /// a mode change); empty disables.</summary>
-    public string AtcMuteKey { get; set; } = "";
-
-    /// <summary>ATC-mute joystick binding — for pilots whose ATC transmit is a stick/yoke
-    /// button rather than a key. Same semantics as the key: while the button is held the FO
-    /// ignores everything it hears. Same id/name/button rules as the FO PTT binding.</summary>
-    public int? AtcMuteJoystickDevice { get; set; }
-    public int? AtcMuteJoystickButton { get; set; }
-    public string AtcMuteJoystickDeviceName { get; set; } = "";
 
     /// <summary>"pushToTalk" (default) or "continuous" — continuous listens whenever a window
     /// is open, no PTT needed.</summary>

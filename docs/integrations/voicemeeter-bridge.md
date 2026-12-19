@@ -77,7 +77,7 @@ appears in the log or the wire trace (the hello frame is traced with the token r
 | Field | Meaning |
 |---|---|
 | `agents[]` | One VoicemeeterBridge per entry (#178). `name` is the identity the mapping rows and the status card use (compared trimmed, case-insensitively; the page keeps names unique). `enabled: false` keeps the block without a socket. `panelStrips` / `panelBuses` are 0-based indices shown on the Status card (the page offers them as tick boxes by name once connected). |
-| `host` / `port` / `token` / `panelStrips` / `panelBuses` **at section level** | **Legacy (pre-#178).** Still honoured while `agents` is empty: they run as one agent named `Mixer PC`. The Audio page lifts them into `agents[0]` on its first visit and clears them; a mapping row without an `agent` means "the first agent", so nothing else needs rewriting. The section-level `token` stays a registered secret (`mixer:token`) for one release. |
+| `host` / `port` / `token` / `panelStrips` / `panelBuses` **at section level** | **Removed in 1.0.0-rc.20 (pre-#178 names).** Settings version 5 (`RetiredFieldsMigration`) moves them into `agents[0]`, an agent named `Mixer PC`, when the app starts, and removes them from the file; when `agents` has a row already they are dropped with an INFO line. A mapping row without an `agent` means "the first agent", so nothing else needs rewriting. Before rc.20 the app read them while `agents` was empty and the Audio page moved them on its first visit. |
 | `acp` | `captain`, `firstOfficer` or `observer` — which audio panel the channel is read from. The knob is `system.analog.A_ASP{,2,3}_<CH>_VOLUME` (0–1024), the push-button `system.switches.S_ASP{,2,3}_<CH>_REC_LATCH` (1 = open), the same catalog refs the local backends use (`AcpDataRefCatalog`). |
 | `channel` | `vhf1`, `vhf2`, `vhf3`, `hf1`, `hf2`, `intercom`, `cabin`, `pa`, or `loudspeaker` (captain / first officer only — the cockpit LOUD SPEAKER dial, no push-button). |
 | `agent` | The `name` of the agent whose strip the row drives. Empty = the first agent (every row written before #178). A name no block carries shows `no_agent` in the row's Live column and sends nothing; a block that is off shows `agent_off`. |
@@ -85,8 +85,7 @@ appears in the log or the wire trace (the hello frame is traced with the token r
 | `useLatch` | Drive the target's `Mute` from the REC push-button (latch 0 → Mute 1). Off: the mute is never written. The loudspeaker dial mutes fully down (bottom 1 % of travel) instead. |
 | `gainMinDb` / `gainMaxDb` | Section-wide knob → `Gain` span for every agent, default −60 … +12 dB like the local VoiceMeeter backend (0 dB near 83 % of the knob). |
 
-Secret paths: `mixer:agents:*:token` (one per list entry, like the notification targets) and
-the legacy `mixer:token`.
+Secret path: `mixer:agents:*:token` (one per list entry, like the notification targets).
 
 Parameters written: `Strip[n].Gain` / `Bus[n].Gain` and, with `useLatch`, `Strip[n].Mute` / `Bus[n].Mute`.
 
@@ -114,8 +113,8 @@ Rules the mapping layer follows:
 ## How the clients are run
 
 `MixerClientHost` (Audio project, the app's `IMixerClients`) is the one hosted service: on
-every options change it reconciles the running `MixerClient`s against `EffectiveAgents()`
-(the list, or the legacy fields as one agent) — a block that vanished, was switched off or
+every options change it reconciles the running `MixerClient`s against `mixer.agents`
+— a block that vanished, was switched off or
 changed host/port/token is cancelled and disposed, a new or changed one gets a fresh client.
 Each `MixerClient` is a plain per-agent session object (connect → hello → welcome, receive
 loop, watch replay, set/result correlation, backoff) and publishes its own entry into the

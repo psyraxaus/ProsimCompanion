@@ -408,13 +408,9 @@ public sealed class GsxOptions : IOptionSection, IOptionNormalize
     [OptionField(FieldKind.Bool, "gsxSettings.equipment.place")]
     public bool AutoGroundEquipment { get; set; } = true;
 
-    /// <summary>Also place/remove preconditioned air with the ground equipment (legacy bool —
-    /// superseded by <see cref="PcaMode"/> and only consulted when that is empty).</summary>
-    public bool AutoPca { get; set; }
-
     /// <summary>PCA tri-state (predecessor ConnectPca): "never" | "always" | "onlyJetway"
-    /// (place only at jetway stands, detected from GSX's jetway availability). Empty falls
-    /// back to the legacy <see cref="AutoPca"/> bool.</summary>
+    /// (place only at jetway stands, detected from GSX's jetway availability). Empty means
+    /// "never" (the old <c>autoPca</c> bool is moved here by settings version 5).</summary>
     [OptionField(FieldKind.Select, "gsxSettings.equipment.pca", Choices = "pcaMode")]
     public string PcaMode { get; set; } = "";
 

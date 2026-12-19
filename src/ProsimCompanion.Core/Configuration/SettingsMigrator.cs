@@ -14,7 +14,7 @@ namespace ProsimCompanion.Core.Configuration;
 public static class SettingsMigrator
 {
     /// <summary>Version written by this build. Bump only alongside a new migration step.</summary>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     private const string VersionKey = "configVersion";
 
@@ -23,14 +23,18 @@ public static class SettingsMigrator
     /// unversioned files are treated as version 0. No write occurs when already current.
     /// </summary>
     /// <returns>The version the file was at before migration.</returns>
-    public static int Migrate(JsonSettingsFile file)
-        => Migrate(file, Path.Combine(AppContext.BaseDirectory, LegacyRotationsFolderName), Directory.Exists);
+    /// <param name="file">The settings file.</param>
+    /// <param name="notes">Gets one line for each old value that a step moved or dropped. The
+    /// logger does not exist yet when this runs, so the caller writes the lines (INFO).</param>
+    public static int Migrate(JsonSettingsFile file, ICollection<string>? notes = null)
+        => Migrate(file, Path.Combine(AppContext.BaseDirectory, LegacyRotationsFolderName), Directory.Exists, notes);
 
     /// <summary>Testable core of <see cref="Migrate(JsonSettingsFile)"/>: the v3 step must
     /// know whether the pre-2026-10-13 rotations folder under the exe is really there.</summary>
     /// <param name="legacyRotationsFolder">Full path of the old "rotations" folder under the exe.</param>
     /// <param name="directoryExists">The probe for it (Directory.Exists in production).</param>
-    public static int Migrate(JsonSettingsFile file, string legacyRotationsFolder, Func<string, bool> directoryExists)
+    /// <param name="notes">Gets one line for each old value that a step moved or dropped.</param>
+    public static int Migrate(JsonSettingsFile file, string legacyRotationsFolder, Func<string, bool> directoryExists, ICollection<string>? notes = null)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(legacyRotationsFolder);
@@ -40,6 +44,11 @@ public static class SettingsMigrator
         if (foundVersion >= CurrentVersion)
         {
             return foundVersion;
+        }
+
+        if (foundVersion < 5)
+        {
+            KeepTheFileOfBeforeVersion5(file.Path, notes);
         }
 
         file.Update(root =>
@@ -67,11 +76,53 @@ public static class SettingsMigrator
                 version = 4;
             }
 
+            if (version < 5)
+            {
+                RetiredFieldsMigration.Apply(root, notes ?? []);
+                version = 5;
+            }
+
             _ = version;
             root[VersionKey] = CurrentVersion;
         });
 
         return foundVersion;
+    }
+
+    /// <summary>The name part of the copy that is made before the version 5 step.</summary>
+    public const string Version4BackupSuffix = ".v4.bak";
+
+    /// <summary>
+    /// Version 5 removes 18 old names from the file (<see cref="RetiredFieldsMigration"/>). The
+    /// file as it was is copied one time to <c>settings.json.v4.bak</c> beside it, so a pilot
+    /// (or a support ticket) can see the old values. A copy that is there already is kept: a
+    /// second upgrade must not replace the first backup. The secrets in it are in the same
+    /// form as in the file. A copy that cannot be made does not stop the start.
+    /// </summary>
+    private static void KeepTheFileOfBeforeVersion5(string path, ICollection<string>? notes)
+    {
+        if (!File.Exists(path))
+        {
+            return; // a new installation: nothing to keep
+        }
+
+        var name = Path.GetFileName(path) + Version4BackupSuffix;
+        try
+        {
+            var backup = path + Version4BackupSuffix;
+            if (File.Exists(backup))
+            {
+                notes?.Add($"the settings file of before this version is in {name} (it was there already, not written again)");
+                return;
+            }
+
+            File.Copy(path, backup);
+            notes?.Add($"the settings file of before this version is kept as {name}, in the same folder");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            notes?.Add($"the backup {name} could not be written ({ex.GetType().Name}); the settings are migrated without it");
+        }
     }
 
     private const string LegacyRotationsFolderName = "rotations";

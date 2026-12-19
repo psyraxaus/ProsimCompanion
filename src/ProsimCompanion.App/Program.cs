@@ -46,7 +46,8 @@ public static class Program
         var settingsPath = Path.Combine(AppContext.BaseDirectory, "config", "settings.json");
         var settingsFile = new JsonSettingsFile(settingsPath);
         EnsureAccessToken(settingsFile);
-        var previousVersion = SettingsMigrator.Migrate(settingsFile);
+        var migrationNotes = new List<string>(); // the logger does not exist yet: written below
+        var previousVersion = SettingsMigrator.Migrate(settingsFile, migrationNotes);
 
         // The level switches and buffer exist before the logger so every line — including
         // startup — flows through them; settings changes retune the switches live.
@@ -84,6 +85,10 @@ public static class Program
                     "Settings migrated from version {From} to {To}",
                     previousVersion,
                     SettingsMigrator.CurrentVersion);
+                foreach (var note in migrationNotes)
+                {
+                    Log.Information("Settings migration: {Note:l}", note);
+                }
             }
 
             // One-shot upgrade of a settings file that still holds a plain API key / token

@@ -15,25 +15,6 @@ public enum ProcedureSourceMode
     FlightJson,
 }
 
-/// <summary>Wake-on-LAN for the self-hosted LLM box (Prosim2FO parity). The app can only
-/// SEND the magic packet — WoL must already be enabled in the target's BIOS/UEFI and NIC
-/// driver (one-time manual setup), and the target needs wired Ethernet on this subnet
-/// (directed broadcasts don't cross routers; WoL over WiFi is unreliable).</summary>
-public sealed class WakeOnLanOptions
-{
-    /// <summary>Send a magic packet at startup to power on the host.</summary>
-    public bool Enabled { get; set; }
-
-    /// <summary>Target NIC MAC address; ':' or '-' separators (or none).</summary>
-    public string MacAddress { get; set; } = "";
-
-    /// <summary>"255.255.255.255" or the subnet broadcast, e.g. "192.168.1.255".</summary>
-    public string BroadcastAddress { get; set; } = "255.255.255.255";
-
-    /// <summary>UDP port for the magic packet (conventionally 9, the discard port).</summary>
-    public int Port { get; set; } = 9;
-}
-
 /// <summary>Optional ProSim FMS dataref names for the per-field FMS procedure tier — blank
 /// means that field is unavailable from a dedicated dataref (the flightPlanXml parse still
 /// applies). Kept configurable because these names vary across ProSim builds.</summary>
@@ -141,12 +122,6 @@ public sealed class BriefingOptions : IOptionSection
     /// acceleration altitude).</summary>
     [OptionField(FieldKind.Number, "speechSettings.briefing.emergency.thrustReductionAlt", Suffix = "ft", Min = "400", DependsOn = "TakeoffEmergencyBrief", Advanced = true)]
     public int ThrustReductionAltitudeFt { get; set; } = 1500;
-
-    /// <summary>LEGACY (superseded 2026-10-08 by the <c>wakeOnLan.targets</c> list,
-    /// <see cref="WakeTargetsOptions"/>): the single LLM-host magic packet. Still honoured at
-    /// startup while enabled; the Setup page moves it into the list on its first visit and
-    /// switches this off. Kept so an older settings.json keeps waking its PC.</summary>
-    public WakeOnLanOptions LlmWakeOnLan { get; set; } = new();
 
     // ---- Interactive minima capture (arrival-brief sub-dialogue) ----
 

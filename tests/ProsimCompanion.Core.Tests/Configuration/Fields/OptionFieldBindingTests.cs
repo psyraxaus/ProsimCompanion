@@ -47,7 +47,7 @@ public sealed class OptionFieldBindingTests
 
     [Fact]
     public void For_ThrowsForAPropertyWithoutADescription()
-        => Assert.Throws<InvalidOperationException>(() => Bind<SpeechOptions>(o => o.PttKey));
+        => Assert.Throws<InvalidOperationException>(() => Bind<SpeechOptions>(o => o.PttBinding));
 
     [Fact]
     public void Set_CoercesDropdownText_ToEnumIntAndDouble()
@@ -143,7 +143,7 @@ public sealed class OptionFieldBindingTests
         Assert.NotNull(upper);
         Assert.Equal(FieldKind.RangeUpper, upper!.Kind);
         Assert.Equal(nameof(GsxOptions.ChockDelayMinSec), upper.Spec.RangeStart);
-        Assert.Null(OptionFieldCatalog.Describe(typeof(SpeechOptions).GetProperty(nameof(SpeechOptions.PttKey))!));
+        Assert.Null(OptionFieldCatalog.Describe(typeof(SpeechOptions).GetProperty(nameof(SpeechOptions.PttBinding))!));
         Assert.Contains(OptionFieldCatalog.Describe(typeof(SpeechOptions)), d => d.Property.Name == nameof(SpeechOptions.Volume));
     }
 }

@@ -55,13 +55,13 @@ public sealed class OptionFieldNormalizerTests
     [Fact]
     public void Apply_LeavesUndescribedAndNoneTexts_Alone()
     {
-        var speech = new SpeechOptions { PttKey = "  F12 ", AsrHallucinationPhrases = [" thank you "] };
+        var speech = new SpeechOptions { PttBinding = { Key = "  F12 " }, AsrHallucinationPhrases = [" thank you "] };
         var groundCrew = new GroundCrewOptions { HailReplyText = "  Go ahead  " };
 
         OptionFieldNormalizer.Apply(speech);
         OptionFieldNormalizer.Apply(groundCrew);
 
-        Assert.Equal("  F12 ", speech.PttKey);
+        Assert.Equal("  F12 ", speech.PttBinding.Key);
         Assert.Equal(" thank you ", speech.AsrHallucinationPhrases[0]);
         Assert.Equal("  Go ahead  ", groundCrew.HailReplyText); // spoken wording saves as typed
     }

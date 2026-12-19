@@ -1973,7 +1973,6 @@
         {
             ProviderTab = "elevenlabs";
         }
-        SpeechPageRules.MigrateLegacyBindings(_speech.Value);
         _captureDevices = DeviceCatalog.GetCaptureDeviceNames();
         _renderDevices = DeviceCatalog.GetRenderDeviceNames();
         _joysticks = PttCapture.GetJoysticks(); // the cached list — a page load never probes winmm (2026-10-11 crash)
@@ -1992,11 +1991,6 @@
     /// is never mutated here — the JSON-edited dictionary stays unchanged, so the diff never
     /// writes it.</summary>
     protected override void OnBeforeSave() => SpeechPageRules.BeforeSave(_speech.Value, _sop.Value);
-
-    protected override void OnDiscarded()
-        // Reload re-clones from the live options, which may still carry only the legacy flat
-        // PTT fields — re-synthesize so the bindings keep displaying after a discard.
-        => SpeechPageRules.MigrateLegacyBindings(_speech.Value);
 
     public override void Dispose()
     {

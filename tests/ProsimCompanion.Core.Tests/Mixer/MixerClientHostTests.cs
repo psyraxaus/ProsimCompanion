@@ -130,16 +130,14 @@ public sealed class MixerClientHostTests
     }
 
     [Fact]
-    public async Task LegacyFlatFields_RunOneClient_NamedMixerPc()
+    public async Task TheAgentOfAnOlderFile_AsTheMigrationWritesIt_RunsOneClient_NamedMixerPc()
     {
         await using var pc = new FakeBridgeServer { Token = "legacy" };
         pc.Start();
         await using var fixture = await HostFixture.StartAsync(new MixerOptions
         {
             Enabled = true,
-            Host = "127.0.0.1",
-            Port = pc.Port,
-            Token = "legacy",
+            Agents = [new MixerAgentOptions { Name = MixerAgentOptions.LegacyName, Enabled = true, Host = "127.0.0.1", Port = pc.Port, Token = "legacy" }],
             ReconnectDelayMs = 200,
             ReconnectMaxDelayMs = 200,
         });
