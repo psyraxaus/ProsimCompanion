@@ -28,6 +28,9 @@
 
 @if (CurrentSection == "units")
 {
+    @* The cards above these two (theme, language, header) apply at once; these two are a
+       draft with the Save bar. The line says so (owner note for B8, 2026-12-19). *@
+    <p class="field-hint saves-with-bar">@T["appSettings.display.savesWithBar"]</p>
     <Section Title="@T["appSettings.display.title"]">
         <OptionField Draft="_webUi" For="o => o.UnitSource" />
         <OptionField Draft="_webUi" For="o => o.Unit" />

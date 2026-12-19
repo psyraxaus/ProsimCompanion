@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "Avis de position de stationnement", "hint": "Le First Officer te prévient quand GSX ne reconnaît pas la position de stationnement." },
       "droppedCall": { "label": "Avis d'appel perdu", "hint": "Le First Officer te prévient quand le sol n'a pas pris un appel de service." }
     },
-    "voicesGround": { "title": "Équipe au sol", "hint": "Appels de l'équipe au sol sur l'interphone", "moreBefore": "Texte, interphone et tour extérieur :", "moreLink": "Crew & Company → Équipe au sol" },
-    "voicesCabin": { "title": "Équipage de cabine", "hint": "Les comptes rendus de services au sol du chef de cabine", "moreBefore": "Tous les réglages de l'équipage de cabine :", "moreLink": "Crew & Company → Équipage de cabine" },
+    "voicesCabin": { "hint": "Les comptes rendus de services au sol du chef de cabine" },
     "voicesFo": { "title": "Avis du First Officer", "hint": "Ce que le First Officer te dit sur GSX sans que tu le demandes" },
-    "voicesQuestions": { "title": "Questions", "hint": "Elles demandent ta réponse, donc l'interrupteur principal ne les arrête pas. Désactivé : le menu de GSX t'attend." },
     "beaconDelays": {
       "title": "Délais de la séquence beacon",
       "hint": "Attentes aléatoires entre les étapes, pour le réalisme",

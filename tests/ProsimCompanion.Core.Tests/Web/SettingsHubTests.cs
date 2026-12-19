@@ -98,7 +98,7 @@ public sealed partial class SettingsHubTests
         foreach (var group in SettingsNav.Groups)
         {
             var labels = group.Items
-                .Select(i => i.PrefixTextId is null ? english[i.LabelTextId] : english[i.PrefixTextId] + " · " + english[i.LabelTextId])
+                .Select(i => english[i.LabelTextId])
                 .ToList();
             Assert.True(labels.Count == labels.Distinct(StringComparer.OrdinalIgnoreCase).Count(), group.Key + ": " + string.Join(", ", labels));
         }
@@ -415,6 +415,23 @@ public sealed partial class SettingsHubTests
 
         Assert.True(problems.Count == 0, string.Join('\n', problems));
         Assert.All(SettingsNav.AllItems, i => Assert.DoesNotContain("@page", File.ReadAllText(Path.Combine(web, "Pages", i.Component.Name + ".razor")), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EveryRailNameOfThePack_IsAGroupOrAPage()
+    {
+        // B8 removed 37 names of pages that are gone; a name that no group and no page uses
+        // is a text that seven languages carry for nothing.
+        var used = SettingsNav.Groups.Select(g => g.LabelTextId)
+            .Concat(SettingsNav.AllItems.Select(i => i.LabelTextId))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var unused = English().Strings.Keys
+            .Where(id => id.StartsWith("settings.nav.", StringComparison.Ordinal) && !used.Contains(id))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(unused.Count == 0, "Rail names that no group and no page uses:\n" + string.Join('\n', unused));
     }
 
     // ---- SettingsSearch ----

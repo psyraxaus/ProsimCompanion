@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "駐機位置のアドバイザリー", "hint": "GSX が駐機位置を認識しないとき、First Officer が知らせます。" },
       "droppedCall": { "label": "コール不達のアドバイザリー", "hint": "地上がサービスコールを受け取らなかったとき、First Officer が知らせます。" }
     },
-    "voicesGround": { "title": "地上クルー", "hint": "インターホンでの地上クルーからのコール", "moreBefore": "文言、インターホン、ウォークアラウンドの設定：", "moreLink": "Crew & Company → 地上クルー" },
-    "voicesCabin": { "title": "客室乗務員", "hint": "パーサーの地上サービス報告", "moreBefore": "客室乗務員のすべての設定：", "moreLink": "Crew & Company → 客室乗務員" },
+    "voicesCabin": { "hint": "パーサーの地上サービス報告" },
     "voicesFo": { "title": "First Officer のアドバイザリー", "hint": "First Officer が GSX について自発的に伝える内容" },
-    "voicesQuestions": { "title": "質問", "hint": "回答が必要なため、マスタースイッチでは止まりません。オフ：GSX のメニューがあなたを待ちます。" },
     "beaconDelays": {
       "title": "ビーコンシーケンスの遅延",
       "hint": "リアリティのための、ステップ間のランダムな待ち時間",

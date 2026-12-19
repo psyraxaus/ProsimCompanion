@@ -483,7 +483,6 @@
       "hint": "Hail the ground crew and hear their calls",
       "enabled": { "label": "Ground crew voices", "hint": "The ground crew answers your hail and calls the flight deck." },
       "allVoicesBefore": "One switch silences every ground-service voice:",
-      "allVoicesLink": "Ground Services → Voices",
       "pushbackCrew": {
         "title": "Pushback Crew",
         "hint": "The ramp agent talks the push through on the interphone",
@@ -1007,7 +1006,7 @@
         "more": "Only a gate that differs from the departure stand and appears from the climb onward counts. A gate you set yourself on the OFP page always wins. After landing the gate goes to GSX straight away. Off by default: the ATC pick may not exist in the loaded scenery."
       },
       "handover": {
-        "title": "Comms hand-over",
+        "title": "Radio Hand-over",
         "hint": "Who works the radios in each phase: you or the SayIntentions copilot",
         "enabled": {
           "label": "Hand the radios over by flight phase",
@@ -1425,8 +1424,6 @@
         "contract": "The request and the answer format are in docs/integrations/airport-extras.md."
       },
       "llm": {
-        "title": "LLM Styling",
-        "hint": "One language model for the briefing and debrief prose",
         "enabledHint": "Off: plain templates only. Nothing leaves this PC.",
         "stream": {
           "label": "Speak while the model writes",
@@ -1590,10 +1587,6 @@
         "vloUp": {
           "label": "Gear retraction (VLO up)",
           "hint": "\"Gear up\" is refused above this speed. 0 turns the check off."
-        },
-        "stillDown": {
-          "label": "Gear still down reminder",
-          "hint": "The FO says \"gear still down\" when you climb with the gear down."
         },
         "upBy": {
           "label": "Gear up by",

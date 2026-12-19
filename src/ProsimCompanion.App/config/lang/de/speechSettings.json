@@ -483,7 +483,6 @@
       "hint": "Die Bodencrew anrufen und ihre Rufe hören",
       "enabled": { "label": "Stimmen der Bodencrew", "hint": "Die Bodencrew antwortet auf deinen Ruf und ruft das Cockpit." },
       "allVoicesBefore": "Ein Schalter schaltet alle Stimmen der Bodendienste stumm:",
-      "allVoicesLink": "Bodendienste → Stimmen",
       "pushbackCrew": {
         "title": "Pushback-Crew",
         "hint": "Der Rampenagent begleitet den Pushback über die Interphone",
@@ -1425,8 +1424,6 @@
         "contract": "Die Anfrage und das Antwortformat stehen in docs/integrations/airport-extras.md."
       },
       "llm": {
-        "title": "LLM-Stilisierung",
-        "hint": "Ein Sprachmodell für die Prosa von Briefing und Debriefing",
         "enabledHint": "Aus: nur schlichte Vorlagen. Nichts verlässt diesen PC.",
         "stream": {
           "label": "Sprechen, während das Modell schreibt",
@@ -1590,10 +1587,6 @@
         "vloUp": {
           "label": "Fahrwerk einfahren (VLO up)",
           "hint": "\"Gear up\" wird über dieser Geschwindigkeit verweigert. 0 schaltet die Prüfung ab."
-        },
-        "stillDown": {
-          "label": "Erinnerung Fahrwerk noch ausgefahren",
-          "hint": "Der FO sagt \"gear still down\", wenn du mit ausgefahrenem Fahrwerk steigst."
         },
         "upBy": {
           "label": "Fahrwerk eingefahren bis",

@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "Melding parkeerpositie", "hint": "De First Officer meldt het als GSX de parkeerpositie niet herkent." },
       "droppedCall": { "label": "Melding gemiste oproep", "hint": "De First Officer meldt het als de grond een dienstoproep niet heeft opgepakt." }
     },
-    "voicesGround": { "title": "Grondploeg", "hint": "Oproepen van de grondploeg via de interphone", "moreBefore": "Tekst, interphone en walkaround:", "moreLink": "Crew & Company → Grondploeg" },
-    "voicesCabin": { "title": "Cabinepersoneel", "hint": "De gronddienstmeldingen van de purser", "moreBefore": "Alle instellingen van het cabinepersoneel:", "moreLink": "Crew & Company → Cabinepersoneel" },
+    "voicesCabin": { "hint": "De gronddienstmeldingen van de purser" },
     "voicesFo": { "title": "Meldingen van de First Officer", "hint": "Wat de First Officer je ongevraagd over GSX vertelt" },
-    "voicesQuestions": { "title": "Vragen", "hint": "Deze hebben jouw antwoord nodig, dus de hoofdschakelaar stopt ze niet. Uit: het menu van GSX wacht op jou." },
     "beaconDelays": {
       "title": "Vertragingen van de beacon-sequentie",
       "hint": "Willekeurige wachttijden tussen de stappen, voor realisme",

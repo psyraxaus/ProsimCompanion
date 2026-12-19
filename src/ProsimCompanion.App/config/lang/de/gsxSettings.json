@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "Hinweis zur Parkposition", "hint": "Der First Officer sagt dir, wenn GSX die Parkposition nicht erkennt." },
       "droppedCall": { "label": "Hinweis auf verlorenen Ruf", "hint": "Der First Officer sagt dir, wenn der Boden einen Dienstruf nicht angenommen hat." }
     },
-    "voicesGround": { "title": "Bodencrew", "hint": "Rufe der Bodencrew über die Interphone", "moreBefore": "Wortlaut, Interphone und Walkaround:", "moreLink": "Crew & Company → Bodencrew" },
-    "voicesCabin": { "title": "Kabinencrew", "hint": "Die Bodendienst-Meldungen des Pursers", "moreBefore": "Alle Einstellungen der Kabinencrew:", "moreLink": "Crew & Company → Kabinencrew" },
+    "voicesCabin": { "hint": "Die Bodendienst-Meldungen des Pursers" },
     "voicesFo": { "title": "Hinweise des First Officers", "hint": "Was dir der First Officer ungefragt über GSX sagt" },
-    "voicesQuestions": { "title": "Fragen", "hint": "Diese brauchen deine Antwort, deshalb stoppt der Hauptschalter sie nicht. Aus: GSXs eigenes Menü wartet auf dich." },
     "beaconDelays": {
       "title": "Verzögerungen der Beacon-Sequenz",
       "hint": "Zufällige Wartezeiten zwischen den Schritten, für Realismus",

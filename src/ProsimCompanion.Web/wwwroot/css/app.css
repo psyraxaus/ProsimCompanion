@@ -653,6 +653,8 @@ split-flap { display: inline-flex; align-items: center; justify-content: center;
 }
 
 .field-hint { font-size: 12px; line-height: 1.35; color: var(--text-muted); font-weight: normal; }
+/* The line above the cards of Appearance & Units that are saved with the Save bar (rc.20, B8). */
+.saves-with-bar { margin: 4px 2px 0; }
 /* A path or URL in a hint has no break points: wrap it anywhere rather than run under the input. */
 .field-label .field-hint, .field-label .field-more-body { overflow-wrap: anywhere; }
 /* Failback hint under a secret field whose DPAPI value belongs to another PC/user. */

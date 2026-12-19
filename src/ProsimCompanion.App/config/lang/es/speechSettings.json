@@ -483,7 +483,6 @@
       "hint": "Llama al personal de tierra y escucha sus llamadas",
       "enabled": { "label": "Voces del personal de tierra", "hint": "El personal de tierra responde a tu llamada y llama a la cabina de vuelo." },
       "allVoicesBefore": "Un interruptor silencia todas las voces de los servicios de tierra:",
-      "allVoicesLink": "Servicios de tierra → Voces",
       "pushbackCrew": {
         "title": "Equipo de pushback",
         "hint": "El agente de rampa acompaña el pushback por el interfono",
@@ -1425,8 +1424,6 @@
         "contract": "La petición y el formato de la respuesta están en docs/integrations/airport-extras.md."
       },
       "llm": {
-        "title": "Estilo LLM",
-        "hint": "Un modelo de lenguaje para la prosa del briefing y del debriefing",
         "enabledHint": "Apagado: solo plantillas planas. Nada sale de este PC.",
         "stream": {
           "label": "Hablar mientras el modelo escribe",
@@ -1590,10 +1587,6 @@
         "vloUp": {
           "label": "Retracción del tren (VLO up)",
           "hint": "\"Gear up\" se rechaza por encima de esta velocidad. 0 apaga la comprobación."
-        },
-        "stillDown": {
-          "label": "Recordatorio de tren aún abajo",
-          "hint": "El FO dice \"gear still down\" cuando asciendes con el tren abajo."
         },
         "upBy": {
           "label": "Tren arriba antes de",

@@ -483,7 +483,6 @@
       "hint": "Appelle le personnel au sol et entends ses appels",
       "enabled": { "label": "Voix de l'équipe au sol", "hint": "L'équipe au sol répond à ton appel et appelle le poste de pilotage." },
       "allVoicesBefore": "Un seul interrupteur coupe toutes les voix des services au sol :",
-      "allVoicesLink": "Services au sol → Voix",
       "pushbackCrew": {
         "title": "Équipe de repoussage",
         "hint": "L'agent de piste commente le repoussage à l'interphone",
@@ -1425,8 +1424,6 @@
         "contract": "La requête et le format de la réponse sont dans docs/integrations/airport-extras.md."
       },
       "llm": {
-        "title": "Stylisation LLM",
-        "hint": "Un modèle de langage pour la prose du briefing et du débriefing",
         "enabledHint": "Désactivé : modèles bruts seulement. Rien ne quitte ce PC.",
         "stream": {
           "label": "Parler pendant que le modèle écrit",
@@ -1590,10 +1587,6 @@
         "vloUp": {
           "label": "Rentrée du train (VLO up)",
           "hint": "\"Gear up\" est refusé au-dessus de cette vitesse. 0 désactive la vérification."
-        },
-        "stillDown": {
-          "label": "Rappel train encore sorti",
-          "hint": "Le copilote dit \"gear still down\" quand tu montes train sorti."
         },
         "upBy": {
           "label": "Train rentré avant",

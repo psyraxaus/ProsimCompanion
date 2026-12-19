@@ -1,7 +1,5 @@
 {
   "setup": {
-    "pageTitle": "Configuration — ProsimCompanion",
-    "heading": "Configuration",
     "features": {
       "title": "Fonctions",
       "hint": "Un pilier désactivé garde ses pages, mais rien ne tourne",

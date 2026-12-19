@@ -483,7 +483,6 @@
       "hint": "Roep de grondcrew op en hoor hun oproepen",
       "enabled": { "label": "Stemmen van de grondploeg", "hint": "De grondploeg beantwoordt je oproep en roept de cockpit." },
       "allVoicesBefore": "Eén schakelaar zet alle stemmen van de gronddiensten uit:",
-      "allVoicesLink": "Gronddiensten → Stemmen",
       "pushbackCrew": {
         "title": "Pushbackploeg",
         "hint": "De platformmedewerker begeleidt de pushback over de interfoon",
@@ -1425,8 +1424,6 @@
         "contract": "Het verzoek en het antwoordformaat staan in docs/integrations/airport-extras.md."
       },
       "llm": {
-        "title": "LLM-stilering",
-        "hint": "Eén taalmodel voor de proza van briefing en debriefing",
         "enabledHint": "Uit: alleen kale sjablonen. Niets verlaat deze pc.",
         "stream": {
           "label": "Spreken terwijl het model schrijft",
@@ -1590,10 +1587,6 @@
         "vloUp": {
           "label": "Landingsgestel intrekken (VLO up)",
           "hint": "\"Gear up\" wordt boven deze snelheid geweigerd. 0 zet de controle uit."
-        },
-        "stillDown": {
-          "label": "Herinnering landingsgestel nog uit",
-          "hint": "De FO zegt \"gear still down\" wanneer je klimt met het landingsgestel uit."
         },
         "upBy": {
           "label": "Landingsgestel in vóór",

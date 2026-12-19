@@ -483,7 +483,6 @@
       "hint": "지상 승무원을 호출하고 그들의 호출을 듣습니다",
       "enabled": { "label": "지상 크루 음성", "hint": "지상 크루가 호출에 응답하고 조종실을 호출합니다." },
       "allVoicesBefore": "스위치 하나로 모든 지상 서비스 음성을 끕니다:",
-      "allVoicesLink": "지상 서비스 → 음성",
       "pushbackCrew": {
         "title": "푸시백 지상요원",
         "hint": "램프 요원이 인터폰으로 푸시백을 안내합니다",
@@ -1425,8 +1424,6 @@
         "contract": "요청과 응답 형식은 docs/integrations/airport-extras.md에 있습니다."
       },
       "llm": {
-        "title": "LLM 스타일링",
-        "hint": "브리핑과 디브리핑 문장을 위한 하나의 언어 모델",
         "enabledHint": "꺼짐: 일반 템플릿만. 이 PC를 떠나는 것이 없습니다.",
         "stream": {
           "label": "모델이 쓰는 동안 말하기",
@@ -1590,10 +1587,6 @@
         "vloUp": {
           "label": "기어 접기 (VLO up)",
           "hint": "이 속도 위에서는 \"Gear up\"이 거부됩니다. 0이면 점검 꺼짐."
-        },
-        "stillDown": {
-          "label": "기어 아직 다운 알림",
-          "hint": "기어 다운 상태로 상승하면 FO가 \"gear still down\"이라고 말합니다."
         },
         "upBy": {
           "label": "기어 업 기준 고도",

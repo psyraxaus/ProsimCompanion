@@ -330,7 +330,7 @@ public sealed partial class SettingsPagesRenderTests
     /// <summary>Radio &amp; ATC (B5): three pages of the speech component, each with its own card.</summary>
     [Theory]
     [InlineData("sayIntentions", "Link &amp; Frequency Monitor", "Wrong-frequency report")]
-    [InlineData("handover", "Comms hand-over", "Hand the radios over by flight phase")]
+    [InlineData("handover", "Radio Hand-over", "Hand the radios over by flight phase")]
     [InlineData("foRadios", "First Officer Works the Radios", "Tune COM1 on a hand-off")]
     public async Task RadioPages_EachHasItsOwnCard(string section, string card, string field)
     {

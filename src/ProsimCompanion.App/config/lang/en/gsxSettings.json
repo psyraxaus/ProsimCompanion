@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "Parking position advisory", "hint": "The First Officer tells you when GSX does not recognise the parking position." },
       "droppedCall": { "label": "Dropped call advisory", "hint": "The First Officer tells you when ground did not pick up a service call." }
     },
-    "voicesGround": { "title": "Ground Crew", "hint": "Calls from the ground crew on the interphone", "moreBefore": "Wording, interphone and walkaround settings:", "moreLink": "Crew & Company → Ground Crew" },
-    "voicesCabin": { "title": "Cabin Crew", "hint": "The purser's ground-service reports", "moreBefore": "All cabin crew settings:", "moreLink": "Crew & Company → Cabin Crew" },
+    "voicesCabin": { "hint": "The purser's ground-service reports" },
     "voicesFo": { "title": "First Officer Advisories", "hint": "What the First Officer tells you about GSX without being asked" },
-    "voicesQuestions": { "title": "Questions", "hint": "These need your answer, so the master switch does not stop them. Off: GSX's own menu waits for you." },
     "beaconDelays": {
       "title": "Beacon Sequence Delays",
       "hint": "Random waits between the steps, for realism",

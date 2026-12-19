@@ -174,7 +174,7 @@
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(item);
-        return item.PrefixTextId is null ? text[item.LabelTextId].Value : $"{text[item.PrefixTextId].Value} · {text[item.LabelTextId].Value}";
+        return text[item.LabelTextId].Value;
     }
 
     private string Language => (T as UiText)?.Language ?? LanguagePackCatalog.DefaultCode;

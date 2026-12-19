@@ -261,6 +261,7 @@ public static class SettingsSearch
         ["settings/before-flight/loadsheet"] = ["Display & Flight Data"],
         ["settings/before-flight/company"] = ["Company & Debrief"],
         ["settings/radio/link"] = ["SayIntentions"],
+        ["settings/ground/voices"] = ["Ground Voices & Questions"],
         ["settings/hardware/audio"] = ["Audio Control Status", "Remote Mixer", "Housekeeping"],
         ["settings/hardware/cockpit"] = ["Cockpit Switches", "vJoy relay"],
         ["settings/diagnostics/logs"] = ["Logs"],
@@ -268,6 +269,9 @@ public static class SettingsSearch
         // Cards
         ["speechSettings.sayIntentions"] = ["SayIntentions"],
         ["languageModel.server"] = ["LLM Styling"],
+        ["appSettings.display"] = ["Display"],
+        ["appSettings.aircraftLimits"] = ["Aircraft limits"],
+        ["speechSettings.sayIntentions.handover"] = ["Comms hand-over"],
         ["speechSettings.sayIntentions.foRadios"] = ["FO works the radios"],
         ["audioSettings.coreAudio.mappings"] = ["App Mappings"],
         ["audioSettings.coreAudio.blacklist"] = ["Device Blacklist"],
@@ -280,10 +284,7 @@ public static class SettingsSearch
     /// <summary>Blocks that are shared wording or choice lists, not a card — never a hit.</summary>
     private static readonly HashSet<string> SkippedBlocks = new(StringComparer.Ordinal)
     {
-        "speechSettings.common", "speechSettings.options", "gsxSettings.options", "setup.pageTitle",
-        // The three cards that showed crew switches a second time on Ground Services → Voices
-        // (removed in rc.20, B3). Their texts stay in the packs until B8.
-        "gsxSettings.voicesGround", "gsxSettings.voicesCabin", "gsxSettings.voicesQuestions",
+        "speechSettings.common", "speechSettings.options", "gsxSettings.options",
     };
 
     /// <summary>Builds the index over one language's strings (ids are <c>root.block.rest</c>).</summary>
@@ -299,8 +300,7 @@ public static class SettingsSearch
             entries.Add(new SettingsSearchEntry(group, null, groupLabel, group.Href, groupLabel.ToLowerInvariant(), true, Names: groupLabel.ToLowerInvariant()));
             foreach (var item in group.Items)
             {
-                var own = Text(strings, item.LabelTextId, item.Label);
-                var label = item.PrefixTextId is null ? own : $"{Text(strings, item.PrefixTextId, "")} · {own}";
+                var label = Text(strings, item.LabelTextId, item.Label);
                 var names = NamesOf(label, item.Href);
                 entries.Add(new SettingsSearchEntry(group, item, label, item.Href, names, true, Names: names));
             }

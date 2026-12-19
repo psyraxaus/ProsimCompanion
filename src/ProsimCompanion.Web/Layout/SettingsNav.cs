@@ -34,10 +34,6 @@ public sealed record SettingsNavItem(string Key, string Label, string Href)
     /// <summary>The feature switch this page depends on ("gsx", "speech", "audio"), or null.
     /// The layout shows one line while that feature is off.</summary>
     public string? Pillar { get; init; }
-
-    /// <summary>Text id of a name shown before the label ("Audio Control · Status"), for a
-    /// page whose own label says too little in a mixed group; null for most pages.</summary>
-    public string? PrefixTextId { get; init; }
 }
 
 /// <summary>One group of the settings rail. The rail shows a group's pages only while one of
@@ -73,7 +69,7 @@ public static class SettingsNav
     public const string HubHref = "settings";
 
     private static SettingsNavItem Page<TComponent>(string group, string page, string label, string labelTextId, string oldHref,
-        string? section = null, string? pillar = null, string? prefixTextId = null)
+        string? section = null, string? pillar = null)
         => new(page, label, $"settings/{group}/{page}")
         {
             LabelTextId = labelTextId,
@@ -81,7 +77,6 @@ public static class SettingsNav
             Section = section,
             OldHref = oldHref,
             Pillar = pillar,
-            PrefixTextId = prefixTextId,
         };
 
     private static SettingsNavItem Gsx(string section, string label)
@@ -135,7 +130,7 @@ public static class SettingsNav
             Gsx("arrival", "Arrival"),
             // The master switch for every ground-service voice (2026-11-14) and the First
             // Officer's advisories; a crew's own switches are on that crew's page.
-            GsxPage("voices", "Ground Voices & Questions", "settings.nav.gsx.voicesQuestions", "voices"),
+            GsxPage("voices", "Ground Voices", "settings.nav.gsx.voicesQuestions", "voices"),
         ]),
         new("flightDeck", "Flight Deck",
         [

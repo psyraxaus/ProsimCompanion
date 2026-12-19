@@ -1,7 +1,5 @@
 {
   "setup": {
-    "pageTitle": "セットアップ — ProsimCompanion",
-    "heading": "セットアップ",
     "features": {
       "title": "機能",
       "hint": "オフにした機能はページは残りますが、何も動作しません",

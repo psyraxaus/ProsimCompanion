@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "주기 위치 안내", "hint": "GSX가 주기 위치를 인식하지 못하면 First Officer가 알려 줍니다." },
       "droppedCall": { "label": "호출 누락 안내", "hint": "지상이 서비스 호출을 받지 못하면 First Officer가 알려 줍니다." }
     },
-    "voicesGround": { "title": "지상 크루", "hint": "인터폰으로 오는 지상 크루의 호출", "moreBefore": "문구, 인터폰, 외부 점검 설정:", "moreLink": "Crew & Company → 지상 크루" },
-    "voicesCabin": { "title": "객실 승무원", "hint": "사무장의 지상 서비스 보고", "moreBefore": "객실 승무원의 모든 설정:", "moreLink": "Crew & Company → 객실 승무원" },
+    "voicesCabin": { "hint": "사무장의 지상 서비스 보고" },
     "voicesFo": { "title": "First Officer 안내", "hint": "First Officer가 묻지 않아도 GSX에 대해 알려 주는 내용" },
-    "voicesQuestions": { "title": "질문", "hint": "답이 필요하므로 마스터 스위치로 멈추지 않습니다. 끔: GSX 메뉴가 사용자를 기다립니다." },
     "beaconDelays": {
       "title": "비컨 시퀀스 지연",
       "hint": "사실감을 위한 단계 사이의 무작위 대기",

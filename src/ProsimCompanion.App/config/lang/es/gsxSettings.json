@@ -191,10 +191,8 @@
       "parkingConflict": { "label": "Aviso de posición de estacionamiento", "hint": "El First Officer te avisa cuando GSX no reconoce la posición de estacionamiento." },
       "droppedCall": { "label": "Aviso de llamada perdida", "hint": "El First Officer te avisa cuando tierra no atendió una llamada de servicio." }
     },
-    "voicesGround": { "title": "Personal de tierra", "hint": "Llamadas del personal de tierra por el interfono", "moreBefore": "Texto, interfono y walkaround:", "moreLink": "Crew & Company → Personal de tierra" },
-    "voicesCabin": { "title": "Tripulación de cabina", "hint": "Los informes de servicios de tierra del sobrecargo", "moreBefore": "Todos los ajustes de la tripulación de cabina:", "moreLink": "Crew & Company → Tripulación de cabina" },
+    "voicesCabin": { "hint": "Los informes de servicios de tierra del sobrecargo" },
     "voicesFo": { "title": "Avisos del First Officer", "hint": "Lo que el First Officer te dice sobre GSX sin que lo pidas" },
-    "voicesQuestions": { "title": "Preguntas", "hint": "Necesitan tu respuesta, por eso el interruptor principal no las detiene. Desactivado: el menú de GSX te espera." },
     "beaconDelays": {
       "title": "Retardos de la secuencia de beacon",
       "hint": "Esperas aleatorias entre los pasos, por realismo",

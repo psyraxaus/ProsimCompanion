@@ -1,7 +1,5 @@
 {
   "setup": {
-    "pageTitle": "설정 마법사 — ProsimCompanion",
-    "heading": "설정 마법사",
     "features": {
       "title": "기능",
       "hint": "꺼진 기능은 페이지는 남지만 아무것도 실행되지 않습니다",
