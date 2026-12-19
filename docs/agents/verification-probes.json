@@ -7596,6 +7596,62 @@
         "No ATC line with a hyphenated runway in the session: report 'not seen', not a failure. A runway written compact ('runway 19L', 'runway 03') is the case of probe atc-phraseology-rc19."
       ],
       "notes": "Commit CB (rc.20; working default, no option; unverified live). Flight 2026-12-18 23:50:29Z, Arlanda Ground: '... Taxi to holding point runway 1-9-left via Y, PA, X, W, W8' was spoken 'runway zero one-9-left' (BF's NamedRunway read the '1' alone). SpokenRunway.Normalize (Speech/SayIntentions/ReadbackPhrasing.cs) rewrites a hyphenated runway (digits only, 1 to 36; a runway in digit words such as 'cross-runway one-two' stays as written, side left/right/center/centre/L/R/C) to '<digits><side letter>' in ReadbackComposer.Compose, after SpokenFlightLevel.Normalize, and in ArrivalApproachParser.Cleared / Expected. Compact forms are not changed. The taxi route reader (TaxiRunwayNames.InAtcLine) took the hyphen form already. Event fields confirmed in FoRadiosService (Record 'sayintentions.readback' { payload { atc, kind, transmit }, spoken, radioWaitMs, radioBusyAtTx, sent })."
+    },
+    {
+      "id": "gsx-service-aborted-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "gsx-service",
+        "fields": [
+          "service",
+          "event"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "Precondition: the pilot aborted a GSX service in the GSX menu before it started (wire log: 'message' with text '<Service> aborted', then the service 'requested' -> 'available'; main log: 'GSX message: <Service> aborted'). No abort in the session: report 'not seen', not a failure.",
+        "assert-present: a 'gsx-service' with event 'Aborted' for that service within 1 s of the message, and a 'gsx-decision' with action 'hold <Service>' and a reason that starts with 'aborted in GSX'.",
+        "assert-absent: a 'gsx-service' with event 'Completed' for that service between its 'Requested' and the 'Aborted'; a 'ground.upcall' with call 'ground.upcall.refuel' or 'ground.upcall.catering' within 30 s after the 'Aborted'; a 'gsx-decision' 'trigger <Service>' with reason 'requested by sequencer' after the 'Aborted' (the app must not call an aborted service again by itself); a 'gsx-decision' 'trigger Boarding' with reason '... (AfterAllCompleted)' while the aborted service is still held, unless a 'forced ahead of its activation rule' reason says the pilot pressed 'Call next service now'.",
+        "When the pilot asks for the service again: 'gsx-service' Requested, Active and Completed for it, each once (a new cycle), and 'gsx-departure-complete' not before that Completed.",
+        "Second run of a completed service (asked again in the GSX menu): 'gsx-service' Requested / Active / Completed appear again and the log has 'requested again after its completion - a new cycle'. Report it; not a failure.",
+        "Human: the departure board showed the aborted service as Holding with 'aborted in GSX - waiting for your call ...'."
+      ],
+      "notes": "Commit CC (rc.20; working default, no option; unverified live). Flight 2026-12-18 ESSA, wire log: 'Catering aborted' 23:19:17.227 then Catering stateRaw 4 -> 1 at .293; 'Refueling aborted' 23:19:29.192 then 4 -> 1 at .318; no 5, no 6. The LEAD 'GSX reports Completed' was disproved: GsxServiceLifecycleTracker's return-to-available rule (called + requested + available = completed, made for Water) fired the Completed. Fix: GsxStateMirror.MessageSeen -> GsxServiceLifecycleTracker.NoteMessage (AbortedServiceName, AbortMessageWindow 15 s); requested + never active + available + note = GsxServiceLifecycleEvent.Aborted, cycle flags cleared, ServiceCycleSnapshot.Aborted until the next Requested / Active; DepartureSequencer holds the step with AbortedHoldReason (transparent, unsettled). An abort of an ACTIVE service was not observed and keeps the old rule (counts as completed). A second run (Requested / Active after CompletedNotified + SettledSeen, toggles excluded) starts a new cycle. Event confirmed in GsxBootstrapService.OnServiceEvent (Record 'gsx-service' { service, event, dutyDayOpen }); 'gsx-decision' { action, reason } in the decision log. Limit: the message text is English ('<id or display name> aborted')."
+    },
+    {
+      "id": "refuel-short-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "refuel.short",
+        "fields": [
+          "fobKg",
+          "figureKg",
+          "shortKg",
+          "figureSource"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "For every 'gsx-service' Refueling 'Completed': take 'fob' of the 'flight-sample' 5 s after it and the block fuel (INIT override, else the OFP ramp fuel, rounded up to 100 kg). fob < block - 100 kg: assert-present 'refuel.short' with shortKg = figureKg - fobKg, a 'ground.upcall' with call 'ground.upcall.refuelShort', and a 'gsx-decision' 'hold Refueling' whose reason starts with 'refuelling ended at'. assert-absent then: 'ground.upcall' with call 'ground.upcall.refuel' for that completion, and 'trigger Boarding' with reason '... (AfterAllCompleted)' before the fuel is on board or the figure is lowered (a 'forced ahead' reason is the pilot's own choice).",
+        "fob within 100 kg of the block or above it: assert-absent 'refuel.short' (the usual case: report 'no shortfall', not a failure).",
+        "After a 'refuel.short' and a new refuelling: 'ground.upcall.refuelStarted' and 'ground.upcall.refuel' are said for that run.",
+        "'fuel.short-warning' (fields fobKg, figureKg, shortKg, figureSource): present only when 'gsx-service' Boarding 'Completed' came with fob < block - 100 kg and Refueling not requested or active at that time; at most one per departure; followed by 'ground.upcall' with call 'ground.upcall.fuelShort'.",
+        "Human: the wording was understood ('refueling stopped at N tonnes, M tonnes short')."
+      ],
+      "notes": "Commit CC (rc.20; working default, no option; wordings groundCrew.refuelShortText and groundCrew.fuelShortWarningText; unverified live). Flight 2026-12-18: 'refueling complete, 4.2 tonnes on board' at fob 4,176 kg against a block of 5,200 kg (the completion was a false one, see gsx-service-aborted-rc20; this check is the safety net for a completion with no fuel). GsxRefuelSync.CheckShortfall on the Completed edge: fuel on board after the core's snap against EffectiveBlockFuel.Resolve (sources Override and Ofp only; the EFB planned fuel alone can be the previous leg's, #118), RefuelShortfallRule.ToleranceKg 100, latched in RefuelShortfallStore (cleared on Refueling Requested / Active and on the flight-cycle reset). DeparturePumpGatherer.RefuelShortReason -> DepartureSequencer 'incomplete' (the step stays open, the board row stays Completed with the reason as detail). GroundCrewUpcallService: the RefuelComplete call uses refuelShortText and GroundUpcallCore.OnRefuelEndedShort re-arms the started / complete calls; OnBoardingCompleted warns once per cycle. Events confirmed against the Record calls: 'refuel.short' in GsxRefuelSync.CheckShortfall, 'fuel.short-warning' in GroundCrewUpcallService.Tick, 'ground.upcall' { call, text } in RunUpcallAsync."
     }
   ]
 }

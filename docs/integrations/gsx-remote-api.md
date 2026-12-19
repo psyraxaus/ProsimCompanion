@@ -212,7 +212,24 @@ Top-level keys consumed:
 - **`menuShown`** (bool): **authoritative** open/closed flag. Quirk: after `menu.open` the
   cached `menu.title` stays stale for a beat while `menuShown` is false — always gate waits on
   `menuShown && title` (picking in that window is silently dropped and the parent reappears).
-- **`message`**: `{ text, visible }` — on-screen GSX tooltip, diagnostics only.
+- **`message`**: `{ text, visible }` — on-screen GSX tooltip. Not mirror state (no `Updated`),
+  but the text of a visible message goes out as `MessageSeen` since rc.20: it is the only
+  sign of an abort.
+  - **An abort is NOT reported as a state** (wire log ESSA 2026-12-18, GSX stuck with the
+    vehicles never arriving, the pilot aborted both services in the GSX menu): `message`
+    `{"text": "Catering aborted", "visible": true}` at 23:19:17.227, then `/services` with
+    Catering `requested` (stateRaw 4) → `available` (stateRaw 1) at 23:19:17.293; the same for
+    "Refueling aborted" (23:19:29.192 → .318). No `performing` (5), no `completed` (6). The
+    message is cleared (`text` empty, `visible` false) 6 s later. A real run of the same
+    refuelling 14 s later read 4 → 5 → 6 → 1. Before rc.20 the tracker's "called, requested,
+    available again = completed" rule (made for Water) reported both aborts as Completed.
+    Now: requested, never active, back to available within 15 s of "<id or display name>
+    aborted" = lifecycle event `Aborted`, the cycle opens again and the sequencer waits for
+    the crew's own call. The message is English; another wording falls back to the old rule.
+    An abort of an ACTIVE service has not been seen on the wire and keeps the old rule.
+  - **A second run** (Requested / Active after a completion that was seen settled) starts a
+    new cycle and fires its edges again (toggles excluded). Before rc.20 only the Active
+    edge of such a run could fire, and its completion was silent.
 
 ## 5. Menu intent framework
 

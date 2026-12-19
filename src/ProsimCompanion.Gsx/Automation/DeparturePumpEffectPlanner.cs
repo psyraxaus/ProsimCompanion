@@ -226,7 +226,9 @@ internal static class DeparturePumpEffectPlanner
             var called = (view.Called && !view.Completed)
                 || string.Equals(id, plan.Trigger, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(id, inFlight, StringComparison.OrdinalIgnoreCase);
-            var row = view.Completed ? new GsxServiceBoardRow(id, GsxServiceStage.Completed, null)
+            // A completed step can still carry a reason (rc.20, CC: Refueling that ended short
+            // of the block fuel stays open) - the stage stays Completed, the board shows why.
+            var row = view.Completed ? new GsxServiceBoardRow(id, GsxServiceStage.Completed, holds.GetValueOrDefault(id))
                 : info?.State == GsxServiceState.Active ? new GsxServiceBoardRow(id, GsxServiceStage.Active, info.ProgressText)
                 : info?.State == GsxServiceState.Requested ? new GsxServiceBoardRow(id, GsxServiceStage.Requested, null)
                 : called ? new GsxServiceBoardRow(id, GsxServiceStage.Called, holds.GetValueOrDefault(id))

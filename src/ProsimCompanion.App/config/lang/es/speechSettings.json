@@ -584,7 +584,15 @@
         "standingBy": "A la espera",
         "groundPower": "Energía de tierra",
         "chocks": "Calzos",
-        "refuelComplete": "Repostaje completado"
+        "refuelComplete": "Repostaje completado",
+        "refuelShort": {
+          "label": "Repostaje terminado con falta ({fuel} = toneladas a bordo, {short} = toneladas que faltan)",
+          "hint": "Se dice en lugar de 'Repostaje completado' cuando GSX termina el repostaje y el combustible a bordo está más de 100 kg por debajo del combustible de bloque (su valor INIT, si no el OFP). El repostaje queda abierto: diga 'request refueling' para el camión o baje el combustible de bloque."
+        },
+        "fuelShortWarning": {
+          "label": "Falta combustible al terminar el embarque ({fuel}, {short})",
+          "hint": "Se dice una vez cuando termina el embarque, el combustible a bordo sigue más de 100 kg por debajo del combustible de bloque y no hay camión en camino. Usa el interruptor 'Repostaje completado'."
+        }
       }
     },
     "cabin": {

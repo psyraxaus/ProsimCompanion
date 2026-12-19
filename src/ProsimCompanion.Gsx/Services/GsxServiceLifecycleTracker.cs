@@ -11,6 +11,11 @@ public enum GsxServiceLifecycleEvent
     Requested,
     Active,
     Completed,
+
+    /// <summary>The pilot aborted the service in GSX before it started (rc.20, CC): GSX shows
+    /// the message "&lt;Service&gt; aborted" and the service goes from requested back to available.
+    /// The cycle is open again; nothing was done. Fired once per abort.</summary>
+    Aborted,
 }
 
 /// <summary>
@@ -25,7 +30,18 @@ public enum GsxServiceLifecycleEvent
 ///   missed — latch was-active first);
 /// - re-running the same states is idempotent, which is exactly what the periodic reconcile tick
 ///   does to catch missed edges;
-/// - a service vanishing from the mirror (aircraft/sim change) resets its cycle.
+/// - a service vanishing from the mirror (aircraft/sim change) resets its cycle;
+/// - <b>an abort is not a completion</b> (rc.20, CC; ESSA 2026-12-18: the pilot aborted a stuck
+///   catering and a stuck refuelling, the wire showed the message "Catering aborted" and
+///   70–130 ms later the state 4 → 1, and the return-to-available rule above reported both
+///   as Completed — "refueling complete, 4.2 tonnes on board" with no fuel added). A service
+///   that was requested, never active, and returns to available within
+///   <see cref="AbortMessageWindow"/> of its "aborted" message fires <c>Aborted</c> and its
+///   cycle opens again. An abort of an ACTIVE service was not observed: it keeps the old rule;
+/// - <b>a second run opens a new cycle</b> (rc.20, CC): Requested or Active after a completion
+///   that was followed by a settled reading fires the edges again (the same flight: the
+///   refuelling asked for again after the abort showed "Active" but never a second
+///   "Completed", and the old completion still counted).
 ///
 /// Driven from the WebSocket receive path; events fire on that thread.
 /// </summary>
@@ -35,15 +51,67 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
     private readonly BoardingEvidenceStore? _boarding;
     private readonly object _gate = new();
     private readonly Dictionary<string, ServiceCycle> _cycles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTimeOffset> _abortNotes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly TimeProvider _time;
+
+    /// <summary>How long an "aborted" message counts for the state change that follows it
+    /// (observed gap: 70–130 ms; the reconcile tick is slower than that).</summary>
+    internal static readonly TimeSpan AbortMessageWindow = TimeSpan.FromSeconds(15);
 
     /// <param name="boarding">The Core store this tracker publishes the boarding cycle's
     /// evidence to (review 2026-11-05: one definition of "boarding started" for the gate
     /// monitor and the walkaround); null in tests that need none.</param>
-    public GsxServiceLifecycleTracker(ILogger<GsxServiceLifecycleTracker> logger, BoardingEvidenceStore? boarding = null)
+    public GsxServiceLifecycleTracker(ILogger<GsxServiceLifecycleTracker> logger, BoardingEvidenceStore? boarding = null, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
         _logger = logger;
         _boarding = boarding;
+        _time = time ?? TimeProvider.System;
+    }
+
+    /// <summary>The service a GSX message says was aborted ("Catering aborted" → "Catering"),
+    /// or null. GSX writes the message in English; another wording is not recognised, and the
+    /// abort then counts as before.</summary>
+    internal static string? AbortedServiceName(string? message)
+    {
+        const string Suffix = " aborted";
+        var text = message?.Trim().TrimEnd('.', '!');
+        return text is { Length: > 8 } && text.EndsWith(Suffix, StringComparison.OrdinalIgnoreCase)
+            ? text[..^Suffix.Length].Trim()
+            : null;
+    }
+
+    /// <summary>A message GSX shows on screen (the mirror's "message" entry). Only an
+    /// "&lt;Service&gt; aborted" message is kept, for <see cref="AbortMessageWindow"/>.</summary>
+    public void NoteMessage(string? message)
+    {
+        if (AbortedServiceName(message) is not { Length: > 0 } name)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _abortNotes[name] = _time.GetUtcNow();
+        }
+
+        _logger.LogInformation("GSX message: {Service} aborted", name);
+    }
+
+    /// <summary>True (and the note is used up) when a fresh "aborted" message names this service
+    /// by its id or its display name. Call under the gate.</summary>
+    private bool TakeAbortNote(GsxServiceInfo info)
+    {
+        var now = _time.GetUtcNow();
+        foreach (var name in new[] { info.Id, info.DisplayName })
+        {
+            if (!string.IsNullOrEmpty(name) && _abortNotes.Remove(name, out var at) && now - at <= AbortMessageWindow)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Raised once per (service, event) per cycle, on the caller's thread.</summary>
@@ -110,8 +178,10 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
     }
 
     /// <summary>Point-in-time cycle flags for one service (status-board surface).</summary>
+    /// <param name="Aborted">The pilot aborted the service in GSX and nobody has called it
+    /// again (rc.20, CC).</param>
     public readonly record struct ServiceCycleSnapshot(
-        bool Called, bool Requested, bool Active, bool Completed);
+        bool Called, bool Requested, bool Active, bool Completed, bool Aborted = false);
 
     /// <summary>Cycle flags for every service seen this turnaround, keyed by service id.</summary>
     public IReadOnlyDictionary<string, ServiceCycleSnapshot> SnapshotCycles()
@@ -124,7 +194,8 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                     pair.Value.WasCalled,
                     pair.Value.RequestedNotified,
                     pair.Value.WasActive,
-                    pair.Value.CompletedNotified),
+                    pair.Value.CompletedNotified,
+                    pair.Value.Aborted),
                 StringComparer.OrdinalIgnoreCase);
         }
     }
@@ -136,6 +207,7 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
         ArgumentNullException.ThrowIfNull(services);
 
         List<(string Id, GsxServiceLifecycleEvent Event)> toFire = [];
+        List<string> reopened = [];
 
         lock (_gate)
         {
@@ -152,14 +224,32 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
             {
                 var cycle = GetCycle(id);
 
+                // A second run in the same turnaround (rc.20, CC): the completed cycle was seen
+                // settled, and GSX now shows the service requested or active again. Start a
+                // fresh cycle so its edges fire and the old completion no longer counts.
+                // The jetway / stairs toggles keep their one cycle: their states are positions.
+                if (cycle.CompletedNotified && cycle.SettledSeen && !GsxServiceIds.IsToggle(id)
+                    && info.State is GsxServiceState.Requested or GsxServiceState.Active)
+                {
+                    cycle = new ServiceCycle { WasCalled = true };
+                    _cycles[id] = cycle;
+                    reopened.Add(info.Id);
+                }
+                else if (cycle.CompletedNotified && info.State is not (GsxServiceState.Requested or GsxServiceState.Active))
+                {
+                    cycle.SettledSeen = true;
+                }
+
                 switch (info.State)
                 {
                     case GsxServiceState.Requested when !cycle.RequestedNotified:
                         cycle.RequestedNotified = true;
+                        cycle.Aborted = false;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Requested));
                         break;
 
                     case GsxServiceState.Active when !cycle.ActiveNotified:
+                        cycle.Aborted = false;
                         cycle.WasActive = true;
                         cycle.ActiveNotified = true;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Active));
@@ -171,6 +261,17 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                         cycle.WasActive = true;
                         cycle.CompletedNotified = true;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Completed));
+                        break;
+
+                    case GsxServiceState.Callable
+                        when cycle.RequestedNotified && !cycle.WasActive && !cycle.CompletedNotified
+                            && TakeAbortNote(info):
+                        // Aborted before it started: not a completion. The cycle opens again
+                        // (no called / requested latch), and the mark stays until the next call.
+                        cycle.WasCalled = false;
+                        cycle.RequestedNotified = false;
+                        cycle.Aborted = true;
+                        toFire.Add((info.Id, GsxServiceLifecycleEvent.Aborted));
                         break;
 
                     case GsxServiceState.Callable
@@ -189,6 +290,11 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
         }
 
         PublishBoarding();
+        foreach (var id in reopened)
+        {
+            _logger.LogInformation("GSX service {Service}: requested again after its completion - a new cycle", id);
+        }
+
         foreach (var (id, lifecycleEvent) in toFire)
         {
             _logger.LogInformation("GSX service {Service}: {Event}", id, lifecycleEvent);
@@ -345,5 +451,12 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
         public bool ActiveNotified { get; set; }
         public bool CompletedNotified { get; set; }
         public bool Seeded { get; set; }
+
+        /// <summary>The pilot aborted the service in GSX; cleared by the next Requested / Active.</summary>
+        public bool Aborted { get; set; }
+
+        /// <summary>After the completion a reading that was not requested / active was seen:
+        /// a later Requested or Active is a second run, not the tail of the first.</summary>
+        public bool SettledSeen { get; set; }
     }
 }

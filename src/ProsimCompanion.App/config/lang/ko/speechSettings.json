@@ -584,7 +584,15 @@
         "standingBy": "대기 중",
         "groundPower": "지상 전원",
         "chocks": "초크",
-        "refuelComplete": "급유 완료"
+        "refuelComplete": "급유 완료",
+        "refuelShort": {
+          "label": "급유가 부족한 채 종료({fuel} = 탑재 톤수, {short} = 부족 톤수)",
+          "hint": "GSX가 급유를 끝냈는데 탑재 연료가 블록 연료(INIT 값, 없으면 OFP)보다 100 kg 넘게 적을 때 '급유 완료' 대신 말합니다. 급유는 열린 상태로 남습니다: 'request refueling'이라고 말해 급유차를 부르거나 블록 연료를 낮추십시오."
+        },
+        "fuelShortWarning": {
+          "label": "탑승 완료 시 연료 부족({fuel}, {short})",
+          "hint": "탑승이 완료되었고 탑재 연료가 아직 블록 연료보다 100 kg 넘게 적으며 오고 있는 급유차가 없을 때 한 번 말합니다. '급유 완료' 스위치를 사용합니다."
+        }
       }
     },
     "cabin": {

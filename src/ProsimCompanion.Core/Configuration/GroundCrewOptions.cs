@@ -88,6 +88,19 @@ public sealed class GroundCrewOptions : IOptionSection
     public string RefuelCompleteText { get; set; } =
         "Cockpit, ground — refueling complete, {fuel} tonnes on board.";
 
+    /// <summary>Said in place of <see cref="RefuelCompleteText"/> when GSX ends the refuelling
+    /// with the fuel on board more than 100 kg below the block fuel (rc.20, CC). <c>{fuel}</c> =
+    /// fuel on board in tonnes, <c>{short}</c> = the missing fuel in tonnes.</summary>
+    [OptionField(FieldKind.Text, "speechSettings.groundCrew.wording.refuelShort")]
+    public string RefuelShortText { get; set; } =
+        "Cockpit, ground — refueling stopped at {fuel} tonnes, {short} tonnes short.";
+
+    /// <summary>Said once when boarding completes with the fuel on board still more than
+    /// 100 kg below the block fuel and no refuelling running (rc.20, CC). Same tokens.</summary>
+    [OptionField(FieldKind.Text, "speechSettings.groundCrew.wording.fuelShortWarning")]
+    public string FuelShortWarningText { get; set; } =
+        "Cockpit, ground — before the doors close: fuel on board is {fuel} tonnes, {short} tonnes below the fuel order.";
+
     [OptionField(FieldKind.Text, "speechSettings.common.cateringComplete")]
     public string CateringCompleteText { get; set; } =
         "Cockpit, ground — catering is finished, all service doors closed.";

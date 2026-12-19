@@ -34,7 +34,11 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
     private readonly ILogger<GroundCrewUpcallService> _logger;
     private readonly IEfbInitOverrides? _initOverrides;
     private readonly OfpStore? _ofp;
+    private readonly RefuelShortfallStore? _refuelShortfall;
     private readonly CancellationTokenSource _shutdown = new();
+
+    // Boarding completed and the fuel warning has not been decided yet (rc.20, CC); the tick decides.
+    private volatile bool _boardingCompletedPending;
 
     // The ground-voices master (gsx.groundVoicesEnabled, 2026-11-14); absent (tests) = on.
     private readonly IOptionsMonitor<GsxOptions>? _gsxOptions;
@@ -61,9 +65,11 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
         ILogger<GroundCrewUpcallService> logger,
         IEfbInitOverrides? initOverrides = null,
         OfpStore? ofp = null,
-        IOptionsMonitor<GsxOptions>? gsxOptions = null)
+        IOptionsMonitor<GsxOptions>? gsxOptions = null,
+        RefuelShortfallStore? refuelShortfall = null)
     {
         _gsxOptions = gsxOptions;
+        _refuelShortfall = refuelShortfall;
         ArgumentNullException.ThrowIfNull(dataRefs);
         ArgumentNullException.ThrowIfNull(diagnostics);
         ArgumentNullException.ThrowIfNull(signals);
@@ -96,6 +102,7 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
         _signals.FlightCycleReset += OnFlightCycleReset;
         _signals.RefuelSkippedForTankering += OnRefuelSkippedForTankering;
         _signals.DeiceCompleted += OnDeiceCompleted;
+        _signals.BoardingCompleted += OnBoardingCompleted;
         _timer = new Timer(_ => Tick(), null, 1000, 1000);
     }
 
@@ -104,6 +111,7 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
         _signals.FlightCycleReset -= OnFlightCycleReset;
         _signals.RefuelSkippedForTankering -= OnRefuelSkippedForTankering;
         _signals.DeiceCompleted -= OnDeiceCompleted;
+        _signals.BoardingCompleted -= OnBoardingCompleted;
         _timer?.Dispose();
         _shutdown.Cancel();
         _shutdown.Dispose();
@@ -115,6 +123,8 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
     // Arrival and new-plan resets alike (ADR-0019 §6): the upcall latches are per leg.
     private void OnFlightCycleReset(FlightCycleResetKind _)
         => _state = GroundUpcallCore.OnFlightCycleReset(_state);
+
+    private void OnBoardingCompleted() => _boardingCompletedPending = true;
 
     private void OnRefuelSkippedForTankering()
     {
@@ -167,13 +177,44 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
                     Run("ground.upcall.chocks", options.ChocksText);
                     break;
                 case GroundUpcallCore.UpcallKind.RefuelComplete:
-                    Run("ground.upcall.refuel", FillFuel(options.RefuelCompleteText));
+                    // The fuel check (rc.20, CC): GSX says complete, the tanks say short.
+                    if (_refuelShortfall?.Current is { } shortfall)
+                    {
+                        _state = GroundUpcallCore.OnRefuelEndedShort(_state);
+                        Run("ground.upcall.refuelShort", FillShort(options.RefuelShortText, shortfall));
+                    }
+                    else
+                    {
+                        Run("ground.upcall.refuel", FillFuel(options.RefuelCompleteText));
+                    }
+
                     break;
                 case GroundUpcallCore.UpcallKind.CateringComplete:
                     Run("ground.upcall.catering", options.CateringCompleteText);
                     break;
                 case GroundUpcallCore.UpcallKind.RefuelStarted:
                     Run("ground.upcall.refuelStarted", FillPlannedFuel(options.RefuelStartedText));
+                    break;
+                case null when _boardingCompletedPending:
+                    // Before the doors close (rc.20, CC): the fuel on board against the crew's
+                    // figure or the OFP, once per cycle. The EFB planned fuel alone does not
+                    // count (it can be the previous leg's, #118).
+                    _boardingCompletedPending = false;
+                    var figure = EffectiveBlockFuel.Resolve(_initOverrides?.Snapshot(), _ofp?.Current, 0);
+                    (_state, var warn) = GroundUpcallCore.OnBoardingCompleted(
+                        _state, fuelTotal.Value, figure.Kg, StageOf(board, GsxServiceIds.Refueling));
+                    if (warn is not null && options.CallOnRefuelComplete && _flight.CurrentPhase.IsAtGate())
+                    {
+                        _eventLog.Record("fuel.short-warning", new
+                        {
+                            fobKg = Math.Round(warn.FobKg),
+                            figureKg = Math.Round(warn.FigureKg),
+                            shortKg = Math.Round(warn.ShortKg),
+                            figureSource = figure.Source.ToString(),
+                        });
+                        Run("ground.upcall.fuelShort", FillShort(options.FuelShortWarningText, warn));
+                    }
+
                     break;
             }
         }
@@ -271,6 +312,11 @@ public sealed class GroundCrewUpcallService : Core.Hosting.IStartupModule, IDisp
         var tonnes = kg > 0 ? (kg / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : null;
         return SpokenTemplate.FillOrDrop(template, "{fuel}", tonnes);
     }
+
+    private static string FillShort(string template, RefuelShortfall shortfall)
+        => template
+            .Replace("{fuel}", RefuelShortfallRule.Tonnes(shortfall.FobKg), StringComparison.Ordinal)
+            .Replace("{short}", RefuelShortfallRule.Tonnes(shortfall.ShortKg), StringComparison.Ordinal);
 
     private string FillFuel(string template)
     {

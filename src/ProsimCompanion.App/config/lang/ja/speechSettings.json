@@ -584,7 +584,15 @@
         "standingBy": "スタンバイ中",
         "groundPower": "地上電源",
         "chocks": "チョーク",
-        "refuelComplete": "給油完了"
+        "refuelComplete": "給油完了",
+        "refuelShort": {
+          "label": "給油が不足で終了（{fuel} = 搭載トン数、{short} = 不足トン数）",
+          "hint": "GSXが給油を終了し、搭載燃料がブロック燃料（INITの値、なければOFP）より100 kg以上少ないとき、「給油完了」の代わりに言います。給油は未完了のままです：'request refueling' と言って給油車を呼ぶか、ブロック燃料を下げてください。"
+        },
+        "fuelShortWarning": {
+          "label": "搭乗完了時の燃料不足（{fuel}、{short}）",
+          "hint": "搭乗が完了し、搭載燃料がまだブロック燃料より100 kg以上少なく、給油車が向かっていないときに一度だけ言います。「給油完了」のスイッチを使います。"
+        }
       }
     },
     "cabin": {

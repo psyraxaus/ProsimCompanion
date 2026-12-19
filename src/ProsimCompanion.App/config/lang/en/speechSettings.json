@@ -584,7 +584,15 @@
         "standingBy": "Standing by",
         "groundPower": "Ground power",
         "chocks": "Chocks",
-        "refuelComplete": "Refuel complete"
+        "refuelComplete": "Refuel complete",
+        "refuelShort": {
+          "label": "Refuelling ended short ({fuel} = tonnes on board, {short} = tonnes missing)",
+          "hint": "Said in place of 'Refuel complete' when GSX ends the refuelling and the fuel on board is more than 100 kg below the block fuel (your INIT figure, else the OFP). Refuelling then stays open: say 'request refueling' for the truck, or lower the block fuel."
+        },
+        "fuelShortWarning": {
+          "label": "Fuel short at boarding complete ({fuel}, {short})",
+          "hint": "Said once when boarding completes, the fuel on board is still more than 100 kg below the block fuel and no fuel truck is on its way. Uses the 'Refuel complete' switch."
+        }
       }
     },
     "cabin": {

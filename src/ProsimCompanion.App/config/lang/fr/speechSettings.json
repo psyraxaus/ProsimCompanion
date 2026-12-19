@@ -584,7 +584,15 @@
         "standingBy": "En attente",
         "groundPower": "Groupe de parc",
         "chocks": "Cales",
-        "refuelComplete": "Avitaillement terminé"
+        "refuelComplete": "Avitaillement terminé",
+        "refuelShort": {
+          "label": "Avitaillement terminé trop tôt ({fuel} = tonnes à bord, {short} = tonnes manquantes)",
+          "hint": "Dit à la place de 'Avitaillement terminé' quand GSX termine l'avitaillement et que le carburant à bord est plus de 100 kg sous le carburant bloc (votre valeur INIT, sinon l'OFP). L'avitaillement reste alors ouvert : dites 'request refueling' pour le camion, ou baissez le carburant bloc."
+        },
+        "fuelShortWarning": {
+          "label": "Carburant manquant à la fin de l'embarquement ({fuel}, {short})",
+          "hint": "Dit une fois quand l'embarquement se termine, que le carburant à bord est encore plus de 100 kg sous le carburant bloc et qu'aucun camion n'est en route. Utilise l'interrupteur 'Avitaillement terminé'."
+        }
       }
     },
     "cabin": {

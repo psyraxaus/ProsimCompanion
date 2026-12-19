@@ -584,7 +584,15 @@
         "standingBy": "Standing by",
         "groundPower": "Bodenstrom",
         "chocks": "Bremsklötze",
-        "refuelComplete": "Betankung abgeschlossen"
+        "refuelComplete": "Betankung abgeschlossen",
+        "refuelShort": {
+          "label": "Betankung zu früh beendet ({fuel} = Tonnen an Bord, {short} = fehlende Tonnen)",
+          "hint": "Wird statt 'Betankung abgeschlossen' gesagt, wenn GSX die Betankung beendet und der Kraftstoff an Bord mehr als 100 kg unter dem Blockkraftstoff liegt (Ihr INIT-Wert, sonst der OFP). Die Betankung bleibt dann offen: Sagen Sie 'request refueling' für den Tankwagen oder senken Sie den Blockkraftstoff."
+        },
+        "fuelShortWarning": {
+          "label": "Kraftstoff fehlt bei Boarding-Ende ({fuel}, {short})",
+          "hint": "Wird einmal gesagt, wenn das Boarding endet, der Kraftstoff an Bord noch mehr als 100 kg unter dem Blockkraftstoff liegt und kein Tankwagen unterwegs ist. Nutzt den Schalter 'Betankung abgeschlossen'."
+        }
       }
     },
     "cabin": {

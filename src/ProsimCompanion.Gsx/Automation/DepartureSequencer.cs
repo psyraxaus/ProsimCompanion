@@ -7,11 +7,14 @@ namespace ProsimCompanion.Gsx.Automation;
 /// <summary>What one departure service's cycle has observably reached this turnaround, from the
 /// lifecycle tracker: <c>Called</c> is a CONFIRMED call (GSX visibly picked the request up) —
 /// a trigger merely sent is the sequencer's <c>awaitingConfirmation</c> input instead.</summary>
+/// <param name="Aborted">The pilot aborted the service in GSX before it started and nobody
+/// has called it again (rc.20, CC).</param>
 public readonly record struct DepartureCycleView(
     bool Called,
     bool ReachedRequested,
     bool ReachedActive,
-    bool Completed);
+    bool Completed,
+    bool Aborted = false);
 
 /// <summary>One evaluation's outcome: at most ONE service to trigger now (GSX drops rapid-fire
 /// requests — dispatch is strictly one confirmed call at a time), services holding and skipped
@@ -49,11 +52,19 @@ public sealed record DeparturePlan(
 /// activation predicates (the next step runs as if it were not there) but counts as
 /// unsettled, so an <c>AfterAllCompleted</c> barrier still waits for it. That is the
 /// real-world shape — catering and cleaning proceed while the captain decides the fuel;
-/// boarding waits for the truck.
+/// boarding waits for the truck. Two more steps wait the same way since rc.20 (CC): a step
+/// the pilot <b>aborted in GSX</b> is not called again by the sequencer (the abort was on
+/// purpose) and waits for the crew's own call, and a completed step the shell reports as
+/// <c>incomplete</c> (Refueling that ended short of the block fuel) stays open.
 /// </summary>
 public static class DepartureSequencer
 {
     private const string PlanHoldReason = "waiting for a flight plan (SimBrief OFP import or MCDU FMS plan)";
+
+    /// <summary>Hold reason of a step the pilot aborted in GSX. Probed by
+    /// <c>gsx-service-aborted-rc20</c> — keep the wording stable.</summary>
+    internal const string AbortedHoldReason =
+        "aborted in GSX — waiting for your call (voice, the web button or the GSX menu); other services continue";
 
     public static DeparturePlan Next(
         IReadOnlyList<DepartureServiceStep> steps,
@@ -67,7 +78,8 @@ public static class DepartureSequencer
         bool isCompanyHub = false,
         TimeSpan? plannedFlightDuration = null,
         Func<string, string?>? preSkip = null,
-        Func<string, string?>? preHold = null)
+        Func<string, string?>? preHold = null,
+        Func<string, string?>? incomplete = null)
     {
         ArgumentNullException.ThrowIfNull(steps);
         ArgumentNullException.ThrowIfNull(services);
@@ -164,8 +176,20 @@ public static class DepartureSequencer
             }
 
             var view = cycle(id);
+            var mirrorRunning = info.State is GsxServiceState.Requested or GsxServiceState.Active or GsxServiceState.Completed;
             if (view.Completed)
             {
+                // Completed for GSX, but not for the aircraft (rc.20, CC: Refueling ended short
+                // of the block fuel). The step stays open like a pre-held one: transparent to
+                // the activation rules, not settled, never called again by the sequencer.
+                if (info.State is not (GsxServiceState.Requested or GsxServiceState.Active)
+                    && incomplete?.Invoke(id) is { } incompleteReason)
+                {
+                    holds.Add((id, incompleteReason));
+                    allEarlierSettled = false;
+                    continue;
+                }
+
                 settled++;
                 prev = Previous.Done;
                 continue;
@@ -173,7 +197,6 @@ public static class DepartureSequencer
 
             // Running or confirmed-called (by us, or externally via the GSX menu/EFB): the
             // cursor moves past it — its cycle finishes on its own; later steps gate on it.
-            var mirrorRunning = info.State is GsxServiceState.Requested or GsxServiceState.Active or GsxServiceState.Completed;
             if (mirrorRunning || (view.Called && !view.Completed))
             {
                 prev = new Previous(
@@ -192,6 +215,16 @@ public static class DepartureSequencer
             {
                 skipped.Add((id, preSkipReason));
                 settled++;
+                continue;
+            }
+
+            // Aborted by the pilot in GSX (rc.20, CC): the sequencer does not call it again.
+            // Transparent and unsettled like a pre-hold; the crew's call (or a skip the shell
+            // decides above, e.g. tankering) ends the wait.
+            if (view.Aborted)
+            {
+                holds.Add((id, AbortedHoldReason));
+                allEarlierSettled = false;
                 continue;
             }
 

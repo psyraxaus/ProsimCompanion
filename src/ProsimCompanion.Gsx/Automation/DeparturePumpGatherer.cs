@@ -64,6 +64,17 @@ public sealed class DeparturePumpGatherer : IDisposable
     // the nose, not in the cockpit to confirm the figure.
     private readonly FoAvailabilityStore? _foAvailability;
 
+    private readonly RefuelShortfallStore? _refuelShortfall;
+
+    /// <summary>Hold reason of a Refueling that GSX completed short of the block fuel (rc.20,
+    /// CC), or null: no shortfall is latched, or the crew has since lowered the figure to what
+    /// is on board. Probed by <c>refuel-short-rc20</c> — keep the start of the wording.</summary>
+    internal static string? RefuelShortReason(RefuelShortfall? shortfall, double figureKg)
+        => shortfall is not null && RefuelShortfallRule.Check(shortfall.FobKg, figureKg) is { } now
+            ? $"refuelling ended at {now.FobKg:F0} kg, {now.ShortKg:F0} kg short of the {now.FigureKg:F0} kg block fuel — "
+                + "waiting for your call ('request refueling') or a lower block fuel; other services continue"
+            : null;
+
     internal const string WalkaroundHoldReason =
         "waiting for the First Officer's walkaround report — other services continue";
 
@@ -84,7 +95,8 @@ public sealed class DeparturePumpGatherer : IDisposable
         DeiceRequestStore deiceRequest,
         IOptionsMonitor<GsxOptions> options,
         IProsimDataRefs prosim,
-        FoAvailabilityStore? foAvailability = null)
+        FoAvailabilityStore? foAvailability = null,
+        RefuelShortfallStore? refuelShortfall = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(slot);
@@ -101,6 +113,7 @@ public sealed class DeparturePumpGatherer : IDisposable
 
         _api = api;
         _foAvailability = foAvailability;
+        _refuelShortfall = refuelShortfall;
         _slot = slot;
         _lifecycle = lifecycle;
         _cycle = cycle;
@@ -146,7 +159,8 @@ public sealed class DeparturePumpGatherer : IDisposable
                 Called: c.Called,
                 ReachedRequested: c.Requested || c.Active || c.Completed,
                 ReachedActive: c.Active || c.Completed,
-                Completed: c.Completed);
+                Completed: c.Completed,
+                Aborted: c.Aborted);
         }
 
         // The de-icing policy (2026-10-09) shapes the step list for THIS cycle: a requested
@@ -163,6 +177,11 @@ public sealed class DeparturePumpGatherer : IDisposable
         var planKg = EffectiveBlockFuel.PlanKg(_initOverrides.Snapshot(), ofp);
         var refuelHeldForConfirmation = GsxOptions.IsRefuelOnFuelConfirmed(options.RefuelCall)
             && !_fuelConfirmation.Confirmed;
+        // The fuel check behind a completed Refueling (rc.20, CC): latched on the Completed
+        // edge by the refuel sync, compared here with the figure as it is now.
+        var refuelShortReason = RefuelShortReason(
+            _refuelShortfall?.Current,
+            EffectiveBlockFuel.Resolve(_initOverrides.Snapshot(), ofp, plannedFuelRaw).Kg);
 
         var inputs = new DepartureAutomationCore.PumpInputs(
             AutomationEnabled: options.AutomationEnabled,
@@ -220,7 +239,10 @@ public sealed class DeparturePumpGatherer : IDisposable
                 Delay: TimeSpan.FromSeconds(Math.Max(0, options.TurnaroundAutoStartDelaySeconds)),
                 AskFirst: options.TurnaroundAskFirst,
                 QuestionAsked: latches.TurnaroundQuestionAsked,
-                Declined: latches.TurnaroundDeclined));
+                Declined: latches.TurnaroundDeclined),
+            Incomplete: id => id.Equals(GsxServiceIds.Refueling, StringComparison.OrdinalIgnoreCase)
+                ? refuelShortReason
+                : null);
 
         return new DeparturePumpReading(
             Inputs: inputs,

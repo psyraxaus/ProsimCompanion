@@ -584,7 +584,15 @@
         "standingBy": "Standing by",
         "groundPower": "Grondstroom",
         "chocks": "Blokken",
-        "refuelComplete": "Tanken gereed"
+        "refuelComplete": "Tanken gereed",
+        "refuelShort": {
+          "label": "Tanken te vroeg gestopt ({fuel} = ton aan boord, {short} = ton te weinig)",
+          "hint": "Wordt gezegd in plaats van 'Tanken gereed' als GSX het tanken beëindigt en de brandstof aan boord meer dan 100 kg onder de blokbrandstof ligt (uw INIT-waarde, anders het OFP). Het tanken blijft dan open: zeg 'request refueling' voor de tankwagen, of verlaag de blokbrandstof."
+        },
+        "fuelShortWarning": {
+          "label": "Te weinig brandstof bij einde boarding ({fuel}, {short})",
+          "hint": "Wordt één keer gezegd als het boarden klaar is, de brandstof aan boord nog meer dan 100 kg onder de blokbrandstof ligt en er geen tankwagen onderweg is. Gebruikt de schakelaar 'Tanken gereed'."
+        }
       }
     },
     "cabin": {

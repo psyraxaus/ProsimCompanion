@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ProsimCompanion.Core.Aircraft;
+using ProsimCompanion.Core.Aircraft.Ofp;
+using ProsimCompanion.Core.EventLog;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.State;
 using ProsimCompanion.Gsx.Automation;
@@ -26,6 +28,10 @@ public sealed class GsxRefuelSync : IDisposable
     private readonly IGsxFlightPlanStatus _flightPlan;
     private readonly GroundOpsSignals _signals;
     private readonly ILogger<GsxRefuelSync> _logger;
+    private readonly RefuelShortfallStore? _shortfall;
+    private readonly IEfbInitOverrides? _initOverrides;
+    private readonly OfpStore? _ofpStore;
+    private readonly JsonlEventLog? _eventLog;
     private readonly IDataRefSubscription<double> _fuelTotal;
     private readonly IDataRefSubscription<double> _fuelTarget;
     private readonly IDataRefSubscription<double> _fuelTargetKg;
@@ -46,7 +52,11 @@ public sealed class GsxRefuelSync : IDisposable
         IOptionsMonitor<GsxOptions> options,
         GsxDiagnosticsStore diagnostics,
         GroundOpsSignals signals,
-        ILogger<GsxRefuelSync> logger)
+        ILogger<GsxRefuelSync> logger,
+        RefuelShortfallStore? shortfall = null,
+        IEfbInitOverrides? initOverrides = null,
+        OfpStore? ofpStore = null,
+        JsonlEventLog? eventLog = null)
     {
         ArgumentNullException.ThrowIfNull(lifecycle);
         ArgumentNullException.ThrowIfNull(prosim);
@@ -65,6 +75,10 @@ public sealed class GsxRefuelSync : IDisposable
         _diagnostics = diagnostics;
         _signals = signals;
         _logger = logger;
+        _shortfall = shortfall;
+        _initOverrides = initOverrides;
+        _ofpStore = ofpStore;
+        _eventLog = eventLog;
 
         _fuelTotal = prosim.Subscribe(ProsimDataRefNames.FuelTotal);
         _fuelTarget = prosim.Subscribe(ProsimDataRefNames.RefuelFuelTarget);
@@ -95,6 +109,12 @@ public sealed class GsxRefuelSync : IDisposable
 
         // All policy — plan gate on arming (#60), target latching, tankering skip, snap on
         // completion — is the pure core (campaign #78); this handler feeds it and applies.
+        // A new run of the truck: the fuel check of the last one no longer stands (rc.20, CC).
+        if (lifecycleEvent is GsxServiceLifecycleEvent.Requested or GsxServiceLifecycleEvent.Active)
+        {
+            _shortfall?.Clear();
+        }
+
         switch (lifecycleEvent)
         {
             case GsxServiceLifecycleEvent.Active when Enabled:
@@ -103,9 +123,46 @@ public sealed class GsxRefuelSync : IDisposable
                 break;
 
             case GsxServiceLifecycleEvent.Completed:
-                _ = ApplyAsync(RunCore(state => RefuelCore.OnRefuelCompleted(state, GatherInputs())));
+                var inputs = GatherInputs();
+                var outcome = RunCore(state => RefuelCore.OnRefuelCompleted(state, inputs));
+                // Latched before the board shows Completed: the ground crew's call and the
+                // sequencer read it. The fuel on board is the figure after the core's snap.
+                CheckShortfall(outcome.WriteFuelKg ?? inputs.CurrentKg);
+                _ = ApplyAsync(outcome);
                 break;
         }
+    }
+
+    /// <summary>The fuel check behind GSX's "refuelling complete" (rc.20, CC; ESSA 2026-12-18).
+    /// Only the crew's own figure or the OFP counts: the EFB planned fuel can be the previous
+    /// leg's (#118), and a wrong shortfall would hold the boarding.</summary>
+    private void CheckShortfall(double fobKg)
+    {
+        if (_shortfall is null)
+        {
+            return;
+        }
+
+        var figure = EffectiveBlockFuel.Resolve(_initOverrides?.Snapshot(), _ofpStore?.Current, 0);
+        var shortfall = figure.Source is BlockFuelSource.Override or BlockFuelSource.Ofp
+            ? RefuelShortfallRule.Check(fobKg, figure.Kg)
+            : null;
+        _shortfall.Set(shortfall);
+        if (shortfall is null)
+        {
+            return;
+        }
+
+        RecordDecision(
+            "refuel sync",
+            $"GSX reports refuel complete at {shortfall.FobKg:F0} kg, {shortfall.ShortKg:F0} kg short of the {shortfall.FigureKg:F0} kg block fuel — Refueling stays open");
+        _eventLog?.Record("refuel.short", new
+        {
+            fobKg = Math.Round(shortfall.FobKg),
+            figureKg = Math.Round(shortfall.FigureKg),
+            shortKg = Math.Round(shortfall.ShortKg),
+            figureSource = figure.Source.ToString(),
+        });
     }
 
     private bool Enabled => _options.CurrentValue.AutomationEnabled && _options.CurrentValue.RefuelSyncEnabled;

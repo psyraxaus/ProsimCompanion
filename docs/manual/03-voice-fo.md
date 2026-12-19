@@ -724,6 +724,11 @@ boarding, refueling (or "fuel confirmed"), catering, ground power ("connect grou
 power" / "remove the GPU" takes it away, never while EXT PWR still feeds the aircraft),
 pushback or de-icing. Where GSX offers no GPU at the stand, the ProSim ground power unit is
 connected instead and the crew says so; the usual "ground power connected" upcall follows.
+When GSX ends a refuelling with the fuel on board more than 100 kg below the block fuel, the
+crew says *"refueling stopped at 4.2 tonnes, 1.0 tonnes short"* in place of *"refueling
+complete"*, and the refuelling stays open on the status board. When boarding completes with
+the fuel still short and no truck on its way, the crew says so once more before the doors
+close. Both wordings are on Settings → Crew & Company → Ground Crew → Ground Crew Wording.
 A request the crew cannot place gets "Say again — I can do boarding, fuel, catering, ground
 power, pushback or de-icing" and one more listening window. The Voice Reference drawer
 lists every phrase live.

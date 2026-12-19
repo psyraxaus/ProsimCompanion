@@ -21,6 +21,11 @@ public sealed class GsxStateMirror
     /// diagnostics-only "message" key) — first-flight telemetry for protocol additions.</summary>
     public event Action<string>? UnknownKeySeen;
 
+    /// <summary>Raised with the text of a message GSX shows on screen ("Catering aborted"),
+    /// when it is visible and not empty (receive thread). The lifecycle tracker reads an abort
+    /// from it (rc.20, CC); the entry is still not part of <see cref="Updated"/>.</summary>
+    public event Action<string>? MessageSeen;
+
     /// <summary>Raised when startup.sid changes between two non-empty values — the Couatl engine
     /// restarted; all cached context (airport, gate, menus, prepared gate) is invalid.</summary>
     public event Action<string?, string?>? SidChanged;
@@ -133,7 +138,14 @@ public sealed class GsxStateMirror
                 ApplyStartup(value as JsonObject);
                 break;
             case "message":
-                // Known but diagnostics-only — deliberately not consumed.
+                // Not mirror state: only the text of a visible message goes out (rc.20, CC).
+                if (value is JsonObject message
+                    && GsxFrame.ReadBool(message["visible"]) != false
+                    && GsxFrame.ReadString(message["text"]) is { Length: > 0 } messageText)
+                {
+                    MessageSeen?.Invoke(messageText);
+                }
+
                 return;
             default:
                 // Unknown keys are ignored (protocol-1 additive rules) but surfaced for the

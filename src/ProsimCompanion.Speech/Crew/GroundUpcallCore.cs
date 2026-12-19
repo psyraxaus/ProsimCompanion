@@ -34,7 +34,8 @@ internal static class GroundUpcallCore
         bool RefuelCalled,
         bool CateringCalled,
         bool RefuelStartedCalled,
-        bool DeiceCalled)
+        bool DeiceCalled,
+        bool FuelShortWarned = false)
     {
         internal static readonly UpcallState Initial = default;
     }
@@ -63,7 +64,28 @@ internal static class GroundUpcallCore
             CateringCalled = false,
             RefuelStartedCalled = false,
             DeiceCalled = false,
+            FuelShortWarned = false,
         };
+
+    /// <summary>The refuelling ended short of the block fuel and the crew said so (rc.20, CC):
+    /// the truck comes again, and that run is reported like a first one - "fuelling in
+    /// progress", then "refueling complete".</summary>
+    internal static UpcallState OnRefuelEndedShort(UpcallState state)
+        => state with { RefuelCalled = false, RefuelStartedCalled = false };
+
+    /// <summary>Boarding completed: warn once per cycle when the fuel on board is short of the
+    /// block fuel and no truck is on its way or fuelling (rc.20, CC).</summary>
+    internal static (UpcallState State, RefuelShortfall? Warn) OnBoardingCompleted(
+        UpcallState state, double fobKg, double figureKg, GsxServiceStage? refuelStage)
+    {
+        if (state.FuelShortWarned || IsRunning(refuelStage)
+            || RefuelShortfallRule.Check(fobKg, figureKg) is not { } shortfall)
+        {
+            return (state, null);
+        }
+
+        return (state with { FuelShortWarned = true }, shortfall);
+    }
 
     /// <summary>The refuel sync retired the transfer for tankering while GSX Refueling ran
     /// anyway: the Completed edge still arrives, but "refueling complete, N tonnes" would

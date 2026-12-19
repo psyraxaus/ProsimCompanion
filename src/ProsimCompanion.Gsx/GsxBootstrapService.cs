@@ -71,6 +71,7 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
         _client.Mirror.Updated += OnMirrorUpdated;
         _client.Mirror.SidChanged += OnSidChanged;
         _client.Mirror.UnknownKeySeen += OnUnknownKey;
+        _client.Mirror.MessageSeen += _lifecycle.NoteMessage;
         _client.ReadinessChanged += OnReadinessChanged;
         _client.CommandCompleted += _diagnostics.RecordCommand;
         _gateSelection.Changed += PublishDiagnostics;
@@ -90,6 +91,7 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
         _client.Mirror.Updated -= OnMirrorUpdated;
         _client.Mirror.SidChanged -= OnSidChanged;
         _client.Mirror.UnknownKeySeen -= OnUnknownKey;
+        _client.Mirror.MessageSeen -= _lifecycle.NoteMessage;
         _client.ReadinessChanged -= OnReadinessChanged;
         _client.CommandCompleted -= _diagnostics.RecordCommand;
         _gateSelection.Changed -= PublishDiagnostics;
