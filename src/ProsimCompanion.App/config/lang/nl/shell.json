@@ -99,6 +99,11 @@
     "nav": {
       "setup": "Setup",
       "setup.connections": "Verbindingen",
+      "setup.web": "Webinterface & toegang op afstand",
+      "setup.appearance": "Weergave & eenheden",
+      "beforeFlight.ofp": "Vliegplan (OFP)",
+      "beforeFlight.loadsheet": "Loadsheet & brandstof",
+      "beforeFlight.company": "Dienstdag & maatschappij",
       "beforeFlight": "Voor de vlucht",
       "radio": "Radio & ATC",
       "voiceCrew": "Stem & crew",

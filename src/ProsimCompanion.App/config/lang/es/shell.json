@@ -99,6 +99,11 @@
     "nav": {
       "setup": "Configuración",
       "setup.connections": "Conexiones",
+      "setup.web": "Interfaz web y acceso remoto",
+      "setup.appearance": "Apariencia y unidades",
+      "beforeFlight.ofp": "Plan de vuelo (OFP)",
+      "beforeFlight.loadsheet": "Hoja de carga y combustible",
+      "beforeFlight.company": "Jornada y compañía",
       "beforeFlight": "Antes del vuelo",
       "radio": "Radio y ATC",
       "voiceCrew": "Voz y tripulación",

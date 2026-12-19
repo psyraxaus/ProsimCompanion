@@ -1,5 +1,7 @@
 @inherits SettingsPageBase
 @using ProsimCompanion.Core.Flight
+@using ProsimCompanion.Core.Profiles
+@using ProsimCompanion.Web.Settings
 @inject IOptionsMonitor<WebUiOptions> WebUiMonitor
 @inject IOptionsMonitor<FlightDataOptions> FlightDataMonitor
 @inject IOptionsMonitor<AircraftLimitsOptions> AircraftLimitsMonitor
@@ -8,109 +10,133 @@
 @inject IOptionsMonitor<ChecklistOptions> ChecklistMonitor
 @inject IOptionsMonitor<FlightStatusOptions> FlightStatusMonitor
 @inject IOptionsMonitor<FlightStateOptions> FlightStateMonitor
+@inject IOptionsMonitor<GsxOptions> GsxMonitor
+@inject ProfileGsxMirror ProfileMirror
 @inject IStringLocalizer T
 
-<PageTitle>@T["appSettings.pageTitle"]</PageTitle>
-<h1 class="sr-only">@T["appSettings.heading"]</h1>
+@* The pages of this component since rc.20 (B2, 2026-12-19; it was the one page "Display &
+   Flight Data"): Before Flight → Flight Plan (OFP) and Loadsheet & Fuel, Flight Deck →
+   Checklists and Aircraft limits (B4 puts the limits beside the placards). The unit and
+   Flight Status cards are the lower half of Setup → Appearance & Units: AppearanceSettings
+   renders this component with Section "units". The SimBrief and fuel-memory cards came from
+   the Ground Services pages; they edit the gsx block, so a save here mirrors it into the
+   active aircraft profile as a save there does. *@
+@if (CurrentSection != "units")
+{
+    <PageTitle>@PageLabel — ProsimCompanion</PageTitle>
+    <h1 class="sr-only">@PageLabel</h1>
+}
 
-@* Settings UX pass 2026-09-19 (ADR-0010): connections, APIs and logging moved to Setup /
-   Advanced; the cabin chimes and the SayIntentions switch were duplicates of the First
-   Officer pages and live only there now. Since C3 (2026-10-19) a field is one
-   <OptionField Draft For /> line over its described property. *@
+@if (CurrentSection == "units")
+{
+    <Section Title="@T["appSettings.display.title"]">
+        <OptionField Draft="_webUi" For="o => o.UnitSource" />
+        <OptionField Draft="_webUi" For="o => o.Unit" />
+        <OptionField Draft="_webUi" For="o => o.SolariAnimation" />
+    </Section>
 
-<Section Title="@T["appSettings.theme.title"]" Hint="@T["appSettings.theme.hint"]">
-    <div class="field-hint" style="max-width:640px;">
-        @T["appSettings.theme.movedBefore"] <a href="@(SettingsNav.HrefOf<AppearanceSettings>())">@T["appSettings.theme.movedLink"]</a> @T["appSettings.theme.movedAfter"]
-    </div>
-</Section>
-
-<Section Title="@T["appSettings.display.title"]">
-    <OptionField Draft="_webUi" For="o => o.UnitSource" />
-    <OptionField Draft="_webUi" For="o => o.Unit" />
-    <OptionField Draft="_webUi" For="o => o.SolariAnimation" />
-</Section>
-
-<Section Title="@T["appSettings.loadsheets.title"]">
-    <OptionField Draft="_flightData" For="o => o.AutoPrelimOnRefuel" />
-    <OptionField Draft="_flightData" For="o => o.AutoPrelimAtStd" />
-    <OptionField Draft="_flightData" For="o => o.PrelimStdOffsetMinutes" />
-    <OptionField Draft="_flightData" For="o => o.AutoFinalOnBoardingComplete" />
-    <OptionField Draft="_flightData" For="o => o.FinalDelayMinSeconds" />
-    <OptionField Draft="_flightData" For="o => o.AutoSyncFmsOnFinal" />
-    <AdvancedFields>
-        <OptionField Draft="_flightData" For="o => o.SimbriefFetchAttempts" />
-    </AdvancedFields>
-</Section>
-
-<Section Title="@T["appSettings.loadsheets.lmcTitle"]" Hint="@T["appSettings.loadsheets.lmcHint"]">
-    <OptionField Draft="_flightData" For="o => o.LmcEnabled" />
-    <OptionField Draft="_flightData" For="o => o.LmcMaxPax" />
-    <OptionField Draft="_flightData" For="o => o.LmcMaxWeightKg" />
-    <OptionField Draft="_flightData" For="o => o.LmcMaxMacShift" />
-    <OptionField Draft="_flightData" For="o => o.LmcAutoRevise" />
-</Section>
-
-@* Aircraft wind limits (issue #182): A320 published demonstrated values by default. *@
-<Section Title="@T["appSettings.aircraftLimits.title"]" Hint="@T["appSettings.aircraftLimits.hint"]">
-    <OptionField Draft="_limits" For="o => o.MaxCrosswindTakeoffKt" />
-    <OptionField Draft="_limits" For="o => o.MaxCrosswindLandingKt" />
-    <OptionField Draft="_limits" For="o => o.MaxCrosswindWetKt" />
-    <OptionField Draft="_limits" For="o => o.MaxTailwindTakeoffKt" />
-    <OptionField Draft="_limits" For="o => o.MaxTailwindLandingKt" />
-    <AdvancedFields>
-        <OptionField Draft="_limits" For="o => o.CrosswindRwycc5Kt" />
-        <OptionField Draft="_limits" For="o => o.CrosswindRwycc4Kt" />
-        <OptionField Draft="_limits" For="o => o.CrosswindRwycc3Kt" />
-        <OptionField Draft="_limits" For="o => o.CrosswindRwycc2Kt" />
-        <OptionField Draft="_limits" For="o => o.CrosswindRwycc1Kt" />
-    </AdvancedFields>
-    <div class="field-hint" style="max-width:640px;">@T["appSettings.aircraftLimits.demonstrated"]</div>
-</Section>
-
-@* The captain's fuel decision and the holding time (issue #183). *@
-<Section Title="@T["appSettings.fuelDecision.title"]" Hint="@T["appSettings.fuelDecision.hint"]">
-    <OptionField Draft="_fuel" For="o => o.DecisionAdvice" />
-    <OptionField Draft="_fuel" For="o => o.HoldingBurnKgPerHour" />
-    <AdvancedFields>
-        <OptionField Draft="_fuel" For="o => o.ThunderstormHoldingMinutes" />
-        <OptionField Draft="_fuel" For="o => o.MarginalHoldingMinutes" />
-        <OptionField Draft="_fuel" For="o => o.BelowMinimaHoldingMinutes" />
-    </AdvancedFields>
-</Section>
-
-@* The diversion workflow (issue #184). *@
-<Section Title="@T["appSettings.diversion.title"]" Hint="@T["appSettings.diversion.hint"]">
-    <OptionField Draft="_flightOptions" For="o => o.DiversionEnabled" />
-</Section>
-
-<Section Title="@T["appSettings.flightStatus.title"]" Hint="@T["appSettings.flightStatus.hint"]">
-    <OptionField Draft="_flightStatus" For="o => o.GateFinalCallPaxPercent" />
-    <OptionField Draft="_flightStatus" For="o => o.GateFinalCallMinutesBeforeStd" />
-    <OptionField Draft="_flightStatus" For="o => o.WeatherRefreshMinutes" />
-    <OptionField Draft="_flightStatus" For="o => o.TodLeadMinutes" />
-    @* Tile order (issue #160): the control is the Flight Status page itself (Edit layout —
-       drag or arrows); this row shows what is saved and puts the default back. *@
-    <div class="field">
-        <label class="field-label">
-            @T["appSettings.flightStatus.tileLayout.label"]
-            <FieldHint Hint="@T["appSettings.flightStatus.tileLayout.hint"]" />
-        </label>
-        <div class="field-control" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <span class="row-value-mono">@TileOrderText</span>
-            <button type="button" class="btn secondary" @onclick="ResetTileOrder"
-                    disabled="@FlightStatusTiles.IsDefault(_flightStatus.Value.TileOrder)">@T["appSettings.flightStatus.tileLayout.reset"]</button>
+    <Section Title="@T["appSettings.flightStatus.title"]" Hint="@T["appSettings.flightStatus.hint"]">
+        <OptionField Draft="_flightStatus" For="o => o.GateFinalCallPaxPercent" />
+        <OptionField Draft="_flightStatus" For="o => o.GateFinalCallMinutesBeforeStd" />
+        <OptionField Draft="_flightStatus" For="o => o.WeatherRefreshMinutes" />
+        <OptionField Draft="_flightStatus" For="o => o.TodLeadMinutes" />
+        @* Tile order (issue #160): the control is the Flight Status page itself (Edit layout —
+           drag or arrows); this row shows what is saved and puts the default back. *@
+        <div class="field">
+            <label class="field-label">
+                @T["appSettings.flightStatus.tileLayout.label"]
+                <FieldHint Hint="@T["appSettings.flightStatus.tileLayout.hint"]" />
+            </label>
+            <div class="field-control" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span class="row-value-mono">@TileOrderText</span>
+                <button type="button" class="btn secondary" @onclick="ResetTileOrder"
+                        disabled="@FlightStatusTiles.IsDefault(_flightStatus.Value.TileOrder)">@T["appSettings.flightStatus.tileLayout.reset"]</button>
+            </div>
         </div>
-    </div>
-</Section>
+    </Section>
+}
+else if (CurrentSection == "ofp")
+{
+    <Section Title="@T["gsxSettings.simbrief.title"]" Hint="@T["gsxSettings.simbrief.hint"]">
+        <OptionField Draft="_gsx" For="o => o.ReloadSimbriefOnNewOfp" />
+        <OptionField Draft="_gsx" For="o => o.SimbriefReloadViaCommand" />
+        <OptionField Draft="_gsx" For="o => o.WarnOnPlanMismatch" />
+        <OptionField Draft="_gsx" For="o => o.SimbriefReloadMenuPages" />
+        <AdvancedFields>
+            <OptionField Draft="_flightData" For="o => o.SimbriefFetchAttempts" />
+        </AdvancedFields>
+    </Section>
 
-<Section Title="@T["appSettings.restart.title"]" Hint="@T["appSettings.restart.hint"]">
-    <OptionField Draft="_flightState" For="o => o.SnapshotEnabled" />
-    <OptionField Draft="_flightState" For="o => o.SnapshotMaxAgeHours" />
-</Section>
+    <Section Title="@T["appSettings.restart.title"]" Hint="@T["appSettings.restart.hint"]">
+        <OptionField Draft="_flightState" For="o => o.SnapshotEnabled" />
+        <OptionField Draft="_flightState" For="o => o.SnapshotMaxAgeHours" />
+    </Section>
 
-<Section Title="@T["appSettings.checklists.title"]">
-    <OptionField Draft="_checklists" For="o => o.AllowManualOverride" />
-</Section>
+    @* The diversion workflow (issue #184). *@
+    <Section Title="@T["appSettings.diversion.title"]" Hint="@T["appSettings.diversion.hint"]">
+        <OptionField Draft="_flightOptions" For="o => o.DiversionEnabled" />
+    </Section>
+}
+else if (CurrentSection == "loadsheet")
+{
+    <Section Title="@T["appSettings.loadsheets.title"]">
+        <OptionField Draft="_flightData" For="o => o.AutoPrelimOnRefuel" />
+        <OptionField Draft="_flightData" For="o => o.AutoPrelimAtStd" />
+        <OptionField Draft="_flightData" For="o => o.PrelimStdOffsetMinutes" />
+        <OptionField Draft="_flightData" For="o => o.AutoFinalOnBoardingComplete" />
+        <OptionField Draft="_flightData" For="o => o.FinalDelayMinSeconds" />
+        <OptionField Draft="_flightData" For="o => o.AutoSyncFmsOnFinal" />
+    </Section>
+
+    <Section Title="@T["appSettings.loadsheets.lmcTitle"]" Hint="@T["appSettings.loadsheets.lmcHint"]">
+        <OptionField Draft="_flightData" For="o => o.LmcEnabled" />
+        <OptionField Draft="_flightData" For="o => o.LmcMaxPax" />
+        <OptionField Draft="_flightData" For="o => o.LmcMaxWeightKg" />
+        <OptionField Draft="_flightData" For="o => o.LmcMaxMacShift" />
+        <OptionField Draft="_flightData" For="o => o.LmcAutoRevise" />
+    </Section>
+
+    @* The captain's fuel decision and the holding time (issue #183). *@
+    <Section Title="@T["appSettings.fuelDecision.title"]" Hint="@T["appSettings.fuelDecision.hint"]">
+        <OptionField Draft="_fuel" For="o => o.DecisionAdvice" />
+        <OptionField Draft="_fuel" For="o => o.HoldingBurnKgPerHour" />
+        <AdvancedFields>
+            <OptionField Draft="_fuel" For="o => o.ThunderstormHoldingMinutes" />
+            <OptionField Draft="_fuel" For="o => o.MarginalHoldingMinutes" />
+            <OptionField Draft="_fuel" For="o => o.BelowMinimaHoldingMinutes" />
+        </AdvancedFields>
+    </Section>
+
+    <Section Title="@T["gsxSettings.fuelMemory.title"]">
+        <OptionField Draft="_gsx" For="o => o.FuelSaveLoadFob" />
+        <OptionField Draft="_gsx" For="o => o.FuelResetDefaultKg" />
+    </Section>
+}
+else if (CurrentSection == "checklists")
+{
+    <Section Title="@T["appSettings.checklists.title"]">
+        <OptionField Draft="_checklists" For="o => o.AllowManualOverride" />
+    </Section>
+}
+else if (CurrentSection == "limits")
+{
+    @* Aircraft wind limits (issue #182): A320 published demonstrated values by default. *@
+    <Section Title="@T["appSettings.aircraftLimits.title"]" Hint="@T["appSettings.aircraftLimits.hint"]">
+        <OptionField Draft="_limits" For="o => o.MaxCrosswindTakeoffKt" />
+        <OptionField Draft="_limits" For="o => o.MaxCrosswindLandingKt" />
+        <OptionField Draft="_limits" For="o => o.MaxCrosswindWetKt" />
+        <OptionField Draft="_limits" For="o => o.MaxTailwindTakeoffKt" />
+        <OptionField Draft="_limits" For="o => o.MaxTailwindLandingKt" />
+        <AdvancedFields>
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc5Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc4Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc3Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc2Kt" />
+            <OptionField Draft="_limits" For="o => o.CrosswindRwycc1Kt" />
+        </AdvancedFields>
+        <div class="field-hint" style="max-width:640px;">@T["appSettings.aircraftLimits.demonstrated"]</div>
+    </Section>
+}
 
 <DirtyBar Visible="@BarVisible"
           Message="@BarMessage"
@@ -119,6 +145,17 @@
           OnDiscard="Discard" />
 
 @code {
+    /// <summary>Which of this component's pages to show (SettingsNav gives it; "units" comes
+    /// from the Appearance page, which holds those two cards).</summary>
+    [Parameter] public string? Section { get; set; }
+
+    private string CurrentSection => Section == "units" ? "units" : SettingsNav.ResolveSection(SettingsNav.FlightDataSections, Section);
+
+    private string PageLabel => SettingsLayout.LabelOf(T, SettingsNav.FlightDataSections.First(page => page.Section == CurrentSection));
+
+    // The gsx block of the SimBrief and fuel-memory cards (they were Ground Services cards).
+    private OptionsDraft<GsxOptions> _gsx = default!;
+    private bool _gsxSaved;
     private OptionsDraft<WebUiOptions> _webUi = default!;
     private OptionsDraft<FlightDataOptions> _flightData = default!;
     private OptionsDraft<AircraftLimitsOptions> _limits = default!;
@@ -140,6 +177,7 @@
         _checklists = Draft(ChecklistMonitor);
         _flightStatus = Draft(FlightStatusMonitor);
         _flightState = Draft(FlightStateMonitor);
+        _gsx = Draft(GsxMonitor);
     }
 
     // The tile names are the FlightStatusTiles identifiers the setting stores, so they read
@@ -149,4 +187,23 @@
         : string.Join(" → ", FlightStatusTiles.Normalize(_flightStatus.Value.TileOrder));
 
     private void ResetTileOrder() => _flightStatus.Value.TileOrder = [];
+
+    // The Ground Services page's own rules for the gsx block, only when this page changed it.
+    protected override void OnBeforeSave()
+    {
+        _gsxSaved = _gsx.IsDirty;
+        if (_gsxSaved)
+        {
+            GsxPageRules.BeforeSave(_gsx.Value);
+        }
+    }
+
+    // Per-profile GSX settings: a changed gsx block also goes into the active aircraft profile.
+    protected override void OnAfterSave()
+    {
+        if (_gsxSaved)
+        {
+            ProfileMirror.MirrorActiveProfile();
+        }
+    }
 }

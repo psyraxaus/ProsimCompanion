@@ -86,24 +86,28 @@ public static class SettingsNav
     private static SettingsNavItem Screen(string section, string label)
         => Page<DisplaySettings>("hardware", "screen/" + section, label, "settings.nav.display." + section, "settings/display/" + section, section, null, "settings.nav.display");
 
-    /// <summary>The rail: nine groups, in the order of a flight day. The page labels are the
-    /// labels of the old layout until each page is rebuilt (B2 to B6); only the group names and
-    /// "Connections" are new texts.</summary>
+    /// <summary>The rail: nine groups, in the order of a flight day. A page keeps the label of
+    /// the old layout until it is rebuilt: Setup and Before Flight are rebuilt (B2), the other
+    /// groups follow (B3 to B6). A page that left the Setup or the flight-data page and waits
+    /// for its group's commit shows its card title as its label (no new text).</summary>
     public static readonly SettingsNavGroup[] Groups =
     [
         new("setup", "Setup",
         [
             // Was at "settings", which is the overview now: no old address to send on.
-            Page<SetupSettings>("setup", "connections", "Connections", "settings.nav.setup.connections", ""),
-            Page<AppearanceSettings>("setup", "appearance", "Appearance", "settings.nav.appearance", "settings/appearance"),
+            Page<SetupSettings>("setup", "connections", "Connections", "settings.nav.setup.connections", "", "connections"),
+            Page<SetupSettings>("setup", "web", "Web Interface & Remote Access", "settings.nav.setup.web", "", "web"),
+            // Theme, language and header, and the unit and Flight Status cards (AppSettings "units").
+            Page<AppearanceSettings>("setup", "appearance", "Appearance & Units", "settings.nav.setup.appearance", "settings/appearance"),
             Page<Profiles>("setup", "profiles", "Aircraft Profiles", "settings.nav.profiles", "settings/profiles"),
             Page<NotificationSettings>("setup", "notifications", "Notifications", "settings.nav.notifications", "settings/notifications"),
         ]),
         new("beforeFlight", "Before Flight",
         [
-            // Loadsheets, fuel decision, checklists, limits and units share this page until B2.
-            Page<AppSettings>("before-flight", "loadsheet", "Display & Flight Data", "settings.nav.app", "settings/app"),
-            Speech("before-flight", "company", "company", "Company & Debrief"),
+            Page<AppSettings>("before-flight", "ofp", "Flight Plan (OFP)", "settings.nav.beforeFlight.ofp", "", "ofp"),
+            // "Display & Flight Data" before rc.20: its old address lands here.
+            Page<AppSettings>("before-flight", "loadsheet", "Loadsheet & Fuel", "settings.nav.beforeFlight.loadsheet", "settings/app", "loadsheet"),
+            Page<SpeechSettings>("before-flight", "company", "Duty Day & Company", "settings.nav.beforeFlight.company", "settings/speech/company", "company", "speech"),
             Speech("before-flight", "techlog", "techlog", "Tech Log & Logbook"),
         ]),
         new("gsx", "Ground Services",
@@ -127,10 +131,15 @@ public static class SettingsNav
             Speech("flight-deck", "abnormals", "abnormals", "Abnormals & Drills"),
             Speech("flight-deck", "mcdu", "mcdu", "MCDU"),
             Speech("flight-deck", "sterile", "sterile", "Sterile Cockpit"),
+            // From the flight-data page (B2); B4 puts the limits beside the placards.
+            Page<AppSettings>("flight-deck", "checklists", "Checklists", "appSettings.checklists.title", "", "checklists"),
+            Page<AppSettings>("flight-deck", "limits", "Aircraft limits", "appSettings.aircraftLimits.title", "", "limits"),
         ]),
         new("radio", "Radio & ATC",
         [
             Speech("radio", "link", "sayIntentions", "SayIntentions"),
+            // From the Setup page (B2); B5 joins it with the SayIntentions weather card.
+            Page<SetupSettings>("radio", "weather", "Weather Sources", "setup.weather.title", "", "weather"),
         ]),
         new("voiceCrew", "Voice & Crew",
         [
@@ -165,6 +174,8 @@ public static class SettingsNav
             Screen("chaseplane", "ChasePlane"),
             // Cockpit switches (2026-10-24): the Stream Deck's Korry buttons, toggles and knobs.
             Page<CockpitSettings>("hardware", "cockpit", "Cockpit Switches", "settings.nav.cockpit", "settings/cockpit"),
+            // From the Setup page (B2); B6 puts it on the page of the cockpit switches.
+            Page<SetupSettings>("hardware", "vjoy", "vJoy relay (ChasePlane views from another PC)", "setup.inputRelay.title", "", "relay"),
             // The Skalarki Profiler link behind the PANELS diagnostics page (2026-10-27). Its
             // address did not move.
             Page<SkalarkiSettings>("hardware", "skalarki", "Skalarki Panels", "settings.nav.hardware.skalarki", "settings/hardware/skalarki"),
@@ -191,6 +202,13 @@ public static class SettingsNav
         [.. PagesOf<SpeechSettings>().OrderBy(item => item.Section == "status" ? 0 : 1)];
 
     public static readonly SettingsNavItem[] AudioSections = PagesOf<AudioSettings>();
+
+    /// <summary>The Setup component: Connections first.</summary>
+    public static readonly SettingsNavItem[] SetupSections = PagesOf<SetupSettings>();
+
+    /// <summary>The flight-data component (AppSettings). Its "units" section is not a page: it
+    /// is the lower half of Appearance &amp; Units.</summary>
+    public static readonly SettingsNavItem[] FlightDataSections = PagesOf<AppSettings>();
 
     public static readonly SettingsNavItem[] DisplaySections = PagesOf<DisplaySettings>();
 

@@ -29,7 +29,16 @@ public sealed partial class SettingsHubTests
     [InlineData("settings/hardware/audio/mixer", "devices", "mixer")]
     [InlineData("settings/hardware/screen/apply", "devices", "apply")]
     [InlineData("settings/hardware/skalarki", "devices", null)]
-    [InlineData("settings/setup/connections", "setup", null)]
+    [InlineData("settings/setup/connections", "setup", "connections")]
+    [InlineData("settings/setup/web", "setup", "web")]
+    [InlineData("settings/setup/appearance", "setup", null)]
+    [InlineData("settings/before-flight/ofp", "beforeFlight", "ofp")]
+    [InlineData("settings/before-flight/loadsheet", "beforeFlight", "loadsheet")]
+    [InlineData("settings/before-flight/company", "beforeFlight", "company")]
+    [InlineData("settings/flight-deck/checklists", "flightDeck", "checklists")]
+    [InlineData("settings/flight-deck/limits", "flightDeck", "limits")]
+    [InlineData("settings/radio/weather", "radio", "weather")]
+    [InlineData("settings/hardware/vjoy", "devices", "relay")]
     public void FindPage_GivesTheGroupAndTheSectionOfTheComponent(string path, string group, string? section)
     {
         var page = SettingsNav.FindPage(path);
@@ -185,7 +194,12 @@ public sealed partial class SettingsHubTests
     public void EveryOldAddress_LandsOnARealPage_InOneStep()
     {
         var old = SettingsNav.AllItems.Where(i => i.OldHref.Length > 0).ToList();
-        Assert.Equal(SettingsNav.AllItems.Length - 1, old.Count); // only the Setup page had the hub's address
+        // No old address of their own: the Setup page had the hub's address, and the pages
+        // cut out of the Setup page and the flight-data page (B2) are new.
+        Assert.Equal(
+            ["settings/setup/connections", "settings/setup/web", "settings/before-flight/ofp", "settings/flight-deck/checklists",
+                "settings/flight-deck/limits", "settings/radio/weather", "settings/hardware/vjoy"],
+            SettingsNav.AllItems.Where(i => i.OldHref.Length == 0).Select(i => i.Href));
 
         foreach (var item in old)
         {
@@ -263,7 +277,20 @@ public sealed partial class SettingsHubTests
     }
 
     [Theory]
-    [InlineData("setup.prosim", "setup", null, "settings/setup/connections")]
+    [InlineData("setup.prosim", "setup", "connections", "settings/setup/connections")]
+    [InlineData("setup.web", "setup", "web", "settings/setup/web")]
+    [InlineData("setup.wake", "setup", "web", "settings/setup/web")]
+    [InlineData("setup.weather", "radio", "weather", "settings/radio/weather")]
+    [InlineData("setup.inputRelay", "devices", "relay", "settings/hardware/vjoy")]
+    [InlineData("appSettings.loadsheets", "beforeFlight", "loadsheet", "settings/before-flight/loadsheet")]
+    [InlineData("appSettings.restart", "beforeFlight", "ofp", "settings/before-flight/ofp")]
+    [InlineData("appSettings.checklists", "flightDeck", "checklists", "settings/flight-deck/checklists")]
+    [InlineData("appSettings.aircraftLimits", "flightDeck", "limits", "settings/flight-deck/limits")]
+    [InlineData("appSettings.display", "setup", null, "settings/setup/appearance")]
+    [InlineData("appSettings.flightStatus", "setup", null, "settings/setup/appearance")]
+    [InlineData("appearance.theme", "setup", null, "settings/setup/appearance")]
+    [InlineData("gsxSettings.simbrief", "beforeFlight", "ofp", "settings/before-flight/ofp")]
+    [InlineData("gsxSettings.fuelMemory", "beforeFlight", "loadsheet", "settings/before-flight/loadsheet")]
     [InlineData("cockpit.general", "devices", null, "settings/hardware/cockpit")]
     [InlineData("flightPhase.speeds", "diagnosticsLogs", null, "settings/diagnostics/phase-engine")]
     [InlineData("logs.capture", "diagnosticsLogs", null, "settings/diagnostics/logs")]
@@ -300,6 +327,8 @@ public sealed partial class SettingsHubTests
     [InlineData("GsxSettings.razor", "gsxSettings")]
     [InlineData("AudioSettings.razor", "audioSettings")]
     [InlineData("DisplaySettings.razor", "display")]
+    [InlineData("SetupSettings.razor", "setup")]
+    [InlineData("AppSettings.razor", "appSettings")]
     public void EveryBlockOfASectionedPage_LocatesToASectionThatRendersIt(string page, string root)
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", page));
@@ -343,6 +372,11 @@ public sealed partial class SettingsHubTests
             if (block is "speechSettings.common" or "speechSettings.options" or "gsxSettings.options")
             {
                 continue; // shared wording / choice lists, deliberately not a card
+            }
+
+            if (SettingsSearch.BlockComponents.ContainsKey(block))
+            {
+                continue; // rendered inside another component's page (Appearance & Units): Locate_ covers it
             }
 
             var location = SettingsSearch.Locate(block);

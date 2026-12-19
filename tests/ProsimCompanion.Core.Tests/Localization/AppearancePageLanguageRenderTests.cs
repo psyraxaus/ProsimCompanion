@@ -49,6 +49,25 @@ public sealed class AppearancePageLanguageRenderTests : IDisposable
         options.Setup(o => o.OnChange(It.IsAny<Action<WebUiOptions, string?>>())).Returns((IDisposable?)null);
 
         var services = new ServiceCollection();
+        // The unit and Flight Status cards under the page (rc.20, B2) are the flight-data
+        // component: its option sections and the profile mirror. Registered first, so the
+        // page's own settings writer below is the one in use.
+        ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.AddProfileMirror(services);
+        foreach (var add in new Action<IServiceCollection>[]
+        {
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new FlightDataOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new AircraftLimitsOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new FuelOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new FlightOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new ChecklistOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new FlightStatusOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new FlightStateOptions()),
+            s => ProsimCompanion.Core.Tests.Web.SettingsPagesRenderTests.Options(s, new GsxOptions()),
+        })
+        {
+            add(services);
+        }
+
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(options.Object);

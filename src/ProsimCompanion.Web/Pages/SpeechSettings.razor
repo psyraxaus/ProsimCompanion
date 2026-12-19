@@ -901,7 +901,7 @@ else if (CurrentSection == "briefing")
     <Section Title="@T["speechSettings.briefing.wol.title"]" Hint="@T["speechSettings.briefing.wol.hint"]" Advanced="true">
         <div class="field-hint" style="max-width:640px;">
             @T["speechSettings.briefing.wol.before"]
-            <a href="@(SettingsNav.HrefOf<SetupSettings>())">@T["speechSettings.briefing.wol.link"]</a>@T["speechSettings.briefing.wol.after"]
+            <a href="@(SettingsNav.HrefOf<SetupSettings>("web"))">@T["speechSettings.briefing.wol.link"]</a>@T["speechSettings.briefing.wol.after"]
         </div>
     </Section>
 }

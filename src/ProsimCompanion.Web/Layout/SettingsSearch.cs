@@ -57,6 +57,16 @@ public static class SettingsSearch
     /// (<c>root.block</c> → section key). Blocks named after their section need no entry.</summary>
     public static readonly IReadOnlyDictionary<string, string> BlockSections = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // Setup (SetupSettings.razor): blocks not named here are on Connections
+        ["setup.streamDeck"] = "web",
+        ["setup.wake"] = "web",
+        ["setup.inputRelay"] = "relay",
+        // Flight data (AppSettings.razor)
+        ["appSettings.loadsheets"] = "loadsheet",
+        ["appSettings.fuelDecision"] = "loadsheet",
+        ["appSettings.diversion"] = "ofp",
+        ["appSettings.restart"] = "ofp",
+        ["appSettings.aircraftLimits"] = "limits",
         // Voice First Officer (SpeechSettings.razor)
         ["speechSettings.techLog"] = "techlog",
         ["speechSettings.smallTalk"] = "briefing",
@@ -72,7 +82,7 @@ public static class SettingsSearch
         ["gsxSettings.automation"] = "departure",
         ["gsxSettings.coldDark"] = "departure",
         ["gsxSettings.serviceOrder"] = "departure",
-        ["gsxSettings.simbrief"] = "departure",
+        ["gsxSettings.simbrief"] = "ofp",
         ["gsxSettings.boarding"] = "refuel",
         ["gsxSettings.passengers"] = "refuel",
         ["gsxSettings.beaconDelays"] = "pushback",
@@ -82,7 +92,7 @@ public static class SettingsSearch
         ["gsxSettings.voicesFo"] = "voices",
         ["gsxSettings.voicesQuestions"] = "voices",
         ["gsxSettings.pushbackDirection"] = "pushback",
-        ["gsxSettings.fuelMemory"] = "arrival",
+        ["gsxSettings.fuelMemory"] = "loadsheet",
         ["gsxSettings.standKnowledge"] = "arrival",
         ["gsxSettings.hubs"] = "operators",
         ["gsxSettings.deice"] = "questions",
@@ -114,6 +124,18 @@ public static class SettingsSearch
         ["display.result"] = "apply",
         ["display.multi"] = "multiwindow",
         ["display.cp"] = "chaseplane",
+    };
+
+    /// <summary>Pack blocks that another component renders than the one of their root (rc.20,
+    /// B2): a card that moved keeps its texts where they were, so no translation moves.</summary>
+    public static readonly IReadOnlyDictionary<string, Type> BlockComponents = new Dictionary<string, Type>(StringComparer.Ordinal)
+    {
+        // The unit and Flight Status cards are the lower half of Appearance & Units.
+        ["appSettings.display"] = typeof(AppearanceSettings),
+        ["appSettings.flightStatus"] = typeof(AppearanceSettings),
+        // The SimBrief and fuel-memory cards of the Ground Services pages are on Before Flight.
+        ["gsxSettings.simbrief"] = typeof(AppSettings),
+        ["gsxSettings.fuelMemory"] = typeof(AppSettings),
     };
 
     /// <summary>Blocks that are shared wording or choice lists, not a card — never a hit.</summary>
@@ -203,7 +225,8 @@ public static class SettingsSearch
         }
 
         // The pages of the component, in the component's own order (its landing section first).
-        var pages = SettingsNav.AllItems.Where(i => i.Component == entry.Component)
+        var component = BlockComponents.TryGetValue(block, out var moved) ? moved : entry.Component;
+        var pages = SettingsNav.AllItems.Where(i => i.Component == component)
             .OrderBy(i => i.Section == "status" ? 0 : 1)
             .ToList();
 

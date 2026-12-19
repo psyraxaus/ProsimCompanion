@@ -99,6 +99,11 @@
     "nav": {
       "setup": "Setup",
       "setup.connections": "Connections",
+      "setup.web": "Web Interface & Remote Access",
+      "setup.appearance": "Appearance & Units",
+      "beforeFlight.ofp": "Flight Plan (OFP)",
+      "beforeFlight.loadsheet": "Loadsheet & Fuel",
+      "beforeFlight.company": "Duty Day & Company",
       "beforeFlight": "Before Flight",
       "radio": "Radio & ATC",
       "voiceCrew": "Voice & Crew",

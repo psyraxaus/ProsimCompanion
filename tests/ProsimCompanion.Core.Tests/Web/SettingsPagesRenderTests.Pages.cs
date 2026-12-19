@@ -115,9 +115,15 @@ public sealed partial class SettingsPagesRenderTests
     }
 
     [Theory]
-    [InlineData("defaults")]
-    [InlineData("configured")]
-    public async Task SetupSettings_Renders_WithoutLeakingTextIds(string fixture)
+    [InlineData("defaults", "connections")]
+    [InlineData("configured", "connections")]
+    [InlineData("defaults", "web")]
+    [InlineData("configured", "web")]
+    [InlineData("defaults", "weather")]
+    [InlineData("configured", "weather")]
+    [InlineData("defaults", "relay")]
+    [InlineData("configured", "relay")]
+    public async Task SetupSettings_Renders_WithoutLeakingTextIds(string fixture, string section)
     {
         var configured = fixture == "configured";
         var services = new ServiceCollection();
@@ -142,17 +148,28 @@ public sealed partial class SettingsPagesRenderTests
         services.AddSingleton(Mock.Of<IProsimSetupCheck>());
         services.AddSingleton<ConnectionStatusStore>();
 
-        var html = await RenderPageAsync<ProsimCompanion.Web.Pages.SetupSettings>(services, "settings", new Dictionary<string, object?>());
+        var html = await RenderPageAsync<ProsimCompanion.Web.Pages.SetupSettings>(services, ProsimCompanion.Web.Layout.SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SetupSettings>(section), new Dictionary<string, object?> { ["Section"] = section });
 
         Assert.Contains("<section", html, StringComparison.Ordinal);
         Assert.DoesNotMatch(LeakedTextId(), html);
-        Dump($"setup-{fixture}", html);
+        // Each page has its own cards and none of another page's (rc.20, B2).
+        Assert.Equal(section == "connections", html.Contains("ProSim Connection", StringComparison.Ordinal));
+        Assert.Equal(section == "web", html.Contains("External Tools", StringComparison.Ordinal));
+        Assert.Equal(section == "weather", html.Contains("Weather Sources", StringComparison.Ordinal));
+        Assert.Equal(section == "relay", html.Contains("vJoy relay", StringComparison.Ordinal));
+        Dump($"setup-{section}-{fixture}", html);
     }
 
     [Theory]
-    [InlineData("defaults")]
-    [InlineData("configured")]
-    public async Task AppSettings_Renders_WithoutLeakingTextIds(string fixture)
+    [InlineData("defaults", "units", "Flight Status card")]
+    [InlineData("configured", "units", "Flight Status card")]
+    [InlineData("defaults", "ofp", "After a restart in flight")]
+    [InlineData("configured", "ofp", "After a restart in flight")]
+    [InlineData("defaults", "loadsheet", "Last-Minute Changes")]
+    [InlineData("configured", "loadsheet", "Last-Minute Changes")]
+    [InlineData("defaults", "checklists", "Checklists")]
+    [InlineData("defaults", "limits", "Aircraft limits")]
+    public async Task AppSettings_Renders_WithoutLeakingTextIds(string fixture, string section, string card)
     {
         var configured = fixture == "configured";
         var services = new ServiceCollection();
@@ -163,12 +180,19 @@ public sealed partial class SettingsPagesRenderTests
         Options(services, new AircraftLimitsOptions { MaxCrosswindWetKt = configured ? 30 : 33 });
         Options(services, new FuelOptions { DecisionAdvice = configured });
         Options(services, new FlightOptions { DiversionEnabled = configured });
+        // The SimBrief and fuel-memory cards edit the gsx block (rc.20, B2).
+        Options(services, new GsxOptions { FuelSaveLoadFob = configured });
+        AddProfileMirror(services);
 
-        var html = await RenderPageAsync<ProsimCompanion.Web.Pages.AppSettings>(services, "settings/app", new Dictionary<string, object?>());
+        var html = await RenderPageAsync<ProsimCompanion.Web.Pages.AppSettings>(services, "settings/before-flight/" + section, new Dictionary<string, object?> { ["Section"] = section });
 
         Assert.Contains("<section", html, StringComparison.Ordinal);
         Assert.DoesNotMatch(LeakedTextId(), html);
-        Dump($"app-{fixture}", html);
+        Assert.Contains(card, html, StringComparison.Ordinal);
+        Assert.Equal(section == "ofp", html.Contains("Diversion", StringComparison.Ordinal));
+        Assert.Equal(section == "loadsheet", html.Contains("Fuel decision", StringComparison.Ordinal));
+        Assert.Equal(section == "units", !html.Contains("<h1", StringComparison.Ordinal)); // inside the Appearance page: no second heading
+        Dump($"app-{section}-{fixture}", html);
     }
 
     [Theory]
@@ -258,7 +282,7 @@ public sealed partial class SettingsPagesRenderTests
         Dump($"notifications-{fixture}", html);
     }
 
-    private static void AddProfileMirror(IServiceCollection services)
+    internal static void AddProfileMirror(IServiceCollection services)
     {
         var settingsFile = Path.Combine(Path.GetTempPath(), "ProsimCompanionTests", Guid.NewGuid().ToString("N"), "settings.json");
         Directory.CreateDirectory(Path.GetDirectoryName(settingsFile)!);

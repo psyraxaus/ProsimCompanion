@@ -99,6 +99,11 @@
     "nav": {
       "setup": "セットアップ",
       "setup.connections": "接続",
+      "setup.web": "Webインターフェースとリモートアクセス",
+      "setup.appearance": "外観と単位",
+      "beforeFlight.ofp": "フライトプラン（OFP）",
+      "beforeFlight.loadsheet": "ロードシートと燃料",
+      "beforeFlight.company": "乗務日とカンパニー",
       "beforeFlight": "フライト前",
       "radio": "無線とATC",
       "voiceCrew": "音声とクルー",

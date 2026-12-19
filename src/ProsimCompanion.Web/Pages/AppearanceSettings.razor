@@ -114,7 +114,7 @@
                            More="@WakeMore" />
                 @if (_wake?.State == "needs-https")
                 {
-                    <div class="field-hint">@T["appearance.screen.keepAwake.needsHttps"] <a href="@(SettingsNav.HrefOf<SetupSettings>())">@T["appearance.screen.keepAwake.httpsSetup"]</a> @T["appearance.screen.keepAwake.needsHttpsWhere"]</div>
+                    <div class="field-hint">@T["appearance.screen.keepAwake.needsHttps"] <a href="@(SettingsNav.HrefOf<SetupSettings>("web"))">@T["appearance.screen.keepAwake.httpsSetup"]</a> @T["appearance.screen.keepAwake.needsHttpsWhere"]</div>
                 }
             </label>
             <div class="field-control">
@@ -198,6 +198,11 @@
         </div>
     </Section>
 </div>
+
+@* Units and the Flight Status card (rc.20, B2): the page is "Appearance & Units". Those two
+   cards are saved with the dirty bar, so they stay in the flight-data component, which
+   brings its drafts and its bar; the cards above apply at once, as before. *@
+<AppSettings Section="units" />
 
 @code {
     private string? _message;

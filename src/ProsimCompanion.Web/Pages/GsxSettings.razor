@@ -110,13 +110,6 @@ else if (CurrentSection == "departure")
         </AdvancedFields>
     </Section>
 
-    <Section Title="@T["gsxSettings.simbrief.title"]" Hint="@T["gsxSettings.simbrief.hint"]">
-        <OptionField Draft="_gsx" For="o => o.ReloadSimbriefOnNewOfp" />
-        <OptionField Draft="_gsx" For="o => o.SimbriefReloadViaCommand" />
-        <OptionField Draft="_gsx" For="o => o.WarnOnPlanMismatch" />
-        <OptionField Draft="_gsx" For="o => o.SimbriefReloadMenuPages" />
-    </Section>
-
     <Section Title="@T["gsxSettings.coldDark.title"]">
         <OptionField Draft="_gsx" For="o => o.AircraftStateCheckEnabled" />
         <OptionField Draft="_gsx" For="o => o.AircraftStateCheckAnnounce" />
@@ -271,10 +264,6 @@ else if (CurrentSection == "arrival")
                    More="@SceneryFoldersMore" Placeholder="@SceneryFoldersPlaceholder" Disabled="@(!_gsx.Value.ResolveGatesFromProfiles)"
                    @bind-Value="SceneryFoldersText" />
         <OptionField Draft="_gsx" For="o => o.AnchorDepartureGate" />
-    </Section>
-    <Section Title="@T["gsxSettings.fuelMemory.title"]">
-        <OptionField Draft="_gsx" For="o => o.FuelSaveLoadFob" />
-        <OptionField Draft="_gsx" For="o => o.FuelResetDefaultKg" />
     </Section>
 }
 else if (CurrentSection == "operators")
