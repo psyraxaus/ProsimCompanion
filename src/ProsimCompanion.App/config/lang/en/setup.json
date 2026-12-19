@@ -14,7 +14,11 @@
       "host": { "label": "ProSim host", "hint": "Name or IP address of the PC that runs ProSim System.", "placeholder": "localhost or 192.168.1.10" },
       "sdk": { "label": "ProSim SDK folder", "hint": "The folder that contains ProSimSDK.dll. Empty keeps ProSim off." },
       "api": { "label": "API key", "hint": "Only newer ProSim builds use one. Leave empty otherwise." },
-      "reconnect": { "label": "Reconnect interval", "hint": "Wait between connection tries." }
+      "reconnect": { "label": "Reconnect interval", "hint": "Wait between connection tries." },
+      "pressHold": { "label": "Button press hold", "hint": "How long the app holds a push button in ProSim." },
+      "pressGap": { "label": "Gap between button presses", "hint": "The shortest wait between two button presses." },
+      "sdkStall": { "label": "ProSim stall limit", "hint": "With no answer from ProSim for this long, the app makes the connection again." },
+      "pushSilence": { "label": "Data silence warning", "hint": "With no data from ProSim for this long, the app writes one warning in the log. It does not connect again." }
     },
     "setupCheck": {
       "title": "ProSim Setup Check",
@@ -90,6 +94,7 @@
       "title": "Stream Deck & External Tools",
       "hint": "Applies live",
       "commandApi": { "label": "Command API", "hint": "Needed by the Stream Deck plugin. Always needs the access token.", "more": "Lets outside tools send GSX, checklist and loadsheet commands over the web server." },
+      "requireToken": { "label": "Access token on this PC too", "hint": "On: a tool on this PC needs the access token to send commands. Off: any program on this PC can send commands without it." },
       "pairHint": "To pair the plugin, paste the onboarding link from the desktop window into any key's settings. Keys showing \"API off\" recover on their own once this is saved."
     },
     "inputRelay": {

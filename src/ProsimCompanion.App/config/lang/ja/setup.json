@@ -14,7 +14,11 @@
       "host": { "label": "ProSim ホスト", "hint": "ProSim System を実行している PC の名前または IP アドレス。", "placeholder": "localhost または 192.168.1.10" },
       "sdk": { "label": "ProSim SDK フォルダー", "hint": "ProSimSDK.dll を含むフォルダー。空のままだと ProSim はオフのままです。" },
       "api": { "label": "API キー", "hint": "新しい ProSim ビルドだけが使います。それ以外は空のままにしてください。" },
-      "reconnect": { "label": "再接続間隔", "hint": "接続試行の間の待ち時間。" }
+      "reconnect": { "label": "再接続間隔", "hint": "接続試行の間の待ち時間。" },
+      "pressHold": { "label": "ボタンの押下時間", "hint": "アプリが ProSim のプッシュボタンを押し続ける時間。" },
+      "pressGap": { "label": "ボタン操作の間隔", "hint": "2 回のボタン操作の間の最短の待ち時間。" },
+      "sdkStall": { "label": "ProSim 停止の上限", "hint": "この時間 ProSim から応答がないと、アプリは接続をやり直します。" },
+      "pushSilence": { "label": "データ無通信の警告", "hint": "この時間 ProSim からデータが来ないと、アプリはログに警告を 1 回書きます。再接続はしません。" }
     },
     "setupCheck": {
       "title": "ProSim セットアップ確認",
@@ -90,6 +94,7 @@
       "title": "Stream Deck と外部ツール",
       "hint": "即時に反映",
       "commandApi": { "label": "コマンド API", "hint": "Stream Deck プラグインに必要です。常にアクセストークンが必要です。", "more": "外部ツールが Web サーバー経由で GSX、チェックリスト、ロードシートのコマンドを送れるようにします。" },
+      "requireToken": { "label": "この PC でもアクセストークンを要求", "hint": "オン: この PC 上のツールもコマンド送信にアクセストークンが必要です。オフ: この PC 上のどのプログラムもトークンなしで送信できます。" },
       "pairHint": "プラグインをペアリングするには、デスクトップウィンドウのオンボーディングリンクを任意のキーの設定に貼り付けます。\"API off\" と表示されているキーは、これを保存すると自動的に回復します。"
     },
     "inputRelay": {

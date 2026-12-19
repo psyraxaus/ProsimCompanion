@@ -26,6 +26,10 @@
         "label": "Telemetrie-API",
         "hint": "Nur lesend: liefert Sitzungs-Ereignisprotokolle und Protokollenden über den Webserver für Prüfungen nach dem Flug. Andere Geräte brauchen das Zugriffstoken"
       },
+      "telemetryToken": {
+        "label": "Telemetrie-API: Zugriffstoken auch auf diesem PC",
+        "hint": "Ein: Ein Werkzeug auf diesem PC braucht das Zugriffstoken, um die Protokolle zu lesen. Andere Geräte brauchen es immer."
+      },
       "totals": "Sitzungssummen — Warnungen: {0} · Fehler: {1}.",
       "filesBefore": "Die rollierenden Dateien in",
       "filesAfter": "sind im CMTrace-Format zum Live-Mitlesen in CMTrace."

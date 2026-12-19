@@ -469,6 +469,7 @@ public sealed class GsxOptions : IOptionSection, IOptionNormalize
     /// leaves it split between two gates and every service trigger is silently dropped
     /// (issue #44: previous session ended at D5, new flight spawned at D27).
     /// </summary>
+    [OptionField(FieldKind.Bool, "gsxSettings.standKnowledge.anchorGate")]
     public bool AnchorDepartureGate { get; set; } = true;
 
     /// <summary>

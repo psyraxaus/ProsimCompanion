@@ -14,7 +14,11 @@
       "host": { "label": "ProSim-host", "hint": "Naam of IP-adres van de pc waarop ProSim System draait.", "placeholder": "localhost of 192.168.1.10" },
       "sdk": { "label": "ProSim-SDK-map", "hint": "De map met ProSimSDK.dll. Leeg houdt ProSim uit." },
       "api": { "label": "API-sleutel", "hint": "Alleen nieuwere ProSim-versies gebruiken er een. Laat anders leeg." },
-      "reconnect": { "label": "Herverbindingsinterval", "hint": "Wachttijd tussen verbindingspogingen." }
+      "reconnect": { "label": "Herverbindingsinterval", "hint": "Wachttijd tussen verbindingspogingen." },
+      "pressHold": { "label": "Duur van een knopdruk", "hint": "Hoe lang de app een drukknop in ProSim vasthoudt." },
+      "pressGap": { "label": "Tijd tussen knopdrukken", "hint": "De kortste wachttijd tussen twee knopdrukken." },
+      "sdkStall": { "label": "ProSim-stilstandgrens", "hint": "Als ProSim zo lang niet antwoordt, maakt de app de verbinding opnieuw." },
+      "pushSilence": { "label": "Waarschuwing bij datastilte", "hint": "Als er zo lang geen gegevens van ProSim komen, schrijft de app één waarschuwing in het logboek. De app verbindt niet opnieuw." }
     },
     "setupCheck": {
       "title": "ProSim-setupcontrole",
@@ -90,6 +94,7 @@
       "title": "Stream Deck & externe tools",
       "hint": "Werkt direct",
       "commandApi": { "label": "Opdracht-API", "hint": "Nodig voor de Stream Deck-plugin. Heeft altijd het toegangstoken nodig.", "more": "Laat externe tools GSX-, checklist- en loadsheet-opdrachten sturen via de webserver." },
+      "requireToken": { "label": "Toegangstoken ook op deze pc", "hint": "Aan: een tool op deze pc heeft het toegangstoken nodig om opdrachten te sturen. Uit: elk programma op deze pc kan zonder token opdrachten sturen." },
       "pairHint": "Om de plugin te koppelen plak je de onboarding-link uit het bureaubladvenster in de instellingen van een willekeurige knop. Knoppen met \"API off\" herstellen zich vanzelf zodra dit is opgeslagen."
     },
     "inputRelay": {

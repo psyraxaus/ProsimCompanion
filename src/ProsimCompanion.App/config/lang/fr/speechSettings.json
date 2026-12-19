@@ -96,6 +96,22 @@
         "tempo": {
           "label": "Tempo",
           "hint": "1.0 est normal, 2.0 est deux fois plus lent."
+        },
+        "gapJitter": {
+          "label": "Variation des pauses",
+          "hint": "De combien chaque pause entre deux appuis peut s'allonger. 0.8 donne 1,0 à 1,8 fois le délai. 0 : aucune variation."
+        },
+        "holdJitter": {
+          "label": "Variation de l'appui",
+          "hint": "De combien varie la durée de chaque appui. 0.35 donne 0,65 à 1,35 fois la durée. 0 : aucune variation."
+        },
+        "thinkChance": {
+          "label": "Probabilité d'une pause de réflexion",
+          "hint": "À quelle fréquence le copilote s'arrête pour regarder après un appui, de 0 à 1. Trois fois plus après une touche de page."
+        },
+        "thinkPause": {
+          "label": "Durée de la pause de réflexion",
+          "hint": "La pause de réflexion la plus courte et la plus longue."
         }
       },
       "pronunciationsFile": "La façon de dire les abréviations (ECAM comme un mot, APU lettre par lettre) est dans la liste pronunciations.json dans %LOCALAPPDATA%\\ProsimCompanion\\config. Modifie une graphie si un mot sonne mal avec ta voix, puis redémarre l'application.",
@@ -294,6 +310,15 @@
         "hint": "Une correspondance entre le score ci-dessus et celui-ci fait demander au copilote 'Did you mean …?' au lieu d'agir.",
         "more": "Mets-le égal au score de correspondance pour ne jamais demander."
       },
+      "noSpeechCeiling": {
+        "label": "Limite « pas de parole »",
+        "hint": "Le serveur de reconnaissance donne à chaque phrase un indice « pas de parole ». À partir de cette valeur, la phrase est rejetée. Baisse-la si un bruit passe pour un ordre."
+      },
+      "confidenceFloor": {
+        "label": "Confiance minimale du serveur",
+        "hint": "Une phrase que le serveur de reconnaissance a entendue avec moins de confiance est rejetée. 0 désactive le contrôle."
+      },
+      "hallucinationPhrases": "Les mots que le serveur de reconnaissance invente dans le silence (« thank you ») sont rejetés sans bruit. La liste est speech.asrHallucinationPhrases dans config/settings.json.",
       "noConfirmBelow": {
         "label": "Pas de 'did you mean' en dessous de",
         "hint": "En vol sous cette hauteur radio le copilote ne demande jamais 'Did you mean …?'. Le roulage au décollage, la montée initiale et le roulage à l'atterrissage sont toujours silencieux.",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "Silence de fin d'énoncé",
           "hint": "Silence qui termine ta phrase. Augmente-le si les pauses coupent tes phrases."
+        },
+        "minSpeech": {
+          "label": "Parole la plus courte",
+          "hint": "Un son plus court est rejeté (une porte, un souffle)."
+        },
+        "preRoll": {
+          "label": "Audio gardé avant la parole",
+          "hint": "L'audio gardé avant ton premier mot, pour qu'une première syllabe douce ne soit pas coupée."
+        },
+        "maxUtterance": {
+          "label": "Phrase la plus longue",
+          "hint": "Une phrase plus longue est envoyée telle quelle, et une nouvelle commence."
+        },
+        "asrTimeout": {
+          "label": "Délai d'attente du serveur",
+          "hint": "Combien de temps l'application attend une réponse du serveur de reconnaissance."
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "Surcharges manuelles de procédure",
         "hint": "Utilisées quand le FMS ou SayIntentions ne peuvent pas remplir un champ, ou toujours en mode Manuel",
+        "fmsDatarefs": "L'application peut lire chacun de ces champs dans son propre dataref ProSim. Les noms sont dans briefing.fmsDatarefs de config/settings.json. Ils sont vides à la livraison, car les noms changent d'une version de ProSim à l'autre.",
         "depAirport": {
           "label": "Aéroport de départ",
           "hint": "OACI, p. ex. YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "Style OpenAI : la racine de l'API, p. ex. https://api.openai.com/v1. Ollama : la racine du serveur, p. ex. http://localhost:11434."
         },
         "apiKeyHint": "Jamais journalisée. Vide pour les serveurs locaux sans clé.",
-        "modelHint": "Nom du modèle, p. ex. gpt-4o-mini ou qwen3.6:27b. Vide désactive la stylisation.",
+        "modelHint": "Nom du modèle, p. ex. gpt-4o-mini ou qwen4:35b. Vide désactive la stylisation.",
         "thinking": {
           "label": "Activer la réflexion du modèle (plus lent, raisonnement plus profond)",
           "hint": "Laisse un modèle réfléchissant raisonner d'abord. Lent : souvent 10 s ou plus.",
@@ -1495,6 +1537,10 @@
         "label": "Annonces activées",
         "hint": "Interrupteur général de toutes les annonces standard.",
         "more": "S'applique en direct. Les textes de chaque annonce, les annonces d'altitude, les autres rappels du moniteur de flux et les avis météo se modifient pour l'instant dans la section sop de settings.json."
+      },
+      "pollInterval": {
+        "label": "Intervalle de contrôle des annonces",
+        "hint": "À quelle fréquence le copilote lit les données de l'avion pour les annonces. 50 ms est le minimum. S'applique après un redémarrage de l'application."
       },
       "transition": {
         "title": "Rappels de transition",

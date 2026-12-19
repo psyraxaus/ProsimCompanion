@@ -235,6 +235,11 @@
         "placeholder": "p. ej. D:\\MSFS\\Packages",
         "moreFound": "Encontradas en este PC: {0}. Añade una carpeta solo cuando los paquetes del simulador están en otro sitio (otra unidad, el recurso compartido de otro PC). El perfil dentro de un paquete es el que distribuye el desarrollador del escenario, p. ej. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini.",
         "moreNotFound": "No se encontró ninguna carpeta de paquetes de MSFS en este PC — introduce la(s) que contienen Community y Official. El perfil dentro de un paquete es el que distribuye el desarrollador del escenario, p. ej. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini."
+      },
+      "anchorGate": {
+        "label": "Indicar a GSX el puesto al empezar",
+        "hint": "Durante la preparación en tierra la app selecciona en GSX el puesto donde está el avión.",
+        "more": "GSX recuerda el puesto del último vuelo. Con esto apagado y un vuelo nuevo en otro puesto, GSX puede ignorar todas las peticiones de servicio."
       }
     },
     "fuelMemory": {

@@ -47,6 +47,10 @@
     <SecretUnreadableHint Path="prosim:apiKey" />
     <AdvancedFields>
         <OptionField Draft="_prosim" For="o => o.ReconnectIntervalMs" />
+        <OptionField Draft="_prosim" For="o => o.MomentaryPressHoldMs" />
+        <OptionField Draft="_prosim" For="o => o.MomentaryPressGapMs" />
+        <OptionField Draft="_prosim" For="o => o.SdkStallSeconds" />
+        <OptionField Draft="_prosim" For="o => o.PushSilenceWarnSeconds" />
     </AdvancedFields>
 </Section>
 
@@ -163,6 +167,7 @@
 
 <Section Title="@T["setup.streamDeck.title"]" DefaultFolded="true" Hint="@T["setup.streamDeck.hint"]">
     <OptionField Draft="_commandApi" For="o => o.Enabled" />
+    <OptionField Draft="_commandApi" For="o => o.RequireTokenOnLoopback" />
     <div class="field-hint" style="max-width:560px;">
         @T["setup.streamDeck.pairHint"]
     </div>

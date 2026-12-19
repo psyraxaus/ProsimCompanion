@@ -14,7 +14,11 @@
       "host": { "label": "Hôte ProSim", "hint": "Nom ou adresse IP du PC qui exécute ProSim System.", "placeholder": "localhost ou 192.168.1.10" },
       "sdk": { "label": "Dossier du SDK ProSim", "hint": "Le dossier qui contient ProSimSDK.dll. Vide laisse ProSim désactivé." },
       "api": { "label": "Clé API", "hint": "Seules les versions récentes de ProSim en utilisent une. Sinon, laisse vide." },
-      "reconnect": { "label": "Intervalle de reconnexion", "hint": "Attente entre deux tentatives de connexion." }
+      "reconnect": { "label": "Intervalle de reconnexion", "hint": "Attente entre deux tentatives de connexion." },
+      "pressHold": { "label": "Durée de l'appui", "hint": "Combien de temps l'application maintient un poussoir dans ProSim." },
+      "pressGap": { "label": "Écart entre deux appuis", "hint": "L'attente la plus courte entre deux appuis." },
+      "sdkStall": { "label": "Limite de blocage de ProSim", "hint": "Sans réponse de ProSim pendant ce temps, l'application refait la connexion." },
+      "pushSilence": { "label": "Alerte de silence des données", "hint": "Sans données de ProSim pendant ce temps, l'application écrit un avertissement dans le journal. Elle ne se reconnecte pas." }
     },
     "setupCheck": {
       "title": "Vérification de la configuration ProSim",
@@ -90,6 +94,7 @@
       "title": "Stream Deck et outils externes",
       "hint": "Appliqué en direct",
       "commandApi": { "label": "API de commandes", "hint": "Nécessaire au plugin Stream Deck. Exige toujours le jeton d'accès.", "more": "Permet à des outils externes d'envoyer des commandes GSX, check-list et devis de masse via le serveur web." },
+      "requireToken": { "label": "Jeton d'accès aussi sur ce PC", "hint": "Activé : un outil sur ce PC a besoin du jeton d'accès pour envoyer des commandes. Désactivé : tout programme de ce PC peut en envoyer sans jeton." },
       "pairHint": "Pour appairer le plugin, colle le lien d'intégration de la fenêtre de bureau dans les réglages de n'importe quelle touche. Les touches affichant \"API off\" se rétablissent d'elles-mêmes une fois ceci enregistré."
     },
     "inputRelay": {

@@ -67,6 +67,10 @@ else if (CurrentSection == "general")
     <Section Title="@T["speechSettings.general.pacing.title"]" Hint="@T["speechSettings.general.pacing.hint"]" Advanced="true">
         <OptionField Draft="_speech" For="o => o.Humanize.Enabled" />
         <OptionField Draft="_speech" For="o => o.Humanize.Tempo" />
+        <OptionField Draft="_speech" For="o => o.Humanize.GapJitter" />
+        <OptionField Draft="_speech" For="o => o.Humanize.HoldJitter" />
+        <OptionField Draft="_speech" For="o => o.Humanize.ThinkPauseChance" />
+        <OptionField Draft="_speech" For="o => o.Humanize.ThinkPauseMinMs" />
     </Section>
 
     <Section Title="@T["speechSettings.general.playback.title"]">
@@ -257,7 +261,11 @@ else if (CurrentSection == "listening")
             <OptionField Draft="_speech" For="o => o.ConfirmBelowScore" />
             <OptionField Draft="_speech" For="o => o.ClarifierMinAglFt" />
             <OptionField Draft="_speech" For="o => o.RecognitionConfidenceThreshold" />
+            <OptionField Draft="_speech" For="o => o.NoSpeechCeiling" />
+            <OptionField Draft="_speech" For="o => o.ConfidenceFloor" />
         </AdvancedFields>
+        @* speech.asrHallucinationPhrases is a JSON-edited list; the page names it (owner rule 2026-08-14). *@
+        <div class="field-hint" style="max-width:640px;">@T["speechSettings.listening.hallucinationPhrases"]</div>
     </Section>
 
     <Section Title="@T["speechSettings.listening.server.title"]" Hint="@T["speechSettings.listening.server.hint"]">
@@ -270,6 +278,10 @@ else if (CurrentSection == "listening")
             <OptionField Draft="_speech" For="o => o.SelfEchoWindowSeconds" />
             <OptionField Draft="_speech" For="o => o.VadThreshold" />
             <OptionField Draft="_speech" For="o => o.VadEndSilenceMs" />
+            <OptionField Draft="_speech" For="o => o.VadMinSpeechMs" />
+            <OptionField Draft="_speech" For="o => o.VadPreRollMs" />
+            <OptionField Draft="_speech" For="o => o.VadMaxUtteranceMs" />
+            <OptionField Draft="_speech" For="o => o.AsrTimeoutMs" />
         </AdvancedFields>
     </Section>
 
@@ -567,6 +579,7 @@ else if (CurrentSection == "sayIntentions")
         <OptionField Draft="_sayIntentions" For="o => o.PttLvar" />
         <OptionField Draft="_sayIntentions" For="o => o.Phraseology" />
         <OptionField Draft="_sayIntentions" For="o => o.FoSpeaksTransmission" />
+        <OptionField Draft="_sayIntentions" For="o => o.WaitForAtcBeforeSpeaking" />
         <OptionField Draft="_sayIntentions" For="o => o.AutoTuneFrequency" />
         <OptionField Draft="_sayIntentions" For="o => o.DepartureGatingEnabled" />
         <OptionField Draft="_sayIntentions" For="o => o.DepartureGateDistanceNm" />
@@ -778,6 +791,8 @@ else if (CurrentSection == "briefing")
         <OptionField Draft="_briefing" For="o => o.ArrivalRunway" />
         <OptionField Draft="_briefing" For="o => o.ArrivalStar" />
         <OptionField Draft="_briefing" For="o => o.ArrivalApproach" />
+        @* briefing.fmsDatarefs is JSON-edited (dataref names differ per ProSim build); the page names it. *@
+        <div class="field-hint" style="max-width:640px;">@T["speechSettings.briefing.manual.fmsDatarefs"]</div>
     </Section>
 
     <Section Title="@T["speechSettings.briefing.minima.title"]" Hint="@T["speechSettings.briefing.minima.hint"]">
@@ -895,6 +910,9 @@ else if (CurrentSection == "callouts")
 {
     <Section Title="@T["speechSettings.callouts.title"]" Hint="@T["speechSettings.callouts.hint"]">
         <OptionField Draft="_sop" For="o => o.CalloutsEnabled" />
+        <AdvancedFields>
+            <OptionField Draft="_sop" For="o => o.CalloutPollIntervalMs" />
+        </AdvancedFields>
     </Section>
 
     <Section Title="@T["speechSettings.callouts.transition.title"]" Hint="@T["speechSettings.callouts.transition.hint"]">

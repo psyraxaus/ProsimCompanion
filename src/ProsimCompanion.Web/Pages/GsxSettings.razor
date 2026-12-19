@@ -269,6 +269,7 @@ else if (CurrentSection == "arrival")
         <TextField Label="@T["gsxSettings.standKnowledge.sceneryFolders.label"]" Hint="@T["gsxSettings.standKnowledge.sceneryFolders.hint"]" Kind="TextFieldKind.FolderList" BrowseStartIn="ExpectedFolders.MsfsPackages"
                    More="@SceneryFoldersMore" Placeholder="@SceneryFoldersPlaceholder" Disabled="@(!_gsx.Value.ResolveGatesFromProfiles)"
                    @bind-Value="SceneryFoldersText" />
+        <OptionField Draft="_gsx" For="o => o.AnchorDepartureGate" />
     </Section>
     <Section Title="@T["gsxSettings.fuelMemory.title"]">
         <OptionField Draft="_gsx" For="o => o.FuelSaveLoadFob" />

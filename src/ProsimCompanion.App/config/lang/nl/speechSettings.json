@@ -96,6 +96,22 @@
         "tempo": {
           "label": "Tempo",
           "hint": "1.0 is normaal, 2.0 is twee keer zo langzaam."
+        },
+        "gapJitter": {
+          "label": "Variatie in pauze",
+          "hint": "Hoeveel elke pauze tussen knopdrukken kan uitrekken. 0.8 geeft 1,0 tot 1,8 keer de vertraging. 0 is geen variatie."
+        },
+        "holdJitter": {
+          "label": "Variatie in indrukken",
+          "hint": "Hoeveel de tijd dat een knop ingedrukt blijft varieert. 0.35 geeft 0,65 tot 1,35 keer. 0 is geen variatie."
+        },
+        "thinkChance": {
+          "label": "Kans op een denkpauze",
+          "hint": "Hoe vaak de FO na een knopdruk even stopt om te kijken, van 0 tot 1. Drie keer zo vaak na een paginatoets."
+        },
+        "thinkPause": {
+          "label": "Lengte van de denkpauze",
+          "hint": "De kortste en de langste denkpauze."
         }
       },
       "pronunciationsFile": "Hoe afkortingen worden uitgesproken (ECAM als woord, APU letter voor letter) staat in de lijst pronunciations.json in %LOCALAPPDATA%\\ProsimCompanion\\config. Pas daar een spelling aan als een woord verkeerd klinkt met jouw stem en herstart de app.",
@@ -294,6 +310,15 @@
         "hint": "Een overeenkomst tussen de score hierboven en deze laat de FO 'Did you mean …?' vragen in plaats van te handelen.",
         "more": "Zet hem gelijk aan de overeenkomstscore om nooit te vragen."
       },
+      "noSpeechCeiling": {
+        "label": "Grens voor ‘geen spraak’",
+        "hint": "De herkenningsserver geeft elke zin een waarde voor ‘geen spraak’. Vanaf deze waarde wordt de zin weggegooid. Verlaag als geluid als opdracht wordt gezien."
+      },
+      "confidenceFloor": {
+        "label": "Laagste serverbetrouwbaarheid",
+        "hint": "Een zin die de herkenningsserver met minder zekerheid hoorde, wordt weggegooid. 0 zet de controle uit."
+      },
+      "hallucinationPhrases": "Woorden die de herkenningsserver in stilte verzint (‘thank you’) worden zonder geluid weggegooid. De lijst is speech.asrHallucinationPhrases in config/settings.json.",
       "noConfirmBelow": {
         "label": "Geen 'did you mean' onder",
         "hint": "In de lucht onder deze radiohoogte vraagt de FO nooit 'Did you mean …?'. De startrol, de eerste klim en de uitrol na landing zijn altijd stil.",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "Stilte aan zinseinde",
           "hint": "Stilte die je zin beëindigt. Verhoog als pauzes je zinnen splitsen."
+        },
+        "minSpeech": {
+          "label": "Kortste spraak",
+          "hint": "Een geluid dat korter is, wordt weggegooid (een deur, een ademhaling)."
+        },
+        "preRoll": {
+          "label": "Audio bewaard vóór spraak",
+          "hint": "De audio die van vóór je eerste woord wordt bewaard, zodat een zachte eerste lettergreep niet wordt afgekapt."
+        },
+        "maxUtterance": {
+          "label": "Langste zin",
+          "hint": "Een langere zin wordt verstuurd zoals hij is, en een nieuwe begint."
+        },
+        "asrTimeout": {
+          "label": "Time-out van de server",
+          "hint": "Hoe lang de app wacht op een antwoord van de herkenningsserver."
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "Handmatige procedure-overschrijvingen",
         "hint": "Gebruikt wanneer de FMS of SayIntentions een veld niet kan vullen, of altijd in de modus Handmatig",
+        "fmsDatarefs": "De app kan elk van deze velden uit een eigen ProSim-dataref lezen. De namen staan in briefing.fmsDatarefs in config/settings.json. Ze zijn standaard leeg, omdat de namen per ProSim-versie verschillen.",
         "depAirport": {
           "label": "Vertrekluchthaven",
           "hint": "ICAO, bijv. YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "OpenAI-stijl: de API-root, bijv. https://api.openai.com/v1. Ollama: de server-root, bijv. http://localhost:11434."
         },
         "apiKeyHint": "Nooit gelogd. Leeg voor lokale servers zonder sleutel.",
-        "modelHint": "Modelnaam, bijv. gpt-4o-mini of qwen3.6:27b. Leeg zet stilering uit.",
+        "modelHint": "Modelnaam, bijv. gpt-4o-mini of qwen4:35b. Leeg zet stilering uit.",
         "thinking": {
           "label": "Modeldenken inschakelen (langzamer, dieper redeneren)",
           "hint": "Laat een denkend model eerst redeneren. Langzaam: vaak 10 s of meer.",
@@ -1495,6 +1537,10 @@
         "label": "Callouts aan",
         "hint": "Hoofdschakelaar voor elke standaard-callout.",
         "more": "Geldt live. De afzonderlijke callout-teksten, hoogte-callouts, de andere flow-monitor-herinneringen en de weeradviezen worden voorlopig bewerkt in de sectie sop van settings.json."
+      },
+      "pollInterval": {
+        "label": "Controle-interval van callouts",
+        "hint": "Hoe vaak de FO de vliegtuiggegevens leest voor callouts. 50 ms is het minimum. Geldt na een herstart van de app."
       },
       "transition": {
         "title": "Transitieherinneringen",

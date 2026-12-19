@@ -26,6 +26,10 @@
         "label": "Telemetry API",
         "hint": "Read-only: serves session event logs and log tails over the web server for post-flight checks. Other devices need the access token"
       },
+      "telemetryToken": {
+        "label": "Telemetry API: access token on this PC too",
+        "hint": "On: a tool on this PC needs the access token to read the logs. Other devices always need it."
+      },
       "totals": "Session totals — warnings: {0} · errors: {1}.",
       "filesBefore": "The rolling files in",
       "filesAfter": "are CMTrace format for live viewing in CMTrace."

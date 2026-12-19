@@ -235,6 +235,11 @@
         "placeholder": "z. B. D:\\MSFS\\Packages",
         "moreFound": "Auf diesem PC gefunden: {0}. Füge nur einen Ordner hinzu, wenn die Pakete des Simulators woanders liegen (anderes Laufwerk, Freigabe eines anderen PCs). Das Profil in einem Paket ist das, das der Szenerie-Entwickler mitliefert, z. B. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini.",
         "moreNotFound": "Auf diesem PC wurde kein MSFS-Paketordner gefunden — gib den oder die Ordner mit Community und Official ein. Das Profil in einem Paket ist das, das der Szenerie-Entwickler mitliefert, z. B. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini."
+      },
+      "anchorGate": {
+        "label": "GSX zu Beginn den Standplatz nennen",
+        "hint": "Bei der Bodenvorbereitung wählt die App in GSX den Standplatz, auf dem das Flugzeug steht.",
+        "more": "GSX merkt sich den Standplatz des letzten Flugs. Ist dies aus und ein neuer Flug beginnt an einem anderen Standplatz, kann GSX jede Serviceanfrage ignorieren."
       }
     },
     "fuelMemory": {

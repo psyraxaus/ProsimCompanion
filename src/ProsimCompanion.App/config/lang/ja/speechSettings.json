@@ -96,6 +96,22 @@
         "tempo": {
           "label": "テンポ",
           "hint": "1.0 が標準、2.0 は 2 倍遅くなります。"
+        },
+        "gapJitter": {
+          "label": "間隔のゆらぎ",
+          "hint": "ボタン操作の間隔をどれだけ伸ばすか。0.8 で遅延の 1.0〜1.8 倍。0 はゆらぎなし。"
+        },
+        "holdJitter": {
+          "label": "押下時間のゆらぎ",
+          "hint": "各ボタンを押し続ける時間のばらつき。0.35 で 0.65〜1.35 倍。0 はゆらぎなし。"
+        },
+        "thinkChance": {
+          "label": "考える間の確率",
+          "hint": "ボタン操作のあとに FO が確認のために止まる頻度（0〜1）。ページキーのあとは 3 倍。"
+        },
+        "thinkPause": {
+          "label": "考える間の長さ",
+          "hint": "考える間の最短と最長。"
         }
       },
       "pronunciationsFile": "略語の読み方（ECAM は単語として、APU は一文字ずつ）は %LOCALAPPDATA%\\ProsimCompanion\\config の pronunciations.json にあります。音声で聞こえ方がおかしい場合はそこで綴りを変え、アプリを再起動してください。",
@@ -294,6 +310,15 @@
         "hint": "上のスコアとこの値の間の一致では、FO は実行せず 'Did you mean …?' と尋ねます。",
         "more": "一致スコアと同じにすると決して尋ねません。"
       },
+      "noSpeechCeiling": {
+        "label": "「発話なし」の上限",
+        "hint": "認識サーバーは各文に「発話なし」の値を付けます。この値以上の文は破棄されます。雑音がコマンドと誤認されるなら下げてください。"
+      },
+      "confidenceFloor": {
+        "label": "サーバー信頼度の下限",
+        "hint": "認識サーバーの信頼度がこの値より低い文は破棄されます。0 でチェックはオフ。"
+      },
+      "hallucinationPhrases": "認識サーバーが無音時に作り出す言葉（\"thank you\" など）は音を出さずに破棄されます。一覧は config/settings.json の speech.asrHallucinationPhrases です。",
       "noConfirmBelow": {
         "label": "これ未満では 'did you mean' なし",
         "hint": "飛行中、この電波高度未満では FO は決して 'Did you mean …?' と尋ねません。離陸滑走、初期上昇、着陸後の滑走は常に無言です。",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "発話終了の無音",
           "hint": "文の終わりとみなす無音。間で文が分割されるなら上げてください。"
+        },
+        "minSpeech": {
+          "label": "最短の発話",
+          "hint": "これより短い音は破棄されます（ドアの音、息など）。"
+        },
+        "preRoll": {
+          "label": "発話前に保持する音声",
+          "hint": "最初の言葉の前から保持する音声。弱い最初の音節が切れないようにします。"
+        },
+        "maxUtterance": {
+          "label": "最長の文",
+          "hint": "これより長い文はそのまま送信され、新しい文が始まります。"
+        },
+        "asrTimeout": {
+          "label": "サーバーのタイムアウト",
+          "hint": "認識サーバーの応答をアプリが待つ時間。"
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "手動プロシージャ上書き",
         "hint": "FMS や SayIntentions がフィールドを埋められないとき、または手動モードでは常に使います",
+        "fmsDatarefs": "これらの各項目は専用の ProSim データリファレンスから読めます。名前は config/settings.json の briefing.fmsDatarefs にあります。ProSim のビルドごとに名前が変わるため、初期値は空です。",
         "depAirport": {
           "label": "出発空港",
           "hint": "ICAO、例: YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "OpenAI 形式: API ルート、例: https://api.openai.com/v1。Ollama: サーバールート、例: http://localhost:11434。"
         },
         "apiKeyHint": "ログには残しません。キー不要のローカルサーバーでは空欄。",
-        "modelHint": "モデル名、例: gpt-4o-mini や qwen3.6:27b。空欄でスタイリングはオフ。",
+        "modelHint": "モデル名、例: gpt-4o-mini や qwen4:35b。空欄でスタイリングはオフ。",
         "thinking": {
           "label": "モデルの思考を有効化（遅いが深い推論）",
           "hint": "思考型モデルに先に推論させます。遅い: 10 秒以上かかることが多い。",
@@ -1495,6 +1537,10 @@
         "label": "コールアウト有効",
         "hint": "すべての標準コールアウトのマスタースイッチ。",
         "more": "即時に適用されます。個々のコールアウト文、高度コールアウト、その他のフローモニター注意喚起、気象アドバイザリは当面 settings.json の sop セクションで編集します。"
+      },
+      "pollInterval": {
+        "label": "コールアウトの確認間隔",
+        "hint": "FO がコールアウトのために機体データを読む間隔。最小は 50 ms。アプリの再起動後に反映されます。"
       },
       "transition": {
         "title": "トランジションのリマインダー",

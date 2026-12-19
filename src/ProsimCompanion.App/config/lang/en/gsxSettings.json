@@ -235,6 +235,11 @@
         "placeholder": "e.g. D:\\MSFS\\Packages",
         "moreFound": "Found on this PC: {0}. Add a folder only when the simulator's packages live somewhere else (another drive, another PC's share). The profile inside a package is the one the scenery developer ships, e.g. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini.",
         "moreNotFound": "No MSFS package folder was found on this PC — enter the one(s) holding Community and Official. The profile inside a package is the one the scenery developer ships, e.g. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini."
+      },
+      "anchorGate": {
+        "label": "Tell GSX the stand at the start",
+        "hint": "During ground preparation the app selects, in GSX, the stand the aircraft is on.",
+        "more": "GSX remembers the stand of the last flight. With this off and a new flight at a different stand, GSX can ignore every service request."
       }
     },
     "fuelMemory": {

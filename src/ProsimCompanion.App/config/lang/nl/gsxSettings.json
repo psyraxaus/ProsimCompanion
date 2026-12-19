@@ -235,6 +235,11 @@
         "placeholder": "bijv. D:\\MSFS\\Packages",
         "moreFound": "Gevonden op deze pc: {0}. Voeg alleen een map toe als de pakketten van de simulator ergens anders staan (een andere schijf, de share van een andere pc). Het profiel in een pakket is het profiel dat de scenery-ontwikkelaar meelevert, bijv. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini.",
         "moreNotFound": "Er is geen MSFS-pakketmap gevonden op deze pc — voer de map(pen) met Community en Official in. Het profiel in een pakket is het profiel dat de scenery-ontwikkelaar meelevert, bijv. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini."
+      },
+      "anchorGate": {
+        "label": "GSX bij de start de opstelplaats melden",
+        "hint": "Tijdens de grondvoorbereiding kiest de app in GSX de opstelplaats waar het vliegtuig staat.",
+        "more": "GSX onthoudt de opstelplaats van de vorige vlucht. Staat dit uit en begint een nieuwe vlucht op een andere opstelplaats, dan kan GSX elk serviceverzoek negeren."
       }
     },
     "fuelMemory": {

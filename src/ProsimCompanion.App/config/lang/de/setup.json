@@ -14,7 +14,11 @@
       "host": { "label": "ProSim-Host", "hint": "Name oder IP-Adresse des PCs, auf dem ProSim System läuft.", "placeholder": "localhost oder 192.168.1.10" },
       "sdk": { "label": "ProSim-SDK-Ordner", "hint": "Der Ordner mit ProSimSDK.dll. Leer lässt ProSim aus." },
       "api": { "label": "API-Schlüssel", "hint": "Nur neuere ProSim-Versionen verwenden einen. Sonst leer lassen." },
-      "reconnect": { "label": "Wiederverbindungsintervall", "hint": "Wartezeit zwischen Verbindungsversuchen." }
+      "reconnect": { "label": "Wiederverbindungsintervall", "hint": "Wartezeit zwischen Verbindungsversuchen." },
+      "pressHold": { "label": "Haltezeit eines Tastendrucks", "hint": "Wie lange die App einen Drucktaster in ProSim hält." },
+      "pressGap": { "label": "Abstand zwischen Tastendrücken", "hint": "Die kürzeste Wartezeit zwischen zwei Tastendrücken." },
+      "sdkStall": { "label": "ProSim-Stillstandsgrenze", "hint": "Antwortet ProSim so lange nicht, baut die App die Verbindung neu auf." },
+      "pushSilence": { "label": "Warnung bei Datenstille", "hint": "Kommen so lange keine Daten von ProSim, schreibt die App eine Warnung ins Protokoll. Sie verbindet nicht neu." }
     },
     "setupCheck": {
       "title": "ProSim-Einrichtungsprüfung",
@@ -90,6 +94,7 @@
       "title": "Stream Deck & externe Werkzeuge",
       "hint": "Gilt sofort",
       "commandApi": { "label": "Befehls-API", "hint": "Vom Stream-Deck-Plugin benötigt. Braucht immer das Zugriffstoken.", "more": "Lässt externe Werkzeuge GSX-, Checklisten- und Loadsheet-Befehle über den Webserver senden." },
+      "requireToken": { "label": "Zugriffstoken auch auf diesem PC", "hint": "Ein: Ein Werkzeug auf diesem PC braucht das Zugriffstoken, um Befehle zu senden. Aus: Jedes Programm auf diesem PC kann ohne Token Befehle senden." },
       "pairHint": "Zum Koppeln des Plugins fügst du den Onboarding-Link aus dem Desktop-Fenster in die Einstellungen einer beliebigen Taste ein. Tasten mit \"API off\" erholen sich von selbst, sobald das gespeichert ist."
     },
     "inputRelay": {

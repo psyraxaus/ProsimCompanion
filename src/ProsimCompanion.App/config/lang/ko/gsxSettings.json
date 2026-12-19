@@ -235,6 +235,11 @@
         "placeholder": "예: D:\\MSFS\\Packages",
         "moreFound": "이 PC에서 찾음: {0}. 시뮬레이터 패키지가 다른 곳(다른 드라이브, 다른 PC의 공유)에 있을 때만 폴더를 추가하세요. 패키지 안의 프로필은 시너리 개발자가 함께 제공하는 것입니다. 예: Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini.",
         "moreNotFound": "이 PC에서 MSFS 패키지 폴더를 찾지 못했습니다 — Community와 Official이 있는 폴더를 입력하세요. 패키지 안의 프로필은 시너리 개발자가 함께 제공하는 것입니다. 예: Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini."
+      },
+      "anchorGate": {
+        "label": "시작할 때 GSX에 주기장 알리기",
+        "hint": "지상 준비 중에 앱이 항공기가 있는 주기장을 GSX에서 선택합니다.",
+        "more": "GSX는 지난 비행의 주기장을 기억합니다. 이 옵션을 끄고 다른 주기장에서 새 비행을 시작하면 GSX가 모든 서비스 요청을 무시할 수 있습니다."
       }
     },
     "fuelMemory": {

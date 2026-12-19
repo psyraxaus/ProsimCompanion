@@ -96,6 +96,22 @@
         "tempo": {
           "label": "Tempo",
           "hint": "1.0 es normal, 2.0 es el doble de lento."
+        },
+        "gapJitter": {
+          "label": "Variación de la pausa",
+          "hint": "Cuánto puede alargarse cada pausa entre pulsaciones. 0.8 da de 1,0 a 1,8 veces el retardo. 0 es sin variación."
+        },
+        "holdJitter": {
+          "label": "Variación de la pulsación",
+          "hint": "Cuánto varía el tiempo que se mantiene cada pulsación. 0.35 da de 0,65 a 1,35 veces. 0 es sin variación."
+        },
+        "thinkChance": {
+          "label": "Probabilidad de una pausa para pensar",
+          "hint": "Con qué frecuencia el FO se detiene a mirar tras una pulsación, de 0 a 1. El triple tras una tecla de página."
+        },
+        "thinkPause": {
+          "label": "Duración de la pausa para pensar",
+          "hint": "La pausa para pensar más corta y la más larga."
         }
       },
       "pronunciationsFile": "Cómo se dicen las abreviaturas (ECAM como palabra, APU letra a letra) está en la lista pronunciations.json en %LOCALAPPDATA%\\ProsimCompanion\\config. Cambia ahí una grafía si una palabra suena mal con tu voz y reinicia la aplicación.",
@@ -294,6 +310,15 @@
         "hint": "Una coincidencia entre la puntuación de arriba y esta hace que el FO pregunte 'Did you mean …?' en vez de actuar.",
         "more": "Iguálalo a la puntuación de coincidencia para que nunca pregunte."
       },
+      "noSpeechCeiling": {
+        "label": "Límite de «sin voz»",
+        "hint": "El servidor de reconocimiento da a cada frase una cifra de «sin voz». Con esta cifra o más, la frase se descarta. Bájalo si el ruido se toma por una orden."
+      },
+      "confidenceFloor": {
+        "label": "Confianza mínima del servidor",
+        "hint": "Una frase que el servidor de reconocimiento oyó con menos confianza que esta se descarta. 0 apaga la comprobación."
+      },
+      "hallucinationPhrases": "Las palabras que el servidor de reconocimiento inventa en el silencio («thank you») se descartan sin sonido. La lista es speech.asrHallucinationPhrases en config/settings.json.",
       "noConfirmBelow": {
         "label": "Sin 'did you mean' por debajo de",
         "hint": "En vuelo por debajo de esta altura de radio el FO nunca pregunta 'Did you mean …?'. La carrera de despegue, el ascenso inicial y la rodadura de aterrizaje siempre son silenciosos.",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "Silencio de fin de frase",
           "hint": "Silencio que termina tu frase. Súbelo si las pausas parten tus frases."
+        },
+        "minSpeech": {
+          "label": "Voz más corta",
+          "hint": "Un sonido más corto que esto se descarta (una puerta, una respiración)."
+        },
+        "preRoll": {
+          "label": "Audio guardado antes de la voz",
+          "hint": "El audio que se guarda de antes de tu primera palabra, para que no se corte una primera sílaba suave."
+        },
+        "maxUtterance": {
+          "label": "Frase más larga",
+          "hint": "Una frase más larga que esto se envía tal cual, y empieza una nueva."
+        },
+        "asrTimeout": {
+          "label": "Tiempo de espera del servidor",
+          "hint": "Cuánto espera la app una respuesta del servidor de reconocimiento."
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "Anulaciones manuales de procedimiento",
         "hint": "Se usan cuando el FMS o SayIntentions no pueden rellenar un campo, o siempre en modo Manual",
+        "fmsDatarefs": "La app puede leer cada uno de estos campos de su propio dataref de ProSim. Los nombres están en briefing.fmsDatarefs de config/settings.json. Vienen vacíos, porque los nombres cambian entre versiones de ProSim.",
         "depAirport": {
           "label": "Aeropuerto de salida",
           "hint": "ICAO, p. ej. YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "Estilo OpenAI: la raíz de la API, p. ej. https://api.openai.com/v1. Ollama: la raíz del servidor, p. ej. http://localhost:11434."
         },
         "apiKeyHint": "Nunca se registra. Vacío para servidores locales sin clave.",
-        "modelHint": "Nombre del modelo, p. ej. gpt-4o-mini o qwen3.6:27b. Vacío apaga el estilo.",
+        "modelHint": "Nombre del modelo, p. ej. gpt-4o-mini o qwen4:35b. Vacío apaga el estilo.",
         "thinking": {
           "label": "Activar el razonamiento del modelo (más lento, más profundo)",
           "hint": "Deja que un modelo razonador piense primero. Lento: a menudo 10 s o más.",
@@ -1495,6 +1537,10 @@
         "label": "Avisos activados",
         "hint": "Interruptor general de todos los avisos estándar.",
         "more": "Se aplica en vivo. Los textos de cada aviso, los avisos de altitud, los demás recordatorios del monitor de flujo y los avisos meteorológicos se editan por ahora en la sección sop de settings.json."
+      },
+      "pollInterval": {
+        "label": "Intervalo de comprobación de callouts",
+        "hint": "Con qué frecuencia el FO lee los datos del avión para los callouts. 50 ms es el mínimo. Se aplica tras reiniciar la app."
       },
       "transition": {
         "title": "Recordatorios de transición",

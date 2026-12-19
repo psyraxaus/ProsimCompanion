@@ -235,6 +235,11 @@
         "placeholder": "例: D:\\MSFS\\Packages",
         "moreFound": "この PC で検出: {0}。シミュレーターのパッケージが別の場所（別ドライブ、別 PC の共有）にあるときだけフォルダーを追加してください。パッケージ内のプロファイルはシーナリー開発者が同梱するもので、例: Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini。",
         "moreNotFound": "この PC に MSFS のパッケージフォルダーが見つかりませんでした — Community と Official を含むフォルダーを入力してください。パッケージ内のプロファイルはシーナリー開発者が同梱するもので、例: Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini。"
+      },
+      "anchorGate": {
+        "label": "開始時に GSX へスポットを伝える",
+        "hint": "地上準備のとき、アプリは機体がいるスポットを GSX で選択します。",
+        "more": "GSX は前回のフライトのスポットを覚えています。これをオフにして別のスポットで新しいフライトを始めると、GSX がすべてのサービス要求を無視することがあります。"
       }
     },
     "fuelMemory": {

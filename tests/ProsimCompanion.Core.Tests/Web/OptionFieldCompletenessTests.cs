@@ -20,90 +20,9 @@ namespace ProsimCompanion.Core.Tests.Web;
 /// </summary>
 public sealed class OptionFieldCompletenessTests
 {
-    /// <summary>Properties deliberately without a field, as <c>Type.Property</c> or <c>Type.*</c>.
-    /// A new entry is a visible review decision — say why.</summary>
-    private static readonly IReadOnlyDictionary<string, string> NotOnAPage = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        // Edited on the no-dirty-bar pages with immediate writes (Logs, Appearance), not through a draft.
-        ["LoggingOptions.*"] = "Logs page, immediate writes",
-        ["DiagnosticsOptions.*"] = "Logs page, immediate writes",
-        ["TelemetryApiOptions.*"] = "Logs page, immediate writes",
-        ["WebUiOptions.ShowAdvancedSettings"] = "the settings rail's own switch (AdvancedSettingsStore)",
-        ["WebUiOptions.ShowNextServiceInHeader"] = "Appearance page, applies at once",
-        ["WebUiOptions.Theme"] = "Appearance page theme grid, applies at once",
-        ["WebUiOptions.Language"] = "Appearance page language picker, applies at once",
-        ["WebUiOptions.AccessToken"] = "generated secret, never edited",
-        // Written by other surfaces or by the app itself.
-        ["FlightStatusOptions.TileOrder"] = "dragged on the Flight Status page itself",
-        ["GsxOptions.AutoPca"] = "legacy bool behind pcaMode (GsxPageRules.EffectivePcaMode)",
-        ["GsxOptions.CateringDoorLearned"] = "written by GsxDoorService from GSX's service-door toggle; the Catering door hint shows it",
-        ["SpeechOptions.PttKey"] = "legacy flat PTT field, migrated into PttBinding",
-        ["SpeechOptions.PttJoystickDevice"] = "legacy flat PTT field",
-        ["SpeechOptions.PttJoystickButton"] = "legacy flat PTT field",
-        ["SpeechOptions.PttJoystickDeviceName"] = "legacy flat PTT field",
-        ["SpeechOptions.AtcMuteKey"] = "legacy flat PTT field",
-        ["SpeechOptions.AtcMuteJoystickDevice"] = "legacy flat PTT field",
-        ["SpeechOptions.AtcMuteJoystickButton"] = "legacy flat PTT field",
-        ["SpeechOptions.AtcMuteJoystickDeviceName"] = "legacy flat PTT field",
-        ["PttBindingOptions.*"] = "the Set / Clear capture row on the Listening card",
-        ["WakeOnLanOptions.*"] = "legacy briefing.llmWakeOnLan, migrated into wakeOnLan.targets",
-        ["NotificationEventSwitches.*"] = "the ten tick boxes of a target card, one row",
-        // Consumer-only tuning that never had a control (predates the 2026-08-14 rule); each is a
-        // candidate for a field, not a fence to keep.
-        ["SpeechOptions.AsrTimeoutMs"] = "no control yet",
-        ["SpeechOptions.VadMinSpeechMs"] = "no control yet",
-        ["SpeechOptions.VadPreRollMs"] = "no control yet",
-        ["SpeechOptions.VadMaxUtteranceMs"] = "no control yet",
-        ["SpeechOptions.NoSpeechCeiling"] = "no control yet",
-        ["SpeechOptions.ConfidenceFloor"] = "no control yet",
-        ["HumanizeOptions.GapJitter"] = "no control yet",
-        ["HumanizeOptions.HoldJitter"] = "no control yet",
-        ["HumanizeOptions.ThinkPauseChance"] = "no control yet",
-        ["HumanizeOptions.ThinkPauseMinMs"] = "no control yet",
-        ["HumanizeOptions.ThinkPauseMaxMs"] = "no control yet",
-        ["GsxOptions.AnchorDepartureGate"] = "no control yet",
-        ["FlightDataOptions.SimbriefFetchAttempts"] = "no control yet",
-        ["ProsimOptions.MomentaryPressHoldMs"] = "no control yet",
-        ["ProsimOptions.MomentaryPressGapMs"] = "no control yet",
-        ["ProsimOptions.SdkStallSeconds"] = "no control yet",
-        ["ProsimOptions.PushSilenceWarnSeconds"] = "no control yet",
-        ["CommandApiOptions.RequireTokenOnLoopback"] = "no control yet",
-        ["SopOptions.CalloutPollIntervalMs"] = "no control yet",
-        ["BriefingFmsDatarefs.*"] = "no control yet (dataref names vary per ProSim build)",
-        ["CalloutSetting.*"] = "SOP callout wording, no card yet",
-        ["SpeedCalloutSetting.*"] = "SOP callout wording, no card yet",
-        ["RadioCalloutSetting.*"] = "SOP callout wording, no card yet",
-        ["AltitudeCallout.*"] = "SOP altitude callouts, no card yet",
-        ["OneThousandToGoSetting.*"] = "SOP callout wording, no card yet",
-        ["FlowCheckSetting.*"] = "twelve flow-monitor blocks share this type; only GearStillDown.Enabled has a row, kept on the page",
-        ["FlowMonitorOptions.Enabled"] = "no control yet",
-        ["FlowMonitorOptions.RateLimitSeconds"] = "no control yet",
-        ["FlowMonitorOptions.FlapsCleanAboveAglFt"] = "no control yet",
-        ["SopWeatherOptions.*"] = "weather advisories, no card yet",
-        ["ApproachGate.Name"] = "derived from the height (SopOptions.SyncApproachGateNames)",
-        // List-row types edited by their own table rows, not field components.
-        ["DepartureServiceStep.*"] = "the departure order table",
-        ["FlapPlacard.*"] = "the flap placard table",
-        ["AudioAppMapping.*"] = "the CoreAudio mapping table",
-        ["VoiceMeeterTargetMapping.*"] = "the VoiceMeeter mapping table",
-        ["MixerMapping.*"] = "the remote mixer mapping table",
-        // Cockpit switches (2026-10-24): the dataref is picked from the catalogue dropdown, look
-        // and press mode are the grid line's own dropdowns, the three colours are swatch inputs —
-        // all custom controls on the Cockpit page's grid lines.
-        ["CockpitSwitchRow.DataRef"] = "the catalogue picker on the Cockpit Switches page",
-        ["CockpitSwitchRow.Look"] = "a dropdown on the Cockpit Switches page's grid line",
-        ["CockpitSwitchRow.PressMode"] = "a dropdown on the Cockpit Switches page's grid line",
-        ["CockpitSwitchRow.UpperColor"] = "a colour swatch on the Cockpit Switches page",
-        ["CockpitSwitchRow.LowerColor"] = "a colour swatch on the Cockpit Switches page",
-        ["CockpitSwitchRow.BezelColor"] = "a colour swatch on the Cockpit Switches page",
-        ["SkalarkiOptions.EnabledDevices"] = "the board tick boxes on the Skalarki settings page",
-        ["SkalarkiOptions.DeviceLabels"] = "the per-board label fields on the Skalarki settings page",
-        ["MixerAgentOptions.PanelStrips"] = "the per-agent status-panel tick boxes (#178)",
-        ["MixerAgentOptions.PanelBuses"] = "the per-agent status-panel tick boxes (#178)",
-        // Screen & FOV (2026-10-28): the blend is a 0–100 % slider over a 0–1 double.
-        ["DisplayOptions.Realism"] = "the realism slider on the Screen & FOV page's Apply section",
-        ["AircraftProfile.*"] = "the Aircraft Profiles page's own editor",
-    };
+    /// <summary>Properties deliberately without a field — the one allow-list file,
+    /// <see cref="OptionFieldAllowList"/> (rc.20, CA).</summary>
+    private static IReadOnlyDictionary<string, string> NotOnAPage => OptionFieldAllowList.NotOnAPage;
 
     private static LanguagePack English { get; } = LanguagePack.Combine(
         "en",
@@ -238,6 +157,45 @@ public sealed class OptionFieldCompletenessTests
         }
 
         Assert.True(problems.Count == 0, "Field descriptions name things that do not exist:\n" + string.Join('\n', problems));
+    }
+
+    /// <summary>The shipped default of a numeric field lies inside the bounds its input shows
+    /// (rc.20, CA: twenty tuning constants got a field with a Min and some a Max). A default
+    /// outside them would open the page with a value the browser marks as invalid. The bounds
+    /// are input attributes only: no code clamps a stored value on load or on save, and a save
+    /// writes only the values the pilot changed (<see cref="OptionsDraft{T}"/>).</summary>
+    [Fact]
+    public void EveryNumericDefault_LiesInsideItsMinAndMax()
+    {
+        var problems = new List<string>();
+        foreach (var found in Walk())
+        {
+            if (OptionFieldCatalog.Describe(found.Property) is not { } description
+                || description.Kind is not (FieldKind.Number or FieldKind.Range or FieldKind.RangeUpper))
+            {
+                continue;
+            }
+
+            // A RangeUpper carries no bounds of its own: its row uses the lower bound's.
+            var spec = description.Kind == FieldKind.RangeUpper
+                ? found.Property.DeclaringType!.GetProperty(description.Spec.RangeStart!)!.GetCustomAttribute<OptionFieldAttribute>()!
+                : description.Spec;
+            var value = Convert.ToDouble(found.Property.GetValue(found.OwnerChain[^1]), System.Globalization.CultureInfo.InvariantCulture);
+            if (Bound(spec.Min) is { } min && value < min)
+            {
+                problems.Add($"{found.Name}: default {value} is below Min {spec.Min}");
+            }
+
+            if (Bound(spec.Max) is { } max && value > max)
+            {
+                problems.Add($"{found.Name}: default {value} is above Max {spec.Max}");
+            }
+        }
+
+        Assert.True(problems.Count == 0, "Numeric defaults outside their field bounds:\n" + string.Join('\n', problems));
+
+        static double? Bound(string? text)
+            => double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bound) ? bound : null;
     }
 
     private static bool IsExempt(string name)

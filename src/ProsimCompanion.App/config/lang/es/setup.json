@@ -14,7 +14,11 @@
       "host": { "label": "Host de ProSim", "hint": "Nombre o dirección IP del PC que ejecuta ProSim System.", "placeholder": "localhost o 192.168.1.10" },
       "sdk": { "label": "Carpeta del SDK de ProSim", "hint": "La carpeta que contiene ProSimSDK.dll. Vacío mantiene ProSim apagado." },
       "api": { "label": "Clave de API", "hint": "Solo las versiones más recientes de ProSim usan una. Déjalo vacío en caso contrario." },
-      "reconnect": { "label": "Intervalo de reconexión", "hint": "Espera entre intentos de conexión." }
+      "reconnect": { "label": "Intervalo de reconexión", "hint": "Espera entre intentos de conexión." },
+      "pressHold": { "label": "Duración de la pulsación", "hint": "Cuánto mantiene la app un pulsador en ProSim." },
+      "pressGap": { "label": "Pausa entre pulsaciones", "hint": "La espera más corta entre dos pulsaciones." },
+      "sdkStall": { "label": "Límite de bloqueo de ProSim", "hint": "Si ProSim no responde durante este tiempo, la app vuelve a conectar." },
+      "pushSilence": { "label": "Aviso de silencio de datos", "hint": "Si no llegan datos de ProSim durante este tiempo, la app escribe un aviso en el registro. No vuelve a conectar." }
     },
     "setupCheck": {
       "title": "Comprobación de la configuración de ProSim",
@@ -90,6 +94,7 @@
       "title": "Stream Deck y herramientas externas",
       "hint": "Se aplica en vivo",
       "commandApi": { "label": "API de comandos", "hint": "Necesaria para el plugin de Stream Deck. Siempre necesita el token de acceso.", "more": "Permite que herramientas externas envíen comandos de GSX, listas de comprobación y hoja de carga a través del servidor web." },
+      "requireToken": { "label": "Token de acceso también en este PC", "hint": "Activado: una herramienta de este PC necesita el token de acceso para enviar comandos. Desactivado: cualquier programa de este PC puede enviarlos sin él." },
       "pairHint": "Para emparejar el plugin, pega el enlace de incorporación de la ventana de escritorio en los ajustes de cualquier tecla. Las teclas que muestran \"API off\" se recuperan solas en cuanto esto se guarda."
     },
     "inputRelay": {

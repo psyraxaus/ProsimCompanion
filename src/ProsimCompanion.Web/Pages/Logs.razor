@@ -66,6 +66,11 @@
                    Hint="@T["logs.capture.telemetry.hint"]"
                    Value="@TelemetryMonitor.CurrentValue.Enabled"
                    ValueChanged="SetTelemetryApi" />
+        <BoolField Label="@T["logs.capture.telemetryToken.label"]"
+                   Hint="@T["logs.capture.telemetryToken.hint"]"
+                   Disabled="@(!TelemetryMonitor.CurrentValue.Enabled)"
+                   Value="@TelemetryMonitor.CurrentValue.RequireTokenOnLoopback"
+                   ValueChanged="SetTelemetryLoopbackToken" />
         <div class="field-hint" style="margin-top:4px;">
             @T["logs.capture.totals", Buffer.WarningCount, Buffer.ErrorCount]
             @T["logs.capture.filesBefore"] <code>%LOCALAPPDATA%\ProsimCompanion\logs</code> @T["logs.capture.filesAfter"]
@@ -224,6 +229,10 @@
     // the no-dirty-bar page, so it applies live like the other capture controls.
     private void SetTelemetryApi(bool enabled)
         => Writer.Set<TelemetryApiOptions, bool>(o => o.Enabled, enabled);
+
+    // rc.20 (CA): the loopback-token switch was settings.json only.
+    private void SetTelemetryLoopbackToken(bool required)
+        => Writer.Set<TelemetryApiOptions, bool>(o => o.RequireTokenOnLoopback, required);
 
     private void SetBundleSessions(int count)
         => Writer.Set<DiagnosticsOptions, int>(

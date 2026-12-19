@@ -14,7 +14,11 @@
       "host": { "label": "ProSim 호스트", "hint": "ProSim System을 실행하는 PC의 이름 또는 IP 주소.", "placeholder": "localhost 또는 192.168.1.10" },
       "sdk": { "label": "ProSim SDK 폴더", "hint": "ProSimSDK.dll이 들어 있는 폴더. 비워 두면 ProSim은 꺼진 상태로 유지됩니다." },
       "api": { "label": "API 키", "hint": "최신 ProSim 빌드만 사용합니다. 그 외에는 비워 두세요." },
-      "reconnect": { "label": "재연결 간격", "hint": "연결 시도 사이의 대기 시간." }
+      "reconnect": { "label": "재연결 간격", "hint": "연결 시도 사이의 대기 시간." },
+      "pressHold": { "label": "버튼 누름 시간", "hint": "앱이 ProSim의 푸시 버튼을 누르고 있는 시간." },
+      "pressGap": { "label": "버튼 누름 사이 간격", "hint": "두 번의 버튼 누름 사이의 최단 대기 시간." },
+      "sdkStall": { "label": "ProSim 정지 한계", "hint": "이 시간 동안 ProSim의 응답이 없으면 앱이 다시 연결합니다." },
+      "pushSilence": { "label": "데이터 무응답 경고", "hint": "이 시간 동안 ProSim에서 데이터가 없으면 앱이 로그에 경고를 한 번 씁니다. 다시 연결하지는 않습니다." }
     },
     "setupCheck": {
       "title": "ProSim 설정 점검",
@@ -90,6 +94,7 @@
       "title": "Stream Deck 및 외부 도구",
       "hint": "즉시 적용",
       "commandApi": { "label": "명령 API", "hint": "Stream Deck 플러그인에 필요합니다. 항상 접근 토큰이 필요합니다.", "more": "외부 도구가 웹 서버를 통해 GSX, 체크리스트, 로드시트 명령을 보낼 수 있게 합니다." },
+      "requireToken": { "label": "이 PC에서도 접근 토큰 요구", "hint": "켬: 이 PC의 도구도 명령을 보내려면 접근 토큰이 필요합니다. 끔: 이 PC의 모든 프로그램이 토큰 없이 명령을 보낼 수 있습니다." },
       "pairHint": "플러그인을 페어링하려면 데스크톱 창의 온보딩 링크를 아무 키의 설정에 붙여 넣으세요. \"API off\"로 표시된 키는 이 설정을 저장하면 스스로 복구됩니다."
     },
     "inputRelay": {

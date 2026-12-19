@@ -22,5 +22,6 @@ public sealed class CommandApiOptions : IOptionSection
     /// local UI can never be locked out): any local process can reach loopback, and "any local
     /// process may actuate the aircraft" is not an acceptable default for a write surface.
     /// </summary>
+    [OptionField(FieldKind.Bool, "setup.streamDeck.requireToken", DependsOn = "Enabled")]
     public bool RequireTokenOnLoopback { get; set; } = true;
 }

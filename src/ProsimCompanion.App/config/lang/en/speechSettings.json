@@ -96,6 +96,22 @@
         "tempo": {
           "label": "Tempo",
           "hint": "1.0 is normal, 2.0 is twice as slow."
+        },
+        "gapJitter": {
+          "label": "Gap variation",
+          "hint": "How much each pause between button presses can stretch. 0.8 gives 1.0 to 1.8 times the delay. 0 is no variation."
+        },
+        "holdJitter": {
+          "label": "Hold variation",
+          "hint": "How much the hold time of each button press varies. 0.35 gives 0.65 to 1.35 times the hold. 0 is no variation."
+        },
+        "thinkChance": {
+          "label": "Chance of a thinking pause",
+          "hint": "How often the FO stops to look after a button press, from 0 to 1. Three times as often after a page button."
+        },
+        "thinkPause": {
+          "label": "Thinking pause length",
+          "hint": "The shortest and the longest thinking pause."
         }
       },
       "pronunciationsFile": "How abbreviations are said (ECAM as a word, APU as letters) is the list pronunciations.json in %LOCALAPPDATA%\\ProsimCompanion\\config. Change a spelling there if a word sounds wrong on your voice, then restart the app.",
@@ -294,6 +310,15 @@
         "hint": "A match between the score above and this one makes the FO ask 'Did you mean …?' instead of acting.",
         "more": "Set it equal to the match score to never ask."
       },
+      "noSpeechCeiling": {
+        "label": "No-speech limit",
+        "hint": "The recognition server gives each sentence a 'no speech' figure. At this figure or above, the sentence is dropped. Lower it if noise is taken as a command."
+      },
+      "confidenceFloor": {
+        "label": "Lowest server confidence",
+        "hint": "A sentence that the recognition server heard with less confidence than this is dropped. 0 turns the check off."
+      },
+      "hallucinationPhrases": "Words that the recognition server invents in silence (\"thank you\") are dropped without a sound. The list is speech.asrHallucinationPhrases in config/settings.json.",
       "noConfirmBelow": {
         "label": "No 'did you mean' below",
         "hint": "Airborne below this radio height the FO never asks 'Did you mean …?'. The takeoff roll, initial climb and landing rollout are always quiet.",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "End-of-utterance silence",
           "hint": "Silence that ends your sentence. Raise it if pauses split your sentences."
+        },
+        "minSpeech": {
+          "label": "Shortest speech",
+          "hint": "A sound shorter than this is dropped (a door, a breath)."
+        },
+        "preRoll": {
+          "label": "Audio kept before speech",
+          "hint": "The audio kept from before your first word, so that a soft first syllable is not cut."
+        },
+        "maxUtterance": {
+          "label": "Longest sentence",
+          "hint": "A sentence longer than this is sent as it is, and a new one starts."
+        },
+        "asrTimeout": {
+          "label": "Server timeout",
+          "hint": "How long the app waits for an answer from the recognition server."
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "Manual Procedure Overrides",
         "hint": "Used when the FMS or SayIntentions cannot fill a field, or always in Manual mode",
+        "fmsDatarefs": "The app can read each of these fields from its own ProSim dataref. The dataref names are briefing.fmsDatarefs in config/settings.json. They are empty as shipped, because the names change between ProSim builds.",
         "depAirport": {
           "label": "Departure airport",
           "hint": "ICAO, e.g. YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "OpenAI style: the API root, e.g. https://api.openai.com/v1. Ollama: the server root, e.g. http://localhost:11434."
         },
         "apiKeyHint": "Never logged. Empty for local servers without a key.",
-        "modelHint": "Model name, e.g. gpt-4o-mini or qwen3.6:27b. Empty turns styling off.",
+        "modelHint": "Model name, e.g. gpt-4o-mini or qwen4:35b. Empty turns styling off.",
         "thinking": {
           "label": "Enable model thinking (slower, deeper reasoning)",
           "hint": "Lets a thinking model reason first. Slow: often 10 s or more.",
@@ -1495,6 +1537,10 @@
         "label": "Callouts enabled",
         "hint": "Master switch for every standard callout.",
         "more": "Applies live. The individual callout texts, altitude callouts, the other flow-monitor reminders and the weather advisories are edited in the sop section of settings.json for now."
+      },
+      "pollInterval": {
+        "label": "Callout check interval",
+        "hint": "How often the FO reads the aircraft data for callouts. 50 ms is the minimum. Applies after an app restart."
       },
       "transition": {
         "title": "Transition Reminders",

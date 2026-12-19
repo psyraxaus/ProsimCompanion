@@ -112,7 +112,7 @@ decimal seven zero five. Shall I tune it?"*
 | Say *"no"*, *"negative"* or *"leave it"*, or press **No** | Nothing changes. |
 | Give no answer for one minute | Nothing changes. |
 
-The question card is on the **OFP** page and in the Status section of **Settings → GSX**.
+The question card is on the **OFP** page and in the Status section of **Settings → Ground Services**.
 The FO asks once for the same pair of frequencies. It asks again when COM1 or the frequency
 ATC expects changes.
 
@@ -126,7 +126,7 @@ You can also ask at any time: *"set the correct frequency"*, *"tune the correct 
 **Offer to tune** unticked: the FO only tells you, once, after the wait: *"Captain, we
 should be on Ground, one two one decimal seven zero five."* It does not ask and does not
 react to the ATC button. The FO also only tells you while **Voice requests for ground
-services** on **Settings → GSX** is unticked.
+services** on **Settings → Ground Services** is unticked.
 
 **With FO works the radios ticked** all of this works the same. When ATC hands you to a new
 station the FO tunes it itself; it does not ask about that change, and your ATC button does

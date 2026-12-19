@@ -26,6 +26,10 @@
         "label": "API de telemetría",
         "hint": "Solo lectura: sirve registros de eventos de sesión y colas de registro por el servidor web para comprobaciones posvuelo. Otros dispositivos necesitan el token de acceso"
       },
+      "telemetryToken": {
+        "label": "API de telemetría: token de acceso también en este PC",
+        "hint": "Activado: una herramienta de este PC necesita el token de acceso para leer los registros. Los demás dispositivos lo necesitan siempre."
+      },
       "totals": "Totales de la sesión — advertencias: {0} · errores: {1}.",
       "filesBefore": "Los archivos rotativos en",
       "filesAfter": "están en formato CMTrace para verlos en vivo en CMTrace."

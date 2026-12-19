@@ -26,6 +26,10 @@
         "label": "API de télémétrie",
         "hint": "Lecture seule : sert les journaux d'événements de session et les fins de journal via le serveur web pour les vérifications après vol. Les autres appareils ont besoin du jeton d'accès"
       },
+      "telemetryToken": {
+        "label": "API de télémétrie : jeton d'accès aussi sur ce PC",
+        "hint": "Activé : un outil sur ce PC a besoin du jeton d'accès pour lire les journaux. Les autres appareils en ont toujours besoin."
+      },
       "totals": "Totaux de la session — avertissements : {0} · erreurs : {1}.",
       "filesBefore": "Les fichiers tournants dans",
       "filesAfter": "sont au format CMTrace pour une lecture en direct dans CMTrace."

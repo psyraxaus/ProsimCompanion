@@ -235,6 +235,11 @@
         "placeholder": "ex. D:\\MSFS\\Packages",
         "moreFound": "Trouvés sur ce PC : {0}. N'ajoute un dossier que si les packages du simulateur sont ailleurs (un autre disque, le partage d'un autre PC). Le profil dans un package est celui que livre le développeur de la scène, ex. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini.",
         "moreNotFound": "Aucun dossier de packages MSFS n'a été trouvé sur ce PC — saisis celui ou ceux contenant Community et Official. Le profil dans un package est celui que livre le développeur de la scène, ex. Community\\inibuilds-airport-egll-heathrow\\Official GSX Profile\\egll-24-iniBuilds.ini."
+      },
+      "anchorGate": {
+        "label": "Indiquer le poste à GSX au début",
+        "hint": "Pendant la préparation au sol, l'application sélectionne dans GSX le poste où se trouve l'avion.",
+        "more": "GSX retient le poste du dernier vol. Si l'option est désactivée et qu'un nouveau vol commence à un autre poste, GSX peut ignorer toutes les demandes de service."
       }
     },
     "fuelMemory": {

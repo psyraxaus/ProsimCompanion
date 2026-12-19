@@ -26,6 +26,10 @@
         "label": "Telemetrie-API",
         "hint": "Alleen-lezen: levert sessie-gebeurtenislogboeken en logstaarten via de webserver voor controles na de vlucht. Andere apparaten hebben het toegangstoken nodig"
       },
+      "telemetryToken": {
+        "label": "Telemetrie-API: toegangstoken ook op deze pc",
+        "hint": "Aan: een tool op deze pc heeft het toegangstoken nodig om de logs te lezen. Andere apparaten hebben het altijd nodig."
+      },
       "totals": "Sessietotalen — waarschuwingen: {0} · fouten: {1}.",
       "filesBefore": "De roulerende bestanden in",
       "filesAfter": "zijn in CMTrace-formaat om live mee te lezen in CMTrace."

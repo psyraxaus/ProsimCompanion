@@ -96,6 +96,22 @@
         "tempo": {
           "label": "Tempo",
           "hint": "1.0 ist normal, 2.0 ist doppelt so langsam."
+        },
+        "gapJitter": {
+          "label": "Pausenstreuung",
+          "hint": "Wie stark sich jede Pause zwischen Tastendrücken dehnen kann. 0.8 ergibt das 1,0- bis 1,8-Fache der Verzögerung. 0 ist ohne Streuung."
+        },
+        "holdJitter": {
+          "label": "Haltestreuung",
+          "hint": "Wie stark die Haltezeit jedes Tastendrucks schwankt. 0.35 ergibt das 0,65- bis 1,35-Fache. 0 ist ohne Streuung."
+        },
+        "thinkChance": {
+          "label": "Wahrscheinlichkeit einer Denkpause",
+          "hint": "Wie oft der FO nach einem Tastendruck kurz innehält, von 0 bis 1. Nach einer Seitentaste dreimal so oft."
+        },
+        "thinkPause": {
+          "label": "Länge der Denkpause",
+          "hint": "Die kürzeste und die längste Denkpause."
         }
       },
       "pronunciationsFile": "Wie Abkürzungen gesprochen werden (ECAM als Wort, APU buchstabiert), steht in der Liste pronunciations.json in %LOCALAPPDATA%\\ProsimCompanion\\config. Ändere dort eine Schreibweise, wenn ein Wort mit deiner Stimme falsch klingt, und starte die App neu.",
@@ -294,6 +310,15 @@
         "hint": "Ein Treffer zwischen dem Wert oben und diesem lässt den FO 'Did you mean …?' fragen statt zu handeln.",
         "more": "Gleich dem Trefferwert setzen, um nie zu fragen."
       },
+      "noSpeechCeiling": {
+        "label": "Grenze für „keine Sprache“",
+        "hint": "Der Erkennungsserver gibt jedem Satz einen Wert für „keine Sprache“. Ab diesem Wert wird der Satz verworfen. Senken, wenn Geräusche als Befehl gelten."
+      },
+      "confidenceFloor": {
+        "label": "Niedrigste Server-Konfidenz",
+        "hint": "Ein Satz, den der Erkennungsserver mit weniger Konfidenz gehört hat, wird verworfen. 0 schaltet die Prüfung ab."
+      },
+      "hallucinationPhrases": "Wörter, die der Erkennungsserver in der Stille erfindet („thank you“), werden lautlos verworfen. Die Liste ist speech.asrHallucinationPhrases in config/settings.json.",
       "noConfirmBelow": {
         "label": "Kein 'did you mean' unterhalb",
         "hint": "In der Luft unter dieser Radiohöhe fragt der FO nie 'Did you mean …?'. Startlauf, Anfangssteigflug und Ausrollen sind immer still.",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "Stille am Satzende",
           "hint": "Stille, die deinen Satz beendet. Erhöhen, wenn Pausen deine Sätze zerteilen."
+        },
+        "minSpeech": {
+          "label": "Kürzeste Sprache",
+          "hint": "Ein Geräusch, das kürzer ist, wird verworfen (eine Tür, ein Atemzug)."
+        },
+        "preRoll": {
+          "label": "Audio vor der Sprache",
+          "hint": "Das Audio, das vor deinem ersten Wort behalten wird, damit eine leise erste Silbe nicht abgeschnitten wird."
+        },
+        "maxUtterance": {
+          "label": "Längster Satz",
+          "hint": "Ein längerer Satz wird so gesendet, wie er ist, und ein neuer beginnt."
+        },
+        "asrTimeout": {
+          "label": "Server-Zeitlimit",
+          "hint": "Wie lange die App auf eine Antwort des Erkennungsservers wartet."
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "Manuelle Verfahrensvorgaben",
         "hint": "Genutzt, wenn FMS oder SayIntentions ein Feld nicht füllen können, oder immer im Modus Manuell",
+        "fmsDatarefs": "Die App kann jedes dieser Felder aus einem eigenen ProSim-Dataref lesen. Die Dataref-Namen stehen unter briefing.fmsDatarefs in config/settings.json. Sie sind ab Werk leer, weil die Namen je nach ProSim-Version anders sind.",
         "depAirport": {
           "label": "Abflughafen",
           "hint": "ICAO, z. B. YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "OpenAI-Stil: die API-Wurzel, z. B. https://api.openai.com/v1. Ollama: die Server-Wurzel, z. B. http://localhost:11434."
         },
         "apiKeyHint": "Nie protokolliert. Leer für lokale Server ohne Schlüssel.",
-        "modelHint": "Modellname, z. B. gpt-4o-mini oder qwen3.6:27b. Leer schaltet die Stilisierung ab.",
+        "modelHint": "Modellname, z. B. gpt-4o-mini oder qwen4:35b. Leer schaltet die Stilisierung ab.",
         "thinking": {
           "label": "Modell-Denken aktivieren (langsamer, tieferes Schlussfolgern)",
           "hint": "Lässt ein denkendes Modell zuerst überlegen. Langsam: oft 10 s oder mehr.",
@@ -1495,6 +1537,10 @@
         "label": "Callouts aktiv",
         "hint": "Hauptschalter für jeden Standard-Callout.",
         "more": "Gilt sofort. Die einzelnen Callout-Texte, Höhen-Callouts, die übrigen Flow-Monitor-Erinnerungen und die Wetterhinweise werden vorerst im Abschnitt sop der settings.json bearbeitet."
+      },
+      "pollInterval": {
+        "label": "Prüfintervall der Callouts",
+        "hint": "Wie oft der FO die Flugzeugdaten für Callouts liest. 50 ms ist das Minimum. Gilt nach einem Neustart der App."
       },
       "transition": {
         "title": "Transition-Erinnerungen",

@@ -70,5 +70,6 @@ public sealed class FlightDataOptions : IOptionSection
 
     /// <summary>SimBrief fetch attempts (transient failures were a known predecessor
     /// annoyance; a retry was always wanted).</summary>
+    [OptionField(FieldKind.Number, "appSettings.loadsheets.simbriefAttempts", Min = "1", Max = "10", Advanced = true)]
     public int SimbriefFetchAttempts { get; set; } = 3;
 }

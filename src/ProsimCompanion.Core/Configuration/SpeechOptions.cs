@@ -49,15 +49,21 @@ public sealed class HumanizeOptions
     public double Tempo { get; set; } = 1.0;
 
     /// <summary>Max random stretch of each inter-key gap (0.8 = 1.0–1.8× the configured delay).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.general.pacing.gapJitter", Step = "0.05", Min = "0", Max = "3", DependsOn = "Enabled", Advanced = true)]
     public double GapJitter { get; set; } = 0.8;
 
     /// <summary>± fraction applied to each key's hold time (0.35 = 0.65–1.35× holdMs).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.general.pacing.holdJitter", Step = "0.05", Min = "0", Max = "0.9", DependsOn = "Enabled", Advanced = true)]
     public double HoldJitter { get; set; } = 0.35;
 
     /// <summary>Chance of an extra "scan/think" pause after a key (tripled after page keys).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.general.pacing.thinkChance", Step = "0.05", Min = "0", Max = "1", DependsOn = "Enabled", Advanced = true)]
     public double ThinkPauseChance { get; set; } = 0.15;
 
+    /// <summary>Shortest and longest "scan/think" pause; one from–to row on the page.</summary>
+    [OptionField(FieldKind.Range, "speechSettings.general.pacing.thinkPause", RangeEnd = nameof(ThinkPauseMaxMs), Suffix = "ms", Min = "0", DependsOn = "Enabled", Advanced = true)]
     public int ThinkPauseMinMs { get; set; } = 300;
+    [OptionField(FieldKind.RangeUpper, RangeStart = nameof(ThinkPauseMinMs))]
     public int ThinkPauseMaxMs { get; set; } = 1200;
 }
 
@@ -327,6 +333,7 @@ public sealed class SpeechOptions : IOptionSection
     public string AsrBaseUrl { get; set; } = "";
 
     /// <summary>Transcription request timeout.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.listening.server.asrTimeout", Suffix = "ms", Min = "1000", Step = "500", DependsOn = "AsrBaseUrl", Advanced = true)]
     public int AsrTimeoutMs { get; set; } = 8000;
 
     /// <summary>Capture device product-name (prefix match); empty uses the default mic.</summary>
@@ -354,14 +361,17 @@ public sealed class SpeechOptions : IOptionSection
 
     /// <summary>Segments shorter than this are dropped as blips (door slams, breaths),
     /// Silero path only.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.listening.server.minSpeech", Suffix = "ms", Min = "0", Step = "50", DependsOn = "AsrBaseUrl; VadEngine=silero", Advanced = true)]
     public int VadMinSpeechMs { get; set; } = 300;
 
     /// <summary>Pre-speech audio retained ahead of the first speech frame so a soft first
     /// syllable isn't clipped, Silero path only.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.listening.server.preRoll", Suffix = "ms", Min = "0", Step = "50", DependsOn = "AsrBaseUrl; VadEngine=silero", Advanced = true)]
     public int VadPreRollMs { get; set; } = 300;
 
     /// <summary>Hard cap on one utterance, Silero path only; a capped utterance is posted and
     /// segmentation restarts immediately.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.listening.server.maxUtterance", Suffix = "ms", Min = "2000", Step = "1000", DependsOn = "AsrBaseUrl; VadEngine=silero", Advanced = true)]
     public int VadMaxUtteranceMs { get; set; } = 15_000;
 
     /// <summary>Ignore the microphone while the FO speaks (and for
@@ -470,7 +480,10 @@ public sealed class SpeechOptions : IOptionSection
 
     /// <summary>Interpreter acoustic gates (command windows only): reject when no_speech_prob
     /// is at/above the ceiling, or acoustic confidence below the floor (0 disables).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.listening.noSpeechCeiling", Step = "0.05", Min = "0", Max = "1", Advanced = true)]
     public double NoSpeechCeiling { get; set; } = 0.6;
+    /// <summary>Acoustic confidence below this rejects the utterance in a command window (0 = off).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.listening.confidenceFloor", Step = "0.05", Min = "0", Max = "1", Advanced = true)]
     public double ConfidenceFloor { get; set; } = 0.5;
 
     /// <summary>Utterances absorbed silently instead of chirping a reject (issue #120):

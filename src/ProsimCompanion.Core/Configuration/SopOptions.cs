@@ -288,6 +288,7 @@ public sealed class SopOptions : IOptionSection
     public bool CalloutsEnabled { get; set; } = true;
 
     /// <summary>Callout sampling cadence (floored to 50 ms; read once at start).</summary>
+    [OptionField(FieldKind.Number, "speechSettings.callouts.pollInterval", Suffix = "ms", Min = "50", Step = "10", Advanced = true)]
     public int CalloutPollIntervalMs { get; set; } = 100;
 
     // ---- Takeoff ----

@@ -29,9 +29,11 @@ public sealed class ProsimOptions : IOptionSection
     public int ReconnectIntervalMs { get; set; } = 2000;
 
     /// <summary>Hold time for a momentary switch press (write 1 → hold → write 0).</summary>
+    [OptionField(FieldKind.Number, "setup.prosim.pressHold", Suffix = "ms", Min = "20", Advanced = true)]
     public int MomentaryPressHoldMs { get; set; } = 150;
 
     /// <summary>Minimum gap between serialized momentary presses.</summary>
+    [OptionField(FieldKind.Number, "setup.prosim.pressGap", Suffix = "ms", Min = "0", Advanced = true)]
     public int MomentaryPressGapMs { get; set; } = 120;
 
     /// <summary>
@@ -40,6 +42,7 @@ public sealed class ProsimOptions : IOptionSection
     /// subscriber is only logged, because no reconnect can free a stuck callback (issue #35: the
     /// 2026-08-09 wedge froze every dataref cache silently for 12 minutes).
     /// </summary>
+    [OptionField(FieldKind.Number, "setup.prosim.sdkStall", Suffix = "s", Min = "1", Advanced = true)]
     public int SdkStallSeconds { get; set; } = 15;
 
     /// <summary>
@@ -47,6 +50,7 @@ public sealed class ProsimOptions : IOptionSection
     /// can be legitimate (sim paused, ProSim idle), so this warns for visibility and never forces
     /// a reconnect.
     /// </summary>
+    [OptionField(FieldKind.Number, "setup.prosim.pushSilence", Suffix = "s", Min = "1", Advanced = true)]
     public int PushSilenceWarnSeconds { get; set; } = 30;
 
     /// <summary>

@@ -96,6 +96,22 @@
         "tempo": {
           "label": "템포",
           "hint": "1.0이 보통, 2.0은 두 배 느림."
+        },
+        "gapJitter": {
+          "label": "간격 변동",
+          "hint": "버튼 누름 사이의 간격이 얼마나 늘어날 수 있는지. 0.8이면 지연의 1.0~1.8배. 0은 변동 없음."
+        },
+        "holdJitter": {
+          "label": "누름 시간 변동",
+          "hint": "각 버튼을 누르고 있는 시간의 변동. 0.35면 0.65~1.35배. 0은 변동 없음."
+        },
+        "thinkChance": {
+          "label": "생각하는 멈춤의 확률",
+          "hint": "버튼을 누른 뒤 FO가 확인하려고 멈추는 빈도(0~1). 페이지 키 뒤에는 3배."
+        },
+        "thinkPause": {
+          "label": "생각하는 멈춤의 길이",
+          "hint": "생각하는 멈춤의 최단과 최장."
         }
       },
       "pronunciationsFile": "약어를 읽는 방식(ECAM은 단어로, APU는 글자별로)은 %LOCALAPPDATA%\\ProsimCompanion\\config 의 pronunciations.json 목록에 있습니다. 음성에서 이상하게 들리면 그곳의 철자를 바꾸고 앱을 다시 시작하세요.",
@@ -294,6 +310,15 @@
         "hint": "위 점수와 이 값 사이의 일치는 FO가 실행하지 않고 'Did you mean …?'이라고 묻게 합니다.",
         "more": "일치 점수와 같게 하면 절대 묻지 않습니다."
       },
+      "noSpeechCeiling": {
+        "label": "「음성 없음」 한계",
+        "hint": "인식 서버는 각 문장에 「음성 없음」 수치를 줍니다. 이 수치 이상이면 문장을 버립니다. 소음이 명령으로 인식되면 낮추세요."
+      },
+      "confidenceFloor": {
+        "label": "서버 신뢰도 하한",
+        "hint": "인식 서버의 신뢰도가 이 값보다 낮은 문장은 버립니다. 0이면 검사를 끕니다."
+      },
+      "hallucinationPhrases": "인식 서버가 무음에서 지어내는 말(\"thank you\" 등)은 소리 없이 버립니다. 목록은 config/settings.json의 speech.asrHallucinationPhrases입니다.",
       "noConfirmBelow": {
         "label": "이 값 아래에서는 'did you mean' 없음",
         "hint": "공중에서 이 전파 고도 아래에서는 FO가 절대 'Did you mean …?'이라고 묻지 않습니다. 이륙 활주, 초기 상승, 착륙 활주는 항상 조용합니다.",
@@ -341,6 +366,22 @@
         "endSilence": {
           "label": "발화 종료 무음",
           "hint": "문장을 끝내는 무음. 멈춤이 문장을 쪼개면 올리세요."
+        },
+        "minSpeech": {
+          "label": "최단 발화",
+          "hint": "이보다 짧은 소리는 버립니다(문 소리, 숨소리)."
+        },
+        "preRoll": {
+          "label": "발화 전에 보관하는 오디오",
+          "hint": "첫 단어 앞부터 보관하는 오디오. 약한 첫 음절이 잘리지 않게 합니다."
+        },
+        "maxUtterance": {
+          "label": "최장 문장",
+          "hint": "이보다 긴 문장은 그대로 전송되고 새 문장이 시작됩니다."
+        },
+        "asrTimeout": {
+          "label": "서버 시간 제한",
+          "hint": "앱이 인식 서버의 응답을 기다리는 시간."
         }
       },
       "interphone": {
@@ -1250,6 +1291,7 @@
       "manual": {
         "title": "수동 절차 재정의",
         "hint": "FMS나 SayIntentions가 필드를 채울 수 없을 때, 또는 수동 모드에서는 항상 사용",
+        "fmsDatarefs": "이 항목들은 각각 전용 ProSim 데이터레프에서 읽을 수 있습니다. 이름은 config/settings.json의 briefing.fmsDatarefs에 있습니다. ProSim 빌드마다 이름이 달라서 기본값은 비어 있습니다.",
         "depAirport": {
           "label": "출발 공항",
           "hint": "ICAO, 예: YSSY"
@@ -1390,7 +1432,7 @@
           "hint": "OpenAI 방식: API 루트, 예: https://api.openai.com/v1. Ollama: 서버 루트, 예: http://localhost:11434."
         },
         "apiKeyHint": "절대 기록되지 않습니다. 키 없는 로컬 서버는 비워 두세요.",
-        "modelHint": "모델 이름, 예: gpt-4o-mini 또는 qwen3.6:27b. 비우면 스타일링이 꺼집니다.",
+        "modelHint": "모델 이름, 예: gpt-4o-mini 또는 qwen4:35b. 비우면 스타일링이 꺼집니다.",
         "thinking": {
           "label": "모델 사고 활성화 (느리지만 깊은 추론)",
           "hint": "사고형 모델이 먼저 추론하게 합니다. 느림: 보통 10초 이상.",
@@ -1495,6 +1537,10 @@
         "label": "콜아웃 활성",
         "hint": "모든 표준 콜아웃의 마스터 스위치.",
         "more": "즉시 적용됩니다. 개별 콜아웃 텍스트, 고도 콜아웃, 그 외 플로우 모니터 알림, 기상 권고는 당분간 settings.json의 sop 섹션에서 편집합니다."
+      },
+      "pollInterval": {
+        "label": "콜아웃 확인 간격",
+        "hint": "FO가 콜아웃을 위해 항공기 데이터를 읽는 간격. 최소 50 ms. 앱을 다시 시작하면 적용됩니다."
       },
       "transition": {
         "title": "전이고도 알림",

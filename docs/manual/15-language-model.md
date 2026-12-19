@@ -85,7 +85,7 @@ timeout means the sim PC cannot reach the server. Then ask the model one thing. 
 **Command Prompt** (not PowerShell) and type this on one line, with your own model name:
 
 ```
-curl http://192.168.1.50:11434/api/chat -d "{\"model\":\"qwen3.6:27b\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"stream\":false,\"think\":false}"
+curl http://192.168.1.50:11434/api/chat -d "{\"model\":\"qwen4:35b\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"stream\":false,\"think\":false}"
 ```
 
 **OpenAI-compatible servers.** In **Command Prompt**, on one line, with your own Base URL
