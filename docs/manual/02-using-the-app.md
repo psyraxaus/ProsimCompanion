@@ -305,6 +305,10 @@ ended the duty day, while the plan of the last flight is still loaded.
    not sure the FO asks *"Pushback — tail left or tail right?"* and GSX's menu waits for your
    answer (with **Ask when unsure** on, the default; off, GSX's menu is left open quietly).
    **Ask** always asks. Ask *"which way is the pushback"* any time.
+   When the stand has its own lines, the FO names them (*"GSX offers Drop point K1, or Drop
+   point K2"*) and you answer with the name of a line: *"drop point kilo one"* or only
+   *"kilo one"*. When ATC gives a facing that no line of the stand has, the FO says so and
+   names the closest line first.
    **De-icing** can be the app's call too (Settings → Ground Services → GSX Questions, off
    by default): in icing weather the FO asks *"Captain, conditions call for de-icing —
    request it?"* and you answer *yes* or *negative*, or the app requests it by itself. Any

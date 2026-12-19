@@ -324,6 +324,20 @@ public static class PushbackAdvisor
         }
     }
 
+    /// <summary>The turning option whose final heading is nearest to a wanted bearing, with
+    /// the angle between them; null when no option has a heading (rc.20, CE: the FO names it
+    /// when ATC's facing fits no line).</summary>
+    public static (PushbackOption Option, double OffDeg)? Closest(IReadOnlyList<PushbackOption> options, double headingDeg)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var ranked = options
+            .Where(o => o.Kind != PushbackOptionKind.Straight && o.FinalHeadingDeg is not null)
+            .Select(o => (Option: o, OffDeg: Compass.Difference(o.FinalHeadingDeg!.Value, headingDeg)))
+            .OrderBy(x => x.OffDeg)
+            .ToList();
+        return ranked.Count > 0 ? ranked[0] : null;
+    }
+
     /// <summary>The slot kind of a menu line: GSX's "(LEFT)"/"(RIGHT)" markers or
     /// "Tail Left"/"Tail Right" words, "Straight", else an additional (custom) slot. Null for
     /// lines that are not directions at all (QuickEdit, Customize…).</summary>

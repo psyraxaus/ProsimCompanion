@@ -7679,6 +7679,38 @@
         "Human: the board row showed 'on its way for N minutes — GSX may be stuck ...' with a 'Skip <service>' button; the button was also on a row that read 'aborted in GSX ...'."
       ],
       "notes": "Commit CD (rc.20; new option gsx.stuckServiceNotice, off by default, advanced gsx.stuckServiceMinutes 8; the Skip button and gsx.skipService work with the option off; unverified live). Flight 2026-12-18 ESSA: Catering Requested 23:00:21 and Refueling Requested 23:08:39, no Active until the pilot aborted both at 23:19. GsxServiceLifecycleTracker stamps RequestedSinceUtc on the Requested edge; DeparturePumpGatherer.StuckServices (mirror state Requested, not skipped, GsxStuckServiceRule.StuckMinutes) runs on the 3 s pump while the sequence is started and not complete; DeparturePumpEffectApplier logs each new request once (PublishStuckServicesEffect -> GsxDiagnosticsSnapshot.StuckServices); StuckServiceAdvisoryService says it. Skip: GsxServiceSkipControl.Skip (board row stage Waiting / Held / Called / Requested only) -> GsxServiceSkipStore -> DepartureSequencer pilotSkip (settled; never for an Active service; LiftPilotSkipEffect when the service goes Active); cleared on the flight-cycle reset. Events confirmed against the Record calls: 'gsx.service-stuck' { service, minutes, requestedAtUtc } in DeparturePumpEffectApplier, 'gsx.service-skipped' { service, source, stage, stuckMinutes } in GsxServiceSkipControl. No voice phrase for the skip in this commit."
+    },
+    {
+      "id": "pushback-question-line-names-rc20",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "pushback-question",
+        "where": {
+          "outcome": "unrecognised"
+        },
+        "fields": [
+          "heard",
+          "listen"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Applies when a 'pushback-question' event with 'prompt' is in the session (the FO asked which way). No such event: report 'not exercised'.",
+        "When the 'pushback-direction-decision' before it has kind Ask and a reason '... but no menu line fits' with a choice 'facing <compass>': the prompt starts 'Pushback — no GSX line ends facing <compass>.' and, when the last 'pushback-suggestion' gave headings, continues 'The closest is <line>, facing <compass>.' with the line whose heading is nearest to the wanted one. assert-absent in that case: a prompt that starts 'Pushback — which way?'.",
+        "Every line the prompt names is one of the event's own 'options'. A prompt 'GSX offers ...' names every non-straight option, up to five.",
+        "After the prompt, each 'asr.utterance' inside the two listening windows ends in exactly one of: a 'pushback-choice' event (source voice), a 'pushback-question' with outcome 'unrecognised' and a non-empty 'heard' and 'listen' 1 or 2, or nothing when the utterance was 'say again' / 'your call'. assert-absent: a 'speech.spoken' 'Say again — tail left, tail right, or facing which way?' (the old line).",
+        "Each 'speech.spoken' that starts 'Say again — ' after a pushback prompt names only lines of the 'options' (or 'tail left' / 'tail right' for GSX's two default lines).",
+        "When 'heard' of an 'unrecognised' event is the name of one of the options (as written, or spelled 'kilo one'): report FAIL - the matcher missed a line name; quote the text.",
+        "A 'pushback-choice' whose choice is one of the options is followed by a 'pushback-direction-decision' with kind Pick and that entry.",
+        "Human: the FO's question named the stand's lines; the answer by line name was taken on the first try."
+      ],
+      "notes": "Commit CE (rc.20; working default, no option; unverified live). Flight 2026-12-18 ESSA Stand 12: ATC 'Push and start approved. Face North-West.' -> PushbackChoice.Facing(315, atc); the stand's lines end facing 152 (Real life pushback procedure), 220 (K1), 109 (K2), 38 (L1), 109 (L2), so PushbackAdvisor.Match (45 degree limit) found none - the geometry was read and used, the nearest line L1 is 83 degrees off. The FO asked 'which way? GSX offers Real life pushback procedure, or Drop point K1, or Drop point K2' (three of five), the answers at 23:40:02Z and 23:40:12Z were not understood and their text was not recorded, the say-again asked for 'tail left, tail right, or facing which way?'. Fix: PushbackChoiceStore.Prompt(options, choice) (no-fit wording, Closest, MaxOfferedLines 5), PushbackLineMatcher (line by full text or by the words only it has; NATO letters and number words; never a guess), PushbackQuestionPhrases.Grammar / UnclearPrompt per question, CaptainsQuestionPhrases.UnrecognisedPayload recorded by CaptainsQuestionDialogue (only the pushback table sets it). Events confirmed against the Record calls: 'pushback-question' { prompt, options } / { outcome: unrecognised, heard, listen } / { outcome: unanswered } in CaptainsQuestionDialogue; 'pushback-choice' { choice, Source, Reason, readback } in PushbackDirectionVoiceFeature.Apply. Not changed: the 45 degree limit; the read-back of the ATC clearance does not yet say that no line fits."
     }
   ]
 }

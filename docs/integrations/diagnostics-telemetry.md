@@ -54,6 +54,7 @@ diagnostics bundle); the two marked *log* also write an Information line to the 
 | `fuel.short-warning` | boarding completed with the fuel on board still more than 100 kg below the block fuel and no fuel truck requested or fuelling (rc.20); the ground crew says `ground.upcall.fuelShort`, once per departure | `fobKg`, `figureKg`, `shortKg`, `figureSource` |
 | `gsx.service-stuck` | a departure service has been requested in GSX for `gsx.stuckServiceMinutes` and is not active (rc.20; only with `gsx.stuckServiceNotice` on); once per request. The board row reads "on its way for N minutes — GSX may be stuck …" and the First Officer says it (`speech.spoken` with tag `fo.service-stuck`) | `service`, `minutes`, `requestedAtUtc` |
 | `gsx.service-skipped` | the pilot skipped a departure service (the board's Skip button or the command `gsx.skipService`) (rc.20). Nothing was sent to GSX; a `gsx-decision` `skip <Service>` with reason "skipped by the pilot — GSX not touched" follows | `service`, `source` (`web`, `api`, …), `stage` (the board stage before the skip), `stuckMinutes` (when a notice stood, else absent) |
+| `pushback-question` | the First Officer's "which way?" question. Voiced: `prompt`, `options` (the menu lines). An utterance that was heard and was no answer (rc.20): `outcome` = `unrecognised`, `heard` (the text), `listen` (1 or 2). Nobody answered: `outcome` = `unanswered`. An answer is a `pushback-choice` event | see left |
 
 ## What they answer
 

@@ -304,6 +304,9 @@ public sealed class CaptainsQuestionDialogue : IStartupModule, IDisposable
                             break;
 
                         default:
+                            // What was heard and not understood goes to the session (rc.20,
+                            // CE: two answers to the pushback question left no trace).
+                            Record(table, table.UnrecognisedPayload?.Invoke(question, heard, listen + 1));
                             await _arbiter.SpeakAsync(table.UnclearPrompt(question), SpeechPriority.High, cancellationToken).ConfigureAwait(false);
                             break;
                     }

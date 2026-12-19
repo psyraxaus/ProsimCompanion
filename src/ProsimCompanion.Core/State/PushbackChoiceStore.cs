@@ -86,14 +86,39 @@ public sealed class PushbackChoiceStore : CaptainsQuestionStore<PushbackChoiceSn
     /// <summary>"Pushback: tail left or tail right?" — or the stand's own labels when the
     /// profile names them ("Facing SW on Taxi AV, or Facing NE on Taxi AT?"). The question's
     /// prompt as the FO speaks it and the web prints it; pure, public for tests.</summary>
-    public static string Prompt(IReadOnlyList<PushbackOption> options)
+    public static string Prompt(IReadOnlyList<PushbackOption> options) => Prompt(options, null);
+
+    /// <summary>The most lines the FO names in one question.</summary>
+    public const int MaxOfferedLines = 5;
+
+    /// <summary>The prompt, with the pilot's (or ATC's) standing wish. A compass wish that
+    /// fits no line (ESSA 2026-12-18: ATC said "face north-west"; the five drop points end
+    /// facing 38°, 109°, 109°, 152° and 220°) is said, with the closest line first — before
+    /// rc.20 the FO asked "which way?" with no word about why and named three of the five.</summary>
+    public static string Prompt(IReadOnlyList<PushbackOption> options, PushbackChoice? choice)
     {
         ArgumentNullException.ThrowIfNull(options);
+        if (choice is { Wish: PushbackWish.Heading, HeadingDeg: { } asked } && PushbackAdvisor.Match(options, choice) is null)
+        {
+            var facing = Compass.Name(asked);
+            var offered = Offered(options);
+            if (PushbackAdvisor.Closest(options, asked) is { } closest)
+            {
+                var rest = offered.Where(o => !ReferenceEquals(o, closest.Option)).Select(SpokenName).ToList();
+                var others = rest.Count == 0 ? "" : $" GSX also offers {string.Join(", or ", rest)}.";
+                return $"Pushback — no GSX line ends facing {facing}. The closest is {SpokenName(closest.Option)}, facing {Compass.Name(closest.Option.FinalHeadingDeg!.Value)}.{others} Which one?";
+            }
+
+            return offered.Count == 0
+                ? $"Pushback — I cannot tell which GSX line ends facing {facing}. Which one?"
+                : $"Pushback — I cannot tell which GSX line ends facing {facing}. GSX offers {string.Join(", or ", offered.Select(SpokenName))}. Which one?";
+        }
+
         var turning = options.Where(o => o.Kind != PushbackOptionKind.Straight).ToList();
         var custom = turning.Where(o => !IsDefaultLabel(o.Label)).Select(o => o.Label).ToList();
         if (custom.Count >= 2)
         {
-            return $"Pushback — which way? GSX offers {string.Join(", or ", custom.Take(3))}.";
+            return $"Pushback — which way? GSX offers {string.Join(", or ", custom.Take(MaxOfferedLines))}.";
         }
 
         var hasLeft = turning.Any(o => o.Kind == PushbackOptionKind.Left);
@@ -101,6 +126,25 @@ public sealed class PushbackChoiceStore : CaptainsQuestionStore<PushbackChoiceSn
         return hasLeft && hasRight
             ? "Pushback — tail left or tail right?"
             : "Pushback — which way?";
+    }
+
+    /// <summary>The turning lines the FO names in the question and in its "say again", in
+    /// menu order: at most <see cref="MaxOfferedLines"/>.</summary>
+    public static IReadOnlyList<PushbackOption> Offered(IReadOnlyList<PushbackOption> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return [.. options.Where(o => o.Kind != PushbackOptionKind.Straight).Take(MaxOfferedLines)];
+    }
+
+    /// <summary>A line as the FO names it: "tail left" / "tail right" for GSX's two default
+    /// lines, else the line's own text ("Drop point K1").</summary>
+    public static string SpokenName(PushbackOption option)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        return !IsDefaultLabel(option.Label) ? option.Label
+            : option.Kind == PushbackOptionKind.Left ? "tail left"
+            : option.Kind == PushbackOptionKind.Right ? "tail right"
+            : option.Label;
     }
 
     private static bool IsDefaultLabel(string label)
@@ -168,7 +212,7 @@ public sealed class PushbackChoiceStore : CaptainsQuestionStore<PushbackChoiceSn
 
             var choices = options.Select(o => new QuestionChoice(o.Label, o.Label, null)).ToList();
             return (s with { Options = options }).WithAsking(
-                CaptainsQuestionRules.Ask(s.Asking, Definition, Prompt(options), choices, null, null, DateTimeOffset.UtcNow));
+                CaptainsQuestionRules.Ask(s.Asking, Definition, Prompt(options, s.Choice), choices, null, null, DateTimeOffset.UtcNow));
         });
     }
 

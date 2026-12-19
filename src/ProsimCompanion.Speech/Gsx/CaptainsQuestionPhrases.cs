@@ -74,6 +74,9 @@ public sealed record QuestionReply(QuestionReplyKind Kind, QuestionChoice? Choic
 /// <param name="RepeatPrompt">What "say again" repeats; null = the spoken prompt.</param>
 /// <param name="YesReadbackFor">A yes line that depends on the moment; null (or a null
 /// result) = <paramref name="YesReadback"/>.</param>
+/// <param name="UnrecognisedPayload">The payload when an utterance was heard and was not an
+/// answer (the question, the text, the listen from 1); null = no event (rc.20, CE: the
+/// pushback question logs the text, the other tables are unchanged).</param>
 public sealed record CaptainsQuestionPhrases(
     string Topic,
     string LogName,
@@ -91,7 +94,8 @@ public sealed record CaptainsQuestionPhrases(
     string? NoReadback = null,
     Func<QuestionChoice, string>? PickReadback = null,
     Func<CaptainsQuestion, string>? RepeatPrompt = null,
-    Func<CaptainsQuestion, string?>? YesReadbackFor = null)
+    Func<CaptainsQuestion, string?>? YesReadbackFor = null,
+    Func<CaptainsQuestion, string, int, object?>? UnrecognisedPayload = null)
 {
     /// <summary>The yes line for one question: <see cref="YesReadbackFor"/> when it gives
     /// one (the de-icing "at the pad" line), else <see cref="YesReadback"/>.</summary>

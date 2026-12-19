@@ -112,6 +112,11 @@ public static class PushbackPhraseParser
                 : $"{head} — GSX does not offer that here; the GSX menu is yours.";
         }
 
+        if (choice.Wish == PushbackWish.Slot)
+        {
+            return head + "."; // the line by its own name (rc.20, CE): "Pushback Drop point K1."
+        }
+
         return match.Kind switch
         {
             PushbackOptionKind.Left when choice.Wish == PushbackWish.Heading => $"{head} — that is tail left here.",
