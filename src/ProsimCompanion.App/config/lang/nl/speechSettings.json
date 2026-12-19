@@ -68,12 +68,12 @@
       "taxiRouteReadout": {
         "label": "De taxiroute voorlezen",
         "hint": "De First Officer zegt de taxiroute die SayIntentions heeft: één zin in de vertrekbriefing, een korte regel nadat de taxiklaring is teruggelezen, en de hele route als je \"what's our taxi route\" vraagt.",
-        "more": "Na de klaring zegt hij alleen wat helpt: wat er na een hold-short komt (\"After the crossing it's Alpha six to the holding point\"), een baan die de route kruist en de lengte (\"about two kilometres\"). Nooit in de startaanloop, in de uitloop na de landing of onder 1.000 ft. Heeft SayIntentions nodig. Uit: er wordt niets gezegd en de simulator wordt niet om de taxibanen gevraagd."
+        "more": "Na de klaring zegt de First Officer alleen wat helpt: wat er na een hold-short komt (\"After the crossing it's Alpha six to the holding point\"), een baan die de route kruist en de lengte (\"about two kilometres\"). Nooit in de startaanloop, in de uitloop na de landing of onder 1.000 ft. Heeft SayIntentions nodig. Uit: er wordt niets gezegd en de simulator wordt niet om de taxibanen gevraagd."
       },
       "runwayChangeOffer": {
         "label": "Zeg het als de baan is veranderd",
         "hint": "Als de baan in gebruik niet de baan in de FMS is, zegt de First Officer dat: \"ATIS has runway three four in use, we planned two eight, you'll want to change it in the MCDU.\" Alleen zolang de FMS nog de geplande baan heeft.",
-        "more": "Vertrek: na de vertrekbriefing, op de grond, tot de line-up-klaring, één keer per baan. De baan in gebruik komt uit de taxiklaring van Ground, dan van SayIntentions, dan uit de ATIS. Als je de FMS al hebt veranderd, zegt hij niets, of alleen \"Runway in use is three four, the FMS has two eight.\" als de FMS een derde baan heeft. Aankomst: één melding in de daling als de ATIS van de bestemming een andere landingsbaan heeft. Hij verandert de MCDU niet."
+        "more": "Vertrek: na de vertrekbriefing, op de grond, tot de line-up-klaring, één keer per baan. De baan in gebruik komt uit de taxiklaring van Ground, dan van SayIntentions, dan uit de ATIS. Als je de FMS al hebt veranderd, zegt de First Officer niets, of alleen \"Runway in use is three four, the FMS has two eight.\" als de FMS een derde baan heeft. Aankomst: één melding in de daling als de ATIS van de bestemming een andere landingsbaan heeft. De First Officer verandert de MCDU niet."
       },
       "answerCrewCalls": {
         "label": "Uitkijk-calls en begroetingen beantwoorden",
