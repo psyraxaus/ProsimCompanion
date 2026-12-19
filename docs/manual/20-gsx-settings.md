@@ -20,7 +20,7 @@ In every version since **0.3.0-beta.30**. The **Ground Voices** page (first name
 | Arrival | **Arrival** (the card **Fuel memory** is on **Settings → Before Flight → Loadsheet & Fuel**) |
 | Voices | **Ground Voices** |
 
-![Ground Services, the Status page](../img/gsx.png)
+![Ground Services, the page GSX Link & Operators with the Status card](../img/gsx.png)
 
 ## Before you start
 

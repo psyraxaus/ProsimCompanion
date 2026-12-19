@@ -9,6 +9,8 @@ it.
 
 In every version since **0.3.0-beta.30**. **Speak while the model writes** arrived later.
 
+![The Language Model (LLM) page with the card Server & Model](../img/language-model.png)
+
 ## Before you start
 
 **The app does not contain a model.** You run a model server (Ollama, Open WebUI, LM Studio,

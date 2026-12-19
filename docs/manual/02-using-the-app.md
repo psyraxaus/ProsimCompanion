@@ -189,6 +189,8 @@ in the debrief ("touchdown at minus one eighty feet per minute").
 The **Settings** entry (near the bottom of the sidebar, above Diagnostics) opens a rail of nine groups, in the order of a flight day. Only the group you are in is open; click a group name to open another. Every section has
 its own address, so a refresh or a link from a warning banner lands on the right cards.
 
+![The Settings overview: one tile for each of the nine groups](../img/settings-hub.png)
+
 | Rail entry | What it holds |
 |---|---|
 | **Setup** | **Connections**: the three master switches (GSX ground services, voice First Officer, audio control), the ProSim host/SDK path, the **ProSim Setup Check** card (below), nav data, updates. **Web Interface & Remote Access**: web port/LAN access with the optional HTTPS block ([chapter 7](07-tablet-install.md)), the Stream Deck command API, **Wake-on-LAN** (one row per PC the app should power on at startup — the language-model box, the speech server, any other — each with a Send now button). **Appearance & Units**: language, theme swatches, the header NEXT SERVICE button toggle, **Screen & Install** (keep the screen awake, install as an app), your theme logos and airline logos, and — saved with the Save bar — the weight unit, the split-flap animation and the Flight Status card. **Aircraft Profiles**: per-aircraft settings profiles with automatic matching. **Notifications**: ntfy / Discord / webhook targets and the per-event switches ([below](#notifications-on-your-phone)) |
