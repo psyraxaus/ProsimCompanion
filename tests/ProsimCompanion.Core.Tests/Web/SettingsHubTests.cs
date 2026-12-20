@@ -251,6 +251,28 @@ public sealed partial class SettingsHubTests
 
         Assert.Contains(@"<OptionField Draft=""_o"" For=""o => o.RemoveHighSpeedNosewheelSteering"" />", source, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(source, "<OptionField "));
+
+        // rc.21, DF: the live tile. Nine rows, each with a text; each state of the cap and of
+        // the lab has a text; the tile has no input and no button (it only reads).
+        Assert.Equal(
+            ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "cap", "lab"],
+            ProsimCompanion.Web.Pages.SteeringSettings.LiveFields);
+        Assert.All(ProsimCompanion.Web.Pages.SteeringSettings.LiveFields, field => Assert.True(english.ContainsKey("flightDeck.steering.live." + field), field));
+        Assert.All(
+            new[] { "off", "no-sim", "no-value", "no-angle", "armed", "capped", "restore-waits", "foreign-writer" },
+            state => Assert.True(english.ContainsKey("flightDeck.steering.live.capState." + state), state));
+        Assert.All(
+            new[] { "off", "ready", "holding", "restore-waits" },
+            state => Assert.True(english.ContainsKey("flightDeck.steering.live.labState." + state), state));
+        // Tiller and pedals are -1 to +1 with the sign shown (owner, probe flight).
+        Assert.Equal("+1.00", 1.0.ToString(ProsimCompanion.Web.Pages.SteeringSettings.SignedFormat, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("-0.25", (-0.25).ToString(ProsimCompanion.Web.Pages.SteeringSettings.SignedFormat, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal("0.00", 0.0.ToString(ProsimCompanion.Web.Pages.SteeringSettings.SignedFormat, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Contains("-1.00", english["flightDeck.steering.live.hint"], StringComparison.Ordinal);
+        Assert.DoesNotContain("<button", source, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(source, "<input "));
+        Assert.DoesNotContain("WriteAsync", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetAsync", source, StringComparison.Ordinal);
         Assert.DoesNotContain("@bind", source, StringComparison.Ordinal);
         Assert.Contains(@"<input class=""text-input"" type=""text"" disabled", source, StringComparison.Ordinal);
         Assert.Equal(8, ProsimCompanion.Web.Pages.SteeringSettings.PlannedFields.Length);

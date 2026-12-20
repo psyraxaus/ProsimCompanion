@@ -334,6 +334,13 @@ off and on.
 The line under the setting shows the state: ready, active, or a restore that waits. The
 session log has `steering.cap` and `steering.cap-foreign-writer`.
 
+The card **Live Steering Values** shows what ProSim and MSFS have now: tiller, pedals, pedal
+disconnect, the nose-wheel angle of ProSim, the rudder position and the nose gear angle of
+MSFS, the ground speed, the state of the high-speed cap and the state of the steering lab
+(chapter 13). Tiller and pedals read -1.00 (full left) to +1.00 (full right). The app only
+reads these values. A dash means the app has no value: ProSim or
+MSFS is not connected.
+
 The grey fields lower on the page belong to a planned steering function. They do nothing.
 
 ## If it does not work

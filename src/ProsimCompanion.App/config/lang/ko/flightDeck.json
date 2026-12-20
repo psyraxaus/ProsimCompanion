@@ -122,6 +122,37 @@
         "hint": "지상에서 130 kt를 넘거나 비행 중일 때 앱은 MSFS의 노즈휠 최대 각도를 0으로 설정합니다. 120 kt 아래에서는 MSFS 값을 되돌립니다.",
         "more": "130 kt를 넘어도 MSFS는 러더로 노즈휠을 약 1.5도 조향합니다. 실제 항공기는 그렇지 않습니다. 앱은 MSFS 값 하나(NOSEWHEEL MAX STEERING ANGLE)만 쓰며 러더나 틸러에는 절대 쓰지 않습니다. 이 설정을 끌 때와 앱이 종료될 때도 값을 되돌립니다. 충돌 후에는 다음 시작 때 되돌립니다. 푸시백이나 토잉 중에는 아무것도 쓰지 않습니다. 다른 프로그램(예: RudderFix)이 같은 값을 쓰면 중지합니다. 기본값은 꺼짐입니다."
       },
+      "live": {
+        "title": "실시간 조향 값",
+        "hint": "ProSim과 MSFS의 현재 값입니다. 앱은 이 값을 읽기만 합니다. 틸러와 페달: -1.00은 완전 왼쪽, +1.00은 완전 오른쪽입니다.",
+        "tiller": "틸러 (ProSim)",
+        "pedals": "페달 (ProSim)",
+        "pedalDisconnect": "페달 분리",
+        "prosimNosewheel": "노즈휠 (ProSim)",
+        "msfsRudder": "러더 위치 (MSFS)",
+        "msfsGear": "노즈 기어 각도 (MSFS)",
+        "groundSpeed": "대지 속도",
+        "cap": "고속 제한",
+        "lab": "조향 실험실",
+        "pushed": "눌림",
+        "notPushed": "눌리지 않음",
+        "capState": {
+          "off": "꺼짐",
+          "no-sim": "MSFS 연결 안 됨",
+          "no-value": "아직 값 없음",
+          "no-angle": "제거할 것 없음",
+          "armed": "준비됨",
+          "capped": "작동 중 (0°)",
+          "restore-waits": "복원 대기 중",
+          "foreign-writer": "중지됨: 다른 프로그램"
+        },
+        "labState": {
+          "off": "꺼짐",
+          "ready": "준비됨",
+          "holding": "{0} 유지 중 (원래 값 {1})",
+          "restore-waits": "{1} 복원 대기 중"
+        }
+      },
       "cap": {
         "title": "MSFS 고속 조향",
         "hint": "이륙 및 착륙 속도에서 MSFS가 노즈휠에 하는 일",

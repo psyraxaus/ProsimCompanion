@@ -122,6 +122,37 @@
         "hint": "Au-dessus de 130 kt au sol, et en vol, l'application met à 0 l'angle maximal de la roue avant de MSFS. Au-dessous de 120 kt elle remet la valeur de MSFS.",
         "more": "Au-dessus de 130 kt, MSFS braque encore la roue avant d'environ 1,5 degré avec la gouverne de direction. L'avion ne le fait pas. L'application écrit une valeur de MSFS (NOSEWHEEL MAX STEERING ANGLE) et jamais la gouverne ni le tiller. Elle remet aussi la valeur quand tu désactives ceci et quand l'application s'arrête ; après un plantage, le démarrage suivant le fait. Elle n'écrit rien pendant un repoussage ou un remorquage. Elle s'arrête quand un autre programme (par exemple RudderFix) écrit la même valeur. Désactivé par défaut."
       },
+      "live": {
+        "title": "Valeurs de direction en direct",
+        "hint": "Ce que ProSim et MSFS ont maintenant. L'application lit seulement ces valeurs. Tiller et palonniers : -1.00 est à fond à gauche, +1.00 est à fond à droite.",
+        "tiller": "Tiller (ProSim)",
+        "pedals": "Palonniers (ProSim)",
+        "pedalDisconnect": "Déconnexion des palonniers",
+        "prosimNosewheel": "Roue avant (ProSim)",
+        "msfsRudder": "Position de la gouverne (MSFS)",
+        "msfsGear": "Angle du train avant (MSFS)",
+        "groundSpeed": "Vitesse sol",
+        "cap": "Limite à grande vitesse",
+        "lab": "Laboratoire de direction",
+        "pushed": "Appuyé",
+        "notPushed": "Non appuyé",
+        "capState": {
+          "off": "Désactivé",
+          "no-sim": "MSFS non connecté",
+          "no-value": "Pas encore de valeur",
+          "no-angle": "Rien à supprimer",
+          "armed": "Prêt",
+          "capped": "Actif (0°)",
+          "restore-waits": "La restauration attend",
+          "foreign-writer": "Arrêté : autre programme"
+        },
+        "labState": {
+          "off": "Désactivé",
+          "ready": "Prêt",
+          "holding": "Maintient {0} (origine {1})",
+          "restore-waits": "La restauration de {1} attend"
+        }
+      },
       "cap": {
         "title": "Direction MSFS à grande vitesse",
         "hint": "Ce que MSFS fait de la roue avant à la vitesse de décollage et d'atterrissage",

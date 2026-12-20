@@ -122,6 +122,37 @@
         "hint": "Boven 130 kt op de grond, en in de lucht, zet de app de grootste neuswielhoek van MSFS op 0. Onder 120 kt zet de app de MSFS-waarde terug.",
         "more": "Boven 130 kt stuurt MSFS het neuswiel nog ongeveer 1,5 graad met het richtingsroer. Het vliegtuig doet dat niet. De app schrijft één MSFS-waarde (NOSEWHEEL MAX STEERING ANGLE) en nooit het roer of de tiller. De app zet de waarde ook terug als je dit uitzet en als de app stopt; na een crash doet de volgende start het. De app schrijft niets tijdens een pushback of sleep. De app stopt als een ander programma (bijvoorbeeld RudderFix) dezelfde waarde schrijft. Standaard uit."
       },
+      "live": {
+        "title": "Actuele stuurwaarden",
+        "hint": "Wat ProSim en MSFS nu hebben. De app leest deze waarden alleen. Tiller en pedalen: -1.00 is volledig links, +1.00 is volledig rechts.",
+        "tiller": "Tiller (ProSim)",
+        "pedals": "Pedalen (ProSim)",
+        "pedalDisconnect": "Pedaalontkoppeling",
+        "prosimNosewheel": "Neuswiel (ProSim)",
+        "msfsRudder": "Roerstand (MSFS)",
+        "msfsGear": "Neuswielhoek (MSFS)",
+        "groundSpeed": "Grondsnelheid",
+        "cap": "Limiet bij hoge snelheid",
+        "lab": "Stuurlab",
+        "pushed": "Ingedrukt",
+        "notPushed": "Niet ingedrukt",
+        "capState": {
+          "off": "Uit",
+          "no-sim": "MSFS niet verbonden",
+          "no-value": "Nog geen waarde",
+          "no-angle": "Niets te verwijderen",
+          "armed": "Gereed",
+          "capped": "Actief (0°)",
+          "restore-waits": "Herstel wacht",
+          "foreign-writer": "Gestopt: ander programma"
+        },
+        "labState": {
+          "off": "Uit",
+          "ready": "Gereed",
+          "holding": "Houdt {0} vast (origineel {1})",
+          "restore-waits": "Herstel van {1} wacht"
+        }
+      },
       "cap": {
         "title": "MSFS-besturing bij hoge snelheid",
         "hint": "Wat MSFS met het neuswiel doet bij start- en landingssnelheid",

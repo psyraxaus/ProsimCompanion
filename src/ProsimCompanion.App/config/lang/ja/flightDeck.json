@@ -122,6 +122,37 @@
         "hint": "地上で 130 kt を超えたとき、および飛行中、アプリは MSFS の前輪の最大角度を 0 にします。120 kt を下回ると MSFS の値を元に戻します。",
         "more": "130 kt を超えても、MSFS はラダーで前輪を約 1.5 度操向します。実機はそうしません。アプリが書き込むのは MSFS の値 1 つ（NOSEWHEEL MAX STEERING ANGLE）だけで、ラダーやティラーには決して書き込みません。この設定をオフにしたときとアプリの終了時にも値を元に戻します。クラッシュの後は次回の起動時に戻します。プッシュバックやトーイングの間は何も書き込みません。別のプログラム（例：RudderFix）が同じ値を書き込むと停止します。既定ではオフです。"
       },
+      "live": {
+        "title": "ステアリングの現在値",
+        "hint": "ProSim と MSFS の現在の値です。アプリはこれらの値を読むだけです。ティラーとペダル：-1.00 は左いっぱい、+1.00 は右いっぱいです。",
+        "tiller": "ティラー（ProSim）",
+        "pedals": "ペダル（ProSim）",
+        "pedalDisconnect": "ペダル切り離し",
+        "prosimNosewheel": "前輪（ProSim）",
+        "msfsRudder": "ラダー位置（MSFS）",
+        "msfsGear": "前脚の角度（MSFS）",
+        "groundSpeed": "対地速度",
+        "cap": "高速時の制限",
+        "lab": "ステアリングラボ",
+        "pushed": "押されている",
+        "notPushed": "押されていない",
+        "capState": {
+          "off": "オフ",
+          "no-sim": "MSFS 未接続",
+          "no-value": "値はまだありません",
+          "no-angle": "無効にするものなし",
+          "armed": "準備完了",
+          "capped": "作動中（0°）",
+          "restore-waits": "復元待機中",
+          "foreign-writer": "停止：別のプログラム"
+        },
+        "labState": {
+          "off": "オフ",
+          "ready": "準備完了",
+          "holding": "{0} を保持中（元の値 {1}）",
+          "restore-waits": "{1} への復元待機中"
+        }
+      },
       "cap": {
         "title": "MSFS の高速時ステアリング",
         "hint": "離陸・着陸速度で MSFS が前輪に行うこと",

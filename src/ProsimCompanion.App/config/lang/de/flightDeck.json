@@ -122,6 +122,37 @@
         "hint": "Über 130 kt am Boden und in der Luft setzt die App den größten Bugradwinkel von MSFS auf 0. Unter 120 kt stellt sie den MSFS-Wert wieder her.",
         "more": "Über 130 kt lenkt MSFS das Bugrad noch etwa 1,5 Grad über das Seitenruder. Das Flugzeug tut das nicht. Die App schreibt einen MSFS-Wert (NOSEWHEEL MAX STEERING ANGLE) und nie das Seitenruder oder den Tiller. Sie stellt den Wert auch wieder her, wenn du dies ausschaltest und wenn die App beendet wird; nach einem Absturz erledigt es der nächste Start. Bei Pushback oder Schleppen schreibt sie nichts. Sie stoppt, wenn ein anderes Programm (zum Beispiel RudderFix) denselben Wert schreibt. Standard: aus."
       },
+      "live": {
+        "title": "Aktuelle Lenkwerte",
+        "hint": "Was ProSim und MSFS jetzt haben. Die App liest diese Werte nur. Tiller und Pedale: -1.00 ist voll links, +1.00 ist voll rechts.",
+        "tiller": "Tiller (ProSim)",
+        "pedals": "Pedale (ProSim)",
+        "pedalDisconnect": "Pedaltrennung",
+        "prosimNosewheel": "Bugrad (ProSim)",
+        "msfsRudder": "Seitenruderstellung (MSFS)",
+        "msfsGear": "Bugfahrwerkswinkel (MSFS)",
+        "groundSpeed": "Geschwindigkeit über Grund",
+        "cap": "Begrenzung bei hoher Geschwindigkeit",
+        "lab": "Lenkungslabor",
+        "pushed": "Gedrückt",
+        "notPushed": "Nicht gedrückt",
+        "capState": {
+          "off": "Aus",
+          "no-sim": "MSFS nicht verbunden",
+          "no-value": "Noch kein Wert",
+          "no-angle": "Nichts zu entfernen",
+          "armed": "Bereit",
+          "capped": "Aktiv (0°)",
+          "restore-waits": "Wiederherstellung wartet",
+          "foreign-writer": "Gestoppt: anderes Programm"
+        },
+        "labState": {
+          "off": "Aus",
+          "ready": "Bereit",
+          "holding": "Hält {0} (Original {1})",
+          "restore-waits": "Wiederherstellung von {1} wartet"
+        }
+      },
       "cap": {
         "title": "MSFS-Lenkung bei hoher Geschwindigkeit",
         "hint": "Was MSFS bei Start- und Landegeschwindigkeit mit dem Bugrad macht",

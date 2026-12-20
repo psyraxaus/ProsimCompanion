@@ -116,6 +116,8 @@ public sealed partial class SettingsPagesRenderTests
         services.AddSingleton(voices.Object);
         services.AddSingleton(Mock.Of<ITtsUsageReadout>(u => u.CharactersThisMonth(It.IsAny<string>()) == 1234));
         services.AddSingleton<LlmHealthStore>();
+        // rc.21, DF: the live tile of the Steering page renders (no ProSim, no MSFS: each value "not known").
+        services.AddSingleton<ProsimCompanion.Core.Steering.ISteeringLiveFeed>(new ProsimCompanion.Core.Steering.SteeringLiveFeed());
         // The FO roster card (issue #194): one officer in the pool, nobody drawn.
         var roster = new Mock<ProsimCompanion.Core.Persona.IFoRosterService>();
         roster.SetupGet(r => r.Pool).Returns([new ProsimCompanion.Core.Persona.FoRosterEntry("sam", "Sam", "standard", "standard", 1, "steady", 2400, "EGLL", null)]);

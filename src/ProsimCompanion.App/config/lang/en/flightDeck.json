@@ -122,6 +122,37 @@
         "hint": "Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of MSFS to 0. Below 120 kt it puts the MSFS value back.",
         "more": "Above 130 kt MSFS still steers the nose wheel about 1.5 degrees from the rudder. The aircraft does not. The app writes one MSFS value (NOSEWHEEL MAX STEERING ANGLE) and never the rudder or the tiller. It also puts the value back when you switch this off and when the app stops; after a crash the next start does it. It writes nothing in a pushback or a tow. It stops when another program (for example RudderFix) writes the same value. Off by default."
       },
+      "live": {
+        "title": "Live Steering Values",
+        "hint": "What ProSim and MSFS have now. The app only reads these values. Tiller and pedals: -1.00 is full left, +1.00 is full right.",
+        "tiller": "Tiller (ProSim)",
+        "pedals": "Pedals (ProSim)",
+        "pedalDisconnect": "Pedal disconnect",
+        "prosimNosewheel": "Nose wheel (ProSim)",
+        "msfsRudder": "Rudder position (MSFS)",
+        "msfsGear": "Nose gear angle (MSFS)",
+        "groundSpeed": "Ground speed",
+        "cap": "High-speed cap",
+        "lab": "Steering lab",
+        "pushed": "Pushed",
+        "notPushed": "Not pushed",
+        "capState": {
+          "off": "Off",
+          "no-sim": "MSFS not connected",
+          "no-value": "No value yet",
+          "no-angle": "Nothing to remove",
+          "armed": "Ready",
+          "capped": "Active (0°)",
+          "restore-waits": "Restore waits",
+          "foreign-writer": "Stopped: other program"
+        },
+        "labState": {
+          "off": "Off",
+          "ready": "Ready",
+          "holding": "Holds {0} (original {1})",
+          "restore-waits": "Restore of {1} waits"
+        }
+      },
       "cap": {
         "title": "MSFS High-speed Steering",
         "hint": "What MSFS does with the nose wheel at take-off and landing speed",

@@ -2,7 +2,10 @@
    steering cap, with its state and the foreign-writer note. The app's own nose-wheel steering
    function (work package C2) is not built: the fields that function will have stay below,
    all greyed out, so the pilot knows where they will be. The steering recording and the
-   steering lab are on the Diagnostics page; the link goes there. *@
+   steering lab are on the Diagnostics page; the link goes there. DF: a live tile shows the
+   steering values of ProSim and MSFS and the state of the cap and of the lab; it only reads. *@
+@using System.Globalization
+@using ProsimCompanion.Core.Diagnostics
 @using ProsimCompanion.Core.Steering
 @inherits SettingsPageBase
 @inject IOptionsMonitor<SteeringOptions> Monitor
@@ -27,6 +30,22 @@
             }
         }
     </Section>
+
+    @if (_view is not null)
+    {
+        var live = _view.Read();
+        <Section Title="@T["flightDeck.steering.live.title"]" Hint="@T["flightDeck.steering.live.hint"]">
+            <div class="steering-live" role="status" aria-live="off">
+                @foreach (var row in LiveRows(live))
+                {
+                    <div class="field">
+                        <span class="field-label">@T["flightDeck.steering.live." + row.TextId]</span>
+                        <div class="field-control"><span class="pill @row.Tone">@row.Value</span></div>
+                    </div>
+                }
+            </div>
+        </Section>
+    }
 
     <Section Title="@T["flightDeck.steering.title"]" Hint="@T["flightDeck.steering.hint"]">
         <div class="field-hint" style="max-width:640px; margin-bottom:10px;">
@@ -55,7 +74,14 @@
         ["enabled", "axis", "tillerAngle", "pedalAngle", "tillerFade", "pedalFade", "deadZone", "pedalDisconnect"];
 
     private OptionsDraft<SteeringOptions> _o = default!;
+    /// <summary>The rows of the live tile, in the order of the page (the texts are
+    /// <c>flightDeck.steering.live.&lt;name&gt;</c>).</summary>
+    public static readonly string[] LiveFields =
+        ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "cap", "lab"];
+
     private ISteeringCapStatus? _cap;
+    private ISteeringLabControl? _lab;
+    private ISteeringLiveView? _view;
     private Timer? _timer;
 
     protected override void OnInitialized()
@@ -63,12 +89,15 @@
         _o = Draft(Monitor);
         // Optional: a host with no steering services shows the setting and no state.
         _cap = Services.GetService(typeof(ISteeringCapStatus)) as ISteeringCapStatus;
+        _lab = Services.GetService(typeof(ISteeringLabControl)) as ISteeringLabControl;
+        // The tile subscribes while this page is open and lets go in Dispose.
+        _view = (Services.GetService(typeof(ISteeringLiveFeed)) as ISteeringLiveFeed)?.Open();
     }
 
     protected override void OnAfterRender(bool firstRender)
     {
         // The live state: one redraw a second while the page is open.
-        if (firstRender && _cap is not null)
+        if (firstRender && (_cap is not null || _view is not null))
         {
             _timer = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         }
@@ -77,8 +106,47 @@
     public override void Dispose()
     {
         _timer?.Dispose();
+        _view?.Dispose();
         base.Dispose();
     }
+
+    private IEnumerable<(string TextId, string Value, string Tone)> LiveRows(SteeringLiveReading live)
+    {
+        // ProSim's two inputs are -1 (full left) to +1 (full right): measured on the probe flight.
+        yield return (LiveFields[0], Number(live.Tiller, SignedFormat), "tone-neutral");
+        yield return (LiveFields[1], Number(live.Pedals, SignedFormat), "tone-neutral");
+        yield return live.PedalDisconnect switch
+        {
+            true => (LiveFields[2], T["flightDeck.steering.live.pushed"].Value, "tone-warn"),
+            false => (LiveFields[2], T["flightDeck.steering.live.notPushed"].Value, "tone-neutral"),
+            _ => (LiveFields[2], Unknown, "tone-neutral"),
+        };
+        yield return (LiveFields[3], Number(live.ProsimNosewheelDeg, "0.0", "°"), "tone-neutral");
+        yield return (LiveFields[4], Number(live.MsfsRudderPosition, "0.00"), "tone-neutral");
+        yield return (LiveFields[5], Number(live.MsfsGearAngleDeg, "0.0", "°"), "tone-neutral");
+        yield return (LiveFields[6], Number(live.GroundSpeedKt, "0", " kt"), "tone-neutral");
+
+        var cap = _cap?.Status.State ?? "off";
+        yield return (LiveFields[7], T["flightDeck.steering.live.capState." + cap].Value,
+            cap switch { "capped" => "tone-ok", "foreign-writer" or "restore-waits" => "tone-warn", _ => "tone-neutral" });
+
+        var lab = _lab?.Status;
+        var labState = lab is null || (!lab.LabOn && lab.LabValue is null) ? "off"
+            : lab.RestoreDue is not null ? "restore-waits"
+            : lab.LabValue is not null ? "holding"
+            : "ready";
+        yield return (LiveFields[8],
+            T["flightDeck.steering.live.labState." + labState, Number(lab?.LabValue, "0.0#"), Number(lab?.Original, "0.0#")].Value,
+            labState switch { "holding" => "tone-ok", "restore-waits" => "tone-warn", _ => "tone-neutral" });
+    }
+
+    private const string Unknown = "—";
+
+    /// <summary>-1.00 to +1.00 with the sign shown; 0 has none.</summary>
+    public const string SignedFormat = "+0.00;-0.00;0.00";
+
+    private static string Number(double? value, string format, string unit = "")
+        => value is { } number ? number.ToString(format, CultureInfo.InvariantCulture) + unit : Unknown;
 
     /// <summary>Radians as whole degrees with one decimal; "?" when not known.</summary>
     private static string Degrees(double? rad)

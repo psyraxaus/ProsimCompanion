@@ -8078,6 +8078,23 @@
         "Owner check: with the option on, does the nose wheel stay straight with rudder input above 130 kt on the take-off run and after touch-down (gearCenterSteerAngleDeg in the samples)? Is the tiller normal on the taxi-in?"
       ],
       "notes": "Commit DE (rc.21; option steering.removeHighSpeedNosewheelSteering, off by default; unverified live, not sim-tested: it is not known if MSFS 2024 takes a write of NOSEWHEEL MAX STEERING ANGLE from SimConnect with the unit 'number', or if the cap removes the 1.5 degrees). Core.Steering.SteeringCapCore / SteeringCapService: the one writer of that SimVar (SimWriteGate); CapAboveKt 130, ReleaseBelowKt 120; the session value is the first value read with the option on; no write with a tug on the aircraft (GroundTugWatch); state file %LOCALAPPDATA%\\ProsimCompanion\\steering-cap.json, written before the 0, removed after the restore. Events confirmed in SteeringCapService.TickAsync: 'steering.cap' state / valueRad / gsKt / reason, 'steering.cap-foreign-writer' expectedRad / seenRad / wasCapped / gsKt. Tests: SteeringCapRc21Tests (the hysteresis, the tug rule, the foreign writer, each restore path)."
+    },
+    {
+      "id": "steering-live-tile-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "sources": [
+        "human"
+      ],
+      "checks": [
+        "Open Settings, Flight Deck, Steering with ProSim and MSFS running. The card Live Steering Values has nine rows: tiller, pedals, pedal disconnect, nose wheel (ProSim), rudder position (MSFS), nose gear angle (MSFS), ground speed, high-speed cap, steering lab. The values change within about one second when the tiller or the pedals move.",
+        "With ProSim or MSFS not running, the rows of that program show a dash, not 0.",
+        "Push and hold the pedal disconnect on the tiller: the row reads Pushed.",
+        "The cap row follows the option of DE: Off with the option off, Ready on the ground, Active (0°) above 130 kt and in the air. The lab row reads Off, Ready, or the value the lab holds.",
+        "The card has no input and no button. The grey fields under it are marked planned and do nothing."
+      ],
+      "notes": "Commit DF (rc.21; no option, no event; unverified live). Core.Steering.SteeringLiveFeed (read only: Subscribe on IProsimDataRefs and ISimVars, held while the page is open) feeds SteeringSettings.razor (LiveFields, one redraw a second); cap state from ISteeringCapStatus, lab state from ISteeringLabControl.Status. Tests: SteeringLiveRc21Tests, SettingsHubTests.TheSteeringPage_HasTheCapSetting_AndThePlannedFieldsStayDisabled. Units from the probe flight (owner): input.tiller.total and input.rudder.total are -1 to +1 (full left to full right), shown as -1.00 to +1.00 with the sign; flightControls.nosewheel is degrees."
     }
   ]
 }

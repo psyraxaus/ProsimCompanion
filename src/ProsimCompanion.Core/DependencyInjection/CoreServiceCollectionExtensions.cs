@@ -478,6 +478,8 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Steering.SteeringCapService>();
         services.AddSingleton<Steering.ISteeringCapStatus>(p => p.GetRequiredService<Steering.SteeringCapService>());
         services.AddHostedService(p => p.GetRequiredService<Steering.SteeringCapService>());
+        // The live tile of the Steering page (rc.21, DF): read only, subscribed while a page is open.
+        services.AddSingleton<Steering.ISteeringLiveFeed, Steering.SteeringLiveFeed>();
         // The simulated clock as a value (issue #95): loadsheet timestamps and STD triggers
         // follow the sim's day, falling back to real UTC when the sim clock is not live.
         services.AddSingleton<Aircraft.SimClock>();

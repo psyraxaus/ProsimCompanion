@@ -122,6 +122,37 @@
         "hint": "Por encima de 130 kt en tierra, y en el aire, la aplicación pone a 0 el ángulo máximo de la rueda de morro de MSFS. Por debajo de 120 kt restaura el valor de MSFS.",
         "more": "Por encima de 130 kt MSFS todavía gira la rueda de morro unos 1,5 grados con el timón. El avión no lo hace. La aplicación escribe un valor de MSFS (NOSEWHEEL MAX STEERING ANGLE) y nunca el timón ni el tiller. También restaura el valor cuando desactivas esto y cuando la aplicación se cierra; después de un fallo lo hace el siguiente inicio. No escribe nada durante un pushback o un remolque. Se detiene cuando otro programa (por ejemplo RudderFix) escribe el mismo valor. Desactivado por defecto."
       },
+      "live": {
+        "title": "Valores de dirección en vivo",
+        "hint": "Lo que ProSim y MSFS tienen ahora. La aplicación solo lee estos valores. Tiller y pedales: -1.00 es todo a la izquierda, +1.00 es todo a la derecha.",
+        "tiller": "Tiller (ProSim)",
+        "pedals": "Pedales (ProSim)",
+        "pedalDisconnect": "Desconexión de pedales",
+        "prosimNosewheel": "Rueda de morro (ProSim)",
+        "msfsRudder": "Posición del timón (MSFS)",
+        "msfsGear": "Ángulo del tren de morro (MSFS)",
+        "groundSpeed": "Velocidad sobre el suelo",
+        "cap": "Límite de alta velocidad",
+        "lab": "Laboratorio de dirección",
+        "pushed": "Pulsado",
+        "notPushed": "No pulsado",
+        "capState": {
+          "off": "Desactivado",
+          "no-sim": "MSFS no conectado",
+          "no-value": "Aún sin valor",
+          "no-angle": "Nada que quitar",
+          "armed": "Listo",
+          "capped": "Activo (0°)",
+          "restore-waits": "La restauración espera",
+          "foreign-writer": "Detenido: otro programa"
+        },
+        "labState": {
+          "off": "Desactivado",
+          "ready": "Listo",
+          "holding": "Mantiene {0} (original {1})",
+          "restore-waits": "La restauración de {1} espera"
+        }
+      },
       "cap": {
         "title": "Dirección de MSFS a alta velocidad",
         "hint": "Qué hace MSFS con la rueda de morro a velocidad de despegue y aterrizaje",
