@@ -61,9 +61,17 @@ public abstract class SettingsPageBase : StoreObserverComponent
     /// Call once per section from <c>OnInitialized</c>.</summary>
     protected OptionsDraft<TOptions> Draft<TOptions>(IOptionsMonitor<TOptions> monitor)
         where TOptions : class, IOptionSection, new()
+        => Draft(monitor, afterLoad: null);
+
+    /// <summary>As <see cref="Draft{TOptions}(IOptionsMonitor{TOptions})"/>, with a rule that
+    /// tidies the clone each time it is loaded (the open and each discard). The page must not
+    /// change a draft in <c>OnInitialized</c> itself: that is an edit, and the page opens with
+    /// "unsaved changes" (rc.21, DM; guard: SettingsPageOpenNotDirtyRc21Tests).</summary>
+    protected OptionsDraft<TOptions> Draft<TOptions>(IOptionsMonitor<TOptions> monitor, Action<TOptions>? afterLoad)
+        where TOptions : class, IOptionSection, new()
     {
         ArgumentNullException.ThrowIfNull(monitor);
-        var draft = new OptionsDraft<TOptions>(() => monitor.CurrentValue);
+        var draft = new OptionsDraft<TOptions>(() => monitor.CurrentValue, afterLoad);
         // An OptionField writes into the clone and raises this (C3); the page re-renders its
         // DirtyBar and the dependent fields, as @bind made it do when every field was its own.
         draft.Edited += StateHasChanged;

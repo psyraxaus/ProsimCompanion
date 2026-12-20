@@ -835,9 +835,10 @@
 
     protected override void OnInitialized()
     {
-        _audio = Draft(AudioMonitor);
+        // The names of the mapping dictionary are tidied in the load itself (rc.21, DM): done
+        // after the load it was an edit, and the page opened with "unsaved changes".
+        _audio = Draft(AudioMonitor, AudioPageRules.NormalizeVoiceMeeterAcpNames);
         _mixer = Draft(MixerMonitor);
-        AudioPageRules.NormalizeVoiceMeeterAcpNames(_audio.Value);
         SyncAgentState();
         Watch(MixerStatus, snapshot => _mixerLive = snapshot);
         WatchChanged(h => Mixers.ClientsChanged += h, h => Mixers.ClientsChanged -= h, AttachChannelWatches);
@@ -949,10 +950,9 @@
     /// <summary>The list editors' pruning (C3): the per-property trims ran on the drafts already.</summary>
     protected override void OnBeforeSave() => AudioPageRules.BeforeSave(_audio.Value, _mixer.Value);
 
-    // A discard re-clones from the live options, so the name normalization must run again.
+    // A discard re-clones from the live options; the draft's load rule tidies the names again.
     protected override void OnDiscarded()
     {
-        AudioPageRules.NormalizeVoiceMeeterAcpNames(_audio.Value);
         _agentTestResults.Clear();
         SyncAgentState();
     }

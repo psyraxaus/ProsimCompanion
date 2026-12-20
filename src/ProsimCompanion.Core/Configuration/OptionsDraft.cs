@@ -48,12 +48,25 @@ public sealed class OptionsDraft<TOptions> : OptionsDraft, IOptionsDraft<TOption
     where TOptions : class, IOptionSection, new()
 {
     private readonly Func<TOptions> _current;
+    private readonly Action<TOptions>? _afterLoad;
     private JsonObject _baseline = [];
 
     public OptionsDraft(Func<TOptions> current)
+        : this(current, afterLoad: null)
+    {
+    }
+
+    /// <summary>A draft whose clone is tidied each time it is loaded (the first load and each
+    /// <see cref="Reload"/>), before the baseline is taken. rc.21, DM: the Audio page tidied
+    /// the names of its mapping dictionary after the load, so with a settings file whose names
+    /// were not in that form the page showed "unsaved changes" with no edit. What
+    /// <paramref name="afterLoad"/> changes is a view of the file, not an edit: it is saved
+    /// only together with an edit of that same value.</summary>
+    public OptionsDraft(Func<TOptions> current, Action<TOptions>? afterLoad)
     {
         ArgumentNullException.ThrowIfNull(current);
         _current = current;
+        _afterLoad = afterLoad;
         Value = Clone(out _baseline);
     }
 
@@ -84,8 +97,15 @@ public sealed class OptionsDraft<TOptions> : OptionsDraft, IOptionsDraft<TOption
     private TOptions Clone(out JsonObject baseline)
     {
         baseline = JsonSerializer.SerializeToNode(_current(), SettingsJson.DraftOptions) as JsonObject ?? [];
-        return baseline.Deserialize<TOptions>(SettingsJson.DraftOptions)
+        var value = baseline.Deserialize<TOptions>(SettingsJson.DraftOptions)
             ?? throw new InvalidOperationException(
                 $"Options type {typeof(TOptions).Name} did not survive a JSON round-trip.");
+        if (_afterLoad is not null)
+        {
+            _afterLoad(value);
+            baseline = JsonSerializer.SerializeToNode(value, SettingsJson.DraftOptions) as JsonObject ?? [];
+        }
+
+        return value;
     }
 }

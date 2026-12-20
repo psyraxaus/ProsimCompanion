@@ -8259,6 +8259,22 @@
         "Human: with verdict 'unknown', ask the pilot if the view changed. The app cannot tell."
       ],
       "notes": "Commit DK (rc.21, finding E7 of the flight of 2026-12-19; telemetry only, no option; unverified live). LEAD (process / WASM / LVAR): the process. MSFS starts 'CP MSFS Bridge.exe' from exe.xml (read on the owner's rig, 2026-12-20), and that program is the one that turns a vJoy button into a view. The WASM work folder (MsfsPackageRoots.ChasePlaneDetected, used by the Screen & FOV page) stays when the tool is off, so it is not used here; no LVAR of ChasePlane is documented. Core.Commands.ChasePlaneWatch (ICameraToolWatch): Process.GetProcessesByName('CP MSFS Bridge'), cached 15 s, an error reads as 'msfs'. ViewPressProbe.Verdict(changed, viewTypeAfter, cameraSource): 'unknown' when nothing MSFS gives differs and the source is 'chaseplane' (or the view type is 5, rc.20). 'changed' keeps its meaning. Not known: the process name on MSFS 2020 or on a Steam install."
+    },
+    {
+      "id": "settings-open-not-dirty-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "sources": [
+        "human"
+      ],
+      "checks": [
+        "Open Settings, Audio, Audio Control (and each other settings page) and change nothing: the bar 'unsaved changes' with Save / Discard does not show.",
+        "With a settings.json whose audio.voiceMeeterMappings has a name in another form ('Captain') or a name that is no ACP: the page opens with no bar, and the mappings of the captain show.",
+        "Change another field on that page and save: the names in the file are as they were. Change a VoiceMeeter mapping and save: the file has the names 'captain' / 'firstOfficer' / 'observer' only.",
+        "Discard after an edit: the bar goes away and does not come back."
+      ],
+      "notes": "Commit DM (rc.21; rc.20 release check R2, seen with a demo settings file; unverified live). LEAD (a draft normalised on load): confirmed. AudioSettings.OnInitialized ran AudioPageRules.NormalizeVoiceMeeterAcpNames on the draft after OptionsDraft took its baseline, so each name that the rule changes or drops made the draft dirty. It is the only page that changed a draft while it opened. Fix: OptionsDraft<T>(current, afterLoad) applies the rule in the load (the open and each Reload) and takes the baseline after it; SettingsPageBase.Draft(monitor, afterLoad). Guards: SettingsPageOpenNotDirtyRc21Tests (a draft of each option section is not dirty on open; no page source changes a draft in OnInitialized / OnParametersSet). The demo file itself was not at hand: that its names were the cause is the conclusion from the code, not a reproduction. Runtime check (owner, 2026-12-20): the one runtime reader of audio.voiceMeeterMappings is AudioControlService.ResolveVoiceMeeterSets; its name rule is now VoiceMeeterMappingValidator.MappingsFor (no regard to the case, the first name that is the ACP wins) and UnknownNames (a name that is no ACP: its mappings are not bound, one WARN line for each bind - before there was no line); tests VoiceMeeterMappingNamesRc21Tests. SpeechPageRules reads the names with no regard to the case too. AcpChannelFeed does not read the dictionary."
     }
   ]
 }

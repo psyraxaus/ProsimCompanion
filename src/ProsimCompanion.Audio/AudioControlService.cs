@@ -348,6 +348,16 @@ public sealed class AudioControlService : IAudioControl, IDisposable
             sets.Add((acp, MappingsFor(options, acp)));
         }
 
+        // A name that is no ACP stays in the file until a mapping is saved on the Audio page
+        // (rc.21, DM): its mappings are not bound, and the log says so on each bind.
+        if (VoiceMeeterMappingValidator.UnknownNames(options) is { Count: > 0 } unknown)
+        {
+            _logger.LogWarning(
+                "VoiceMeeter mappings: {Count} name(s) in audio.voiceMeeterMappings are no ACP and are ignored: {Names} (the names are captain, firstOfficer, observer)",
+                unknown.Count,
+                string.Join(", ", unknown.Select(name => name.ReplaceLineEndings(" "))));
+        }
+
         var reason = VoiceMeeterMappingValidator.Validate(sets);
         if (reason is null)
         {
@@ -371,17 +381,7 @@ public sealed class AudioControlService : IAudioControl, IDisposable
     }
 
     private static List<VoiceMeeterTargetMapping> MappingsFor(AudioOptions options, AcpSide acp)
-    {
-        foreach (var (key, mappings) in options.VoiceMeeterMappings)
-        {
-            if (Enum.TryParse<AcpSide>(key, ignoreCase: true, out var parsed) && parsed == acp)
-            {
-                return mappings;
-            }
-        }
-
-        return [];
-    }
+        => VoiceMeeterMappingValidator.MappingsFor(options, acp);
 
     private void OnPowerChanged(object? sender, EventArgs e) => PublishPower();
 
