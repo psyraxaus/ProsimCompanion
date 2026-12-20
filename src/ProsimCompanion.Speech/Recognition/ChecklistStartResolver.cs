@@ -100,7 +100,7 @@ public static class ChecklistStartResolver
             return false;
         }
 
-        return item.AcceptedPhrases.Any(phrase =>
+        return Checklists.ChecklistAnswerPhrases.For(item).Any(phrase =>
         {
             var accepted = CommandMatcher.Normalize(phrase);
             return accepted.Length > 0

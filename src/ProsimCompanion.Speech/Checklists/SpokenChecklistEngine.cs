@@ -17,7 +17,7 @@ namespace ProsimCompanion.Speech.Checklists;
 /// strictly sequential. Per item: speak the challenge, open a listening window (global
 /// commands ∪ accepted phrases, digit grammar when a number is expected), wait indefinitely
 /// (silence just keeps listening — only the sub-dialogues time out), match against
-/// AcceptedPhrases (exact / whole-word / extracted number — ExpectedResponse is display-only),
+/// AcceptedPhrases (exact / whole-word / extracted number; the words of ExpectedResponse are an answer too, ChecklistAnswerPhrases),
 /// then per behavior: acknowledge, verify-against-dataref with "are you sure" retries and the
 /// never-give-up escape line, action (FO control sweep), monitorControls (captain sweep watch
 /// then FO sweep). Runs beside the visual /checklists runner, which keeps its own gated
@@ -847,7 +847,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
             ct.ThrowIfCancellationRequested();
 
             var grammar = new List<string>(VoiceCommands.All);
-            grammar.AddRange(item.AcceptedPhrases);
+            grammar.AddRange(ChecklistAnswerPhrases.For(item));
             grammar.AddRange(UniversalAnswers);
             if (item.Expects.Equals("number", StringComparison.OrdinalIgnoreCase))
             {
@@ -993,7 +993,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
                 VoiceCommands.Restart,
                 $"{name} checklist",
             };
-            grammar.AddRange(item.AcceptedPhrases);
+            grammar.AddRange(ChecklistAnswerPhrases.For(item));
             var response = new TaskCompletionSource<EngineResponse>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             lock (_gate)
@@ -1055,8 +1055,9 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
     /// times in a row at the worst possible moment).</summary>
     private static readonly string[] UniversalAnswers = ["as required", "checked"];
 
-    /// <summary>Matching is against AcceptedPhrases (plus <see cref="UniversalAnswers"/>),
-    /// never the display-only ExpectedResponse: extracted number (when expected), exact
+    /// <summary>Matching is against AcceptedPhrases (plus <see cref="UniversalAnswers"/>, and
+    /// the words of the response column when the line shows words: <see cref="ChecklistAnswerPhrases"/>,
+    /// flight of 2026-12-19): extracted number (when expected), exact
     /// equality, or whole-word containment ("QNH 1017 set" matches "set"; "reset" does not).
     /// A line that declares "set" / "checked" also takes the value itself read back, with
     /// nothing else said (issue #205 — <see cref="ChecklistValueAnswer"/>). Internal for tests.</summary>
@@ -1074,7 +1075,7 @@ public sealed class SpokenChecklistEngine : Core.Hosting.IStartupModule, IDispos
         }
 
         // Universal answers never satisfy a number item — "checked" is not a readback.
-        var pool = isNumber ? item.AcceptedPhrases : item.AcceptedPhrases.Concat(UniversalAnswers);
+        var pool = isNumber ? item.AcceptedPhrases : ChecklistAnswerPhrases.For(item).Concat(UniversalAnswers);
         var normalized = CommandMatcher.Normalize(text);
         return pool.Any(phrase =>
         {

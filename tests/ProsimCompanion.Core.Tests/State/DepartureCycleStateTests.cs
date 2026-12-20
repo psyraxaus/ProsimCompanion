@@ -63,6 +63,49 @@ public sealed class DepartureCycleStateTests
         Assert.Equal(["changed", "reset"], order);
     }
 
+    // Flight of 2026-12-19 (rc.20, finding E1): a stale duty day was closed as abandoned at
+    // the start of the app, the end-of-duty reset used the turnaround reset, and the first leg
+    // of the new session was a turnaround: 'aircraft-state-check' Skipped ("departure already
+    // underway this cycle"), 'gsx-departure-started' {turnaround: true}, no reposition.
+    [Fact]
+    public void BeginCycleAfterDuty_OnAFreshSession_IsNoTurnaround_SoTheColdAndDarkCheckIsNotSkipped()
+    {
+        var cycle = new DepartureCycleState();
+
+        cycle.BeginCycleAfterDuty();
+
+        Assert.False(cycle.IsTurnaround);
+        // What AircraftStateCheckService reads as "departure already underway".
+        Assert.False(cycle.IsTurnaround || cycle.Started || cycle.Complete);
+    }
+
+    [Fact]
+    public void BeginCycleAfterDuty_ResetsStartedCompleteAndPrep_KeepsTheTurnaroundFlag_AndFiresCycleReset()
+    {
+        var cycle = new DepartureCycleState();
+        cycle.MarkStarted();
+        cycle.MarkComplete();
+        cycle.MarkPrepComplete();
+        var order = new List<string>();
+        cycle.Changed += () => order.Add("changed");
+        cycle.CycleReset += () => order.Add("reset");
+
+        cycle.BeginCycleAfterDuty();
+
+        Assert.False(cycle.Started);
+        Assert.False(cycle.Complete);
+        Assert.False(cycle.PrepComplete); // ground preparation waits for the new plan (ADR-0019 §8)
+        Assert.False(cycle.IsTurnaround); // the end of a day is no arrival
+        Assert.Equal(["changed", "reset"], order);
+
+        // After an arrival in this session the next departure is a turnaround, as before.
+        cycle.BeginTurnaroundCycle();
+        cycle.MarkStarted();
+        cycle.BeginCycleAfterDuty();
+        Assert.True(cycle.IsTurnaround);
+        Assert.False(cycle.Started);
+    }
+
     // EGLL 2026-11-06: the new-plan reset used the turnaround reset, cleared the prep flag that
     // nobody re-sets and flagged a first leg as a turnaround — the pump held on "waiting for
     // ground preparation" for the rest of the flight.

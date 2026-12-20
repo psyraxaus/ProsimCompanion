@@ -130,6 +130,26 @@ public sealed class DepartureCycleState
         CycleReset?.Invoke();
     }
 
+    /// <summary>The end of a duty day (ADR-0019 §8): the departure sequence and the ground
+    /// preparation start over, and whether this is a turnaround is unchanged. Flight of
+    /// 2026-12-19: a stale duty day of the day before was closed as abandoned at the start of
+    /// the app, the end-of-duty reset used <see cref="BeginTurnaroundCycle"/>, and the first
+    /// leg of a new session was a turnaround from then on - the cold-and-dark check was
+    /// skipped ("departure already underway"), ground preparation skipped the reposition and
+    /// the turnaround-only services were called. Only an arrival (or the startup resync that
+    /// proves one) makes a turnaround. Fires <see cref="Changed"/> then <see cref="CycleReset"/>.</summary>
+    public void BeginCycleAfterDuty()
+    {
+        lock (_gate)
+        {
+            _started = false;
+            _complete = false;
+            _prepComplete = false;
+        }
+        Changed?.Invoke();
+        CycleReset?.Invoke();
+    }
+
     private void Mutate(Action<DepartureCycleState> apply, Func<DepartureCycleState, bool> when)
     {
         lock (_gate)

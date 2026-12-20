@@ -307,7 +307,7 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
 
     /// <summary>The six-step departure reset both the end of duty and the new plan run (review
     /// 2026-11-05: each handler re-typed it): the departure-side service cycles, a fresh
-    /// turnaround cycle, the pax target, the trigger slot and the tracking LVARs. The arrival
+    /// departure cycle (the turnaround flag stays as it is), the pax target, the trigger slot and the tracking LVARs. The arrival
     /// side (deboarding, GPU, jetway) is left as it stands. Returns what the cycle-reset event
     /// says about the tracking clear.</summary>
     private string ResetDepartureCycle(string slotReason, bool newLeg)
@@ -319,7 +319,9 @@ public sealed class GsxAutomationService : IDisposable, IGsxDepartureControl, IG
         }
         else
         {
-            _cycle.BeginTurnaroundCycle();
+            // Not BeginTurnaroundCycle: the end of a day is no arrival (flight of 2026-12-19,
+            // a stale day closed at the start of the app made the first leg a turnaround).
+            _cycle.BeginCycleAfterDuty();
         }
 
         _paxTarget.Reset();

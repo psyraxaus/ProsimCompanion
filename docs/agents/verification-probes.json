@@ -8154,6 +8154,57 @@
         "Not a failure: with gsx.boardingSyncEnabled off, or with nobody booked, a completed boarding counts as before."
       ],
       "notes": "Commit DH (rc.21, finding E4 of the flight of 2026-12-19; a fix, always on, no option; unverified live). GsxServiceLifecycleTracker.HoldEmptyBoarding: a Boarding that GSX shows completed (state completed, or back to available) while BoardingPaxCheck reads 0 occupied seats (aircraft.passengers.seatOccupation.string) with booked seats above 0 (efb.passengers.booked.string) fires the new lifecycle event CompletedNow, not Completed; GsxBoardingSync.CompleteNowAsync seats the booked passengers on the path a normal boarding ends on (FinalizeBoardingAsync: seats, cargo 100 %, EFB boarding status), writes 'boarding.completed-now' booked / seated and calls BoardingSeated(seated): above 0 = Completed for every consumer; 0, or no answer in SeatingTimeout (30 s) with the cabin still empty = CompletedEmpty, the cycle is open again; BoardingShortfallStore holds {booked, onBoard}. DepartureSequencer holds the step with NoPassengersHoldReason (starts BoardingPaxRule.DetailStart = 'no passengers on board'). Events confirmed in GsxBootstrapService.OnServiceEvent: 'gsx-service' service / event / dutyDayOpen and 'boarding.no-passengers' booked / onBoard. The line is said by StuckServiceAdvisoryService (tag fo.boarding-empty). Tests: BoardingNoPassengersRc21Tests. Why ProSim had nobody on board: GsxBoardingSync seats passengers only after the Active edge, and 'Complete now' on a requested boarding has none."
+    },
+    {
+      "id": "first-leg-no-turnaround-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "gsx-departure-started",
+        "fields": [
+          "source",
+          "turnaround"
+        ]
+      },
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "In a session with no arrival before the first departure (no 'gsx-automation-phase' with phase 'Arrival' before it, and no 'gsx-decision' with action 'turnaround'): assert-absent a 'gsx-departure-started' with turnaround true, an 'aircraft-state-check' with status 'Skipped' and a reason that starts 'departure already underway this cycle', and a 'gsx-ground-prep-stage' with a detail that starts 'turnaround'.",
+        "This holds also when the session starts with a 'gsx-cycle-reset' with reason 'end of duty' (source 'abandoned-stale': the app closed an old duty day at its start).",
+        "assert-present in such a session: one 'aircraft-state-check' with status Pass or Mismatch (or Skipped with a reason other than the one above).",
+        "After an arrival in the same app session, 'gsx-departure-started' has turnaround true as before, also after an end of duty at the gate."
+      ],
+      "notes": "Commit DI (rc.21, finding E1 of the flight of 2026-12-19; unverified live). LEAD 'check the session-start reset': not the session start. Session log: 21:41:15Z 'departure cycle reset - end of duty (abandoned-stale)' (CompanyDayService closed a stale day at the app start), 21:47:19Z 'aircraft-state-check' Skipped, 21:50:02Z 'gsx-departure-started' {source 'voice', turnaround true}, 21:50:14Z ground prep 'turnaround - on stand already, skipping reposition', and Cleaning and Lavatory were called on a first leg. Cause: GsxAutomationService.ResetDepartureCycle(newLeg: false) used DepartureCycleState.BeginTurnaroundCycle, which sets the turnaround flag. Fix: new DepartureCycleState.BeginCycleAfterDuty (started, complete and prep reset; the turnaround flag stays as it is). The flight-state snapshot did not set the flag on that day (it was discarded as too old)."
+    },
+    {
+      "id": "checklist-shown-response-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "voice.unmatched",
+        "fields": [
+          "text",
+          "normalized",
+          "context",
+          "reason"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "assert-absent: a 'voice.unmatched' with reason 'not-an-answer' and context 'checklist: <line>' whose 'normalized' text is the response that the checklist page shows for that line (flight of 2026-12-19, 22:04:37Z and 22:05:30Z: 'started' on the line 'Duty Day').",
+        "Human: on a line whose expectedResponse is a word that is not in its acceptedPhrases, say only that word. The First Officer goes to the next line.",
+        "Not a failure: a line that expects a number or a flap configuration refuses the words of its response column."
+      ],
+      "notes": "Commit DI (rc.21, finding E3 of the flight of 2026-12-19; unverified live). The line is in the owner's own cockpit-preparation.json (not a shipped line); its acceptedPhrases did not have the bare word. SpokenChecklistEngine.IsAccepted matched acceptedPhrases only. Fix: Speech.Checklists.ChecklistAnswerPhrases.For(item) adds the expectedResponse of a line (not for expects 'number' / 'flapConfig', not when blank or already there); used by IsAccepted, the two listening grammars of the engine, the route vocabulary and ChecklistStartResolver.IsHeldItemAnswer. A line with no acceptedPhrases at all is auto-acknowledged as before."
     }
   ]
 }

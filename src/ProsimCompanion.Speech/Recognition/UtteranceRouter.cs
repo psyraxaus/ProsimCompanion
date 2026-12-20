@@ -1451,7 +1451,7 @@ public sealed class UtteranceRouter : IDisposable
         var vocabulary = new List<string>(VoiceCommands.All);
         if (awaiting is not null)
         {
-            vocabulary.AddRange(awaiting.AcceptedPhrases);
+            vocabulary.AddRange(Checklists.ChecklistAnswerPhrases.For(awaiting));
             // Feature phrases stay in the item window (reference semantics): a handover or
             // radio call while a line is pending must snap and dispatch, not fail the item.
             // Disabled features leave the closed grammar entirely.

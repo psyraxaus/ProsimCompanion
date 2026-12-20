@@ -52,7 +52,8 @@ handler — is a `voice.unmatched` session event (`text`, `normalized`, `score`,
   commands), and list every phrase heard **3+ times** as a command candidate, with its
   `context`s. `idle` means a new command (`commands.json` / `atc-requests.json` under
   `%LOCALAPPDATA%\ProsimCompanion\config`); `checklist: <line>` with reason `not-an-answer`
-  means that line's `acceptedPhrases` is missing the pilot's wording; `confirm-declined`
+  means that line's `acceptedPhrases` is missing the pilot's wording (the words of its
+  `expectedResponse` are an answer too since rc.21); `confirm-declined`
   means the snapper guessed wrong — a phrase close to an existing one that still needs its own.
 - The support reducer pre-computes the same list per session as
   `sessions[].voiceUnmatched.candidates` (see [`support-bundle.md`](support-bundle.md)).

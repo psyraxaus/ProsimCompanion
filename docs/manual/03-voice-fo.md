@@ -45,7 +45,8 @@ question it could take — is kept on the Voice status page (`/speech`, **Heard 
 understood**), grouped by phrase with a count and where you said it (idle, which checklist
 line was waiting, or a declined "did you mean"). A phrase at 3+ turns amber: that is the
 command to add. The hint under the list names the file for each kind (`commands.json`,
-`atc-requests.json`, a checklist line's `acceptedPhrases`) under
+`atc-requests.json`, a checklist line's `acceptedPhrases`; the words of a line's
+`expectedResponse` are an answer without an entry there) under
 `%LOCALAPPDATA%\ProsimCompanion\config`. Words absorbed during the takeoff roll, rotation,
 short final and the landing roll are counted but never listed — those were callouts. The
 session log keeps every one as `voice.unmatched`; the switch is Settings → Voice & Crew → Listening & Push-to-Talk → **Track phrases the FO did not understand** (on by

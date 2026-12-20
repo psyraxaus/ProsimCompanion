@@ -80,8 +80,9 @@ public sealed class ChecklistItemDefinition
 
     // ---- Voice-engine fields (Prosim2FO schema; ignored by the visual engine) ----
 
-    /// <summary>Pilot replies that satisfy this item (exact/whole-word matched; NOT the
-    /// display-only <see cref="ExpectedResponse"/>).</summary>
+    /// <summary>Pilot replies that satisfy this item (exact/whole-word matched). The spoken
+    /// engine takes the words of <see cref="ExpectedResponse"/> too when the line shows words
+    /// (flight of 2026-12-19, Speech: ChecklistAnswerPhrases).</summary>
     public List<string> AcceptedPhrases { get; set; } = [];
 
     /// <summary>What the FO says after the item completes.</summary>
