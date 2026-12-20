@@ -44,6 +44,16 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
     private readonly Dictionary<string, TriggerState> _states = [];
     private readonly HashSet<string> _conditionFaultLogged = new(StringComparer.Ordinal);
     private bool _burstLogged;
+
+    /// <summary>The burst that is held now (rc.21, DG): its ids, its kind and its first tick.</summary>
+    private HeldBurst? _heldBurst;
+
+    /// <summary>The last tick saw the aircraft cold and dark; and the tick it got power in
+    /// this run (null = this run did not see a power-up).</summary>
+    private bool _coldAndDarkSeen;
+    private DateTimeOffset? _poweredSinceUtc;
+
+    private sealed record HeldBurst(HashSet<string> Ids, bool PowerUp, DateTimeOffset SinceUtc);
     private bool _presubscribed;
 
     /// <summary>How long a trigger condition may stay without a value from ProSim before one
@@ -384,6 +394,11 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
             _logger.LogInformation("Flight not live — abnormal trigger latches reset");
         }
 
+        _heldBurst = null;
+        _burstLogged = false;
+        _coldAndDarkSeen = false;
+        _poweredSinceUtc = null;
+
         if (_activeDialogue is not { } active)
         {
             return null;
@@ -402,6 +417,18 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
         {
             var phase = _flight.CurrentPhase;
             var ewdText = ReadEwdText();
+
+            // The power-up moment (rc.21, DG): the first tick out of cold and dark.
+            if (phase == FlightPhase.ColdAndDark)
+            {
+                _coldAndDarkSeen = true;
+                _poweredSinceUtc = null;
+            }
+            else if (_coldAndDarkSeen)
+            {
+                _coldAndDarkSeen = false;
+                _poweredSinceUtc = nowUtc;
+            }
 
             foreach (var definition in _definitions)
             {
@@ -516,8 +543,13 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
                 // A burst of triggers on the ground with the engines off (a ProSim
                 // configuration load, the fire test — issue #123, 2026-11-01) is held until
                 // it has persisted; the rises stay recorded so the hold is re-judged each tick.
-                if (BurstHoldUntil(nowUtc) is { } holdUntil && nowUtc < holdUntil)
+                if (BurstHold() is { Until: var holdUntil, PowerUp: var powerUp } && nowUtc < holdUntil)
                 {
+                    // Since the first rise of the burst, not since the tick the debounce ended.
+                    _heldBurst ??= new HeldBurst(
+                        new HashSet<string>(StringComparer.Ordinal), powerUp,
+                        _states.Values.Min(s => s.RisingSinceUtc) ?? nowUtc);
+                    _heldBurst.Ids.Add(definition.Id);
                     if (!_burstLogged)
                     {
                         _burstLogged = true;
@@ -528,6 +560,7 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
                         {
                             ids = _states.Where(s => s.Value.RisingSinceUtc is not null).Select(s => s.Key).ToArray(),
                             holdUntilUtc = holdUntil,
+                            powerUp,
                         });
                     }
 
@@ -542,18 +575,54 @@ public sealed class FailureMonitor : IEcamDialogueIo, Core.State.IAbnormalDialog
             {
                 _burstLogged = false; // the burst is over, one way or the other
             }
+
+            ClassifyHeldBurst(nowUtc);
         }
 
         return clearedDialogue;
     }
 
-    private DateTimeOffset? BurstHoldUntil(DateTimeOffset nowUtc)
+    private AbnormalBurstGuard.Hold? BurstHold()
     {
         var data = _flight.Snapshot().Data;
         var onGround = data?.OnGround ?? _flight.CurrentPhase.IsAtGate();
         var anyEngineRunning = data?.AnyEngineRunning ?? false;
-        return AbnormalBurstGuard.HoldUntil(
-            _states.Select(s => (s.Key, s.Value.RisingSinceUtc)), onGround, anyEngineRunning);
+        return AbnormalBurstGuard.Judge(
+            _states.Select(s => (s.Key, s.Value.RisingSinceUtc)), onGround, anyEngineRunning, _poweredSinceUtc);
+    }
+
+    /// <summary>The end of a held burst (rc.21, DG); caller holds <see cref="_lock"/>. When each
+    /// trigger of the burst went away with none let go, the burst was a test: nothing was
+    /// announced, no abnormal ran, no <c>failure.detected</c> was written (so the tech log is
+    /// offered nothing and the debrief counts nothing). One line and one event say so. A
+    /// trigger that outlasted the hold fired on today's path: the burst is not classified.</summary>
+    private void ClassifyHeldBurst(DateTimeOffset nowUtc)
+    {
+        if (_heldBurst is not { } burst)
+        {
+            return;
+        }
+
+        var states = burst.Ids.Select(id => _states.TryGetValue(id, out var state) ? state : null).ToList();
+        if (states.Any(s => s is { Fired: true }))
+        {
+            _heldBurst = null;
+            return;
+        }
+
+        if (states.Any(s => s is { RisingSinceUtc: not null }))
+        {
+            return; // still held
+        }
+
+        _heldBurst = null;
+        var ids = burst.Ids.Order(StringComparer.Ordinal).ToArray();
+        var reason = burst.PowerUp ? AbnormalBurstGuard.ReasonPowerUp : AbnormalBurstGuard.ReasonClearedInHold;
+        var heldSeconds = Math.Round((nowUtc - burst.SinceUtc).TotalSeconds, 1);
+        _logger.LogInformation(
+            "Abnormal burst classified as a test ({Reason}): {Count} trigger(s) [{Ids}] went away together after {Held} s with none announced",
+            reason, ids.Length, string.Join(", ", ids), heldSeconds);
+        _eventLog.Record("failure.burst-classified", new { ids, reason, classification = "test", heldSeconds });
     }
 
     /// <summary>Web-button escape (issue #56): ends the running ECAM dialogue without needing

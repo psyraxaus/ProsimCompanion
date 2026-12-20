@@ -8095,6 +8095,36 @@
         "The card has no input and no button. The grey fields under it are marked planned and do nothing."
       ],
       "notes": "Commit DF (rc.21; no option, no event; unverified live). Core.Steering.SteeringLiveFeed (read only: Subscribe on IProsimDataRefs and ISimVars, held while the page is open) feeds SteeringSettings.razor (LiveFields, one redraw a second); cap state from ISteeringCapStatus, lab state from ISteeringLabControl.Status. Tests: SteeringLiveRc21Tests, SettingsHubTests.TheSteeringPage_HasTheCapSetting_AndThePlannedFieldsStayDisabled. Units from the probe flight (owner): input.tiller.total and input.rudder.total are -1 to +1 (full left to full right), shown as -1.00 to +1.00 with the sign; flightControls.nosewheel is degrees."
+    },
+    {
+      "id": "power-up-fault-burst-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "failure.burst-classified",
+        "fields": [
+          "ids",
+          "reason",
+          "classification"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "A cold-and-dark start (a 'phase-changed' from ColdAndDark to Preflight): when a 'failure.burst-held' follows within 30 s, assert its powerUp is true and its holdUntilUtc is 90 s after the first rise.",
+        "assert-present after that hold: one 'failure.burst-classified' {ids, reason 'power-up', classification 'test', heldSeconds} with the ids of the 'failure.burst-held' (apu-fire, elec-apu-gen-fault, eng-1-fire, eng-2-fire, nav-ir-1-fault, nav-ir-2-fault, nav-ir-3-fault on 2026-12-19; 50 s then).",
+        "assert-absent between the 'failure.burst-held' and its 'failure.burst-classified': 'failure.detected', 'abnormal.started' and 'failure.cleared' for those ids, and each spoken 'Master warning' / 'Master caution' line.",
+        "assert-absent in the whole session: 'techlog.offer' and 'techlog.raised' for an id of a classified burst that has no later 'failure.detected'. Debrief: the count of abnormals does not have the ids of a classified burst.",
+        "A 'failure.burst-held' with powerUp true and NO 'failure.burst-classified': the faults stayed for 90 s and were called ('failure.detected' at the end of the hold). Report it with heldSeconds: was it a real fault, or is the power-up transient of ProSim longer than 90 s?",
+        "Report each 'failure.burst-classified' with reason 'cleared-in-hold' (a burst that is not at power-up and went away in the 10 s hold: a fire test, a configuration load).",
+        "Not a failure: a single fault at power-up is called at once ('failure.detected' with no burst event)."
+      ],
+      "notes": "Commit DG (rc.21, finding E2 of the flight of 2026-12-19; a fix, always on, no option; unverified live). Speech.Abnormals.AbnormalBurstGuard.Judge: a burst (3 triggers in 2 s, or 2 fire loops; on the ground, engines off) whose first rise is within PowerUpWindowSeconds (30) after the tick the monitor saw the phase leave ColdAndDark is held PowerUpHoldSeconds (90), else HoldSeconds (10) as before. FailureMonitor.ClassifyHeldBurst: each trigger of the held burst gone and none fired = 'failure.burst-classified'. Events confirmed in FailureMonitor.Evaluate ('failure.burst-held' ids / holdUntilUtc / powerUp - powerUp is new) and ClassifyHeldBurst ('failure.burst-classified' ids / reason / classification / heldSeconds). A held trigger never fires, so FailureDetected (the tech log) and 'failure.detected' (the debrief) do not see it. Tests: FailureBurstRc21Tests. Related: probe of issue #123 (the 10 s hold)."
     }
   ]
 }

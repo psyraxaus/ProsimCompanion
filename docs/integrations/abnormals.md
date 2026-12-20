@@ -108,6 +108,26 @@ the takeoff). The definition is latched as detected — so its `clearedWhen` end
 cannot fire it a second time — and `abnormal.handoff {id, origin}` is recorded. False for an unknown
 id, a drill, a disabled file or one already latched.
 
+## The burst guard
+
+`AbnormalBurstGuard`: three triggers that rise within 2 s, or two fire loops, on the ground with
+the engines off are a burst (a ProSim configuration load, the fire test, the power-up). A burst is
+held: no trigger of it fires until the burst has persisted.
+
+| Burst | Hold | Why |
+|---|---|---|
+| First rise within 30 s after the phase left ColdAndDark (rc.21) | 90 s | 2026-12-19: seven triggers (three fire loops, APU GEN FAULT, IR 1/2/3 FAULT) rose in the power-up tick and cleared together after 50 s. |
+| Each other burst | 10 s | 2026-11-01 (#123): the same seven for 7 s at a configuration load. |
+
+A trigger that is still there at the end of the hold fires on the normal path. A burst whose
+triggers all went away in the hold is classified as a test: nothing is announced, no
+`failure.detected` is written, so the tech log is offered nothing and the debrief counts nothing.
+Airborne, or with an engine running, nothing is held. The monitor must see ColdAndDark in this run
+to know the power-up moment; an app start on a powered aircraft has the 10 s hold.
+
+`failure.burst-held {ids, holdUntilUtc, powerUp}` · `failure.burst-classified {ids, reason
+power-up | cleared-in-hold, classification test, heldSeconds}`.
+
 ## Session events
 
 `failure.detected {id, title}` · `failure.cleared {id}` · `abnormal.skipped` · `abnormal.handoff` ·

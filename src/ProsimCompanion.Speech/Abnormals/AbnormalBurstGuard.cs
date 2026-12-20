@@ -22,11 +22,50 @@ public static class AbnormalBurstGuard
     /// <summary>How long a burst must persist before its triggers may fire.</summary>
     public const double HoldSeconds = 10;
 
+    /// <summary>A burst whose first rise is this soon after the aircraft got power is a
+    /// power-up burst (rc.21, DG). On 2026-12-19 seven triggers (three fire loops, APU GEN
+    /// FAULT, IR 1/2/3 FAULT) rose in the tick the aircraft left cold and dark and cleared
+    /// together 50 s later: the 10 s hold let them go and the First Officer worked an APU fire
+    /// that never was.</summary>
+    public const double PowerUpWindowSeconds = 30;
+
+    /// <summary>How long a power-up burst must persist before its triggers may fire: longer
+    /// than the 50 s of 2026-12-19. A fault that is still there after this is called.</summary>
+    public const double PowerUpHoldSeconds = 90;
+
+    /// <summary>The reasons of <c>failure.burst-classified</c>.</summary>
+    public const string ReasonPowerUp = "power-up";
+    public const string ReasonClearedInHold = "cleared-in-hold";
+
+    /// <summary>A hold and its kind.</summary>
+    public readonly record struct Hold(DateTimeOffset Until, bool PowerUp);
+
+    /// <summary><see cref="HoldUntil"/> with the power-up rule: a burst that starts within
+    /// <see cref="PowerUpWindowSeconds"/> after <paramref name="poweredSinceUtc"/> (the moment
+    /// the aircraft left cold and dark in this run; null = not seen) is held for
+    /// <see cref="PowerUpHoldSeconds"/>.</summary>
+    public static Hold? Judge(
+        IEnumerable<(string Id, DateTimeOffset? RisingSinceUtc)> triggers, bool onGround, bool anyEngineRunning, DateTimeOffset? poweredSinceUtc)
+    {
+        if (BurstStart(triggers, onGround, anyEngineRunning) is not { } start)
+        {
+            return null;
+        }
+
+        var powerUp = poweredSinceUtc is { } powered
+            && start >= powered && (start - powered).TotalSeconds <= PowerUpWindowSeconds;
+        return new Hold(start.AddSeconds(powerUp ? PowerUpHoldSeconds : HoldSeconds), powerUp);
+    }
+
     /// <summary>The hold deadline implied by the rising edges, or null when there is no burst
     /// (or the aircraft is not parked with the engines off). The deadline is the burst's
     /// earliest rise plus <see cref="HoldSeconds"/>, so a burst that has already persisted
     /// that long is not held any more.</summary>
     public static DateTimeOffset? HoldUntil(IEnumerable<(string Id, DateTimeOffset? RisingSinceUtc)> triggers, bool onGround, bool anyEngineRunning)
+        => BurstStart(triggers, onGround, anyEngineRunning)?.AddSeconds(HoldSeconds);
+
+    /// <summary>The earliest rise of a burst, or null when there is none.</summary>
+    private static DateTimeOffset? BurstStart(IEnumerable<(string Id, DateTimeOffset? RisingSinceUtc)> triggers, bool onGround, bool anyEngineRunning)
     {
         ArgumentNullException.ThrowIfNull(triggers);
         if (!onGround || anyEngineRunning)
@@ -49,7 +88,7 @@ public static class AbnormalBurstGuard
             var fires = group.Count(t => t.Id.Contains("fire", StringComparison.OrdinalIgnoreCase));
             if (group.Count >= BurstCount || fires >= 2)
             {
-                return start.AddSeconds(HoldSeconds);
+                return start;
             }
         }
 
