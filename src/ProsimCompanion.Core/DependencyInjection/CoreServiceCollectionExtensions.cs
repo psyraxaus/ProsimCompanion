@@ -459,6 +459,7 @@ public static class CoreServiceCollectionExtensions
         services.AddHostedService<FlightSampleRecorder>();
         // Diagnostics telemetry (rc.19): who changed a door, and the frozen-sim suspicion.
         services.AddSingleton<Aircraft.DoorWriteLedger>();
+        services.AddSingleton<Commands.ICameraToolWatch, Commands.ChasePlaneWatch>();
         services.AddSingleton<Commands.ViewPressProbe>();
         services.AddHostedService<FlightDiagnosticsWatch>();
         // Nose-wheel steering samples (rc.20, CL; diagnostics.recordSteeringSamples, off by

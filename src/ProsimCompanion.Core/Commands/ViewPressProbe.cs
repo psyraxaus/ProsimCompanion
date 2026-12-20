@@ -25,6 +25,12 @@ namespace ProsimCompanion.Core.Commands;
 /// either is a change. When nothing that MSFS gives differs and the view is of type 5, the
 /// truth is "cannot tell", not "unchanged": the new field <c>verdict</c> says
 /// <c>unknown</c> there, and <c>requestedBefore</c> gives the view of the press before.</para>
+/// <para>rc.21, DK (flight of 2026-12-19): presses of the standard views (Cockpit, Pilot_Left,
+/// Pilot_Right) read view type 1, option 1 before and after, and so <c>unchanged</c>, with the
+/// view changed on the screen: ChasePlane moved the camera, and MSFS does not show that in
+/// its camera state. The new field <c>cameraSource</c> says <c>chaseplane</c> while its
+/// bridge process runs (<see cref="ICameraToolWatch"/>), else <c>msfs</c>; with ChasePlane
+/// and nothing that MSFS gives changed, the verdict is <c>unknown</c>.</para>
 /// </summary>
 public sealed class ViewPressProbe : IDisposable
 {
@@ -58,16 +64,18 @@ public sealed class ViewPressProbe : IDisposable
     private readonly IDataRefSubscription<double>? _yaw;
     private readonly IDataRefSubscription<double>? _zoom;
     private readonly IDataRefSubscription<double>? _height;
+    private readonly ICameraToolWatch? _cameraTool;
     private string? _lastRequested;
 
-    public ViewPressProbe(SimSessionStore session, JsonlEventLog eventLog, ILogger<ViewPressProbe> logger, ISimVars? simVars = null)
-        : this(session, eventLog, logger, delay => Task.Delay(delay), simVars)
+    public ViewPressProbe(SimSessionStore session, JsonlEventLog eventLog, ILogger<ViewPressProbe> logger, ISimVars? simVars = null, ICameraToolWatch? cameraTool = null)
+        : this(session, eventLog, logger, delay => Task.Delay(delay), simVars, cameraTool)
     {
     }
 
     /// <summary>Test seam: the wait is injected.</summary>
-    public ViewPressProbe(SimSessionStore session, JsonlEventLog eventLog, ILogger<ViewPressProbe> logger, Func<TimeSpan, Task> delay, ISimVars? simVars = null)
+    public ViewPressProbe(SimSessionStore session, JsonlEventLog eventLog, ILogger<ViewPressProbe> logger, Func<TimeSpan, Task> delay, ISimVars? simVars = null, ICameraToolWatch? cameraTool = null)
     {
+        _cameraTool = cameraTool;
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(eventLog);
         ArgumentNullException.ThrowIfNull(logger);
@@ -137,11 +145,12 @@ public sealed class ViewPressProbe : IDisposable
                 || Differs(before.ViewIndex, after.ViewIndex)
                 || modifierChanged;
             var requestedBefore = Interlocked.Exchange(ref _lastRequested, requested);
-            var verdict = Verdict(changed, after.ViewType);
+            var cameraSource = _cameraTool?.CameraSource ?? CameraSources.Msfs;
+            var verdict = Verdict(changed, after.ViewType, cameraSource);
             var lookChanged = Moved(before.PitchRad, after.PitchRad) || Moved(before.YawRad, after.YawRad);
             _logger.LogInformation(
-                "View press {View}: camera state {CameraBefore} -> {CameraAfter}, sub-state {SubBefore} -> {SubAfter}, view {TypeBefore}/{IndexBefore} -> {TypeAfter}/{IndexAfter} (changed {Changed}, look changed {LookChanged})",
-                requested, before.CameraState, after.CameraState, before.SubState, after.SubState,
+                "View press {View} (camera source {CameraSource}, verdict {Verdict}): camera state {CameraBefore} -> {CameraAfter}, sub-state {SubBefore} -> {SubAfter}, view {TypeBefore}/{IndexBefore} -> {TypeAfter}/{IndexAfter} (changed {Changed}, look changed {LookChanged})",
+                requested, cameraSource, verdict, before.CameraState, after.CameraState, before.SubState, after.SubState,
                 before.ViewType, before.ViewIndex, after.ViewType, after.ViewIndex, changed, lookChanged);
             _eventLog.Record("view.pressed", new
             {
@@ -172,6 +181,8 @@ public sealed class ViewPressProbe : IDisposable
                 heightAfter = after.HeightPct,
                 verdict,
                 requestedBefore,
+                // rc.21, DK: "chaseplane" while its bridge process runs, else "msfs".
+                cameraSource,
             });
         }
         catch (Exception ex)
@@ -195,8 +206,14 @@ public sealed class ViewPressProbe : IDisposable
     /// view of type 5 (MSFS cannot tell two saved custom cameras apart) and
     /// <c>unchanged</c> for every other view. Pure.</summary>
     public static string Verdict(bool changed, int? viewTypeAfter)
+        => Verdict(changed, viewTypeAfter, CameraSources.Msfs);
+
+    /// <summary>As <see cref="Verdict(bool, int?)"/>, and <c>unknown</c> too when a camera
+    /// tool moves the camera: it does that with no change of the MSFS camera state, so
+    /// "nothing differs" is no proof that the view stayed (flight of 2026-12-19). Pure.</summary>
+    public static string Verdict(bool changed, int? viewTypeAfter, string? cameraSource)
         => changed ? VerdictChanged
-            : viewTypeAfter == OpaqueViewType ? VerdictUnknown
+            : viewTypeAfter == OpaqueViewType || cameraSource == CameraSources.ChasePlane ? VerdictUnknown
             : VerdictUnchanged;
 
     private static bool Shifted(double? before, double? after)

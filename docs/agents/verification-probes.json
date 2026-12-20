@@ -8233,6 +8233,33 @@
         "A question about a country whose name ends in 'land' has mode 'chat' or 'geo', not 'flight'."
       ],
       "notes": "Commit DJ (rc.21, finding E5 of the flight of 2026-12-19; unverified live, and a model can still say a thing that is not in the source - the human check is the proof). FoQuestionService.AnswerChatAsync: NamedPlace(question) reads the atlas (IPlaceLookup, no network) at the destination, the position now and the origin (FoFactSource.FlightPlaces) and FoQuestionCore.NamedChatPlace finds a name of those places as whole words in the question (4 letters or more, the longest name). With a place: the Wikipedia summary (IPlaceSummarySource, the source of the place answer and the region facts) when whereAreWe and wikipediaFacts are on, prompt FoQuestionCore.ChatPlaceSystemPrompt (SourceOnlyInstruction with a source, NoInventInstruction with none) and ChatPlaceUserPrompt (PLACE / SOURCE lines). The chat guard and the 'Let me check.' hand-over are as before. 'fo.answer' gains 'place'; 'factSource' is now set on these chat answers too. FoQuestionCore.IsFlightQuestion: the flight word 'land' counts only at the start of a word."
+    },
+    {
+      "id": "view-press-camera-source-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "view.pressed",
+        "fields": [
+          "requested",
+          "verdict",
+          "cameraSource"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Precondition: the vJoy relay is on and a view key was pressed in the session. No 'view.pressed' at all: report 'not exercised'.",
+        "assert-present: each 'view.pressed' has 'cameraSource' ('chaseplane' or 'msfs').",
+        "On a rig where ChasePlane runs (its bridge 'CP MSFS Bridge.exe' is in the exe.xml of MSFS): 'cameraSource' is 'chaseplane'. A value 'msfs' there is a failure of the detection (report the process name that the rig has).",
+        "assert-absent: a 'view.pressed' with cameraSource 'chaseplane' and verdict 'unchanged' (flight of 2026-12-19, 23:37:45Z and 23:37:47Z: Pilot_Right and Cockpit read changed false while the view changed).",
+        "Human: with verdict 'unknown', ask the pilot if the view changed. The app cannot tell."
+      ],
+      "notes": "Commit DK (rc.21, finding E7 of the flight of 2026-12-19; telemetry only, no option; unverified live). LEAD (process / WASM / LVAR): the process. MSFS starts 'CP MSFS Bridge.exe' from exe.xml (read on the owner's rig, 2026-12-20), and that program is the one that turns a vJoy button into a view. The WASM work folder (MsfsPackageRoots.ChasePlaneDetected, used by the Screen & FOV page) stays when the tool is off, so it is not used here; no LVAR of ChasePlane is documented. Core.Commands.ChasePlaneWatch (ICameraToolWatch): Process.GetProcessesByName('CP MSFS Bridge'), cached 15 s, an error reads as 'msfs'. ViewPressProbe.Verdict(changed, viewTypeAfter, cameraSource): 'unknown' when nothing MSFS gives differs and the source is 'chaseplane' (or the view type is 5, rc.20). 'changed' keeps its meaning. Not known: the process name on MSFS 2020 or on a Steam install."
     }
   ]
 }
