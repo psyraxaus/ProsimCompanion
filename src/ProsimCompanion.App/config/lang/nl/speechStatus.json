@@ -104,7 +104,7 @@
       "colWhere": "Waar",
       "colLast": "Laatst (UTC)",
       "contextTitle": "idle = geen checklist open; checklist: … = die regel wachtte op zijn antwoord; confirm-declined = de FO vroeg 'did you mean' en je zei nee",
-      "teach": "Om de FO een zin te leren, voeg je die toe waar hij hoort onder {0}: een cockpitcommando in {1}, een ATC-verzoek in {2}, een checklistantwoord in de {3} van de regel onder {4}. De FO laadt de bestanden opnieuw; het sessielogboek bewaart elke misser als {5}."
+      "teach": "Om de FO een zin te leren, voeg je die toe op de juiste plek onder {0}: een cockpitcommando in {1}, een ATC-verzoek in {2}, een checklistantwoord in de {3} van de regel onder {4}. De FO laadt de bestanden opnieuw; het sessielogboek bewaart elke misser als {5}."
     },
     "recent": {
       "summary": "Diagnose — recente uitingen",

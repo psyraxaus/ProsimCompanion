@@ -199,7 +199,7 @@
         "hint": "Ein anderer Erster Offizier an jedem Sim-Kalendertag, gezogen aus fo-roster.json",
         "mode": {
           "label": "Dienstplan",
-          "hint": "Aus behält die Persona oben. Täglich zieht auf dem ersten Leg jedes Sim-Kalendertags einen neuen FO — ein offener Diensttag behält seinen FO. Angepinnt behält den unten angepinnten."
+          "hint": "Aus behält die Persona oben. Täglich zieht auf dem ersten Leg jedes Sim-Kalendertags einen neuen FO — an einem offenen Diensttag bleibt der FO derselbe. Angepinnt behält den unten angepinnten."
         },
         "gateIntro": {
           "label": "Vorstellung am Gate",
@@ -219,7 +219,7 @@
         "pin": "Fixieren",
         "release": "Freigeben",
         "drawAgain": "Neu ziehen",
-        "pinnedMessage": "Fixiert — dieser Erste Offizier fliegt jeden Tag, bis er freigegeben wird.",
+        "pinnedMessage": "Fixiert — dieser Erste Offizier fliegt jeden Tag, bis zur Freigabe.",
         "releasedMessage": "Fixierung aufgehoben — der Roster zieht wieder täglich.",
         "unknownMessage": "Dieser Offizier steht nicht in der Roster-Datei.",
         "drawnMessage": "{0} ist im Dienst.",
@@ -260,7 +260,7 @@
       "mode": {
         "label": "Zuhörmodus",
         "hint": "Push-to-Talk: der FO hört nur zu, solange deine FO-Taste gehalten wird.",
-        "more": "Kontinuierlich: der FO hört zu, wann immer er eine Antwort erwartet, außer solange die ATC-Taste gehalten wird. Im Netzwerk (VATSIM, IVAO, SayIntentions) immer unten die ATC-Sendetaste binden, damit der FO nie hört, was du zu ATC sagst."
+        "more": "Kontinuierlich: der FO hört zu, wann immer eine Antwort erwartet wird, außer solange die ATC-Taste gehalten wird. Im Netzwerk (VATSIM, IVAO, SayIntentions) immer unten die ATC-Sendetaste binden, damit der FO nie hört, was du zu ATC sagst."
       },
       "foPtt": {
         "label": "FO-Push-to-Talk",
@@ -272,7 +272,7 @@
       },
       "atcMuteSource": {
         "label": "ATC-Stummschaltung über einen ProSim-Schalter",
-        "hint": "Ein Sidestick- oder Handmikrofon-PTT-Schalter in ProSim. Solange er gedrückt gemeldet wird, hört der FO nicht zu — wie die Taste oder der Knopf oben, und ohne Joystick an diesem PC.",
+        "hint": "Ein Sidestick- oder Handmikrofon-PTT-Schalter in ProSim. Solange der Schalter gedrückt gemeldet wird, hört der FO nicht zu — wie die Taste oder der Knopf oben, und ohne Joystick an diesem PC.",
         "more": "Binde deinen Knopf in ProSim an den Schalter (er darf auf einem anderen PC liegen). Wählst du im Abschnitt SayIntentions einen SayIntentions-Push-to-Talk-Schalter, wird hier derselbe Schalter gesetzt, solange noch Aus steht."
       },
       "joystickButtons": {
@@ -348,8 +348,8 @@
         },
         "muteMic": {
           "label": "Mikrofon ignorieren, solange der FO spricht",
-          "hint": "An: der FO kann seine eigene Stimme aus den Cockpitlautsprechern nicht hören und sich selbst antworten. Aus nur, wenn du über den FO hinweg reden musst.",
-          "more": "Verwirft auch ein Transkript, das wiederholt, was der FO gerade gesagt hat, egal zu welcher Zeit. Am 2026-10-10 hat eine VBAN-Schleife den FO auf die Lautsprecher gelegt und er hat minutenlang mit sich selbst geplaudert."
+          "hint": "An: der FO kann die eigene Stimme aus den Cockpitlautsprechern nicht hören und sich selbst antworten. Aus nur, wenn du über den FO hinweg reden musst.",
+          "more": "Verwirft auch ein Transkript, das wiederholt, was der FO gerade gesagt hat, egal zu welcher Zeit. Am 2026-10-10 hat eine VBAN-Schleife den FO auf die Lautsprecher gelegt, und der FO hat minutenlang mit sich selbst geplaudert."
         },
         "micTail": {
           "label": "Mikrofon-Nachlauf nach FO-Sprache",
@@ -965,7 +965,7 @@
       "phraseology.hint": "Wie der FO Zahlen im Funk spricht. ICAO: 'decimal' in der Frequenz. FAA: 'point' und die Flugnummer in Gruppen ('Speedbird eight fifty'). UK: 'flight level one hundred'. Gespräche im Cockpit ändern sich nicht.",
       "foSpeaks": {
         "label": "FO spricht die Sendung",
-        "hint": "Der FO sagt den Funkspruch laut, bevor er gesendet wird.",
+        "hint": "Der FO sagt den Funkspruch laut, bevor der Funkspruch gesendet wird.",
         "more": "Ausschalten, wenn SayIntentions ihn ebenfalls abspielt (doppeltes Audio)."
       },
       "waitForAtc": {
@@ -1020,7 +1020,7 @@
       "offerToTune": {
         "label": "Einstellen anbieten",
         "hint": "Der FO fragt 'Shall I tune it?', statt es dir nur zu sagen.",
-        "more": "Sagst du Ja, stellt der FO COM1 auf die Frequenz, die ATC erwartet. Sagst du Nein oder antwortest du eine Minute lang nicht, ändert sich nichts. Der FO fragt auch sofort, wenn du auf einer falschen Frequenz die ATC-Sprechtaste drückst. Aus: Der FO sagt es dir nur, wie bisher. Gilt auch, wenn der FO den Funk übernimmt; nach einem Hand-off, den der FO selbst einstellt, fragt er nicht."
+        "more": "Sagst du Ja, stellt der FO COM1 auf die Frequenz, die ATC erwartet. Sagst du Nein oder antwortest du eine Minute lang nicht, ändert sich nichts. Der FO fragt auch sofort, wenn du auf einer falschen Frequenz die ATC-Sprechtaste drückst. Aus: Der FO sagt es dir nur, wie bisher. Gilt auch, wenn der FO den Funk übernimmt; nach einem Hand-off, den der FO selbst einstellt, kommt keine Frage."
       },
       "arrivalGate": {
         "label": "Ankunftsgate von ATC",
@@ -1032,7 +1032,7 @@
         "hint": "Wer in jeder Phase den Funk macht: du oder der SayIntentions-Copilot",
         "enabled": {
           "label": "Funk nach Flugphase übergeben",
-          "hint": "Der Copilot hat ihn am Gate, beim Rollen und im Reiseflug; du übernimmst am Haltepunkt und im Anflug.",
+          "hint": "Der Copilot hat den Funk am Gate, beim Rollen und im Reiseflug; du übernimmst am Haltepunkt und im Anflug.",
           "more": "Jede Übergabe ist eine FO-Zeile und ein Sitzungsereignis. Sag 'I have the radios' oder 'you have the radios', um jederzeit zu übersteuern. Mit dieser Einstellung wird die alte Abflug-Funkübergabe oben bedeutungslos."
         },
         "gate": {
@@ -1276,7 +1276,7 @@
       },
       "boxCheckOfferFixes": {
         "label": "Box prüfen: Korrekturen anbieten",
-        "hint": "Nach dem Check fragt der FO, bevor er einen bekannten Wert eingibt.",
+        "hint": "Nach dem Check fragt der FO vor der Eingabe eines bekannten Werts.",
         "more": "Gewichte und Startgeschwindigkeiten brauchen keinen Tastendruck. Flugnummer, Cost Index, Reiseflughöhe und Sekundärplan brauchen „Betätigung erlauben“. Die Route wird nie geändert."
       }
     },
@@ -1483,7 +1483,7 @@
         },
         "smallTalk": {
           "label": "Small Talk und Fun Facts",
-          "hint": "Frag irgendetwas: 'who is better, Chelsea or Arsenal', 'tell me a fun fact', 'what is the capital of Peru'. Der FO antwortet aus Allgemeinwissen, in seiner Rolle, mit ein oder zwei leichten Sätzen.",
+          "hint": "Frag irgendetwas: 'who is better, Chelsea or Arsenal', 'tell me a fun fact', 'what is the capital of Peru'. Der FO antwortet aus Allgemeinwissen, in der Rolle, mit ein oder zwei leichten Sätzen.",
           "more": "Eine Frage, die den Flug erwähnt (Kraftstoff, Gewichte, Geschwindigkeiten, Höhe, Piste, Wetter, Zeiten, Passagiere…), geht weiter den strengen Weg: nur Faktenblatt, jede Zahl geprüft. Auf dem Small-Talk-Weg werden Zahlen nicht geprüft — sie sind Trivia — aber ein Satz über diesen Flug mit einer Zahl darin wird abgelehnt und der FO sagt 'I don't have a verified answer for that'. Mit dieser Einstellung ist kein Einleitungswort nötig: jeder Satz ab vier Wörtern, der sonst nichts getroffen hat und wie eine Frage geformt ist (Fragewort vorn oder das Fragezeichen des Erkenners), geht an den FO; eine bloße Bemerkung wird nicht gesendet. Weiterhin nur Sprache, weiterhin still im Sterile Cockpit."
         },
         "roger": {
@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Wikipedia-Fakten",
-          "hint": "Mit dem Schalter oben: eine kurze Wikipedia-Zusammenfassung des nächsten Ortes holen und den FO seine Fakten daraus nehmen lassen statt aus dem Gedächtnis des Modells. Wird auch im Small Talk benutzt, wenn Sie nach einem Ort Ihres Fluges fragen (zum Beispiel nach der Zielstadt).",
+          "hint": "Mit dem Schalter oben: eine kurze Wikipedia-Zusammenfassung des nächsten Ortes holen und den FO die Fakten daraus nehmen lassen statt aus dem Gedächtnis des Modells. Wird auch im Small Talk benutzt, wenn Sie nach einem Ort Ihres Fluges fragen (zum Beispiel nach der Zielstadt).",
           "more": "Eine kleine Anfrage an en.wikipedia.org pro Ort, drei Sekunden Limit, nach dem ersten Mal aus einem Cache beantwortet. Schlägt sie fehl oder findet nichts, gibt der FO trotzdem die Position und fällt auf das eigene Wissen des Modells zurück. Nichts über dich oder den Flug wird gesendet — nur der Ortsname."
         },
         "leadIns": {
@@ -1692,7 +1692,7 @@
         },
         "fuelBurnCheck": {
           "label": "Kraftstoffverbrauch mit dem Plan vergleichen",
-          "hint": "Im Reiseflug vergleicht der FO den Verbrauch zwischen zwei Fixes mit dem SimBrief-Plan und sagt einmal pro Flug, wenn er weit vom Plan abweicht.",
+          "hint": "Im Reiseflug vergleicht der FO den Verbrauch zwischen zwei Fixes mit dem SimBrief-Plan und sagt einmal pro Flug, wenn der Verbrauch weit vom Plan abweicht.",
           "more": "Braucht ein SimBrief-OFP mit Navlog. Jede Strecke von 20 Minuten oder mehr zwischen zwei Fixes des Fuel Logs wird verglichen. Zwei Strecken in Folge außerhalb der Toleranz lassen den FO es sagen. Jeder Vergleich steht im Sitzungsprotokoll, auch wenn dies aus ist."
         },
         "fuelBurnTolerance": {
@@ -1702,7 +1702,7 @@
         "grossError": {
           "label": "Grobfehlerprüfung vor dem Start",
           "hint": "Eine Zeile vor dem Start: die Flugzeuggewichte gegen das finale Loadsheet und FMS-Klappen, Flex und V-Speeds gegen die letzte Startleistungsberechnung. Auch auf 'gross error check'.",
-          "more": "Läuft einmal pro Abflug, wenn das finale Loadsheet da ist und die V-Speeds im FMS stehen. Die FMS-INIT-Gewichte lassen sich aus ProSim nicht lesen, daher stehen das eigene Zero Fuel Weight des Flugzeugs und der Kraftstoff an Bord dafür ein. Die Leistungswerte kommen aus der letzten Berechnung der Seite Performance. Er nennt auch eine FLEX-Temperatur im FMS, wenn die Startbahn kontaminiert ist (Schnee oder gefrierender Niederschlag in der Wettermeldung): ein FLEX-Start ist dort nicht erlaubt."
+          "more": "Läuft einmal pro Abflug, wenn das finale Loadsheet da ist und die V-Speeds im FMS stehen. Die FMS-INIT-Gewichte lassen sich aus ProSim nicht lesen, daher stehen das eigene Zero Fuel Weight des Flugzeugs und der Kraftstoff an Bord dafür ein. Die Leistungswerte kommen aus der letzten Berechnung der Seite Performance. Der FO nennt auch eine FLEX-Temperatur im FMS, wenn die Startbahn kontaminiert ist (Schnee oder gefrierender Niederschlag in der Wettermeldung): ein FLEX-Start ist dort nicht erlaubt."
         },
         "automatic": {
           "label": "Automatisch",
@@ -1735,7 +1735,7 @@
         "atis": "ATIS-Buchstabenwechsel ansagen",
         "atisBroadcast": {
           "label": "ATIS-Wechsel von ATC wiederholen",
-          "hint": "Wenn ATC 'information Kilo is now current' durchsagt, nennt der FO einmal den neuen Buchstaben und das QNH. Steht Ihr Höhenmesser auf einem anderen QNH, sagt der FO, was er anzeigt. Funktioniert auch am Boden und braucht die Zielwetter-Überwachung nicht."
+          "hint": "Wenn ATC 'information Kilo is now current' durchsagt, nennt der FO einmal den neuen Buchstaben und das QNH. Steht Ihr Höhenmesser auf einem anderen QNH, sagt der FO, was der Höhenmesser anzeigt. Funktioniert auch am Boden und braucht die Zielwetter-Überwachung nicht."
         },
         "icingSatMin": { "label": "Vereisungshinweis: niedrigste SAT", "hint": "Im Flug kein Vereisungshinweis, wenn die SAT unter diesem Wert liegt (Airbus: -40 °C). Am Boden nicht verwendet." },
         "icingRaise": { "label": "Vereisungshinweis: Zeit bis zum Hinweis", "hint": "So lange müssen die Vereisungsbedingungen anhalten, bevor der FO den Hinweis gibt." },
@@ -1748,7 +1748,7 @@
         "readbacks": {
           "label": "Read-backs",
           "hint": "Sag 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' oder 'minimums two one zero', und der FO prüft es gegen das Flugzeug.",
-          "more": "Der Altimeter wird gegen deine Baro-Einstellung geprüft, die V-Speeds gegen die FMS-PERF-Seite, die Piste gegen den FMS-Plan (Abflug vor dem Start, Ankunft danach), die Minima gegen die gebrieften. Der FO antwortet 'checked' oder den Wert, den er liest."
+          "more": "Der Altimeter wird gegen deine Baro-Einstellung geprüft, die V-Speeds gegen die FMS-PERF-Seite, die Piste gegen den FMS-Plan (Abflug vor dem Start, Ankunft danach), die Minima gegen die gebrieften. Der FO antwortet 'checked' oder den abgelesenen Wert."
         },
         "stepClimb": {
           "label": "Step-Climb-Hinweis",
@@ -1795,7 +1795,7 @@
     },
     "abnormals": {
       "title": "ECAM-Abnormals",
-      "hint": "Der FO liest das E/WD und die System-Datarefs, meldet einen Ausfall und arbeitet das Verfahren mit dir ab. Er bewegt nie einen Schalter",
+      "hint": "Der FO liest das E/WD und die System-Datarefs, meldet einen Ausfall und arbeitet das Verfahren mit dir ab. Der FO bewegt nie einen Schalter",
       "detect": {
         "label": "Ausfälle erkennen und melden",
         "hint": "Aus: nichts wird erkannt oder gemeldet. Die Memory Drills lassen sich weiterhin per Sprache als Übung aufrufen."
@@ -1807,7 +1807,7 @@
       },
       "answerWindow": {
         "label": "Antwortfenster pro Zeile",
-        "hint": "Wie lange der FO auf deine Antwort wartet, bevor er erneut fragt."
+        "hint": "Wie lange der FO auf deine Antwort wartet, bevor der FO erneut fragt."
       },
       "silentPrompts": {
         "label": "Unbeantwortete Aufforderungen bis Standby",
@@ -1820,7 +1820,7 @@
       "rto": {
         "label": "Startabbruch",
         "hint": "Sag „stop“ oder „reject“ beim Startlauf oder zieh beide Schubhebel über 40 kt auf Leerlauf: der FO ruft reverse green, decel, seventy knots und „aircraft stopped, park brake“ und bietet das offene ECAM an.",
-        "more": "Über 100 kt liest der FO zuerst „stop“ zurück. Nach dem Abheben lehnt er ab: „we're flying, captain“. GSX und der Abflug bleiben unberührt — ein zweiter Versuch im selben Turnaround geht und wird protokolliert."
+        "more": "Über 100 kt liest der FO zuerst „stop“ zurück. Nach dem Abheben lehnt der FO ab: „we're flying, captain“. GSX und der Abflug bleiben unberührt — ein zweiter Versuch im selben Turnaround geht und wird protokolliert."
       },
       "efato": {
         "label": "Triebwerksausfall nach V1",

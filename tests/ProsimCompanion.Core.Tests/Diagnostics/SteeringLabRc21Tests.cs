@@ -304,7 +304,7 @@ public sealed class SteeringLabRc21Tests : IDisposable
         rig.Restart();
         await rig.Service.StartAsync(CancellationToken.None);     // the timer does the restore
         var limit = DateTime.UtcNow.AddSeconds(5);
-        while (rig.Prosim.Writes.Count < 2 && DateTime.UtcNow < limit)
+        while ((rig.Prosim.Writes.Count < 2 || rig.FileThere) && DateTime.UtcNow < limit)   // the file goes after the write
         {
             await Task.Delay(25);
         }

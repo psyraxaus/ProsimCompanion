@@ -82,7 +82,7 @@
       },
       "answerCourtesies": {
         "label": "Antwoorden op dank je",
-        "hint": "De FO zegt “Graag gedaan, Captain” als je hem bedankt direct na een actie.",
+        "hint": "De FO zegt “Graag gedaan, Captain” als je direct na een actie bedankt.",
         "more": "Alleen binnen 20 seconden na het laatste woord of de laatste actie van de FO, nooit tijdens de startrol, de eerste klim of het uitrollen, en nooit bij een onzekere transcriptie. Whisper schrijft “Thank you.” bij een ademhaling — daarom staat dit standaard uit."
       },
       "pacing": {
@@ -199,7 +199,7 @@
         "hint": "Een andere First Officer per sim-kalenderdag, getrokken uit fo-roster.json",
         "mode": {
           "label": "Rooster",
-          "hint": "Uit houdt de persona hierboven. Dagelijks trekt op het eerste leg van elke sim-kalenderdag een nieuwe FO — een open dienstdag houdt zijn FO. Vastgepind houdt degene die je hieronder vastpint."
+          "hint": "Uit houdt de persona hierboven. Dagelijks trekt op het eerste leg van elke sim-kalenderdag een nieuwe FO — op een open dienstdag blijft de FO dezelfde. Vastgepind houdt degene die je hieronder vastpint."
         },
         "gateIntro": {
           "label": "Voorstellen aan de gate",
@@ -219,7 +219,7 @@
         "pin": "Vastzetten",
         "release": "Vrijgeven",
         "drawAgain": "Opnieuw trekken",
-        "pinnedMessage": "Vastgezet — deze eerste officier vliegt elke dag tot hij wordt vrijgegeven.",
+        "pinnedMessage": "Vastgezet — deze eerste officier vliegt elke dag tot de vrijgave.",
         "releasedMessage": "Vastzetten opgeheven — het rooster trekt weer dagelijks.",
         "unknownMessage": "Die officier staat niet in het roosterbestand.",
         "drawnMessage": "{0} is in dienst.",
@@ -260,7 +260,7 @@
       "mode": {
         "label": "Luistermodus",
         "hint": "Push-to-talk: de FO luistert alleen zolang je je FO-toets vasthoudt.",
-        "more": "Continu: de FO luistert wanneer hij een antwoord verwacht, behalve zolang de ATC-toets wordt vastgehouden. Op een netwerk (VATSIM, IVAO, SayIntentions) altijd je ATC-zendtoets hieronder koppelen, zodat de FO nooit hoort wat je tegen ATC zegt."
+        "more": "Continu: de FO luistert wanneer een antwoord wordt verwacht, behalve zolang de ATC-toets wordt vastgehouden. Op een netwerk (VATSIM, IVAO, SayIntentions) altijd je ATC-zendtoets hieronder koppelen, zodat de FO nooit hoort wat je tegen ATC zegt."
       },
       "foPtt": {
         "label": "FO push-to-talk",
@@ -348,8 +348,8 @@
         },
         "muteMic": {
           "label": "Microfoon negeren terwijl de FO spreekt",
-          "hint": "Aan: de FO kan zijn eigen stem uit de cockpitluidsprekers niet horen en zichzelf antwoorden. Alleen uit als je over de FO heen moet praten.",
-          "more": "Laat ook een transcript vallen dat herhaalt wat de FO net zei, ongeacht de timing. Op 2026-10-10 zette een VBAN-lus de FO op de luidsprekers en kletste hij minutenlang met zichzelf."
+          "hint": "Aan: de FO kan de eigen stem uit de cockpitluidsprekers niet horen en zichzelf antwoorden. Alleen uit als je over de FO heen moet praten.",
+          "more": "Laat ook een transcript vallen dat herhaalt wat de FO net zei, ongeacht de timing. Op 2026-10-10 zette een VBAN-lus de FO op de luidsprekers, en de FO kletste minutenlang met zichzelf."
         },
         "micTail": {
           "label": "Microfoonstaart na FO-spraak",
@@ -965,7 +965,7 @@
       "phraseology.hint": "Hoe de FO getallen over de radio zegt. ICAO: 'decimal' in de frequentie. FAA: 'point' en het vluchtnummer in groepen ('Speedbird eight fifty'). UK: 'flight level one hundred'. Gesprekken in de cockpit veranderen niet.",
       "foSpeaks": {
         "label": "FO spreekt de uitzending",
-        "hint": "De FO zegt de radiocall hardop voordat hij wordt verzonden.",
+        "hint": "De FO zegt de radiocall hardop voordat de call wordt verzonden.",
         "more": "Zet uit als SayIntentions hem ook afspeelt (dubbel geluid)."
       },
       "waitForAtc": {
@@ -1011,7 +1011,7 @@
       "wrongFreq": {
         "label": "Melding verkeerde frequentie",
         "hint": "De FO vertelt je wanneer COM1 niet op de frequentie staat die ATC je gaf.",
-        "more": "Gebruikt de laatste 'Contact … on …'-instructie van ATC en zegt het eenmaal. Aan de gate telt elk station van je luchthaven (ATIS, Delivery, Ground, Tower) als juist; elke andere frequentie wordt gemeld. Hij zwijgt wanneer hij de instructie, COM1 of de stationslijst van de luchthaven niet kan lezen."
+        "more": "Gebruikt de laatste 'Contact … on …'-instructie van ATC en zegt het eenmaal. Aan de gate telt elk station van je luchthaven (ATIS, Delivery, Ground, Tower) als juist; elke andere frequentie wordt gemeld. De FO zwijgt wanneer de instructie, COM1 of de stationslijst van de luchthaven niet te lezen is."
       },
       "waitBefore": {
         "label": "Wachttijd voor de melding",
@@ -1020,7 +1020,7 @@
       "offerToTune": {
         "label": "Afstemmen aanbieden",
         "hint": "De FO vraagt 'Shall I tune it?' in plaats van het je alleen te vertellen.",
-        "more": "Zeg je ja, dan zet de FO COM1 op de frequentie die ATC verwacht. Zeg je nee, of antwoord je een minuut lang niet, dan verandert er niets. De FO vraagt het ook meteen wanneer je op een verkeerde frequentie de ATC-PTT indrukt. Uit: de FO vertelt het je alleen, zoals voorheen. Werkt ook terwijl de FO de radio's bedient; hij vraagt niets over een hand-off die hij zelf aan het afstemmen is."
+        "more": "Zeg je ja, dan zet de FO COM1 op de frequentie die ATC verwacht. Zeg je nee, of antwoord je een minuut lang niet, dan verandert er niets. De FO vraagt het ook meteen wanneer je op een verkeerde frequentie de ATC-PTT indrukt. Uit: de FO vertelt het je alleen, zoals voorheen. Werkt ook terwijl de FO de radio's bedient; er komt geen vraag over een hand-off die de FO zelf aan het afstemmen is."
       },
       "arrivalGate": {
         "label": "Aankomstgate van ATC",
@@ -1100,7 +1100,7 @@
         "hint": "Eén stem op de radio: de FO leest terug, stemt af en meldt zich in plaats van de SayIntentions-copiloot",
         "enabled": {
           "label": "First Officer bedient de radio",
-          "hint": "De SayIntentions-copiloot gaat uit. De FO leest elke ATC-instructie terug met zijn eigen stem en stuurt die naar ATC.",
+          "hint": "De SayIntentions-copiloot gaat uit. De FO leest elke ATC-instructie terug met de eigen stem en stuurt die naar ATC.",
           "more": "Naar het voorbeeld van de copiloot zelf: “Climb FL140.”, “Contacting Tower on 119.355.”, dan “Good evening, Testair 972, climbing through FL180 for FL210 on KEMA5C.” Zeg “I have the radios” om zelf ATC te beantwoorden en “you have the radios” om terug te geven. De comms-overdracht hierboven wordt genegeerd zolang dit aan staat. Nog niet in de vlucht gecontroleerd."
         },
         "tune": {
@@ -1171,7 +1171,7 @@
         },
         "fallback": {
           "hint": "Gebruikt wanneer ElevenLabs invalt voor de aanbieder die de First Officer of een crewstem noemt. Kies de hoofdstemmen op de pagina Stemmen.",
-          "more": "ElevenLabs heeft hier een stem nodig om als ingesteld te tellen; een ElevenLabs-stem kiezen voor de First Officer vult hem voor je in.",
+          "more": "ElevenLabs heeft hier een stem nodig om als ingesteld te tellen; een ElevenLabs-stem kiezen voor de First Officer vult dit veld voor je in.",
           "empty": "Nog geen stemmenlijst. Voer de sleutel in en druk op Stemmen verversen."
         },
         "listHint": "De voorgemaakte ElevenLabs-stemmen, gelezen met de sleutel hierboven.",
@@ -1224,7 +1224,7 @@
         },
         "fallback": {
           "hint": "Gebruikt wanneer Google invalt voor de aanbieder die de First Officer of een crewstem noemt. Kies de hoofdstemmen op de pagina Stemmen.",
-          "more": "Google heeft hier een stem nodig om als ingesteld te tellen; een Google-stem kiezen voor de First Officer vult hem voor je in. De persona van de accentlokalisatie (pagina Stemmen) is ook een Google-stem.",
+          "more": "Google heeft hier een stem nodig om als ingesteld te tellen; een Google-stem kiezen voor de First Officer vult dit veld voor je in. De persona van de accentlokalisatie (pagina Stemmen) is ook een Google-stem.",
           "empty": "Nog geen stemmenlijst. Voer het pad van het sleutelbestand in en druk op Stemmen verversen."
         },
         "listHint": "De Chirp 3 HD-stemmen van Google, gelezen met het sleutelbestand hierboven.",
@@ -1276,17 +1276,17 @@
       },
       "boxCheckOfferFixes": {
         "label": "Check de box: correcties aanbieden",
-        "hint": "Na de check vraagt de FO het eerst, voordat hij een bekende waarde invoert.",
+        "hint": "Na de check vraagt de FO het eerst, vóór de invoer van een bekende waarde.",
         "more": "Gewichten en startsnelheden hebben geen toetsdruk nodig. Vluchtnummer, cost index, kruishoogte en het secundaire plan hebben “Bediening toestaan” nodig. De route wordt nooit gewijzigd."
       }
     },
     "foSide": {
       "title": "FO-kant",
-      "hint": "De FO zet zijn eigen hoogtemeter en ND en controleert ADIRS en FMGC — niets aan jouw kant",
+      "hint": "De FO zet de eigen hoogtemeter en ND en controleert ADIRS en FMGC — niets aan jouw kant",
       "baroFollow": {
         "label": "Baro volgen",
         "hint": "De FO volgt jouw hoogtemeter: STD als die van jou naar STD gaat, jouw QNH als hij terugkomt of verandert. Ook \"QNH one zero one three\" en \"your side standard\" per stem.",
-        "more": "Elke wijziging wordt aangekondigd, wacht drie seconden op \"negative\", wordt alleen aan de FO-kant geschreven en teruggelezen. Staat de FO-kant op inches, dan zegt de FO dat en laat hem staan."
+        "more": "Elke wijziging wordt aangekondigd, wacht drie seconden op \"negative\", wordt alleen aan de FO-kant geschreven en teruggelezen. Staat de FO-kant op inches, dan zegt de FO dat en blijft de instelling staan."
       },
       "efisCommands": {
         "label": "EFIS-opdrachten",
@@ -1483,8 +1483,8 @@
         },
         "smallTalk": {
           "label": "Small talk en weetjes",
-          "hint": "Vraag wat je wilt: 'who is better, Chelsea or Arsenal', 'tell me a fun fact', 'what is the capital of Peru'. De FO antwoordt uit algemene kennis, in zijn rol, in één of twee lichte zinnen.",
-          "more": "Een vraag die de vlucht noemt (brandstof, gewichten, snelheden, hoogte, baan, weer, tijden, passagiers…) volgt nog steeds het strikte pad: alleen het feitenblad, elk getal geverifieerd. Op het small-talk-pad worden getallen niet geverifieerd — het zijn weetjes — maar een zin over deze vlucht met een cijfer erin wordt geweigerd en de FO zegt 'I don't have a verified answer for that'. Met dit aan is geen aanloopwoord nodig: elke zin van vier woorden of meer die nergens anders op paste en de vorm van een vraag heeft (een vraagwoord voorop, of het vraagteken van de herkenner) gaat naar de FO; een gewone opmerking wordt niet verstuurd. Nog steeds alleen spraak, nog steeds stil in de sterile cockpit."
+          "hint": "Vraag wat je wilt: 'who is better, Chelsea or Arsenal', 'tell me a fun fact', 'what is the capital of Peru'. De FO antwoordt uit algemene kennis, in de rol, in één of twee lichte zinnen.",
+          "more": "Een vraag die de vlucht noemt (brandstof, gewichten, snelheden, hoogte, baan, weer, tijden, passagiers…) volgt nog steeds het strikte pad: alleen het feitenblad, elk getal geverifieerd. Op het small-talk-pad worden getallen niet geverifieerd (weetjes), maar een zin over deze vlucht met een cijfer erin wordt geweigerd en de FO zegt 'I don't have a verified answer for that'. Met dit aan is geen aanloopwoord nodig: elke zin van vier woorden of meer die nergens anders op paste en de vorm van een vraag heeft (een vraagwoord voorop, of het vraagteken van de herkenner) gaat naar de FO; een gewone opmerking wordt niet verstuurd. Nog steeds alleen spraak, nog steeds stil in de sterile cockpit."
         },
         "roger": {
           "label": "Bevestigingen beantwoorden met 'Roger'",
@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Wikipedia-feiten",
-          "hint": "Met de schakelaar hierboven: haal een korte Wikipedia-samenvatting van de dichtstbijzijnde plaats op en laat de FO zijn feiten daaruit halen in plaats van uit het geheugen van het model. Wordt ook gebruikt in small talk, als u naar een plaats van uw vlucht vraagt (bijvoorbeeld de stad van bestemming).",
+          "hint": "Met de schakelaar hierboven: haal een korte Wikipedia-samenvatting van de dichtstbijzijnde plaats op en laat de FO de feiten daaruit halen in plaats van uit het geheugen van het model. Wordt ook gebruikt in small talk, als u naar een plaats van uw vlucht vraagt (bijvoorbeeld de stad van bestemming).",
           "more": "Eén klein verzoek naar en.wikipedia.org per plaats, limiet van drie seconden, na de eerste keer beantwoord uit een cache. Als het mislukt of niets vindt, geeft de FO toch de positie en valt terug op de eigen kennis van het model. Niets over jou of de vlucht wordt verstuurd — alleen de plaatsnaam."
         },
         "leadIns": {
@@ -1588,7 +1588,7 @@
       },
       "placards": {
         "title": "Flap-placards",
-        "hint": "Maximumsnelheid per flaphendelstand (VFE). De FO waarschuwt wanneer je hem benadert of overschrijdt, en toetst je flapcalls eraan.",
+        "hint": "Maximumsnelheid per flaphendelstand (VFE). De FO waarschuwt wanneer je die snelheid benadert of overschrijdt, en toetst je flapcalls eraan.",
         "leverHint": "ProSim meldt de hendel in zes stappen: UP, 1, 1+F, 2, 3, FULL. Hendel 1 geeft 1+F op de grond en bij de start; de FO leest de stap die ProSim meldt.",
         "lever": "Hendel",
         "limit": "Limiet (kt)",
@@ -1702,7 +1702,7 @@
         "grossError": {
           "label": "Grove-foutcontrole voor de start",
           "hint": "Eén regel voor de start: de vliegtuiggewichten tegen de definitieve loadsheet, en de FMS-flaps, flex en V-speeds tegen de laatste startprestatieberekening. Ook op 'gross error check'.",
-          "more": "Draait eenmaal per vertrek wanneer de definitieve loadsheet uit is en de V-speeds in de FMS staan. De FMS-INIT-gewichten kunnen niet uit ProSim worden gelezen, dus het eigen zero fuel weight van het vliegtuig en de brandstof aan boord staan ervoor in. De prestatiecijfers komen uit de laatste berekening van de pagina Performance. Hij noemt ook een FLEX-temperatuur in de FMS als de startbaan gecontamineerd is (sneeuw of onderkoelde neerslag in het weerbericht): een FLEX-start is daar niet toegestaan."
+          "more": "Draait eenmaal per vertrek wanneer de definitieve loadsheet uit is en de V-speeds in de FMS staan. De FMS-INIT-gewichten kunnen niet uit ProSim worden gelezen, dus het eigen zero fuel weight van het vliegtuig en de brandstof aan boord staan ervoor in. De prestatiecijfers komen uit de laatste berekening van de pagina Performance. De FO noemt ook een FLEX-temperatuur in de FMS als de startbaan gecontamineerd is (sneeuw of onderkoelde neerslag in het weerbericht): een FLEX-start is daar niet toegestaan."
         },
         "automatic": {
           "label": "Automatisch",
@@ -1735,7 +1735,7 @@
         "atis": "ATIS-letterwijzigingen aankondigen",
         "atisBroadcast": {
           "label": "ATIS-wijzigingen van ATC herhalen",
-          "hint": "Als ATC 'information Kilo is now current' uitzendt, zegt de FO één keer de nieuwe letter en de QNH. Staat uw hoogtemeter op een andere QNH, dan zegt de FO wat hij aangeeft. Werkt ook op de grond en heeft de bestemmingsweerbewaking niet nodig."
+          "hint": "Als ATC 'information Kilo is now current' uitzendt, zegt de FO één keer de nieuwe letter en de QNH. Staat uw hoogtemeter op een andere QNH, dan zegt de FO wat de hoogtemeter aangeeft. Werkt ook op de grond en heeft de bestemmingsweerbewaking niet nodig."
         },
         "icingSatMin": { "label": "IJsvormingsadvies: laagste SAT", "hint": "In de vlucht geen ijsvormingsadvies als de SAT onder deze waarde ligt (Airbus: -40 °C). Niet gebruikt op de grond." },
         "icingRaise": { "label": "IJsvormingsadvies: tijd voor het komt", "hint": "De ijsvormingscondities moeten zo lang aanhouden voordat de FO het advies geeft." },
@@ -1748,7 +1748,7 @@
         "readbacks": {
           "label": "Read-backs",
           "hint": "Zeg 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' of 'minimums two one zero' en de FO toetst het aan het vliegtuig.",
-          "more": "De hoogtemeter wordt getoetst aan je baro-instelling, de V-speeds aan de FMS PERF-pagina, de baan aan het FMS-plan (vertrek voor de start, aankomst erna), de minimums aan de gebriefte. De FO antwoordt 'checked' of de waarde die hij afleest."
+          "more": "De hoogtemeter wordt getoetst aan je baro-instelling, de V-speeds aan de FMS PERF-pagina, de baan aan het FMS-plan (vertrek voor de start, aankomst erna), de minimums aan de gebriefte. De FO antwoordt 'checked' of de afgelezen waarde."
         },
         "stepClimb": {
           "label": "Step-climb-advies",
@@ -1795,7 +1795,7 @@
     },
     "abnormals": {
       "title": "ECAM-abnormals",
-      "hint": "De FO leest de E/WD en de systeemdatarefs, kondigt een storing aan en werkt de procedure met je af. Hij beweegt nooit een schakelaar",
+      "hint": "De FO leest de E/WD en de systeemdatarefs, kondigt een storing aan en werkt de procedure met je af. De FO beweegt nooit een schakelaar",
       "detect": {
         "label": "Storingen detecteren en aankondigen",
         "hint": "Uit: niets wordt gedetecteerd of aangekondigd. De memory drills kunnen nog met spraak als oefening worden opgeroepen."
@@ -1807,7 +1807,7 @@
       },
       "answerWindow": {
         "label": "Antwoordvenster per regel",
-        "hint": "Hoe lang de FO op je antwoord wacht voordat hij opnieuw vraagt."
+        "hint": "Hoe lang de FO op je antwoord wacht voordat de FO opnieuw vraagt."
       },
       "silentPrompts": {
         "label": "Onbeantwoorde vragen voor standby",
@@ -1820,7 +1820,7 @@
       "rto": {
         "label": "Afgebroken start",
         "hint": "Zeg \"stop\" of \"reject\" tijdens de aanloop, of trek beide gashendels boven 40 kt naar idle: de FO roept reverse green, decel, seventy knots en \"aircraft stopped, park brake\" en biedt de open ECAM aan.",
-        "more": "Boven 100 kt leest de FO eerst \"stop\" terug. Na het loskomen weigert hij: \"we're flying, captain\". GSX en het vertrek blijven onaangeroerd — een tweede poging in dezelfde turnaround werkt en wordt gelogd."
+        "more": "Boven 100 kt leest de FO eerst \"stop\" terug. Na het loskomen weigert de FO: \"we're flying, captain\". GSX en het vertrek blijven onaangeroerd — een tweede poging in dezelfde turnaround werkt en wordt gelogd."
       },
       "efato": {
         "label": "Motorstoring na V1",

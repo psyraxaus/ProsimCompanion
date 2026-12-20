@@ -146,7 +146,7 @@
       },
       "mcduBoxCheck": {
         "title": "MCDU — check de box",
-        "check": "De FO opent elke MCDU-pagina (D-I-F-S-R-I-P-P), vergelijkt die met het plan, het loadsheet en de startgegevens, meldt de verschillen en biedt aan in te voeren wat hij weet.",
+        "check": "De FO opent elke MCDU-pagina (D-I-F-S-R-I-P-P), vergelijkt die met het plan, het loadsheet en de startgegevens, meldt de verschillen en biedt aan de bekende waarden in te voeren.",
         "stop": "Stopt de check."
       },
       "briefings": {
@@ -190,7 +190,7 @@
       },
       "roster": {
         "title": "Rooster eerste officieren",
-        "who": "Noemt de dienstdoende eerste officier, zijn ervaring en uren op het type.",
+        "who": "Noemt de dienstdoende eerste officier, met ervaring en uren op het type.",
         "new": "Trekt na je bevestiging meteen een andere eerste officier."
       },
       "scenario": {
@@ -210,7 +210,7 @@
       },
       "stepClimb": {
         "title": "Step climb",
-        "next": "De volgende geplande step uit de navlog: niveau, fix en afstand. De FO adviseert hem bij de fix ook uit zichzelf."
+        "next": "De volgende geplande step uit de navlog: niveau, fix en afstand. De FO adviseert de klim bij de fix ook uit zichzelf."
       },
       "grossErrorCheck": {
         "title": "Gross error check",

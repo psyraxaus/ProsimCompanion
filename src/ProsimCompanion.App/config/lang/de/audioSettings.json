@@ -72,7 +72,7 @@
         "add": "Zuordnung hinzufügen",
         "note": "Prozessname ohne .exe, zum Beispiel vPilot.",
         "more": "Mehr",
-        "moreBody": "Rastung aus: die Stummschaltung wird nie geschrieben, eine anderswo stummgeschaltete App bleibt stumm. Eine als Administrator laufende App braucht auch ProsimCompanion als Administrator; der Status-Abschnitt kennzeichnet sie. LOUDSPEAKER ist der Cockpit-Lautsprecherregler (nur Kapitän und Erster Offizier); sein Rastung-Häkchen schaltet die App stumm, wenn der Regler ganz unten steht."
+        "moreBody": "Rastung aus: die Stummschaltung wird nie geschrieben, eine anderswo stummgeschaltete App bleibt stumm. Eine als Administrator laufende App braucht auch ProsimCompanion als Administrator; der Status-Abschnitt kennzeichnet sie. LOUDSPEAKER ist der Cockpit-Lautsprecherregler (nur Kapitän und Erster Offizier); das Rastung-Häkchen dieses Reglers schaltet die App stumm, wenn der Regler ganz unten steht."
       },
       "blacklist": {
         "title": "CoreAudio-Geräte-Sperrliste",

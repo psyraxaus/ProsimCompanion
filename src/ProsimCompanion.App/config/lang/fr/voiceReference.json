@@ -146,7 +146,7 @@
       },
       "mcduBoxCheck": {
         "title": "MCDU — vérifier la boîte",
-        "check": "Le FO ouvre chaque page du MCDU (D-I-F-S-R-I-P-P), la compare au plan, à la feuille de chargement et aux données de décollage, annonce les écarts et propose de saisir ce qu’il connaît.",
+        "check": "Le FO ouvre chaque page du MCDU (D-I-F-S-R-I-P-P), la compare au plan, à la feuille de chargement et aux données de décollage, annonce les écarts et propose de saisir les valeurs connues.",
         "stop": "Arrête la vérification."
       },
       "briefings": {
@@ -210,7 +210,7 @@
       },
       "stepClimb": {
         "title": "Palier de montée",
-        "next": "Le prochain palier prévu au navlog : niveau, point et distance. Le FO le signale aussi de lui-même près du point."
+        "next": "Le prochain palier prévu au navlog : niveau, point et distance. Le FO le signale aussi spontanément près du point."
       },
       "grossErrorCheck": {
         "title": "Gross error check",

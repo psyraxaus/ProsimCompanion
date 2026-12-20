@@ -190,7 +190,7 @@
       },
       "roster": {
         "title": "Roster der Ersten Offiziere",
-        "who": "Nennt den diensthabenden Ersten Offizier, seine Erfahrung und Stunden auf dem Muster.",
+        "who": "Nennt den diensthabenden Ersten Offizier, mit Erfahrung und Stunden auf dem Muster.",
         "new": "Zieht nach deiner Bestätigung sofort einen anderen Ersten Offizier."
       },
       "scenario": {

@@ -133,7 +133,7 @@
       "title": "Petite conversation",
       "hint": "De temps en temps en croisière, le FO dit quelque chose qui n'a rien à voir avec le vol. Spontané, parlé seulement",
       "enabled": {
-        "hint": "Un café proposé, un mot sur la vue, une question sur l'escale, une phrase sur lui-même — quelques fois par vol, en croisière seulement, seulement après un moment de silence.",
+        "hint": "Un café proposé, un mot sur la vue, une question sur l'escale, une phrase personnelle — quelques fois par vol, en croisière seulement, seulement après un moment de silence.",
         "more": "Jamais sous le plafond du cockpit stérile, jamais avec un abnormal ECAM ou une question du commandant ouverte, jamais en turbulence modérée, jamais à moins de trois minutes d'un fait régional. Le bavardage de la persona est le vrai compte (0 = aucun) ; \"quiet please\" y met fin pour la session. Avec le modèle de langage activé, chaque phrase est composée dans la persona du FO, chaque chiffre vérifié contre les faits ; sinon la phrase intégrée est dite."
       },
       "maxPerFlight": {
@@ -158,7 +158,7 @@
           "hint": "\"Do you know {city}?\" — le FO écoute une fois et répond en une phrase quand le modèle est activé."
         },
         "crew": {
-          "label": "Sur lui-même",
+          "label": "Vie personnelle",
           "hint": "Base et heures sur type depuis la fiche roster, rien d'autre. Nécessite le roster."
         }
       },
@@ -254,13 +254,13 @@
       "hint": "Comment le copilote t'entend",
       "hearingNote": {
         "label": "Me dire quand le copilote ne peut pas entendre ma réponse",
-        "hint": "Quand le copilote pose une question et que l'écoute reste en pause 20 secondes après, il dit une fois « Listening is paused. » Sans signal micro, il dit « I can't hear you — check the microphone. »",
+        "hint": "Quand le copilote pose une question et que l'écoute reste en pause 20 secondes après, le copilote dit une fois « Listening is paused. » Sans signal micro, le copilote dit « I can't hear you — check the microphone. »",
         "more": "Cela concerne les questions du copilote : dégivrage, un défaut de la visite extérieure, une confirmation du tech log, une offre de fréquence. La phrase du micro est dite une fois à chaque coupure du signal. La carte des questions du tableau d'État montre la même note, et ses boutons répondent toujours. Désactivé par défaut."
       },
       "mode": {
         "label": "Mode d'écoute",
         "hint": "Push-to-talk : le copilote n'écoute que tant que ta touche copilote est maintenue.",
-        "more": "Continu : le copilote écoute dès qu'il attend une réponse, sauf tant que la touche ATC est maintenue. En réseau (VATSIM, IVAO, SayIntentions), assigne toujours ta touche d'émission ATC ci-dessous, pour que le copilote n'entende jamais ce que tu dis à l'ATC."
+        "more": "Continu : le copilote écoute dès qu'une réponse est attendue, sauf tant que la touche ATC est maintenue. En réseau (VATSIM, IVAO, SayIntentions), assigne toujours ta touche d'émission ATC ci-dessous, pour que le copilote n'entende jamais ce que tu dis à l'ATC."
       },
       "foPtt": {
         "label": "Push-to-talk copilote",
@@ -268,11 +268,11 @@
       },
       "atcPtt": {
         "label": "Push-to-talk ATC (silence)",
-        "hint": "La touche ou le bouton que tu utilises pour parler à l'ATC. Tant qu'il est maintenu, le copilote n'écoute pas."
+        "hint": "La touche ou le bouton que tu utilises pour parler à l'ATC. Tant que la touche ou le bouton est maintenu, le copilote n'écoute pas."
       },
       "atcMuteSource": {
         "label": "Silence ATC depuis un interrupteur ProSim",
-        "hint": "Un interrupteur PTT de sidestick ou de micro à main dans ProSim. Tant qu'il est lu enfoncé, le copilote n'écoute pas — comme la touche ou le bouton ci-dessus, et sans joystick sur ce PC.",
+        "hint": "Un interrupteur PTT de sidestick ou de micro à main dans ProSim. Tant que l'interrupteur est lu enfoncé, le copilote n'écoute pas — comme la touche ou le bouton ci-dessus, et sans joystick sur ce PC.",
         "more": "Assigne ton bouton à l'interrupteur dans ProSim (il peut être sur un autre PC). Choisir un interrupteur push-to-talk SayIntentions dans la section SayIntentions met ici le même interrupteur tant que c'est encore sur Désactivé."
       },
       "joystickButtons": {
@@ -348,8 +348,8 @@
         },
         "muteMic": {
           "label": "Ignorer le micro pendant que le copilote parle",
-          "hint": "Activé : le copilote ne peut pas entendre sa propre voix par les haut-parleurs du cockpit et se répondre à lui-même. Désactivé seulement si tu dois parler par-dessus le copilote.",
-          "more": "Abandonne aussi une transcription qui répète ce que le copilote vient de dire, quel que soit le moment. Le 2026-10-10 une boucle VBAN a mis le copilote sur les haut-parleurs et il a discuté avec lui-même pendant des minutes."
+          "hint": "Activé : le copilote ne peut pas entendre sa propre voix par les haut-parleurs du cockpit et y répondre. Désactivé seulement si tu dois parler par-dessus le copilote.",
+          "more": "Abandonne aussi une transcription qui répète ce que le copilote vient de dire, quel que soit le moment. Le 2026-10-10 une boucle VBAN a mis le copilote sur les haut-parleurs, et le copilote a discuté tout seul pendant des minutes."
         },
         "micTail": {
           "label": "Traîne du micro après la parole du copilote",
@@ -1011,7 +1011,7 @@
       "wrongFreq": {
         "label": "Signalement de mauvaise fréquence",
         "hint": "Le copilote te dit quand COM1 n'est pas sur la fréquence que l'ATC t'a donnée.",
-        "more": "Il utilise la dernière instruction 'Contact … on …' de l'ATC et le dit une fois. À la porte, toute station de ton aéroport (ATIS, Delivery, Ground, Tower) compte comme correcte ; toute autre fréquence est signalée. Il se tait quand il ne peut pas lire l'instruction, COM1 ou la liste des stations de l'aéroport."
+        "more": "Le copilote utilise la dernière instruction 'Contact … on …' de l'ATC et le dit une fois. À la porte, toute station de ton aéroport (ATIS, Delivery, Ground, Tower) compte comme correcte ; toute autre fréquence est signalée. Le copilote se tait sans lecture possible de l'instruction, COM1 ou la liste des stations de l'aéroport."
       },
       "waitBefore": {
         "label": "Attente avant le signalement",
@@ -1020,7 +1020,7 @@
       "offerToTune": {
         "label": "Proposer de régler",
         "hint": "Le copilote demande 'Shall I tune it?' au lieu de seulement te le dire.",
-        "more": "Si tu dis oui, le copilote règle COM1 sur la fréquence que l'ATC attend. Si tu dis non, ou si tu ne réponds pas pendant une minute, rien ne change. Le copilote demande aussi tout de suite quand tu appuies sur l'alternat ATC sur une mauvaise fréquence. Désactivé : le copilote te le dit seulement, comme avant. Fonctionne aussi quand le copilote gère la radio ; il ne demande rien pour un transfert qu'il est en train de régler lui-même."
+        "more": "Si tu dis oui, le copilote règle COM1 sur la fréquence que l'ATC attend. Si tu dis non, ou si tu ne réponds pas pendant une minute, rien ne change. Le copilote demande aussi tout de suite quand tu appuies sur l'alternat ATC sur une mauvaise fréquence. Désactivé : le copilote te le dit seulement, comme avant. Fonctionne aussi quand le copilote gère la radio ; aucune question pour un transfert que le copilote règle déjà."
       },
       "arrivalGate": {
         "label": "Porte d'arrivée depuis l'ATC",
@@ -1041,12 +1041,12 @@
         },
         "taxi": {
           "label": "Le copilote lit la clairance de roulage",
-          "hint": "Tant que le copilote a les radios, il te lit l'instruction de roulage de l'ATC.",
+          "hint": "Tant que le copilote a les radios, le copilote te lit l'instruction de roulage de l'ATC.",
           "more": "Depuis l'historique des comms de SayIntentions, vérifié toutes les 20 secondes — la ligne peut avoir ce retard sur l'échange."
         },
         "handoffs": {
           "label": "Le copilote annonce les transferts",
-          "hint": "Tant que le copilote a les radios, il te dit chaque 'Contact … on …' donné par l'ATC, au sol et en vol."
+          "hint": "Tant que le copilote a les radios, le copilote te dit chaque 'Contact … on …' donné par l'ATC, au sol et en vol."
         },
         "holding": {
           "label": "Point d'attente : tu prends les radios",
@@ -1087,7 +1087,7 @@
           "hint": "Dite quand tu prends les radios pour l'atterrissage."
         },
         "copilotLine": {
-          "label": "Ligne du copilote quand il prend les radios",
+          "label": "Ligne du copilote à la prise des radios",
           "hint": "Dite à la porte, en montée et au roulage d'arrivée."
         },
         "captainLine": {
@@ -1276,7 +1276,7 @@
       },
       "boxCheckOfferFixes": {
         "label": "Vérifier la boîte : proposer les corrections",
-        "hint": "Après la vérification, le FO demande avant de saisir une valeur qu’il connaît.",
+        "hint": "Après la vérification, le FO demande avant de saisir une valeur connue.",
         "more": "Les masses et les vitesses de décollage ne demandent aucune touche. Le numéro de vol, le cost index, le niveau de croisière et le plan secondaire demandent « Autoriser l’actionnement ». La route n’est jamais modifiée."
       }
     },
@@ -1578,7 +1578,7 @@
         "enabled": {
           "label": "Rappels de transition",
           "hint": "En montée à l'altitude de transition encore au QNH : \"Transition altitude. Standard, please.\" En descente au niveau de transition encore en standard : \"Transition level. QNH one zero one three, please.\"",
-          "more": "L'altitude est ton propre PFD (le réglage du siège choisit le côté). L'altitude de transition vient de la base Navigraph pour l'aéroport de départ, le niveau de transition pour la destination (ou le déroutement). Pas de base, pas de rappel. Le QNH est le METAR de destination ; sans lui le FO dit \"QNH, please\". Un rappel par passage, parlé seulement."
+          "more": "L'altitude est ton propre PFD (le réglage du siège choisit le côté). L'altitude de transition vient de la base Navigraph pour l'aéroport de départ, le niveau de transition pour la destination (ou le déroutement). Pas de base, pas de rappel. Le QNH est le METAR de destination ; sans ce METAR le FO dit \"QNH, please\". Un rappel par passage, parlé seulement."
         },
         "delay": {
           "label": "Patience",
@@ -1702,7 +1702,7 @@
         "grossError": {
           "label": "Contrôle d'erreur grossière au décollage",
           "hint": "Une ligne avant le décollage : les masses de l'avion contre le loadsheet final, et les volets, le flex et les vitesses V du FMS contre le dernier calcul de performances au décollage. Aussi sur 'gross error check'.",
-          "more": "S'exécute une fois par départ quand le loadsheet final est sorti et que les vitesses V sont dans le FMS. Les masses INIT du FMS ne peuvent pas être lues depuis ProSim, donc la masse à vide en carburant de l'avion et le carburant à bord les remplacent. Les chiffres de performances viennent du dernier calcul de la page Performances. Il signale aussi une température FLEX dans le FMS quand la piste de départ est contaminée (neige ou précipitations verglaçantes dans le bulletin météo) : un décollage FLEX n’y est pas autorisé."
+          "more": "S'exécute une fois par départ quand le loadsheet final est sorti et que les vitesses V sont dans le FMS. Les masses INIT du FMS ne peuvent pas être lues depuis ProSim, donc la masse à vide en carburant de l'avion et le carburant à bord les remplacent. Les chiffres de performances viennent du dernier calcul de la page Performances. Le FO signale aussi une température FLEX dans le FMS quand la piste de départ est contaminée (neige ou précipitations verglaçantes dans le bulletin météo) : un décollage FLEX n’y est pas autorisé."
         },
         "automatic": {
           "label": "Automatique",
@@ -1735,7 +1735,7 @@
         "atis": "Annoncer les changements de lettre ATIS",
         "atisBroadcast": {
           "label": "Répéter les changements d'ATIS de l'ATC",
-          "hint": "Quand l'ATC diffuse 'information Kilo is now current', le FO annonce une fois la nouvelle lettre et le QNH. Si votre altimètre est réglé sur un autre QNH, le FO dit ce qu'il affiche. Fonctionne aussi au sol et n'a pas besoin de la veille météo de destination."
+          "hint": "Quand l'ATC diffuse 'information Kilo is now current', le FO annonce une fois la nouvelle lettre et le QNH. Si votre altimètre est réglé sur un autre QNH, le FO dit ce que l'altimètre affiche. Fonctionne aussi au sol et n'a pas besoin de la veille météo de destination."
         },
         "icingSatMin": { "label": "Avis de givrage : SAT minimale", "hint": "En vol, pas d'avis de givrage quand la SAT est sous cette valeur (Airbus : -40 °C). Non utilisé au sol." },
         "icingRaise": { "label": "Avis de givrage : délai avant l'avis", "hint": "Les conditions givrantes doivent durer ce temps avant que le copilote donne l'avis." },
@@ -1748,7 +1748,7 @@
         "readbacks": {
           "label": "Collationnements",
           "hint": "Dis 'altimeter one zero one three', 'V speeds one four one, one four four, one four seven', 'runway two seven right' ou 'minimums two one zero' et le copilote le vérifie contre l'avion.",
-          "more": "L'altimètre est vérifié contre ton calage baro, les vitesses V contre la page PERF du FMS, la piste contre le plan FMS (départ avant le décollage, arrivée après), les minimums contre ceux que tu as briefés. Le copilote répond 'checked' ou la valeur qu'il lit."
+          "more": "L'altimètre est vérifié contre ton calage baro, les vitesses V contre la page PERF du FMS, la piste contre le plan FMS (départ avant le décollage, arrivée après), les minimums contre ceux que tu as briefés. Le copilote répond 'checked' ou la valeur lue."
         },
         "stepClimb": {
           "label": "Conseil de palier de montée",
@@ -1795,7 +1795,7 @@
     },
     "abnormals": {
       "title": "Anomalies ECAM",
-      "hint": "Le copilote lit l'E/WD et les datarefs systèmes, annonce une panne et déroule la procédure avec toi. Il ne touche jamais un interrupteur",
+      "hint": "Le copilote lit l'E/WD et les datarefs systèmes, annonce une panne et déroule la procédure avec toi. Le FO ne touche jamais un interrupteur",
       "detect": {
         "label": "Détecter et annoncer les pannes",
         "hint": "Désactivé : rien n'est détecté ni annoncé. Les memory drills restent appelables à la voix en répétition."
@@ -1820,7 +1820,7 @@
       "rto": {
         "label": "Décollage interrompu",
         "hint": "Dis « stop » ou « reject » au roulage, ou ramène les deux manettes au ralenti au-dessus de 40 kt : le FO annonce reverse green, decel, seventy knots et « aircraft stopped, park brake », puis propose l'ECAM ouvert.",
-        "more": "Au-dessus de 100 kt le FO répète d'abord « stop ». Après le décollage il refuse : « we're flying, captain ». GSX et le départ ne sont pas touchés — un second essai sur la même rotation fonctionne et est consigné."
+        "more": "Au-dessus de 100 kt le FO répète d'abord « stop ». Après le décollage le FO refuse : « we're flying, captain ». GSX et le départ ne sont pas touchés — un second essai sur la même rotation fonctionne et est consigné."
       },
       "efato": {
         "label": "Panne moteur après V1",

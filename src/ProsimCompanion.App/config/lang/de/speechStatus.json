@@ -104,7 +104,7 @@
       "colWhere": "Wo",
       "colLast": "Zuletzt (UTC)",
       "contextTitle": "idle = keine Checkliste offen; checklist: … = diese Zeile wartete auf ihre Antwort; confirm-declined = der FO fragte 'did you mean' und du hast verneint",
-      "teach": "Um dem FO einen Satz beizubringen, trage ihn an der passenden Stelle unter {0} ein: einen Cockpit-Befehl in {1}, eine ATC-Anfrage in {2}, eine Checklistenantwort in den {3} der Zeile unter {4}. Der FO lädt die Dateien neu; das Sitzungsprotokoll behält jeden Fehlschlag als {5}."
+      "teach": "Um dem FO einen Satz beizubringen, trage den Satz an der passenden Stelle unter {0} ein: einen Cockpit-Befehl in {1}, eine ATC-Anfrage in {2}, eine Checklistenantwort in den {3} der Zeile unter {4}. Der FO lädt die Dateien neu; das Sitzungsprotokoll behält jeden Fehlschlag als {5}."
     },
     "recent": {
       "summary": "Diagnose — letzte Äußerungen",
