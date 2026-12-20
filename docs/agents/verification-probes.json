@@ -8016,6 +8016,36 @@
         "Owner check: did the First Officer say an ATIS letter after 'cleared to land' or on short final?"
       ],
       "notes": "Commit DC (rc.21; no setting; unverified live). Flight of 2026-12-19: 'fo.destination-weather' {triggers ['atis'], text 'Destination ATIS now information Juliet.'} late on the approach to EFHK. SayIntentions.LandingClearanceWatch (LandingClearanceLine.IsClearedToLand / IsGoAround on SayIntentionsFrequencyMonitor.AtcTransmissionObserved; held in Descent / Approach / LandingRollout; QuietBelowFt 1000 from IFlightDataSource.RadioAltitudeFt, airborne, phase Descent or Approach). Asked by Monitoring.DestinationWeatherWatch.Observe (the Atis trigger only) and AtisBroadcastService.Observe (airborne only). Events confirmed in code: 'atc.landing-clearance' in LandingClearanceWatch.Set (cleared, reason, phase); 'atis.notice-dropped' (AtisBroadcastService.NoticeDroppedEvent) in the two services (icao, reason, notice, text). The one-word acknowledgements ('Disregarded.', 'Checked.', 'Copied.') are replies: AtcTransmittingRuleTests.AOneWordAcknowledgement_IsAReply_AndDoesNotWaitForOtherTraffic; see probe 'replies-skip-other-traffic-rc21'. Tests: LandingClearanceWatchTests, DestinationWeatherWatchTests (Shell_AfterTheLandingClearance_*, Shell_BelowOneThousandFeet_*), AtisBroadcastTests (WithTheOptionOn_TheFoSaysNothing_WhenTheCrewIsBusyWithTheLanding)."
+    },
+    {
+      "id": "steering-lab-restores-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "steering.lab-restored",
+        "fields": [
+          "value",
+          "reason"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "Only with diagnostics.steeringLab on (default off). With it off: assert-absent 'steering.lab-set', 'steering.lab-restored' and 'steering.lab-refused' in the whole session.",
+        "Pair the events in time order: each 'steering.lab-set' {from, to, reason} is followed by one 'steering.lab-restored' {value, reason} before the session ends (several sets can share one restore). A set with no restore = the app ended with the value in ProSim: the next session must start with a 'steering.lab-restored' with reason 'startup-recovery'. Report a session that has neither.",
+        "assert: the 'value' of each 'steering.lab-restored' is the 'from' of the first 'steering.lab-set' after the restore before it (the original value; 1.0 on the owner's rig).",
+        "assert-absent: a 'steering.lab-set' whose nearest 'steering.sample' has onGround false or groundSpeedKt at or above 30, or whose nearest 'flight-sample' has pb true. assert-absent: a 'steering.lab-set' or 'steering.lab-restored' while the 'flight-sample' events have pb true (a pushback or tow).",
+        "After each 'steering.lab-set' the next 'steering.sample' events have prosimGroundRudderSensitivity = 'to'; after each 'steering.lab-restored' they have 'value'. A sample that does not follow = ProSim did not take the write: report it.",
+        "A take-off with a lab value set: assert-present a 'steering.lab-restored' with reason 'ground-speed' before the first 'steering.sample' with groundSpeedKt above 35.",
+        "Report each 'steering.lab-refused' {requested, reason}.",
+        "Owner check, the measurement itself: with 1.0, 1.5 and 2.0 at the same pedal input and ground speed, what do prosimNosewheelDeg, rudderPosition and gearCenterSteerAngleDeg read in the samples?"
+      ],
+      "notes": "Commit DD (rc.21; option diagnostics.steeringLab, off by default; unverified live, not sim-tested). Core.Diagnostics.SteeringLabCore / SteeringLabService: the one writer of aircraft.fbw.ground.rudderSensitivity (ProsimWriteGate), values 1.0 / 1.5 / 2.0 and the original; envelope: lab on, recording on, ProSim and MSFS connected, on the ground, below 30 kt (MaxGroundSpeedKt), no tug (GroundTugWatch: FlightDataSnapshot.PushbackActive, L:FSDT_VAR_Frozen, L:FSDT_GSX_BYPASS_PIN). State file %LOCALAPPDATA%\\ProsimCompanion\\steering-lab.json, written before the write, removed after the restore. Events confirmed in SteeringLabService.SetAsync ('steering.lab-set' from / to / reason; 'steering.lab-refused' requested / reason) and TickAsync ('steering.lab-restored' value / reason). 'steering.sample' keeps prosimGroundRudderSensitivity. Tests: SteeringLabRc21Tests (each restore path, the refusals, the tug rule, the allow-lists)."
     }
   ]
 }

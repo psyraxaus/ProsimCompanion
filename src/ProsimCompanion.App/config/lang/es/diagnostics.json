@@ -11,6 +11,10 @@
       "label": "Registrar muestras de dirección",
       "hint": "Solo para un rodaje de prueba. Mientras el avión está en tierra, la aplicación escribe los valores de dirección de la rueda de morro de MSFS y ProSim en el registro de sesión, hasta diez veces por segundo. Solo lee: no se escribe nada en MSFS ni en ProSim. Desactívalo después de la prueba."
     },
+    "steeringLab": {
+      "label": "Laboratorio de dirección",
+      "hint": "Solo para una prueba. Con este interruptor activado, los botones de abajo pueden cambiar un valor de ProSim: la sensibilidad del timón en tierra. La aplicación restaura sola el valor original. Con el interruptor desactivado la aplicación no escribe nada. Necesita «Registrar muestras de dirección»."
+    },
     "settings": {
       "pageTitle": "Ajustes de diagnóstico — ProsimCompanion",
       "heading": "Diagnóstico",
@@ -22,6 +26,33 @@
       "steering": {
         "title": "Dirección",
         "hint": "Una grabación del tiller, los pedales del timón y la rueda de morro, para averiguar cómo ProSim dirige el avión en MSFS"
+      },
+      "lab": {
+        "title": "Laboratorio de dirección",
+        "hint": "Mide qué hace la sensibilidad del timón en tierra de ProSim. Fija un valor, rueda despacio y luego lee la grabación.",
+        "unavailable": "El laboratorio de dirección no está disponible en esta versión.",
+        "current": "Valor de ProSim ahora",
+        "unknown": "no se conoce",
+        "buttons": "Fijar el valor",
+        "restore": "Restaurar",
+        "holding": "Hay un valor de laboratorio fijado. El valor original {0} vuelve solo: a 30 kt, al despegar, cuando desactivas el laboratorio o la grabación, cuando ProSim o MSFS se desconecta y cuando la aplicación se cierra.",
+        "waiting": "La restauración espera: hay un tractor en el avión o ProSim no está conectado. La aplicación la hace después.",
+        "blocked": "Los botones de valor no hacen nada ahora:",
+        "refused": "No se ha hecho:",
+        "reason": {
+          "lab-off": "el laboratorio de dirección está desactivado. Actívalo y guarda.",
+          "probe-off": "«Registrar muestras de dirección» está desactivado. Actívalo y guarda.",
+          "value-not-allowed": "este valor no es uno de los valores del laboratorio.",
+          "prosim-disconnected": "ProSim no está conectado.",
+          "sim-disconnected": "MSFS no está conectado.",
+          "no-data": "la aplicación no tiene datos de vuelo.",
+          "airborne": "el avión no está en tierra.",
+          "ground-speed": "la velocidad sobre el suelo es de 30 kt o más.",
+          "pushback": "hay un pushback o un remolque activo.",
+          "value-unknown": "la aplicación no puede leer el valor de ProSim.",
+          "restore-due": "una restauración espera.",
+          "nothing-to-restore": "no hay ningún valor de laboratorio fijado."
+        }
       },
       "hosts": {
         "title": "Etiquetas de equipos",

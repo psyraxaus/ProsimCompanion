@@ -1,9 +1,11 @@
+@using ProsimCompanion.Core.Diagnostics
 @using ProsimCompanion.Core.Diagnostics.Ecam
 @inherits SettingsPageBase
 @inject IOptionsMonitor<DiagnosticsOptions> Monitor
 @inject IOptionsMonitor<SpeechOptions> Speech
 @inject IOptionsMonitor<BriefingOptions> Briefing
 @inject IStringLocalizer T
+@inject IServiceProvider Services
 
 <PageTitle>@T["diagnostics.settings.pageTitle"]</PageTitle>
 <h1 class="sr-only">@T["diagnostics.settings.heading"]</h1>
@@ -22,6 +24,53 @@
 
     <Section Title="@T["diagnostics.settings.steering.title"]" Hint="@T["diagnostics.settings.steering.hint"]">
         <OptionField Draft="_o" For="o => o.RecordSteeringSamples" />
+    </Section>
+
+    @* The steering lab, stage 1 (rc.21, DD). The switch is a setting (save it first); the
+       buttons act at once through ISteeringLabControl, which refuses outside its envelope. *@
+    <Section Title="@T["diagnostics.settings.lab.title"]" Hint="@T["diagnostics.settings.lab.hint"]">
+        <OptionField Draft="_o" For="o => o.SteeringLab" />
+        @if (_lab is null)
+        {
+            <div class="field-hint">@T["diagnostics.settings.lab.unavailable"]</div>
+        }
+        else
+        {
+            var status = _lab.Status;
+            <div class="field">
+                <span class="field-label">@T["diagnostics.settings.lab.current"]</span>
+                <div class="field-control" role="status" aria-live="polite">
+                    <strong>@(status.CurrentValue is { } now ? Number(now) : T["diagnostics.settings.lab.unknown"].Value)</strong>
+                </div>
+            </div>
+            <div class="field">
+                <span class="field-label">@T["diagnostics.settings.lab.buttons"]</span>
+                <div class="field-control" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    @foreach (var value in SteeringLabCore.AllowedValues)
+                    {
+                        var target = value;
+                        <button type="button" class="btn" disabled="@(status.Blocked is not null || _busy)" @onclick="() => SetLab(target)">@Number(target)</button>
+                    }
+                    <button type="button" class="btn" disabled="@(status.Original is null || _busy)" @onclick="RestoreLab">@T["diagnostics.settings.lab.restore"]</button>
+                </div>
+            </div>
+            @if (status.Original is { } original)
+            {
+                <div class="field-hint" role="status">@T["diagnostics.settings.lab.holding", Number(original)]</div>
+            }
+            @if (status.RestoreDue is not null)
+            {
+                <div class="field-hint model-off" role="status">@T["diagnostics.settings.lab.waiting"]</div>
+            }
+            else if (status.Blocked is { } blocked)
+            {
+                <div class="field-hint" role="status">@T["diagnostics.settings.lab.blocked"] @T["diagnostics.settings.lab.reason." + blocked]</div>
+            }
+            @if (status.LastRefusal is { } refused)
+            {
+                <div class="field-hint model-off" role="status">@T["diagnostics.settings.lab.refused"] @T["diagnostics.settings.lab.reason." + refused]</div>
+            }
+        }
     </Section>
 
     <Section Title="@T["diagnostics.settings.hosts.title"]" Hint="@T["diagnostics.settings.hosts.hint"]">
@@ -46,8 +95,69 @@
 
 @code {
     private OptionsDraft<DiagnosticsOptions> _o = default!;
+    private ISteeringLabControl? _lab;
+    private Timer? _labTimer;
+    private bool _busy;
 
-    protected override void OnInitialized() => _o = Draft(Monitor);
+    protected override void OnInitialized()
+    {
+        _o = Draft(Monitor);
+        // Optional: a host with no Core diagnostics services shows the note, not an error.
+        _lab = Services.GetService(typeof(ISteeringLabControl)) as ISteeringLabControl;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // The live value: one redraw a second while the page is open.
+        if (firstRender && _lab is not null)
+        {
+            _labTimer = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+    }
+
+    public override void Dispose()
+    {
+        _labTimer?.Dispose();
+        base.Dispose();
+    }
+
+    private static string Number(double value) => value.ToString("0.0##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task SetLab(double value)
+    {
+        if (_lab is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await _lab.SetAsync(value);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task RestoreLab()
+    {
+        if (_lab is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await _lab.RestoreAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     /// <summary>The hosts the pipeline is configured for right now plus any the user already
     /// labelled, so a renamed box keeps its row after its URL changes.</summary>

@@ -961,6 +961,7 @@ Available from **1.0.0-rc.20**.
 |---|---|---|---|---|
 | **Page refresh** | Refresh | `1000` ms | yes | How often the diagnostics pages rebuild their picture. One second matches the aircraft displays. |
 | **Record steering samples** | Steering | off |  | For a test taxi only. While the aircraft is on the ground, the app writes the nose-wheel steering values of MSFS and ProSim to the session log, up to ten times a second. It only reads: nothing is written to MSFS or ProSim. Switch it off after the test. |
+| **Steering lab** | Steering lab | off |  | For a test only. With this switch on, the buttons below can change one ProSim value: the ground rudder sensitivity. The app puts the original value back by itself. With the switch off the app writes nothing. Needs 'Record steering samples'. |
 
 ### Diagnostics & Logs → Flight Phase Engine
 

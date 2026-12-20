@@ -11,6 +11,10 @@
       "label": "Record steering samples",
       "hint": "For a test taxi only. While the aircraft is on the ground, the app writes the nose-wheel steering values of MSFS and ProSim to the session log, up to ten times a second. It only reads: nothing is written to MSFS or ProSim. Switch it off after the test."
     },
+    "steeringLab": {
+      "label": "Steering lab",
+      "hint": "For a test only. With this switch on, the buttons below can change one ProSim value: the ground rudder sensitivity. The app puts the original value back by itself. With the switch off the app writes nothing. Needs 'Record steering samples'."
+    },
     "settings": {
       "pageTitle": "Diagnostics settings — ProsimCompanion",
       "heading": "Diagnostics",
@@ -22,6 +26,33 @@
       "steering": {
         "title": "Steering",
         "hint": "A recording of the tiller, the rudder pedals and the nose wheel, to find out how ProSim steers the aircraft in MSFS"
+      },
+      "lab": {
+        "title": "Steering lab",
+        "hint": "Measure what ProSim's ground rudder sensitivity does. Set a value, taxi slowly, then read the recording.",
+        "unavailable": "The steering lab is not available in this build.",
+        "current": "ProSim value now",
+        "unknown": "not known",
+        "buttons": "Set the value",
+        "restore": "Restore",
+        "holding": "A lab value is set. The original value {0} goes back by itself: at 30 kt, at lift-off, when you switch the lab or the recording off, when ProSim or MSFS disconnects, and when the app stops.",
+        "waiting": "The restore waits: a tug is on the aircraft, or ProSim is not connected. The app does it when that is over.",
+        "blocked": "The value buttons do nothing now:",
+        "refused": "Not done:",
+        "reason": {
+          "lab-off": "the steering lab is off. Switch it on and save.",
+          "probe-off": "'Record steering samples' is off. Switch it on and save.",
+          "value-not-allowed": "this value is not one of the lab's values.",
+          "prosim-disconnected": "ProSim is not connected.",
+          "sim-disconnected": "MSFS is not connected.",
+          "no-data": "the app has no flight data.",
+          "airborne": "the aircraft is not on the ground.",
+          "ground-speed": "the ground speed is 30 kt or more.",
+          "pushback": "a pushback or a tow is active.",
+          "value-unknown": "the app cannot read the value from ProSim.",
+          "restore-due": "a restore waits.",
+          "nothing-to-restore": "no lab value is set."
+        }
       },
       "hosts": {
         "title": "Host labels",

@@ -11,6 +11,10 @@
       "label": "Stuurgegevens opnemen",
       "hint": "Alleen voor een testtaxi. Zolang het vliegtuig op de grond staat, schrijft de app de neuswielbesturingswaarden van MSFS en ProSim naar het sessielogboek, tot tien keer per seconde. De app leest alleen: er wordt niets naar MSFS of ProSim geschreven. Zet het na de test weer uit."
     },
+    "steeringLab": {
+      "label": "Stuurlab",
+      "hint": "Alleen voor een test. Met deze schakelaar aan kunnen de knoppen hieronder één ProSim-waarde wijzigen: de roergevoeligheid op de grond. De app zet de oorspronkelijke waarde zelf terug. Met de schakelaar uit schrijft de app niets. Vereist 'Stuurgegevens opnemen'."
+    },
     "settings": {
       "pageTitle": "Diagnose-instellingen — ProsimCompanion",
       "heading": "Diagnose",
@@ -22,6 +26,33 @@
       "steering": {
         "title": "Besturing",
         "hint": "Een opname van de tiller, de roerpedalen en het neuswiel, om uit te zoeken hoe ProSim het vliegtuig in MSFS bestuurt"
+      },
+      "lab": {
+        "title": "Stuurlab",
+        "hint": "Meet wat de roergevoeligheid op de grond van ProSim doet. Stel een waarde in, taxi langzaam en lees daarna de opname.",
+        "unavailable": "Het stuurlab is niet beschikbaar in deze build.",
+        "current": "ProSim-waarde nu",
+        "unknown": "niet bekend",
+        "buttons": "Waarde instellen",
+        "restore": "Herstellen",
+        "holding": "Er is een labwaarde ingesteld. De oorspronkelijke waarde {0} komt vanzelf terug: bij 30 kt, bij het loskomen, als je het lab of de opname uitzet, als ProSim of MSFS de verbinding verbreekt en als de app stopt.",
+        "waiting": "Het herstel wacht: er staat een trekker aan het vliegtuig, of ProSim is niet verbonden. De app doet het daarna.",
+        "blocked": "De waardeknoppen doen nu niets:",
+        "refused": "Niet gedaan:",
+        "reason": {
+          "lab-off": "het stuurlab staat uit. Zet het aan en sla op.",
+          "probe-off": "'Stuurgegevens opnemen' staat uit. Zet het aan en sla op.",
+          "value-not-allowed": "deze waarde is geen waarde van het lab.",
+          "prosim-disconnected": "ProSim is niet verbonden.",
+          "sim-disconnected": "MSFS is niet verbonden.",
+          "no-data": "de app heeft geen vluchtgegevens.",
+          "airborne": "het vliegtuig staat niet op de grond.",
+          "ground-speed": "de grondsnelheid is 30 kt of meer.",
+          "pushback": "er is een pushback of sleep actief.",
+          "value-unknown": "de app kan de waarde niet uit ProSim lezen.",
+          "restore-due": "een herstel wacht.",
+          "nothing-to-restore": "er is geen labwaarde ingesteld."
+        }
       },
       "hosts": {
         "title": "Hostnamen",

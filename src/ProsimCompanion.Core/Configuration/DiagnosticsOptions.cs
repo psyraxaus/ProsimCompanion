@@ -53,6 +53,17 @@ public sealed class DiagnosticsOptions : IOptionSection
     public bool RecordSteeringSamples { get; set; }
 
     /// <summary>
+    /// The steering lab, stage 1 (rc.21, off by default): the buttons of the Diagnostics
+    /// settings page may write ProSim's <c>aircraft.fbw.ground.rudderSensitivity</c> (1.0, 1.5
+    /// or 2.0) for a slow test taxi - only on the ground, below 30 kt, with no GSX tug on the
+    /// aircraft and with <see cref="RecordSteeringSamples"/> on. The app puts the original
+    /// value back by itself (<see cref="Diagnostics.SteeringLabCore"/>). With the switch off
+    /// the app writes nothing.
+    /// </summary>
+    [OptionField(FieldKind.Bool, "diagnostics.steeringLab", DependsOn = "RecordSteeringSamples")]
+    public bool SteeringLab { get; set; }
+
+    /// <summary>
     /// The host labels printed above the VOICE page pipeline nodes, keyed by the host part of
     /// a configured STT / LLM / TTS URL ("192.0.2.30" → "MAC MINI"). A host with no entry shows
     /// its address. Nothing is assumed about which machine runs what: the defaults are the

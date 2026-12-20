@@ -210,6 +210,27 @@ app only reads these values; it writes nothing to MSFS or ProSim. Switch it off 
 test. The record names are in `docs/integrations/diagnostics-telemetry.md`
 (`steering.sample`, `steering.max-angle-changed`).
 
+### Steering lab
+
+The **Steering lab** card is for one test: to find out what ProSim's *ground rudder
+sensitivity* does. ProSim has this value (1.0) but no setting for it. The lab is **off by
+default**, and with it off the app writes nothing.
+
+1. Switch on **Record steering samples** and **Steering lab**. Save.
+2. Park the aircraft, or taxi below 30 kt.
+3. Push a value button: **1.0**, **1.5** or **2.0**. The card shows the value ProSim has now.
+4. Taxi slowly and move the pedals. The recording has the value in each sample
+   (`prosimGroundRudderSensitivity`).
+5. Push **Restore**, or let the app do it.
+
+The app puts the original value back by itself: at 30 kt, at lift-off, when you switch the lab
+or the recording off, when MSFS or ProSim disconnects, and when the app stops. After a crash
+the next start puts it back. The app does not write while a GSX pushback or tow is active: a
+value button does nothing then, and a restore waits until the tug has gone.
+
+The lab writes this one ProSim value only. It never writes the rudder, the tiller or the nose
+wheel. The log has `steering.lab-set`, `steering.lab-restored` and `steering.lab-refused`.
+
 ![Diagnostics settings](../img/diagnostics-settings.png)
 
 ---

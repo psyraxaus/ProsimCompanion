@@ -584,7 +584,7 @@ public static class ProsimDataRefNames
     public static readonly DataRef<int> FcMipAntiSkid = new("system.switches.S_FC_MIP_ANTI_SKID", DataRefTier.Frequent, 1);
     public static readonly DataRef<bool> HydNwsOnGreen = new("aircraft.systems.hydraulic.NWS_ON_GREEN", DataRefTier.Normal, false);
     public static readonly DataRef<bool> GateNwsInop = new("system.gates.B_INT_GNWSINOP", DataRefTier.Normal, false);
-    /// <summary>Ground rudder sensitivity factor (ProSim says read and write; the app only reads).</summary>
+    /// <summary>Ground rudder sensitivity factor (ProSim says read and write). Read by the steering probe; written only by the steering lab (rc.21, <c>diagnostics.steeringLab</c>).</summary>
     public static readonly DataRef<double> FbwGroundRudderSensitivity = new("aircraft.fbw.ground.rudderSensitivity", DataRefTier.Infrequent, 1.0);
 
     public const string Throttle1Input = "system.numerical.N_FC_THROTTLE1";

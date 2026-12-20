@@ -461,6 +461,14 @@ public static class CoreServiceCollectionExtensions
         // Nose-wheel steering samples (rc.20, CL; diagnostics.recordSteeringSamples, off by
         // default). Read-only: it has no write path to MSFS or ProSim.
         services.AddHostedService<Diagnostics.SteeringProbeService>();
+        // The steering lab, stage 1 (rc.21, DD; diagnostics.steeringLab, off by default): the
+        // one writer of aircraft.fbw.ground.rudderSensitivity. It restores the original value
+        // on each of its stop paths; the tug watch keeps its writes out of a pushback or tow.
+        services.AddSingleton<Diagnostics.GroundTugWatch>();
+        services.AddSingleton<Diagnostics.SteeringLabStateFile>();
+        services.AddSingleton<Diagnostics.SteeringLabService>();
+        services.AddSingleton<Diagnostics.ISteeringLabControl>(p => p.GetRequiredService<Diagnostics.SteeringLabService>());
+        services.AddHostedService(p => p.GetRequiredService<Diagnostics.SteeringLabService>());
         // The simulated clock as a value (issue #95): loadsheet timestamps and STD triggers
         // follow the sim's day, falling back to real UTC when the sim clock is not live.
         services.AddSingleton<Aircraft.SimClock>();

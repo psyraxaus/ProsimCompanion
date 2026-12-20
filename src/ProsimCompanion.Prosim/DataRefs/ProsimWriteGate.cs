@@ -108,6 +108,13 @@ public static class ProsimWriteGate
         // observer panel (ASP3) and every other ACP key stay unwritable.
         ProsimDataRefNames.Acp1CabLatch.Name,
         ProsimDataRefNames.Acp2CabLatch.Name,
+
+        // Steering lab, stage 1 (rc.21, DD; diagnostics.steeringLab, off by default): ProSim's
+        // ground rudder sensitivity factor, written by Core's SteeringLabService only (1.0 /
+        // 1.5 / 2.0 and the original value), on the ground below 30 kt with no tug on the
+        // aircraft, and restored on each stop path. A factor of ProSim's own steering model:
+        // NOT a rudder or steering axis - those stay ProSim's (two writers = the RudderFix fault).
+        ProsimDataRefNames.FbwGroundRudderSensitivity.Name,
     }.ToFrozenSet(StringComparer.Ordinal);
 
     private static readonly string[] AllowedPrefixes =

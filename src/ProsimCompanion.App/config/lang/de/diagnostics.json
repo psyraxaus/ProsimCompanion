@@ -11,6 +11,10 @@
       "label": "Lenkdaten aufzeichnen",
       "hint": "Nur für ein Test-Rollen. Solange das Flugzeug am Boden ist, schreibt die App die Bugradlenkwerte von MSFS und ProSim bis zu zehnmal pro Sekunde in das Sitzungsprotokoll. Sie liest nur: Es wird nichts in MSFS oder ProSim geschrieben. Nach dem Test wieder ausschalten."
     },
+    "steeringLab": {
+      "label": "Lenk-Labor",
+      "hint": "Nur für einen Test. Ist dieser Schalter ein, können die Tasten unten einen ProSim-Wert ändern: die Seitenruder-Empfindlichkeit am Boden. Die App stellt den ursprünglichen Wert selbst wieder her. Ist der Schalter aus, schreibt die App nichts. Benötigt „Lenkdaten aufzeichnen“."
+    },
     "settings": {
       "pageTitle": "Diagnose-Einstellungen — ProsimCompanion",
       "heading": "Diagnose",
@@ -22,6 +26,33 @@
       "steering": {
         "title": "Lenkung",
         "hint": "Eine Aufzeichnung von Tiller, Seitenruderpedalen und Bugrad, um herauszufinden, wie ProSim das Flugzeug in MSFS lenkt"
+      },
+      "lab": {
+        "title": "Lenk-Labor",
+        "hint": "Messen, was die Seitenruder-Empfindlichkeit am Boden in ProSim bewirkt. Einen Wert setzen, langsam rollen, dann die Aufzeichnung lesen.",
+        "unavailable": "Das Lenk-Labor ist in diesem Build nicht verfügbar.",
+        "current": "ProSim-Wert jetzt",
+        "unknown": "nicht bekannt",
+        "buttons": "Wert setzen",
+        "restore": "Wiederherstellen",
+        "holding": "Ein Laborwert ist gesetzt. Der ursprüngliche Wert {0} wird von selbst wiederhergestellt: bei 30 kt, beim Abheben, wenn du das Labor oder die Aufzeichnung ausschaltest, wenn ProSim oder MSFS die Verbindung trennt und wenn die App beendet wird.",
+        "waiting": "Die Wiederherstellung wartet: Ein Schlepper ist am Flugzeug, oder ProSim ist nicht verbunden. Die App erledigt es danach.",
+        "blocked": "Die Wert-Tasten tun jetzt nichts:",
+        "refused": "Nicht ausgeführt:",
+        "reason": {
+          "lab-off": "Das Lenk-Labor ist aus. Einschalten und speichern.",
+          "probe-off": "„Lenkdaten aufzeichnen“ ist aus. Einschalten und speichern.",
+          "value-not-allowed": "Dieser Wert gehört nicht zu den Werten des Labors.",
+          "prosim-disconnected": "ProSim ist nicht verbunden.",
+          "sim-disconnected": "MSFS ist nicht verbunden.",
+          "no-data": "Die App hat keine Flugdaten.",
+          "airborne": "Das Flugzeug ist nicht am Boden.",
+          "ground-speed": "Die Geschwindigkeit über Grund ist 30 kt oder mehr.",
+          "pushback": "Ein Pushback oder Schleppvorgang ist aktiv.",
+          "value-unknown": "Die App kann den Wert nicht aus ProSim lesen.",
+          "restore-due": "Eine Wiederherstellung wartet.",
+          "nothing-to-restore": "Es ist kein Laborwert gesetzt."
+        }
       },
       "hosts": {
         "title": "Host-Bezeichnungen",

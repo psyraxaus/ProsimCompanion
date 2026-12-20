@@ -11,6 +11,10 @@
       "label": "Enregistrer des échantillons de direction",
       "hint": "Pour un roulage d'essai uniquement. Tant que l'avion est au sol, l'application écrit les valeurs de direction de la roue avant de MSFS et de ProSim dans le journal de session, jusqu'à dix fois par seconde. Elle ne fait que lire : rien n'est écrit dans MSFS ni dans ProSim. Désactivez-la après l'essai."
     },
+    "steeringLab": {
+      "label": "Laboratoire de direction",
+      "hint": "Pour un essai uniquement. Avec cet interrupteur activé, les boutons ci-dessous peuvent changer une valeur de ProSim : la sensibilité de la gouverne de direction au sol. L'application remet elle-même la valeur d'origine. Avec l'interrupteur désactivé, l'application n'écrit rien. Nécessite « Enregistrer des échantillons de direction »."
+    },
     "settings": {
       "pageTitle": "Réglages du diagnostic — ProsimCompanion",
       "heading": "Diagnostic",
@@ -22,6 +26,33 @@
       "steering": {
         "title": "Direction",
         "hint": "Un enregistrement du tiller, des palonniers et de la roue avant, pour savoir comment ProSim dirige l'avion dans MSFS"
+      },
+      "lab": {
+        "title": "Laboratoire de direction",
+        "hint": "Mesure ce que fait la sensibilité de la gouverne de direction au sol de ProSim. Règle une valeur, roule lentement, puis lis l'enregistrement.",
+        "unavailable": "Le laboratoire de direction n'est pas disponible dans cette version.",
+        "current": "Valeur ProSim actuelle",
+        "unknown": "inconnue",
+        "buttons": "Régler la valeur",
+        "restore": "Restaurer",
+        "holding": "Une valeur de laboratoire est réglée. La valeur d'origine {0} revient toute seule : à 30 kt, au décollage, quand tu désactives le laboratoire ou l'enregistrement, quand ProSim ou MSFS se déconnecte et quand l'application s'arrête.",
+        "waiting": "La restauration attend : un tracteur est sur l'avion, ou ProSim n'est pas connecté. L'application la fait ensuite.",
+        "blocked": "Les boutons de valeur ne font rien maintenant :",
+        "refused": "Non effectué :",
+        "reason": {
+          "lab-off": "le laboratoire de direction est désactivé. Active-le et enregistre.",
+          "probe-off": "« Enregistrer des échantillons de direction » est désactivé. Active-le et enregistre.",
+          "value-not-allowed": "cette valeur n'est pas une des valeurs du laboratoire.",
+          "prosim-disconnected": "ProSim n'est pas connecté.",
+          "sim-disconnected": "MSFS n'est pas connecté.",
+          "no-data": "l'application n'a pas de données de vol.",
+          "airborne": "l'avion n'est pas au sol.",
+          "ground-speed": "la vitesse sol est de 30 kt ou plus.",
+          "pushback": "un repoussage ou un remorquage est actif.",
+          "value-unknown": "l'application ne peut pas lire la valeur dans ProSim.",
+          "restore-due": "une restauration attend.",
+          "nothing-to-restore": "aucune valeur de laboratoire n'est réglée."
+        }
       },
       "hosts": {
         "title": "Noms des machines",
