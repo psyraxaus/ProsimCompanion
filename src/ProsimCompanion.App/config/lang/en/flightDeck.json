@@ -117,6 +117,24 @@
       "title": "Nose-wheel Steering",
       "hint": "Planned: not available in this version",
       "note": "The app will get its own nose-wheel steering function. These are the settings it will have. They do nothing now. The read-only steering recording is here:",
+      "removeHighSpeed": {
+        "label": "Remove MSFS nosewheel steering above 130 kt",
+        "hint": "Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of MSFS to 0. Below 120 kt it puts the MSFS value back.",
+        "more": "Above 130 kt MSFS still steers the nose wheel about 1.5 degrees from the rudder. The aircraft does not. The app writes one MSFS value (NOSEWHEEL MAX STEERING ANGLE) and never the rudder or the tiller. It also puts the value back when you switch this off and when the app stops; after a crash the next start does it. It writes nothing in a pushback or a tow. It stops when another program (for example RudderFix) writes the same value. Off by default."
+      },
+      "cap": {
+        "title": "MSFS High-speed Steering",
+        "hint": "What MSFS does with the nose wheel at take-off and landing speed",
+        "foreign": "Stopped: another program writes the MSFS nose-wheel angle limit (the app read {0}°). Is RudderFix running? The app restores nothing. Close the other program, then switch this option off and on.",
+        "state": {
+          "no-sim": "State: MSFS is not connected.",
+          "no-value": "State: the app cannot read the MSFS value yet.",
+          "no-angle": "State: the MSFS angle limit is 0. There is nothing to remove.",
+          "armed": "State: ready. MSFS angle limit: {0}°.",
+          "capped": "State: active. The MSFS angle limit is 0 now; {0}° goes back below 120 kt.",
+          "restore-waits": "State: the restore of {0}° waits. A tug is on the aircraft, or MSFS is not connected."
+        }
+      },
       "enabled": "Nose-wheel steering by the app",
       "axis": "Axis source",
       "tillerAngle": "Largest tiller angle",

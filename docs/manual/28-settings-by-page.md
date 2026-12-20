@@ -531,6 +531,14 @@ Available from **1.0.0-rc.20**.
 | **Normal-priority policy** | Sterile Cockpit | `Allow` |  | What happens to normal speech while sterile. |
 | **Exempt cabin reports** | Sterile Cockpit | on |  | Cabin reports still come through while sterile. |
 
+### Flight Deck → Steering
+
+`http://localhost:5320/settings/flight-deck/steering`
+
+| Setting | Card | Start value | Adv. | What it does |
+|---|---|---|---|---|
+| **Remove MSFS nosewheel steering above 130 kt** | MSFS High-speed Steering | off |  | Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of MSFS to 0. Below 120 kt it puts the MSFS value back. |
+
 ## Radio & ATC
 
 ### Radio & ATC → SayIntentions Link

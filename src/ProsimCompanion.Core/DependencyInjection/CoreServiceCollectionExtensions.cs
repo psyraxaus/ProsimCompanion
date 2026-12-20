@@ -96,6 +96,7 @@ public static class CoreServiceCollectionExtensions
         services.AddOptionSection<FlightStatusOptions>(configuration);
         // Support bundle sizing (Logs page, "Export diagnostics").
         services.AddOptionSection<DiagnosticsOptions>(configuration);
+        services.AddOptionSection<SteeringOptions>(configuration);
         services.AddOptionSection<NotificationOptions>(configuration);
         // Remote mixer client (VoicemeeterBridge on another PC, 2026-10-10).
         services.AddOptionSection<MixerOptions>(configuration);
@@ -469,6 +470,14 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Diagnostics.SteeringLabService>();
         services.AddSingleton<Diagnostics.ISteeringLabControl>(p => p.GetRequiredService<Diagnostics.SteeringLabService>());
         services.AddHostedService(p => p.GetRequiredService<Diagnostics.SteeringLabService>());
+        // The MSFS high-speed steering cap (rc.21, DE; steering.removeHighSpeedNosewheelSteering,
+        // off by default): the one writer of NOSEWHEEL MAX STEERING ANGLE. It writes the value
+        // of the session start back below 120 kt and on each stop path, and stops when
+        // another program writes the SimVar.
+        services.AddSingleton<Steering.SteeringCapStateFile>();
+        services.AddSingleton<Steering.SteeringCapService>();
+        services.AddSingleton<Steering.ISteeringCapStatus>(p => p.GetRequiredService<Steering.SteeringCapService>());
+        services.AddHostedService(p => p.GetRequiredService<Steering.SteeringCapService>());
         // The simulated clock as a value (issue #95): loadsheet timestamps and STD triggers
         // follow the sim's day, falling back to real UTC when the sim clock is not live.
         services.AddSingleton<Aircraft.SimClock>();

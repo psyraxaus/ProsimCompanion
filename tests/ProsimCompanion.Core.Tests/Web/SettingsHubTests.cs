@@ -240,16 +240,17 @@ public sealed partial class SettingsHubTests
         Assert.DoesNotMatch(new Regex("<Section Title=\"[^@]"), page); // no title that is not a text of the packs
     }
 
-    /// <summary>The steering page is reserved (C2 is not built): it shows the planned fields
-    /// greyed out and reads and writes no setting.</summary>
+    /// <summary>The steering page has one real setting since rc.21 (DE: the MSFS high-speed
+    /// steering cap). The app's own steering function (C2) is not built: its planned fields
+    /// are still greyed out and belong to no setting.</summary>
     [Fact]
-    public void TheSteeringPage_IsReserved_EveryFieldDisabled_NoSetting()
+    public void TheSteeringPage_HasTheCapSetting_AndThePlannedFieldsStayDisabled()
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", "SteeringSettings.razor"));
         var english = English().Strings;
 
-        Assert.DoesNotContain("IOptionsMonitor", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("SettingsPageBase", source, StringComparison.Ordinal);
+        Assert.Contains(@"<OptionField Draft=""_o"" For=""o => o.RemoveHighSpeedNosewheelSteering"" />", source, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(source, "<OptionField "));
         Assert.DoesNotContain("@bind", source, StringComparison.Ordinal);
         Assert.Contains(@"<input class=""text-input"" type=""text"" disabled", source, StringComparison.Ordinal);
         Assert.Equal(8, ProsimCompanion.Web.Pages.SteeringSettings.PlannedFields.Length);

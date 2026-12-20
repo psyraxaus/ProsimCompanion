@@ -117,6 +117,24 @@
       "title": "Neuswielbesturing",
       "hint": "Gepland: niet beschikbaar in deze versie",
       "note": "De app krijgt een eigen neuswielbesturing. Dit zijn de instellingen die deze functie krijgt. Ze doen nu niets. De alleen-lezen stuuropname staat hier:",
+      "removeHighSpeed": {
+        "label": "MSFS-neuswielbesturing boven 130 kt verwijderen",
+        "hint": "Boven 130 kt op de grond, en in de lucht, zet de app de grootste neuswielhoek van MSFS op 0. Onder 120 kt zet de app de MSFS-waarde terug.",
+        "more": "Boven 130 kt stuurt MSFS het neuswiel nog ongeveer 1,5 graad met het richtingsroer. Het vliegtuig doet dat niet. De app schrijft één MSFS-waarde (NOSEWHEEL MAX STEERING ANGLE) en nooit het roer of de tiller. De app zet de waarde ook terug als je dit uitzet en als de app stopt; na een crash doet de volgende start het. De app schrijft niets tijdens een pushback of sleep. De app stopt als een ander programma (bijvoorbeeld RudderFix) dezelfde waarde schrijft. Standaard uit."
+      },
+      "cap": {
+        "title": "MSFS-besturing bij hoge snelheid",
+        "hint": "Wat MSFS met het neuswiel doet bij start- en landingssnelheid",
+        "foreign": "Gestopt: een ander programma schrijft de MSFS-hoeklimiet van het neuswiel (de app las {0}°). Draait RudderFix? De app herstelt niets. Sluit het andere programma en zet deze optie daarna uit en weer aan.",
+        "state": {
+          "no-sim": "Status: MSFS is niet verbonden.",
+          "no-value": "Status: de app kan de MSFS-waarde nog niet lezen.",
+          "no-angle": "Status: de MSFS-hoeklimiet is 0. Er is niets te verwijderen.",
+          "armed": "Status: gereed. MSFS-hoeklimiet: {0}°.",
+          "capped": "Status: actief. De MSFS-hoeklimiet is nu 0; onder 120 kt geldt weer {0}°.",
+          "restore-waits": "Status: het herstel van {0}° wacht. Er staat een trekker aan het vliegtuig, of MSFS is niet verbonden."
+        }
+      },
       "enabled": "Neuswielbesturing door de app",
       "axis": "Bron van de as",
       "tillerAngle": "Grootste tiller-hoek",

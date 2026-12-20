@@ -117,6 +117,24 @@
       "title": "Orientation de la roue avant",
       "hint": "Prévu : non disponible dans cette version",
       "note": "L'application aura sa propre fonction d'orientation de la roue avant. Voici les réglages qu'elle aura. Ils ne font rien pour l'instant. L'enregistrement de la direction, en lecture seule, est ici :",
+      "removeHighSpeed": {
+        "label": "Supprimer la direction de roue avant de MSFS au-dessus de 130 kt",
+        "hint": "Au-dessus de 130 kt au sol, et en vol, l'application met à 0 l'angle maximal de la roue avant de MSFS. Au-dessous de 120 kt elle remet la valeur de MSFS.",
+        "more": "Au-dessus de 130 kt, MSFS braque encore la roue avant d'environ 1,5 degré avec la gouverne de direction. L'avion ne le fait pas. L'application écrit une valeur de MSFS (NOSEWHEEL MAX STEERING ANGLE) et jamais la gouverne ni le tiller. Elle remet aussi la valeur quand tu désactives ceci et quand l'application s'arrête ; après un plantage, le démarrage suivant le fait. Elle n'écrit rien pendant un repoussage ou un remorquage. Elle s'arrête quand un autre programme (par exemple RudderFix) écrit la même valeur. Désactivé par défaut."
+      },
+      "cap": {
+        "title": "Direction MSFS à grande vitesse",
+        "hint": "Ce que MSFS fait de la roue avant à la vitesse de décollage et d'atterrissage",
+        "foreign": "Arrêté : un autre programme écrit la limite d'angle de la roue avant de MSFS (l'application a lu {0}°). RudderFix est-il lancé ? L'application ne restaure rien. Ferme l'autre programme, puis désactive et réactive cette option.",
+        "state": {
+          "no-sim": "État : MSFS n'est pas connecté.",
+          "no-value": "État : l'application ne peut pas encore lire la valeur de MSFS.",
+          "no-angle": "État : la limite d'angle de MSFS est 0. Il n'y a rien à supprimer.",
+          "armed": "État : prêt. Limite d'angle de MSFS : {0}°.",
+          "capped": "État : actif. La limite d'angle de MSFS est 0 maintenant ; {0}° revient au-dessous de 120 kt.",
+          "restore-waits": "État : la restauration de {0}° attend. Un tracteur est sur l'avion, ou MSFS n'est pas connecté."
+        }
+      },
       "enabled": "Orientation de la roue avant par l'application",
       "axis": "Source de l'axe",
       "tillerAngle": "Angle maximal du tiller",

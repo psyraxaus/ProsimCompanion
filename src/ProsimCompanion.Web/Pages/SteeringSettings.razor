@@ -1,33 +1,86 @@
-@* Flight Deck → Steering: a reserved page (rc.20, B4; owner decision 6 of the layout review,
-   2026-12-19). The app's own nose-wheel steering function (work package C2) is not built.
-   The page shows the fields that function will have, all greyed out, so the pilot knows
-   where they will be. It reads and writes no setting. The read-only steering probe (CL) is
-   on the Diagnostics page; the link goes there. *@
+@* Flight Deck → Steering. Since rc.21 (DE) the page has one real setting: the MSFS high-speed
+   steering cap, with its state and the foreign-writer note. The app's own nose-wheel steering
+   function (work package C2) is not built: the fields that function will have stay below,
+   all greyed out, so the pilot knows where they will be. The steering recording and the
+   steering lab are on the Diagnostics page; the link goes there. *@
+@using ProsimCompanion.Core.Steering
+@inherits SettingsPageBase
+@inject IOptionsMonitor<SteeringOptions> Monitor
+@inject IServiceProvider Services
 @inject IStringLocalizer T
 
 <PageTitle>@T["settings.nav.flightDeck.steering"] — ProsimCompanion</PageTitle>
 <h1 class="sr-only">@T["settings.nav.flightDeck.steering"]</h1>
 
-<Section Title="@T["flightDeck.steering.title"]" Hint="@T["flightDeck.steering.hint"]">
-    <div class="field-hint" style="max-width:640px; margin-bottom:10px;">
-        @T["flightDeck.steering.note"]
-        <a href="@(SettingsNav.HrefOf<DiagnosticsSettings>())">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<DiagnosticsSettings>())</a>
-    </div>
-    @foreach (var field in PlannedFields)
-    {
-        var label = T["flightDeck.steering." + field].Value;
-        <div class="field field-planned">
-            <span class="field-label">@label</span>
-            <div class="field-control">
-                <input class="text-input" type="text" disabled placeholder="—" aria-label="@label" />
-            </div>
+<div class="panel" style="padding-bottom:96px;">
+    <Section Title="@T["flightDeck.steering.cap.title"]" Hint="@T["flightDeck.steering.cap.hint"]">
+        <OptionField Draft="_o" For="o => o.RemoveHighSpeedNosewheelSteering" />
+        @if (_cap?.Status is { } status)
+        {
+            @if (status.State == "foreign-writer")
+            {
+                <div class="field-hint model-off" role="alert">@T["flightDeck.steering.cap.foreign", Degrees(status.ForeignSeenRad)]</div>
+            }
+            else if (status.State != "off")
+            {
+                <div class="field-hint" role="status">@T["flightDeck.steering.cap.state." + status.State, Degrees(status.SessionRad)]</div>
+            }
+        }
+    </Section>
+
+    <Section Title="@T["flightDeck.steering.title"]" Hint="@T["flightDeck.steering.hint"]">
+        <div class="field-hint" style="max-width:640px; margin-bottom:10px;">
+            @T["flightDeck.steering.note"]
+            <a href="@(SettingsNav.HrefOf<DiagnosticsSettings>())">@SettingsLayout.PathOf(T, SettingsNav.HrefOf<DiagnosticsSettings>())</a>
         </div>
-    }
-</Section>
+        @foreach (var field in PlannedFields)
+        {
+            var label = T["flightDeck.steering." + field].Value;
+            <div class="field field-planned">
+                <span class="field-label">@label</span>
+                <div class="field-control">
+                    <input class="text-input" type="text" disabled placeholder="—" aria-label="@label" />
+                </div>
+            </div>
+        }
+    </Section>
+</div>
+
+<DirtyBar Visible="@BarVisible" Message="@BarMessage" Tone="BarTone" OnSave="Save" OnDiscard="Discard" />
 
 @code {
     /// <summary>The fields of the planned steering function, in the order of the proposal.
     /// Names only: no option exists for them.</summary>
     public static readonly string[] PlannedFields =
         ["enabled", "axis", "tillerAngle", "pedalAngle", "tillerFade", "pedalFade", "deadZone", "pedalDisconnect"];
+
+    private OptionsDraft<SteeringOptions> _o = default!;
+    private ISteeringCapStatus? _cap;
+    private Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        _o = Draft(Monitor);
+        // Optional: a host with no steering services shows the setting and no state.
+        _cap = Services.GetService(typeof(ISteeringCapStatus)) as ISteeringCapStatus;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // The live state: one redraw a second while the page is open.
+        if (firstRender && _cap is not null)
+        {
+            _timer = new Timer(_ => _ = InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+    }
+
+    public override void Dispose()
+    {
+        _timer?.Dispose();
+        base.Dispose();
+    }
+
+    /// <summary>Radians as whole degrees with one decimal; "?" when not known.</summary>
+    private static string Degrees(double? rad)
+        => rad is { } value ? (value * 180.0 / Math.PI).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "?";
 }

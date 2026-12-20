@@ -117,6 +117,24 @@
       "title": "Bugradlenkung",
       "hint": "Geplant: in dieser Version nicht verfügbar",
       "note": "Die App erhält eine eigene Bugradlenkung. Dies sind die Einstellungen, die sie haben wird. Sie bewirken jetzt nichts. Die reine Lenkungsaufzeichnung finden Sie hier:",
+      "removeHighSpeed": {
+        "label": "MSFS-Bugradlenkung über 130 kt entfernen",
+        "hint": "Über 130 kt am Boden und in der Luft setzt die App den größten Bugradwinkel von MSFS auf 0. Unter 120 kt stellt sie den MSFS-Wert wieder her.",
+        "more": "Über 130 kt lenkt MSFS das Bugrad noch etwa 1,5 Grad über das Seitenruder. Das Flugzeug tut das nicht. Die App schreibt einen MSFS-Wert (NOSEWHEEL MAX STEERING ANGLE) und nie das Seitenruder oder den Tiller. Sie stellt den Wert auch wieder her, wenn du dies ausschaltest und wenn die App beendet wird; nach einem Absturz erledigt es der nächste Start. Bei Pushback oder Schleppen schreibt sie nichts. Sie stoppt, wenn ein anderes Programm (zum Beispiel RudderFix) denselben Wert schreibt. Standard: aus."
+      },
+      "cap": {
+        "title": "MSFS-Lenkung bei hoher Geschwindigkeit",
+        "hint": "Was MSFS bei Start- und Landegeschwindigkeit mit dem Bugrad macht",
+        "foreign": "Gestoppt: Ein anderes Programm schreibt die MSFS-Bugradwinkelgrenze (die App hat {0}° gelesen). Läuft RudderFix? Die App stellt nichts wieder her. Schließe das andere Programm und schalte diese Option aus und wieder ein.",
+        "state": {
+          "no-sim": "Zustand: MSFS ist nicht verbunden.",
+          "no-value": "Zustand: Die App kann den MSFS-Wert noch nicht lesen.",
+          "no-angle": "Zustand: Die MSFS-Winkelgrenze ist 0. Es gibt nichts zu entfernen.",
+          "armed": "Zustand: bereit. MSFS-Winkelgrenze: {0}°.",
+          "capped": "Zustand: aktiv. Die MSFS-Winkelgrenze ist jetzt 0; unter 120 kt gilt wieder {0}°.",
+          "restore-waits": "Zustand: Die Wiederherstellung von {0}° wartet. Ein Schlepper ist am Flugzeug, oder MSFS ist nicht verbunden."
+        }
+      },
       "enabled": "Bugradlenkung durch die App",
       "axis": "Achsenquelle",
       "tillerAngle": "Größter Tiller-Winkel",

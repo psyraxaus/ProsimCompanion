@@ -304,6 +304,38 @@ after V1"*. The FO goes through the memory items as a rehearsal. While a procedu
 **Settings → Voice & Crew → First Officer** shows "ECAM DIALOGUE RUNNING" with the button
 **Cancel ECAM dialogue**.
 
+## Steering
+
+Settings → Flight Deck → **Steering** has one setting: **Remove MSFS nosewheel steering above
+130 kt**. It is **off by default**.
+
+The problem: above 130 kt MSFS still steers the nose wheel about 1.5 degrees when the rudder
+moves. The aircraft does not. You can feel it on the take-off run and after touch-down.
+
+With the setting on:
+
+- Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of
+  MSFS to 0.
+- Below 120 kt on the ground the app puts the MSFS value back. It is the value the app read
+  when it started to work in this session.
+- The app also puts the value back when you switch the setting off and when the app stops.
+  After a crash the next start does it.
+- The app writes nothing while a GSX pushback or tow is active. A write that is due waits.
+
+The app writes this one MSFS value (`NOSEWHEEL MAX STEERING ANGLE`). It never writes the
+rudder, the tiller or a steering axis: those are ProSim's.
+
+**Do not use it together with RudderFix** or another tool that writes the same value. When
+the app sees that another program changed the value, it stops and shows *Stopped: another
+program writes the MSFS nose-wheel angle limit* on the page. It restores nothing then,
+because the other program owns the value. Close the other program, then switch the setting
+off and on.
+
+The line under the setting shows the state: ready, active, or a restore that waits. The
+session log has `steering.cap` and `steering.cap-foreign-writer`.
+
+The grey fields lower on the page belong to a planned steering function. They do nothing.
+
 ## If it does not work
 
 | What you see or hear | Why | What to do |

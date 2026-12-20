@@ -8046,6 +8046,38 @@
         "Owner check, the measurement itself: with 1.0, 1.5 and 2.0 at the same pedal input and ground speed, what do prosimNosewheelDeg, rudderPosition and gearCenterSteerAngleDeg read in the samples?"
       ],
       "notes": "Commit DD (rc.21; option diagnostics.steeringLab, off by default; unverified live, not sim-tested). Core.Diagnostics.SteeringLabCore / SteeringLabService: the one writer of aircraft.fbw.ground.rudderSensitivity (ProsimWriteGate), values 1.0 / 1.5 / 2.0 and the original; envelope: lab on, recording on, ProSim and MSFS connected, on the ground, below 30 kt (MaxGroundSpeedKt), no tug (GroundTugWatch: FlightDataSnapshot.PushbackActive, L:FSDT_VAR_Frozen, L:FSDT_GSX_BYPASS_PIN). State file %LOCALAPPDATA%\\ProsimCompanion\\steering-lab.json, written before the write, removed after the restore. Events confirmed in SteeringLabService.SetAsync ('steering.lab-set' from / to / reason; 'steering.lab-refused' requested / reason) and TickAsync ('steering.lab-restored' value / reason). 'steering.sample' keeps prosimGroundRudderSensitivity. Tests: SteeringLabRc21Tests (each restore path, the refusals, the tug rule, the allow-lists)."
+    },
+    {
+      "id": "steering-cap-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "steering.cap",
+        "fields": [
+          "state",
+          "valueRad",
+          "gsKt",
+          "reason"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "Only with steering.removeHighSpeedNosewheelSteering on (default off). With it off for the whole session and no 'startup-recovery': assert-absent 'steering.cap' and 'steering.cap-foreign-writer'.",
+        "Take-off: assert-present one 'steering.cap' with state 'capped', valueRad 0, reason 'above-130' and gsKt above 130 on the take-off run. assert-absent a 'capped' with gsKt at or below 130 and reason 'above-130'.",
+        "Landing: assert-present one 'steering.cap' with state 'released', reason 'below-120' and gsKt below 120 on the landing roll; its valueRad is the value MSFS had at the session start (3.14159 = 180 degrees on the owner's rig; with diagnostics.recordSteeringSamples on, the nosewheelMaxSteeringAngleRad of the first 'steering.sample').",
+        "Pair the events in time order: each 'capped' is followed by one 'released', 'restored' or 'dropped' before the session ends, or by a 'steering.cap-foreign-writer'. A 'capped' with none of these = the app ended with the 0 in MSFS: the next session must have a 'steering.cap' with reason 'startup-recovery' (state 'restored' or 'dropped'). Report a session that has neither.",
+        "assert-absent: a 'steering.cap' with state 'capped', 'released' or 'restored' while the 'flight-sample' events have pb true (a pushback or tow).",
+        "assert-absent: 'steering.cap-foreign-writer' {expectedRad, seenRad, wasCapped, gsKt}. One that is there = another program writes NOSEWHEEL MAX STEERING ANGLE (RudderFix?) or MSFS changed the value by itself (an aircraft reload): report it with the 'steering.max-angle-changed' events near it. After it, assert-absent each 'steering.cap' until the option went off and on.",
+        "With diagnostics.recordSteeringSamples on: between a 'capped' and its 'released' the 'steering.sample' events have nosewheelMaxSteeringAngleRad 0. A sample that does not follow = MSFS did not take the write: report it.",
+        "Owner check: with the option on, does the nose wheel stay straight with rudder input above 130 kt on the take-off run and after touch-down (gearCenterSteerAngleDeg in the samples)? Is the tiller normal on the taxi-in?"
+      ],
+      "notes": "Commit DE (rc.21; option steering.removeHighSpeedNosewheelSteering, off by default; unverified live, not sim-tested: it is not known if MSFS 2024 takes a write of NOSEWHEEL MAX STEERING ANGLE from SimConnect with the unit 'number', or if the cap removes the 1.5 degrees). Core.Steering.SteeringCapCore / SteeringCapService: the one writer of that SimVar (SimWriteGate); CapAboveKt 130, ReleaseBelowKt 120; the session value is the first value read with the option on; no write with a tug on the aircraft (GroundTugWatch); state file %LOCALAPPDATA%\\ProsimCompanion\\steering-cap.json, written before the 0, removed after the restore. Events confirmed in SteeringCapService.TickAsync: 'steering.cap' state / valueRad / gsKt / reason, 'steering.cap-foreign-writer' expectedRad / seenRad / wasCapped / gsKt. Tests: SteeringCapRc21Tests (the hysteresis, the tug rule, the foreign writer, each restore path)."
     }
   ]
 }

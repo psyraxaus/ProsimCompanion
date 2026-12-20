@@ -117,6 +117,24 @@
       "title": "Dirección de la rueda de morro",
       "hint": "Previsto: no disponible en esta versión",
       "note": "La aplicación tendrá su propia función de dirección de la rueda de morro. Estos son los ajustes que tendrá. Ahora no hacen nada. El registro de dirección, solo de lectura, está aquí:",
+      "removeHighSpeed": {
+        "label": "Quitar la dirección de rueda de morro de MSFS por encima de 130 kt",
+        "hint": "Por encima de 130 kt en tierra, y en el aire, la aplicación pone a 0 el ángulo máximo de la rueda de morro de MSFS. Por debajo de 120 kt restaura el valor de MSFS.",
+        "more": "Por encima de 130 kt MSFS todavía gira la rueda de morro unos 1,5 grados con el timón. El avión no lo hace. La aplicación escribe un valor de MSFS (NOSEWHEEL MAX STEERING ANGLE) y nunca el timón ni el tiller. También restaura el valor cuando desactivas esto y cuando la aplicación se cierra; después de un fallo lo hace el siguiente inicio. No escribe nada durante un pushback o un remolque. Se detiene cuando otro programa (por ejemplo RudderFix) escribe el mismo valor. Desactivado por defecto."
+      },
+      "cap": {
+        "title": "Dirección de MSFS a alta velocidad",
+        "hint": "Qué hace MSFS con la rueda de morro a velocidad de despegue y aterrizaje",
+        "foreign": "Detenido: otro programa escribe el límite de ángulo de la rueda de morro de MSFS (la aplicación leyó {0}°). ¿Está RudderFix en marcha? La aplicación no restaura nada. Cierra el otro programa y luego desactiva y activa esta opción.",
+        "state": {
+          "no-sim": "Estado: MSFS no está conectado.",
+          "no-value": "Estado: la aplicación aún no puede leer el valor de MSFS.",
+          "no-angle": "Estado: el límite de ángulo de MSFS es 0. No hay nada que quitar.",
+          "armed": "Estado: listo. Límite de ángulo de MSFS: {0}°.",
+          "capped": "Estado: activo. El límite de ángulo de MSFS es 0 ahora; {0}° vuelve por debajo de 120 kt.",
+          "restore-waits": "Estado: la restauración de {0}° espera. Hay un tractor en el avión o MSFS no está conectado."
+        }
+      },
       "enabled": "Dirección de la rueda de morro por la aplicación",
       "axis": "Origen del eje",
       "tillerAngle": "Ángulo máximo del tiller",
