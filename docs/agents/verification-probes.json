@@ -8205,6 +8205,34 @@
         "Not a failure: a line that expects a number or a flap configuration refuses the words of its response column."
       ],
       "notes": "Commit DI (rc.21, finding E3 of the flight of 2026-12-19; unverified live). The line is in the owner's own cockpit-preparation.json (not a shipped line); its acceptedPhrases did not have the bare word. SpokenChecklistEngine.IsAccepted matched acceptedPhrases only. Fix: Speech.Checklists.ChecklistAnswerPhrases.For(item) adds the expectedResponse of a line (not for expects 'number' / 'flapConfig', not when blank or already there); used by IsAccepted, the two listening grammars of the engine, the route vocabulary and ChecklistStartResolver.IsHeldItemAnswer. A line with no acceptedPhrases at all is auto-acknowledged as before."
+    },
+    {
+      "id": "chat-place-grounded-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "machine": {
+        "kind": "required-fields",
+        "type": "fo.answer",
+        "fields": [
+          "question",
+          "mode",
+          "outcome",
+          "text"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "With speech.foQuestions.smallTalk, whereAreWe and wikipediaFacts on: ask 'Do you know any interesting facts about <the destination city>?'. assert-present one 'fo.answer' with mode 'chat', factSource 'wikipedia' and place = the name of the city.",
+        "Human: each name, date and number of that answer is in the opening of the English Wikipedia article of the place. An invented story is a failure (flight of 2026-12-19, 23:10:33Z).",
+        "With wikipediaFacts off (or no article, or no network): the 'fo.answer' has factSource 'model' and the same 'place'; the First Officer says only well-known facts, or says that it does not know much about the place.",
+        "A small-talk question that names no place of the flight has no 'factSource' and no 'place' field, and is answered as before.",
+        "A question about a country whose name ends in 'land' has mode 'chat' or 'geo', not 'flight'."
+      ],
+      "notes": "Commit DJ (rc.21, finding E5 of the flight of 2026-12-19; unverified live, and a model can still say a thing that is not in the source - the human check is the proof). FoQuestionService.AnswerChatAsync: NamedPlace(question) reads the atlas (IPlaceLookup, no network) at the destination, the position now and the origin (FoFactSource.FlightPlaces) and FoQuestionCore.NamedChatPlace finds a name of those places as whole words in the question (4 letters or more, the longest name). With a place: the Wikipedia summary (IPlaceSummarySource, the source of the place answer and the region facts) when whereAreWe and wikipediaFacts are on, prompt FoQuestionCore.ChatPlaceSystemPrompt (SourceOnlyInstruction with a source, NoInventInstruction with none) and ChatPlaceUserPrompt (PLACE / SOURCE lines). The chat guard and the 'Let me check.' hand-over are as before. 'fo.answer' gains 'place'; 'factSource' is now set on these chat answers too. FoQuestionCore.IsFlightQuestion: the flight word 'land' counts only at the start of a word."
     }
   ]
 }

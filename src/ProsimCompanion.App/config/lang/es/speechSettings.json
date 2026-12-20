@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Datos de Wikipedia",
-          "hint": "Con el interruptor de arriba: obtener un resumen corto de Wikipedia de la población más cercana y que el FO saque de ahí sus datos en lugar de la memoria del modelo.",
+          "hint": "Con el interruptor de arriba: obtener un resumen corto de Wikipedia de la población más cercana y que el FO saque de ahí sus datos en lugar de la memoria del modelo. También se usa en la charla, cuando pregunta por un lugar de su vuelo (por ejemplo la ciudad de destino).",
           "more": "Una pequeña petición a en.wikipedia.org por lugar, límite de tres segundos, respondida desde una caché tras la primera vez. Si falla o no encuentra nada, el FO da igualmente la posición y recurre al conocimiento del modelo. No se envía nada sobre ti ni sobre el vuelo — solo el nombre del lugar."
         },
         "leadIns": {

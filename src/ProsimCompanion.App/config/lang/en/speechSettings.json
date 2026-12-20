@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Wikipedia facts",
-          "hint": "With the switch above: fetch a short Wikipedia summary of the nearest town and have the FO take its facts from that instead of the model's memory.",
+          "hint": "With the switch above: fetch a short Wikipedia summary of the nearest town and have the FO take its facts from that instead of the model's memory. Also used in small talk, when you ask about a place of your flight (for example the destination city).",
           "more": "One small request to en.wikipedia.org per place, three-second limit, answered from a cache after the first time. If it fails or finds nothing, the FO still gives the position and falls back to the model's own knowledge. Nothing about you or the flight is sent — only the place name."
         },
         "leadIns": {

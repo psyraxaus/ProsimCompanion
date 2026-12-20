@@ -1,3 +1,4 @@
+using ProsimCompanion.Core.Geo;
 using ProsimCompanion.Core.Configuration;
 using ProsimCompanion.Core.Speech;
 using ProsimCompanion.Speech.Llm;
@@ -370,6 +371,19 @@ public static class FoQuestionCore
             // match whole words only; longer ones match inside words ("land" → "landing").
             var needle = word.Trim();
             var whole = word.EndsWith(' ') || needle.Length <= 3;
+            // "land" only at the start of a word ("land", "landing", "landed"): inside a word
+            // it is the name of a country ("Finland", "Poland" - rc.21, a question about the
+            // destination country took the strict path).
+            if (needle == "land")
+            {
+                if (text.Contains(" land", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+
+                continue;
+            }
+
             if (whole ? text.Contains(" " + needle + " ", StringComparison.Ordinal) : text.Contains(needle, StringComparison.Ordinal))
             {
                 return true;
@@ -423,6 +437,109 @@ public static class FoQuestionCore
             + Immersion.RegionFactCore.NoFalseHereInstruction;
 
     public static string ChatUserPrompt(string question) => "CAPTAIN SAYS: " + question + "\n\nReply now.";
+
+    /// <summary>A place of this flight that a small-talk question names (flight of 2026-12-19:
+    /// "Do you know any interesting facts about" the destination city - the chat path let the
+    /// model answer from memory, and it told an invented story about the railway station).</summary>
+    /// <param name="Name">The atlas name, as the Captain says it.</param>
+    /// <param name="Title">The encyclopaedia title to ask for.</param>
+    /// <param name="CountryName">The country of a town (for the disambiguation), else null.</param>
+    public sealed record ChatPlace(string Name, string Title, string? CountryName);
+
+    /// <summary>The names the atlas has at one point of the flight: the big city, the nearest
+    /// town, the region, the sea and the country. Pure.</summary>
+    public static IReadOnlyList<ChatPlace> ChatPlaces(PlaceFix fix)
+    {
+        ArgumentNullException.ThrowIfNull(fix);
+        var places = new List<ChatPlace>();
+        var country = fix.Country?.Name?.Trim();
+        foreach (var town in new[] { fix.Reference, fix.Nearest })
+        {
+            if (town?.Town.Name is { Length: > 0 } name)
+            {
+                places.Add(new ChatPlace(name.Trim(), name.Trim(), string.IsNullOrEmpty(country) ? null : country));
+            }
+        }
+
+        foreach (var area in new[] { fix.Region, fix.Sea })
+        {
+            if (area?.Name is { Length: > 0 } name)
+            {
+                places.Add(new ChatPlace(name.Trim(), name.Trim(), null));
+            }
+        }
+
+        if (!string.IsNullOrEmpty(country))
+        {
+            // The same title the region facts ask for ("Georgia (country)").
+            places.Add(new ChatPlace(country, Immersion.RegionFactCore.SourceTitle(fix) ?? country, null));
+        }
+
+        return places;
+    }
+
+    /// <summary>The shortest name that counts: "Ob" or "Po" in a sentence is not a place question.</summary>
+    internal const int ChatPlaceMinLength = 4;
+
+    /// <summary>The place the question names: a name of the list as whole words in the
+    /// question, the longest one when there are more ("New Testville" before "Testville"),
+    /// the first of the list on a tie. Null = the question names none: ordinary small talk. Pure.</summary>
+    public static ChatPlace? NamedChatPlace(string question, IEnumerable<ChatPlace> places)
+    {
+        ArgumentNullException.ThrowIfNull(places);
+        if (string.IsNullOrWhiteSpace(question))
+        {
+            return null;
+        }
+
+        var text = " " + CommandMatcher.Normalize(question) + " ";
+        ChatPlace? best = null;
+        var bestLength = 0;
+        foreach (var place in places)
+        {
+            var name = CommandMatcher.Normalize(place.Name);
+            if (name.Length >= ChatPlaceMinLength && name.Length > bestLength
+                && text.Contains(" " + name + " ", StringComparison.Ordinal))
+            {
+                best = place;
+                bestLength = name.Length;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>For a question about a real place with no SOURCE text: the hedge alone
+    /// ("say you're not sure rather than guess") did not stop an invented story on the flight
+    /// of 2026-12-19.</summary>
+    public const string NoInventInstruction =
+        "The Captain asked about a real place (the PLACE line below). Say only facts about it that are widely "
+        + "known and that you are certain of. Do not invent a story, a person, a name, a date or a number, and do "
+        + "not add details to make it more interesting. If you are not certain, say in one sentence that you do "
+        + "not know much about the place. ";
+
+    /// <summary>The small-talk instructions for a question about a place of this flight: with a
+    /// SOURCE text the facts come from that text only (the rule of the place answer and the
+    /// region facts), without one the model is told not to invent. All the other rules of
+    /// <see cref="ChatSystemPrompt"/> stay.</summary>
+    public static string ChatPlaceSystemPrompt(string personaFragment, bool hasSource)
+        => (personaFragment ?? "")
+            + "You are the First Officer of an Airbus A320, making conversation with the Captain on the "
+            + "flight deck. The Captain asked about a place on our flight (the PLACE line below), not about "
+            + "the flight itself. Answer in one or two short spoken sentences — friendly, stay in character. "
+            + (hasSource
+                ? SourceOnlyInstruction + "If the SOURCE does not answer the question, say one sentence about the place from the SOURCE. " + NumbersAsWordsInstruction
+                : NoInventInstruction + HedgeInstruction)
+            + "Plain English for text-to-speech: no markdown, no lists, no emoji. Never say anything about this flight's "
+            + "fuel, weights, speeds, altitudes, times, weather, route or passengers, and never tell the "
+            + "Captain to do anything. If the question turns out to be about this flight or the aircraft "
+            + $"state, reply with exactly: \"{LetMeCheck}\" and nothing more."
+            + (hasSource ? "" : Immersion.RegionFactCore.NoFalseHereInstruction);
+
+    public static string ChatPlaceUserPrompt(string question, string placeName, string? source)
+        => "PLACE: " + placeName
+            + (string.IsNullOrWhiteSpace(source) ? "" : "\nSOURCE: " + source)
+            + "\n\nCAPTAIN SAYS: " + question + "\n\nReply now.";
 
     public static string SystemPrompt(string personaFragment)
         => (personaFragment ?? "")

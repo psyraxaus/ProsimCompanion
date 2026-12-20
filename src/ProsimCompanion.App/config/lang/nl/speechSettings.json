@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Wikipedia-feiten",
-          "hint": "Met de schakelaar hierboven: haal een korte Wikipedia-samenvatting van de dichtstbijzijnde plaats op en laat de FO zijn feiten daaruit halen in plaats van uit het geheugen van het model.",
+          "hint": "Met de schakelaar hierboven: haal een korte Wikipedia-samenvatting van de dichtstbijzijnde plaats op en laat de FO zijn feiten daaruit halen in plaats van uit het geheugen van het model. Wordt ook gebruikt in small talk, als u naar een plaats van uw vlucht vraagt (bijvoorbeeld de stad van bestemming).",
           "more": "Eén klein verzoek naar en.wikipedia.org per plaats, limiet van drie seconden, na de eerste keer beantwoord uit een cache. Als het mislukt of niets vindt, geeft de FO toch de positie en valt terug op de eigen kennis van het model. Niets over jou of de vlucht wordt verstuurd — alleen de plaatsnaam."
         },
         "leadIns": {

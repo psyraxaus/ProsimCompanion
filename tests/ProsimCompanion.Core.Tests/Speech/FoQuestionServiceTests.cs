@@ -851,6 +851,158 @@ public sealed class FoQuestionServiceTests : IDisposable
         Assert.Equal("model", Assert.Single(Events("fo.answer")).GetProperty("payload").GetProperty("factSource").GetString());
     }
 
+    // ---- rc.21, finding E5 of the flight of 2026-12-19: "Do you know any interesting facts
+    // about <the destination city>?" went to the chat path, and the model told an invented
+    // story about the city's railway station. A small-talk question that names a place of
+    // this flight takes its facts from the Wikipedia summary, or is told not to invent.
+
+    private static readonly ProsimCompanion.Core.Airports.AirportLocation TestvilleAirport =
+        new("TLTV", new GeoPoint(45.02, 2.03), 100, "test");
+
+    [Fact]
+    public async Task Chat_AboutTheDestinationCity_WithWikipediaOn_TakesItsFactsFromTheSummary()
+    {
+        _speech.FoQuestions.SmallTalk = true;
+        _speech.FoQuestions.WhereAreWe = true;
+        _speech.FoQuestions.WikipediaFacts = true;
+        var summaries = new FakeSummaries(new PlaceSummary("Testville", "Testville is the capital of Testland, founded in 1203 on the river Test."));
+        var handler = new SequenceHandler(Streamed("Testville was founded in twelve oh three on the river Test, Captain."));
+        // In the cruise, far from the destination: the name comes from the atlas at the destination.
+        using var service = Service(handler, FakePlaces(), summaries, new GeoPoint(49.5, 9.5), destination: TestvilleAirport);
+
+        Assert.True(service.TryAsk("Do you know any interesting facts about Testville?"));
+        await Settle(service);
+
+        Assert.Equal(["Testville|Testland"], summaries.Asked);
+        Assert.Contains("PLACE: Testville", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.Contains("SOURCE: Testville is the capital of Testland", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.Contains("Use ONLY the SOURCE text", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("You may use general knowledge", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.Contains("Testville was founded in twelve oh three on the river Test, Captain.", Spoken);
+        var answer = Assert.Single(Events("fo.answer")).GetProperty("payload");
+        Assert.Equal("chat", answer.GetProperty("mode").GetString());
+        Assert.Equal("wikipedia", answer.GetProperty("factSource").GetString());
+        Assert.Equal("Testville", answer.GetProperty("place").GetString());
+    }
+
+    [Theory]
+    [InlineData(false, false)]   // the Wikipedia switch off
+    [InlineData(true, true)]     // the switch on, no article or no network
+    public async Task Chat_AboutThePlace_WithNoSource_TellsTheModelNotToInvent(bool wikipediaOn, bool summaryFails)
+    {
+        _speech.FoQuestions.SmallTalk = true;
+        _speech.FoQuestions.WhereAreWe = true;
+        _speech.FoQuestions.WikipediaFacts = wikipediaOn;
+        var summaries = new FakeSummaries(summaryFails ? null : new PlaceSummary("Testville", "Testville is the capital of Testland."));
+        var handler = new SequenceHandler(Streamed("I do not know much about Testville, Captain."));
+        using var service = Service(handler, FakePlaces(), summaries, new GeoPoint(49.5, 9.5), destination: TestvilleAirport);
+
+        Assert.True(service.TryAsk("Do you know any interesting facts about Testville?"));
+        await Settle(service);
+
+        Assert.Equal(wikipediaOn ? 1 : 0, summaries.Asked.Count);
+        Assert.Contains("PLACE: Testville", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("SOURCE:", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.Contains("Do not invent a story", handler.RequestBodies[0], StringComparison.Ordinal);
+        var answer = Assert.Single(Events("fo.answer")).GetProperty("payload");
+        Assert.Equal("model", answer.GetProperty("factSource").GetString());
+        Assert.Equal("Testville", answer.GetProperty("place").GetString());
+    }
+
+    [Fact]
+    public async Task Chat_AboutThePlace_WithTheFlyingOverSwitchOff_AsksNoWikipedia()
+    {
+        // The Wikipedia switch is under "what are we flying over" on the page.
+        _speech.FoQuestions.SmallTalk = true;
+        _speech.FoQuestions.WhereAreWe = false;
+        _speech.FoQuestions.WikipediaFacts = true;
+        var summaries = new FakeSummaries(new PlaceSummary("Testville", "Testville is the capital of Testland."));
+        var handler = new SequenceHandler(Streamed("I do not know much about Testville, Captain."));
+        using var service = Service(handler, FakePlaces(), summaries, new GeoPoint(49.5, 9.5), destination: TestvilleAirport);
+
+        Assert.True(service.TryAsk("Do you know any interesting facts about Testville?"));
+        await Settle(service);
+
+        Assert.Empty(summaries.Asked);
+        Assert.Contains("Do not invent a story", handler.RequestBodies[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Chat_ThatNamesNoPlaceOfTheFlight_IsAsBefore()
+    {
+        _speech.FoQuestions.SmallTalk = true;
+        _speech.FoQuestions.WhereAreWe = true;
+        _speech.FoQuestions.WikipediaFacts = true;
+        var summaries = new FakeSummaries(new PlaceSummary("Testville", "Testville is the capital of Testland."));
+        var handler = new SequenceHandler(Streamed("Hard to say, Captain."));
+        using var service = Service(handler, FakePlaces(), summaries, new GeoPoint(49.5, 9.5), destination: TestvilleAirport);
+
+        Assert.True(service.TryAsk("Who is better, Chelsea or Arsenal?"));
+        await Settle(service);
+
+        Assert.Empty(summaries.Asked);
+        Assert.DoesNotContain("PLACE:", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("Do not invent a story", handler.RequestBodies[0], StringComparison.Ordinal);
+        Assert.Contains("You may use general knowledge", handler.RequestBodies[0], StringComparison.Ordinal);
+        var answer = Assert.Single(Events("fo.answer")).GetProperty("payload");
+        Assert.Equal("chat", answer.GetProperty("mode").GetString());
+        Assert.False(answer.TryGetProperty("factSource", out _));   // a null field is not written
+        Assert.False(answer.TryGetProperty("place", out _));
+    }
+
+    /// <summary>"land" is a flight word ("when do we land", "landing") and was found inside
+    /// the name of a country, so a question about such a country took the strict path.</summary>
+    [Theory]
+    [InlineData("tell me something nice about testland", false)]
+    [InlineData("what is finland famous for", false)]
+    [InlineData("when do we land", true)]
+    [InlineData("is the landing going to be bumpy", true)]
+    [InlineData("has the aircraft landed there before", true)]
+    public void TheFlightWordLand_IsNotFoundInsideAName(string question, bool flight)
+        => Assert.Equal(flight, FoQuestionCore.IsFlightQuestion(question));
+
+    [Fact]
+    public async Task Chat_AboutTheCountryBelow_IsAPlaceOfTheFlightToo()
+    {
+        _speech.FoQuestions.SmallTalk = true;
+        _speech.FoQuestions.WhereAreWe = true;
+        _speech.FoQuestions.WikipediaFacts = true;
+        var summaries = new FakeSummaries(new PlaceSummary("Testland", "Testland is a country of two towns."));
+        var handler = new SequenceHandler(Streamed("Testland is a country of two towns, Captain."));
+        using var service = Service(handler, FakePlaces(), summaries, new GeoPoint(45.3, 2.6));
+
+        Assert.True(service.TryAsk("Tell me something nice about Testland, please?"));
+        await Settle(service);
+
+        Assert.Equal(["Testland|"], summaries.Asked);
+        Assert.Contains("PLACE: Testland", handler.RequestBodies[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NamedChatPlace_WholeWords_TheLongestName_AndNoShortNames()
+    {
+        // Two points of a flight: near Testville, and in the Test Hills.
+        FoQuestionCore.ChatPlace[] places =
+        [
+            .. FoQuestionCore.ChatPlaces(FakePlaces().Locate(new GeoPoint(45.3, 2.6), null)),
+            .. FoQuestionCore.ChatPlaces(FakePlaces().Locate(new GeoPoint(45.3, 6.0), null)),
+        ];
+
+        Assert.Contains(places, p => p is { Name: "Test Hills", CountryName: null });
+        Assert.Contains(places, p => p is { Name: "Testland", Title: "Testland", CountryName: null });
+        Assert.Contains(places, p => p is { Name: "Testville", CountryName: "Testland" });
+
+        Assert.Equal("Testville", FoQuestionCore.NamedChatPlace("Any facts about TESTVILLE?", places)?.Name);
+        Assert.Equal("Test Hills", FoQuestionCore.NamedChatPlace("what are the test hills known for", places)?.Name);
+        Assert.Null(FoQuestionCore.NamedChatPlace("is testvillexyz a real word", places));
+        Assert.Null(FoQuestionCore.NamedChatPlace("who is better, chelsea or arsenal", places));
+        Assert.Null(FoQuestionCore.NamedChatPlace("", places));
+
+        FoQuestionCore.ChatPlace[] more = [new("Bo", "Bo", null), new("Testville", "Testville", null), new("New Testville", "New Testville", null)];
+        Assert.Equal("New Testville", FoQuestionCore.NamedChatPlace("tell me about new testville", more)?.Name);
+        Assert.Null(FoQuestionCore.NamedChatPlace("where did bo go", more));   // shorter than ChatPlaceMinLength
+    }
+
     [Fact]
     public async Task Place_WithoutAPosition_SaysSo_AndAsksNoModel()
     {

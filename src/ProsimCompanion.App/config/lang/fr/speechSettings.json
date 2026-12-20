@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Faits Wikipédia",
-          "hint": "Avec l'interrupteur ci-dessus : récupérer un court résumé Wikipédia de la ville la plus proche et faire prendre au copilote ses faits là plutôt que dans la mémoire du modèle.",
+          "hint": "Avec l'interrupteur ci-dessus : récupérer un court résumé Wikipédia de la ville la plus proche et faire prendre au copilote ses faits là plutôt que dans la mémoire du modèle. Sert aussi dans la conversation, quand vous posez une question sur un lieu de votre vol (par exemple la ville de destination).",
           "more": "Une petite requête vers en.wikipedia.org par lieu, limite de trois secondes, servie depuis un cache après la première fois. Si elle échoue ou ne trouve rien, le copilote donne quand même la position et se rabat sur la connaissance du modèle. Rien sur toi ni sur le vol n'est envoyé — seulement le nom du lieu."
         },
         "leadIns": {

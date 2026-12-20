@@ -95,6 +95,31 @@ public sealed class FoFactSource : ILiveAircraftFacts, IDisposable
         return progress?.Position is { } p ? (p, progress.TrackTrueDeg) : null;
     }
 
+    /// <summary>The points of this flight that a small-talk question can be about (flight of
+    /// 2026-12-19: "any interesting facts about" the destination city): the destination, the
+    /// position now, the origin - in that order, each only when it is known. Read only.</summary>
+    public IReadOnlyList<GeoPoint> FlightPlaces()
+    {
+        var progress = Safe(() => _progress.Snapshot());
+        var points = new List<GeoPoint>();
+        if (progress?.Destination is { } destination)
+        {
+            points.Add(destination.Position);
+        }
+
+        if (progress?.Position is { } position)
+        {
+            points.Add(position);
+        }
+
+        if (progress?.Origin is { } origin)
+        {
+            points.Add(origin.Position);
+        }
+
+        return points;
+    }
+
     /// <summary>How close to a flight-plan airport's reference point the aircraft must be to
     /// be "at" it on the ground. Large airports reach 3 nm from their reference point.</summary>
     internal const double AtAirportNm = 5;

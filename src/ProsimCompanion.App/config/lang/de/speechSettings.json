@@ -1498,7 +1498,7 @@
         },
         "wikipedia": {
           "label": "Wikipedia-Fakten",
-          "hint": "Mit dem Schalter oben: eine kurze Wikipedia-Zusammenfassung des nächsten Ortes holen und den FO seine Fakten daraus nehmen lassen statt aus dem Gedächtnis des Modells.",
+          "hint": "Mit dem Schalter oben: eine kurze Wikipedia-Zusammenfassung des nächsten Ortes holen und den FO seine Fakten daraus nehmen lassen statt aus dem Gedächtnis des Modells. Wird auch im Small Talk benutzt, wenn Sie nach einem Ort Ihres Fluges fragen (zum Beispiel nach der Zielstadt).",
           "more": "Eine kleine Anfrage an en.wikipedia.org pro Ort, drei Sekunden Limit, nach dem ersten Mal aus einem Cache beantwortet. Schlägt sie fehl oder findet nichts, gibt der FO trotzdem die Position und fällt auf das eigene Wissen des Modells zurück. Nichts über dich oder den Flug wird gesendet — nur der Ortsname."
         },
         "leadIns": {

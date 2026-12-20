@@ -106,6 +106,12 @@ request to `en.wikipedia.org` per place, a three-second limit, cached after the 
 and nothing but the place name is sent. If the fetch fails or finds nothing, you still get the
 position and the model's own facts.
 
+The same switch is used in small talk. When you ask about a place of your flight by its name
+(a town, region, sea or country at the destination, at the origin or below the aircraft - for
+example "any interesting facts about" the destination city), the FO takes the facts from the
+Wikipedia summary of that place. With the switch off, or with no article, the FO is told not to
+invent and says when it does not know much about the place.
+
 ### Region facts in the cruise
 
 **Region Facts** (its own card on the Language Model (LLM) page, off by default) is the unprompted

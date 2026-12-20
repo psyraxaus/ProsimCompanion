@@ -260,13 +260,33 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
         var clock = Stopwatch.StartNew();
         var personaFragment = _persona?.SystemPromptFragment(Persona.PersonaStyleCategory.Advisory) ?? "";
 
+        // A question about a place of this flight (flight of 2026-12-19: an invented story
+        // about the destination city): the facts come from the place's Wikipedia summary when
+        // that switch is on and the fetch answers; else the model is told not to invent. The
+        // fetch is before the time budget, so it does not take time from the model.
+        var place = NamedPlace(question);
+        string? source = null;
+        if (place is not null && options.WhereAreWe && options.WikipediaFacts && _summaries is not null)
+        {
+            var summary = await _summaries.SummaryAsync(place.Title, place.CountryName, CancellationToken.None).ConfigureAwait(false);
+            source = string.IsNullOrWhiteSpace(summary?.Extract) ? null : summary.Extract;
+        }
+
+        var factSource = place is null ? null : source is null ? "model" : "wikipedia";
+        var systemPrompt = place is null
+            ? FoQuestionCore.ChatSystemPrompt(personaFragment)
+            : FoQuestionCore.ChatPlaceSystemPrompt(personaFragment, source is not null);
+        var userPrompt = place is null
+            ? FoQuestionCore.ChatUserPrompt(question)
+            : FoQuestionCore.ChatPlaceUserPrompt(question, place.Name, source);
+
         using var audio = new CancellationTokenSource();
         using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, options.TimeBudgetSeconds)));
         var latch = new FirstAudioLatch();
         var standBy = StandByAsync(options, latch, audio.Token);
 
         var plan = new NarrationPlan(
-            "fo.chat", FoQuestionCore.ChatSystemPrompt(personaFragment), FoQuestionCore.ChatUserPrompt(question), [], [],
+            "fo.chat", systemPrompt, userPrompt, [], [],
             new SpeechRequest("FO chat", SpeechPriority.Normal, TimeSpan.FromSeconds(30), Tag: Tag), [])
         {
             VerifyNumbers = false,
@@ -298,13 +318,13 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
         if (timedOut)
         {
             Speak(FoQuestionCore.NoVerifiedAnswer);
-            Record(question, FoAnswerOutcome.TimedOut, FoQuestionCore.NoVerifiedAnswer, null, null, clock.ElapsedMilliseconds, "chat");
+            Record(question, FoAnswerOutcome.TimedOut, FoQuestionCore.NoVerifiedAnswer, null, null, clock.ElapsedMilliseconds, "chat", factSource, place?.Name);
             return false;
         }
 
         if (result!.Preempted)
         {
-            Record(question, FoAnswerOutcome.Preempted, result.Text, result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, "chat");
+            Record(question, FoAnswerOutcome.Preempted, result.Text, result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, "chat", factSource, place?.Name);
             return false;
         }
 
@@ -318,7 +338,7 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
             var last = chunker.Push(result.Text.Trim()).LastOrDefault();
             last = chunker.Flush() ?? last;
             var escaped = last is not null && FoQuestionCore.IsLetMeCheck(last);
-            Record(question, FoAnswerOutcome.Answered, result.Text, result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, escaped ? "chat→flight" : "chat");
+            Record(question, FoAnswerOutcome.Answered, result.Text, result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, escaped ? "chat→flight" : "chat", factSource, place?.Name);
             return escaped;
         }
 
@@ -326,8 +346,30 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
         // there is no fact to re-ask about).
         Speak(FoQuestionCore.NoVerifiedAnswer);
         Record(question, FoAnswerOutcome.Unverified, (result.Text + " " + FoQuestionCore.NoVerifiedAnswer).Trim(),
-            result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, "chat");
+            result.FirstTokenMs, result.FirstAudioMs, clock.ElapsedMilliseconds, "chat", factSource, place?.Name);
         return false;
+    }
+
+    /// <summary>The place of this flight that a small-talk question names, from the atlas at
+    /// the destination, at the position now and at the origin (in that order). Null with no
+    /// atlas, with no known point, or when the question names none of them. No network.</summary>
+    private FoQuestionCore.ChatPlace? NamedPlace(string question)
+    {
+        if (_places is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var places = _facts.FlightPlaces().SelectMany(point => FoQuestionCore.ChatPlaces(_places.Locate(point, null)));
+            return FoQuestionCore.NamedChatPlace(question, places);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "FO chat: the place of the question could not be read");
+            return null;
+        }
     }
 
     /// <summary>The place path (issue #153). The position line is spoken AT ONCE from the atlas
@@ -651,7 +693,7 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
     private void Speak(string text)
         => _ = _arbiter.EnqueueAsync(new SpeechRequest(text, SpeechPriority.Normal, TimeSpan.FromSeconds(30), Tag: Tag));
 
-    private void Record(string question, FoAnswerOutcome outcome, string text, double? firstTokenMs, double? firstAudioMs, long totalMs, string? mode = null, string? factSource = null)
+    private void Record(string question, FoAnswerOutcome outcome, string text, double? firstTokenMs, double? firstAudioMs, long totalMs, string? mode = null, string? factSource = null, string? place = null)
     {
         _logger.LogInformation("FO question \"{Question}\" -> {Outcome} in {TotalMs} ms: \"{Answer}\"", question, outcome, totalMs, text);
         _eventLog.Record(AnswerEvent, new
@@ -674,8 +716,11 @@ public sealed class FoQuestionService : IFreeFormQuestionHandler, IDisposable
             firstAudioMs = firstAudioMs is { } a ? Math.Round(a) : (double?)null,
             totalMs,
             model = _briefing.CurrentValue.LlmModel,
-            // The place path only (#153): "atlas" (position line alone), "wikipedia" or "model".
+            // The place path (#153): "atlas" (position line alone), "wikipedia" or "model"; and
+            // a small-talk question that names a place of this flight (rc.21): "wikipedia" or
+            // "model", with the name in "place". Null on each other answer.
             factSource,
+            place,
         });
     }
 
