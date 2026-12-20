@@ -983,6 +983,18 @@
         "hint": "Een antwoord begint niet in de eerste seconden van een nieuwe uitzending: het kan een oproep voor jou zijn. 0 = geen wachttijd.",
         "more": "Grens: een oproep van ATC waar je niet om hebt gevraagd, lijkt ander verkeer tot SayIntentions de tekst geeft. Is zo'n oproep langer dan deze tijd, dan wordt het antwoord eroverheen gesproken."
       },
+      "notAudibleNoWait": {
+        "label": "Niet op ATC wachten als VHF1 niet hoorbaar is",
+        "hint": "Als je VHF1 niet kunt horen, wacht geen gesproken regel op ATC.",
+        "more": "Niet hoorbaar = de VHF1-ontvangstknop op je audiopaneel is uit, of het volume staat op nul, of de VoiceMeeter-strip is gedempt (zie het volgende veld). De app leest deze waarden alleen en verandert niets. Kan de app ze niet lezen, dan wachten de regels zoals voorheen. De eigen radio-oproepen van de First Officer wachten nog steeds op een vrije frequentie. Standaard uit."
+      },
+      "audibleSource": {
+        "label": "Waar de app het leest",
+        "hint": "Audiopaneel = de VHF1-knop en het volume van je audiopaneel in ProSim. VoiceMeeter = de demping van de strip of bus die Audiobediening aan VHF1 koppelt.",
+        "more": "Je audiopaneel is dat van je stoel (instelling 'Jouw stoel'). VoiceMeeter heeft de VoiceMeeter-backend nodig en een toewijzing die VHF1 voor dat paneel noemt (Instellingen → Audio, scherm & hardware → Audiobediening). Beide = het is voldoende als een van de twee 'niet hoorbaar' zegt.",
+        "noBackend": "VoiceMeeter kan niet antwoorden: Audiobediening gebruikt de VoiceMeeter-backend niet.",
+        "noVhf1": "VoiceMeeter kan niet antwoorden: geen VoiceMeeter-toewijzing noemt VHF1 voor je audiopaneel. Voeg VHF1 toe in Instellingen → Audio, scherm & hardware → Audiobediening of kies hier het audiopaneel."
+      },
       "autoTune": {
         "label": "Frequentie automatisch afstemmen",
         "hint": "Stem het bijpassende station af voor het zenden."
@@ -1853,6 +1865,11 @@
         "off": "Uit",
         "confirm": "Eerst bevestigen (bedoelde u …?)",
         "auto": "Direct handelen"
+      },
+      "atcAudibleSource": {
+        "acp": "Audiopaneel (ACP)",
+        "voicemeeter": "VoiceMeeter",
+        "both": "Beide"
       },
       "apiKeySource": {
         "auto": "Auto (uit flight.json)",

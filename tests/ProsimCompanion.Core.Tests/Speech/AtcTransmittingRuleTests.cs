@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using ProsimCompanion.Core.Radios;
 using ProsimCompanion.Core.Tests.Gsx.Fakes;
 using ProsimCompanion.Speech.Arbiter;
 using ProsimCompanion.Speech.SayIntentions;
@@ -24,7 +25,13 @@ public sealed class AtcTransmittingRuleTests
         public Rig(bool readable = true)
         {
             Watch = new AtcRadioWatch(NullLogger<AtcRadioWatch>.Instance, Sim, () => Now);
-            Rule = new AtcTransmittingRule(() => On, Watch.JudgeTalk, Released.Add, () => Now, () => Watch.LastAtcTextUtc, () => Policy);
+            Rule = new AtcTransmittingRule(
+                () => On, Watch.JudgeTalk, Released.Add, () => Now, () => Watch.LastAtcTextUtc, () => Policy,
+                () =>
+                {
+                    AudibleAsked++;
+                    return Audible;
+                });
             Core = new SpeechArbiterCore([Rule]);
             _ = Watch.Sample(); // opens the subscriptions
             if (readable)
@@ -37,6 +44,11 @@ public sealed class AtcTransmittingRuleTests
         public DateTimeOffset Now { get; private set; } = T0;
         public bool On { get; set; } = true;
         public AtcWaitPolicy Policy { get; set; } = AtcWaitPolicy.Off;
+
+        /// <summary>rc.21, DB: "can the pilot hear ATC?" (the option off = always audible).</summary>
+        public AtcAudibility Audible { get; set; } = AtcAudibility.Assumed(AtcAudibility.OptionOff);
+
+        public int AudibleAsked { get; private set; }
         public TableSimVars Sim { get; } = new();
         public AtcRadioWatch Watch { get; }
         public AtcTransmittingRule Rule { get; }
@@ -59,6 +71,84 @@ public sealed class AtcTransmittingRuleTests
 
         /// <summary>One dequeue pass: the text of the line that may be spoken now, or null.</summary>
         public string? Take() => Core.TakeNext(SpeechContext.Unknown, Now).Next?.Request.Text;
+    }
+
+    // ---- rc.21, DB: no line waits for ATC that the pilot cannot hear ----
+
+    [Fact]
+    public void AtcNotAudible_NoLineWaits_AndThereIsNoWaitToReport()
+    {
+        var rig = new Rig { Audible = new AtcAudibility(false, AtcAudibility.AcpLatch) };
+        rig.AtcTalks(true);
+        rig.At(1).Enqueue("Tech log: one open item.", SpeechPriority.Normal, "techlog");
+        rig.Enqueue("Confirmed.", SpeechPriority.Normal, "checklist");
+
+        Assert.Equal("Confirmed.", rig.Take() is { } first && first == "Tech log: one open item." ? rig.Take() : null);
+        Assert.Empty(rig.Released);
+    }
+
+    [Fact]
+    public void ThePilotSwitchesVhf1OffInTheWait_TheLineIsSpokenAtOnce_AndTheEventSaysWhy()
+    {
+        var rig = new Rig { Audible = new AtcAudibility(true, AtcAudibility.Heard) };
+        rig.AtcTalks(true);
+        rig.At(1).Enqueue("Tech log: one open item.", SpeechPriority.Normal, "techlog");
+        Assert.Null(rig.Take());
+        Assert.Null(rig.At(3).Take());
+
+        rig.Audible = new AtcAudibility(false, AtcAudibility.AcpVolume);
+        Assert.Equal("Tech log: one open item.", rig.At(3.5).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("not-audible", release.Outcome);
+        Assert.False(release.AtcAudible);
+        Assert.Equal(AtcAudibility.AcpVolume, release.AudibleBasis);
+        Assert.Equal(TimeSpan.FromSeconds(2.5), release.Waited);
+    }
+
+    [Fact]
+    public void AtcAudible_TheLineWaitsAsBefore_AndTheEventCarriesTheAnswer()
+    {
+        var rig = new Rig { Audible = new AtcAudibility(true, AtcAudibility.Heard) };
+        rig.AtcTalks(true);
+        rig.At(1).Enqueue("Tech log: one open item.", SpeechPriority.Normal, "techlog");
+        Assert.Null(rig.Take());
+        rig.At(5).AtcTalks(false);
+        Assert.Equal("Tech log: one open item.", rig.At(5.5).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("released", release.Outcome);
+        Assert.True(release.AtcAudible);
+        Assert.Equal(AtcAudibility.Heard, release.AudibleBasis);
+    }
+
+    [Fact]
+    public void TheAudioPanelIsNotRead_WhileTheRadioIsQuiet_OrForALineThatNeverWaits()
+    {
+        var rig = new Rig { Audible = new AtcAudibility(false, AtcAudibility.AcpLatch) };
+        rig.At(1).Enqueue("Tech log: one open item.", SpeechPriority.Normal, "techlog");
+        Assert.Equal("Tech log: one open item.", rig.Take());
+
+        rig.At(10).AtcTalks(true);
+        rig.Enqueue("Minimum.", SpeechPriority.Critical, "minimum");
+        Assert.Equal("Minimum.", rig.Take());
+
+        Assert.Equal(0, rig.AudibleAsked);
+    }
+
+    [Fact]
+    public void AnAudibleCheckThatThrows_NeverDropsTheWait()
+    {
+        var watch = new AtcRadioWatch(NullLogger<AtcRadioWatch>.Instance, new TableSimVars(), () => T0);
+        var rule = new AtcTransmittingRule(
+            () => true,
+            () => new AtcTalk(true, "lvar", AtcRadioState.OtherTraffic, TimeSpan.FromSeconds(4)),
+            audible: () => throw new InvalidOperationException("no audio"));
+        var core = new SpeechArbiterCore([rule]);
+        core.Enqueue(new SpeechRequest("Tech log: one open item.", SpeechPriority.Normal, Tag: "techlog"), T0, default, out _);
+
+        Assert.Null(core.TakeNext(SpeechContext.Unknown, T0).Next);
+        watch.Dispose();
     }
 
     // ---- the three sequences of 2026-12-18 ----

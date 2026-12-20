@@ -27,6 +27,38 @@ public static class SpeechPageRules
         SopOptions.SyncApproachGateNames(sop.ApproachGates);
     }
 
+    /// <summary>The note under "Where the app reads it" (rc.21, DB) when the pilot picked
+    /// VoiceMeeter as a source and the Audio Control settings cannot answer: the text id, or
+    /// null when there is nothing to say. <c>…audibleSource.noBackend</c> = the VoiceMeeter
+    /// backend is not the one in use; <c>…audibleSource.noVhf1</c> = no VoiceMeeter mapping
+    /// names VHF1 of the pilot's panel (or that panel is not active). With the source "both"
+    /// the ACP still answers, and the note says only what the VoiceMeeter part cannot do.</summary>
+    public static string? AtcAudibleSourceNote(SayIntentionsOptions sayIntentions, AudioOptions audio, SpeechOptions speech)
+    {
+        ArgumentNullException.ThrowIfNull(sayIntentions);
+        ArgumentNullException.ThrowIfNull(audio);
+        ArgumentNullException.ThrowIfNull(speech);
+        var source = sayIntentions.AtcAudibleSource?.Trim().ToLowerInvariant();
+        if (!sayIntentions.DoNotWaitWhenAtcNotAudible || source is not ("voicemeeter" or "both"))
+        {
+            return null;
+        }
+
+        if (!audio.Enabled || audio.Backend != AudioBackend.VoiceMeeter)
+        {
+            return "speechSettings.sayIntentions.audibleSource.noBackend";
+        }
+
+        var side = string.Equals(speech.PilotSeat?.Trim(), "right", StringComparison.OrdinalIgnoreCase)
+            ? AcpSide.FirstOfficer
+            : AcpSide.Captain;
+        var named = audio.ActiveAcps.Contains(side)
+            && audio.VoiceMeeterMappings.Any(pair =>
+                Enum.TryParse<AcpSide>(pair.Key, ignoreCase: true, out var acp) && acp == side
+                && pair.Value.Any(mapping => mapping.Channel == AudioChannel.Vhf1));
+        return named ? null : "speechSettings.sayIntentions.audibleSource.noVhf1";
+    }
+
     /// <summary>The FO voice names a provider: that provider must read "configured" (ElevenLabs
     /// and Google need a voice for that), so an empty fallback field takes the same id.</summary>
     public static void FillProviderFallbackFromFoVoice(SpeechOptions speech)

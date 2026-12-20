@@ -85,7 +85,11 @@ public sealed partial class SettingsPagesRenderTests
             PttSource = configured ? "captainSidestick" : "none",
             CommsHandover = { Enabled = configured, HoldingPointToCaptain = !configured },
             FrequencyMonitorEnabled = !configured,
+            // rc.21, DB: the note under the source field shows (no VoiceMeeter backend here).
+            DoNotWaitWhenAtcNotAudible = configured,
+            AtcAudibleSource = configured ? "both" : "acp",
         });
+        Options(services, new AudioOptions());
         Options(services, new AircraftLimitsOptions()); // the wind limits card of the placards page (B4)
         Options(services, new SopOptions { Stabilized = { Enabled = !configured, RequireThrustStabilized = configured }, PlacardAdvisory = { Enabled = !configured }, Monitoring = { FuelCheck = { Enabled = configured }, GrossErrorCheck = { Enabled = configured }, DestinationWeather = { Enabled = configured }, Readbacks = { Enabled = configured } } });
         Options(services, new PersonaOptions { Enabled = configured, StyleAdvisories = !configured });

@@ -232,6 +232,10 @@ public static class SpeechServiceCollectionExtensions
         // "Is ATC talking?" for the speech queue's atc-transmitting rule and the read-back
         // gate (2026-12-19; sayIntentions.waitForAtcBeforeSpeaking, off by default).
         services.AddSingleton<SayIntentions.AtcRadioWatch>();
+        // "Can the pilot hear ATC?" for the three waits (rc.21, DB;
+        // sayIntentions.doNotWaitWhenAtcNotAudible, off by default). The answer is the Audio
+        // project's, through Core.Radios.IAtcAudibilitySource.
+        services.AddSingleton<SayIntentions.AtcAudibleGate>();
         services.AddStartupModule<Taxi.TaxiRouteReadoutService>();
         services.AddVoiceFeature<Taxi.TaxiRouteReadoutService>();
         services.AddSingleton<Briefings.IBriefingEpilogue>(p => p.GetRequiredService<Taxi.TaxiRouteReadoutService>());

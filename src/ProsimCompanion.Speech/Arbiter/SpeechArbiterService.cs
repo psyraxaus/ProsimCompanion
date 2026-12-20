@@ -72,7 +72,8 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
         Recognition.IMicOwnership? mic = null,
         SayIntentions.AtcRadioWatch? atcRadio = null,
         IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null,
-        Cabin.ICabinChime? cabinChime = null)
+        Cabin.ICabinChime? cabinChime = null,
+        SayIntentions.AtcAudibleGate? atcAudible = null)
     {
         _cabinChime = cabinChime;
         ArgumentNullException.ThrowIfNull(options);
@@ -115,7 +116,9 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
                 () => atcRadio?.JudgeTalk() ?? SayIntentions.AtcTalk.Unknown,
                 OnAtcWaitReleased,
                 lastAtcText: () => atcRadio?.LastAtcTextUtc,
-                policy: () => AtcWaitPolicy.From(sayIntentions?.CurrentValue)),
+                policy: () => AtcWaitPolicy.From(sayIntentions?.CurrentValue),
+                // No line waits for ATC that the pilot cannot hear (rc.21, DB; off by default).
+                audible: atcAudible is null ? null : atcAudible.Read),
         ]);
         _store.Update(s => s with { Enabled = options.CurrentValue.Enabled });
         _pump = Task.Run(PumpAsync);
@@ -147,6 +150,9 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             // rc.21, DA: who the radio was busy with, and what kind of line waited.
             radioState = release.RadioState == SayIntentions.AtcRadioState.AtcToUs ? "atcToUs" : "otherTraffic",
             lineKind = SpeechLineKinds.EventName(release.LineKind),
+            // rc.21, DB: could the pilot hear ATC, and how the app knows.
+            atcAudible = release.AtcAudible,
+            audibleBasis = release.AudibleBasis,
         });
     }
 

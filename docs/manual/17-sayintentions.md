@@ -166,6 +166,8 @@ controller.
 | **Wait for ATC to finish before the First Officer speaks** | Off | While ATC talks on COM1, or while you hold the ATC push-to-talk, the lines of the FO, the purser and the ground crew wait. They are spoken, in their order, when ATC has finished. |
 | **Replies and checklist responses don't wait for other traffic** | Off | A reply to you (a checklist response, "Checked", "Disregarded", an answer to a question or a command) waits only when ATC talks to your aircraft, and then 3 seconds at most. What the First Officer says without being asked (advisories, the tech log, the debrief, reminders) waits as before. Needs the setting above. |
 | **Short wait at the start of other traffic** | 1.5 s | With the setting above on: a reply does not start in the first seconds of a new transmission, because it can be a call for you. 0 = no wait. |
+| **Don't wait for ATC when VHF1 is not audible** | Off | When you cannot hear VHF1, no spoken line waits for ATC: the lines of the First Officer, the purser and the ground crew, and the cabin chime. The First Officer's own radio calls still wait for a clear frequency. |
+| **Where the app reads it** | Audio panel (ACP) | **Audio panel (ACP)**: the VHF1 receive button and the VHF1 volume of your audio panel in ProSim (the panel of **Your seat**; the third panel while AUDIO SWITCHING has you on it). **VoiceMeeter**: the mute of the strip or bus that Audio Control binds to VHF1. **Both**: it is sufficient that one of the two says "not audible". |
 
 - **What never waits:** safety and flight-path callouts (for example V1, rotate, positive
   climb, the altitude callouts, minimums, go-around, an engine failure, the ECAM actions).
@@ -178,6 +180,13 @@ controller.
   like other traffic until then. When such a call is longer than the short wait, a reply is
   spoken over it. If that disturbs you, set a longer short wait (5 seconds at most) or
   switch the setting off.
+- **"VHF1 is not audible" is read, not guessed.** Not audible = the VHF1 receive button of
+  your audio panel is off, or its volume is at zero, or (VoiceMeeter) the mapped strip or bus
+  is muted. The app only reads these values. When it cannot read them (ProSim not connected,
+  VoiceMeeter not running), the lines wait as before. The VoiceMeeter source needs the
+  VoiceMeeter backend and a mapping that names VHF1 for your panel (Settings → Audio, Screen
+  & Hardware → Audio Control); the page tells you when that is missing. The app never uses
+  VoiceMeeter to find out if ATC talks.
 - **Read-backs:** SayIntentions shows the text of an ATC message a moment before you hear
   it. With this setting on, the FO waits up to 3 seconds for the controller's voice to start,
   and then until it stops, before the FO reads back.

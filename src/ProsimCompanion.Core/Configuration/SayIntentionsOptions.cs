@@ -82,6 +82,22 @@ public sealed class SayIntentionsOptions : IOptionSection
     [OptionField(FieldKind.Number, "speechSettings.sayIntentions.trafficShortWait", Suffix = "s", Step = "0.1", Min = "0", Max = "5", DependsOn = "Enabled; WaitForAtcBeforeSpeaking; RepliesDoNotWaitForOtherTraffic")]
     public double OtherTrafficShortWaitSeconds { get; set; } = 1.5;
 
+    /// <summary>No spoken line waits for ATC while the pilot cannot hear VHF1 (rc.21, DB):
+    /// the speech queue's wait rule, the wait of the First Officer's advisory lines and the
+    /// cabin chime. "Cannot hear" is read from <see cref="AtcAudibleSource"/>, never
+    /// guessed: with no reading every line waits as before. The First Officer's own radio
+    /// calls still wait for a clear frequency. Off by default.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.notAudibleNoWait", DependsOn = "Enabled")]
+    public bool DoNotWaitWhenAtcNotAudible { get; set; }
+
+    /// <summary>Where "can the pilot hear VHF1?" is read: <c>acp</c> (the VHF1 receive latch
+    /// and volume of the pilot's Audio Control Panel in ProSim, seat from
+    /// <c>speech.pilotSeat</c>), <c>voicemeeter</c> (the mute of the strip or bus that the
+    /// Audio Control mapping binds to VHF1 of that panel, with the VoiceMeeter backend in
+    /// use) or <c>both</c> (one that says "not audible" is enough).</summary>
+    [OptionField(FieldKind.Select, "speechSettings.sayIntentions.audibleSource", Choices = "atcAudibleSource", DependsOn = "Enabled; DoNotWaitWhenAtcNotAudible", Normalize = FieldNormalization.TrimLower)]
+    public string AtcAudibleSource { get; set; } = "acp";
+
     // ---- Wrong-frequency report ----
 
     /// <summary>The FO says once when COM1 has stayed off the frequency SayIntentions ATC

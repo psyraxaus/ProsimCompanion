@@ -27,7 +27,9 @@ public sealed record FoLineGateResult(bool Clear, string? Reason, TimeSpan Waite
 /// takeoff roll, in the landing rollout or below 1,000 ft in the air. The first four are the
 /// rules of the captain's questions since 2026-12-12 (CaptainsQuestionDialogue and
 /// ChecklistFileErrorAnnouncer hold their own copies; those are not changed here). Every
-/// collaborator is optional: one that is absent never holds a line.
+/// collaborator is optional: one that is absent never holds a line. Since rc.21 (DB) the
+/// radio does not hold a line while the pilot cannot hear it
+/// (<c>sayIntentions.doNotWaitWhenAtcNotAudible</c>, off by default).
 /// </summary>
 public sealed class FoLineGate : IDisposable
 {
@@ -42,6 +44,7 @@ public sealed class FoLineGate : IDisposable
     private readonly IFlightPhaseSource? _phase;
     private readonly IFlightDataSource? _flightData;
     private readonly RadioClearGate _radio;
+    private readonly AtcAudibleGate? _atcAudible;
 
     public FoLineGate(
         ILogger<FoLineGate> logger,
@@ -50,9 +53,11 @@ public sealed class FoLineGate : IDisposable
         FoAvailabilityStore? foAvailability = null,
         IFlightPhaseSource? phase = null,
         IFlightDataSource? flightData = null,
-        ISimVars? simVars = null)
+        ISimVars? simVars = null,
+        AtcAudibleGate? atcAudible = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
+        _atcAudible = atcAudible;
         _mic = mic;
         _checklist = checklist;
         _foAvailability = foAvailability;
@@ -86,7 +91,8 @@ public sealed class FoLineGate : IDisposable
         return _checklist?.Busy == true ? new FoLineHold("checklist", false)
             : _mic?.IsBorrowed == true ? new FoLineHold("microphone", false)
             : _foAvailability?.IsAway == true ? new FoLineHold("fo-away", false)
-            : _radio.IsBusy ? new FoLineHold("radio", false)
+            // Not while the pilot cannot hear COM1 (rc.21, DB): asked only with a busy radio.
+            : _radio.IsBusy && _atcAudible?.Read().Audible != false ? new FoLineHold("radio", false)
             : null;
     }
 

@@ -23,6 +23,8 @@ public static class AudioServiceCollectionExtensions
         services.AddSingleton<ProsimNativeAudioGuard>();
         services.AddSingleton<AudioControlService>();
         services.AddSingleton<IAudioControl>(p => p.GetRequiredService<AudioControlService>());
+        // "Can the pilot hear VHF1?" for the speech rules that wait for ATC (rc.21, DB). Read only.
+        services.AddSingleton<Core.Radios.IAtcAudibilitySource, AtcAudibilityService>();
         services.AddHostedService<AudioBootstrapService>();
 
         // Remote mixer (VoicemeeterBridge on other PCs, 2026-10-10; one client per agent since

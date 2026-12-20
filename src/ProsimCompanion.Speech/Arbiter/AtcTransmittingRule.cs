@@ -5,7 +5,8 @@ namespace ProsimCompanion.Speech.Arbiter;
 /// <summary>One line that waited for ATC and was then let go (the <c>speech.atc-wait</c> event).</summary>
 /// <param name="Outcome"><c>released</c> = ATC finished; <c>max-wait</c> = the longest wait
 /// of the line ran out and it was spoken over a busy frequency; <c>short-wait</c> (rc.21) = a
-/// reply waited the short time for other traffic and was then spoken.</param>
+/// reply waited the short time for other traffic and was then spoken; <c>not-audible</c>
+/// (rc.21) = the pilot switched VHF1 off or down in the wait, so the line had no reason to wait.</param>
 /// <param name="Basis">Why it first waited (<c>lvar</c>, <c>settle</c>, <c>rise-window</c>,
 /// <c>text-estimate</c>).</param>
 /// <param name="AtcTextDuringWait">rc.20, CJ: an ATC text for this aircraft arrived in the
@@ -22,7 +23,16 @@ public sealed record AtcWaitRelease(
     string Basis,
     bool AtcTextDuringWait = false,
     SayIntentions.AtcRadioState RadioState = SayIntentions.AtcRadioState.OtherTraffic,
-    SpeechLineKind LineKind = SpeechLineKind.OwnInitiative);
+    SpeechLineKind LineKind = SpeechLineKind.OwnInitiative)
+{
+    /// <summary>rc.21, DB: could the pilot hear ATC when the line was let go? False only with
+    /// the outcome <c>not-audible</c>.</summary>
+    public bool AtcAudible { get; init; } = true;
+
+    /// <summary>rc.21, DB: the basis of <see cref="AtcAudible"/>
+    /// (<see cref="Core.Radios.AtcAudibility.Basis"/>).</summary>
+    public string AudibleBasis { get; init; } = Core.Radios.AtcAudibility.OptionOff;
+}
 
 /// <summary>The two settings of the rule "replies do not wait for other traffic" (rc.21, DA).</summary>
 /// <param name="RepliesSkipOtherTraffic">The option is on. Off = every line that waits, waits
@@ -132,6 +142,7 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
     private readonly Func<bool> _enabled;
     private readonly Func<SayIntentions.AtcTalk> _atcTalking;
     private readonly Func<AtcWaitPolicy>? _policy;
+    private readonly Func<Core.Radios.AtcAudibility>? _audible;
     private readonly Action<AtcWaitRelease>? _released;
     private readonly Func<DateTimeOffset> _clock;
     private readonly Func<DateTimeOffset?>? _lastAtcText;
@@ -145,13 +156,16 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
     /// (<see cref="SayIntentions.AtcRadioWatch.LastAtcTextUtc"/>), for the telemetry only.</param>
     /// <param name="policy">Live settings of "replies do not wait for other traffic"; null =
     /// the rule of before rc.21.</param>
+    /// <param name="audible">Live "can the pilot hear ATC?" accessor
+    /// (<see cref="SayIntentions.AtcAudibleGate.Read"/>, rc.21, DB); null = always audible.</param>
     public AtcTransmittingRule(
         Func<bool> enabled,
         Func<SayIntentions.AtcTalk> atcTalking,
         Action<AtcWaitRelease>? released = null,
         Func<DateTimeOffset>? clock = null,
         Func<DateTimeOffset?>? lastAtcText = null,
-        Func<AtcWaitPolicy>? policy = null)
+        Func<AtcWaitPolicy>? policy = null,
+        Func<Core.Radios.AtcAudibility>? audible = null)
     {
         ArgumentNullException.ThrowIfNull(enabled);
         ArgumentNullException.ThrowIfNull(atcTalking);
@@ -161,6 +175,7 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _lastAtcText = lastAtcText;
         _policy = policy;
+        _audible = audible;
     }
 
     /// <summary>The table of the rule: how long a line of <paramref name="kind"/> waits while
@@ -212,6 +227,19 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
             return SpeechSuppressionVerdict.Allow;
         }
 
+        // ATC talks. A pilot who cannot hear it loses nothing when the line is spoken now
+        // (rc.21, DB). Asked only here: with a quiet radio nothing reads the audio panel.
+        var audible = Audible();
+        if (!audible.Audible)
+        {
+            if (wait is not null)
+            {
+                Release(request, wait, now, "not-audible", audible);
+            }
+
+            return SpeechSuppressionVerdict.Allow;
+        }
+
         var decision = Decide(kind, talk.State, _policy?.Invoke() ?? AtcWaitPolicy.Off);
         var waits = decision.Waits
             && (!decision.OnlyWhileJustStarted || (talk.TransmissionAge is { } age && age < decision.Cap));
@@ -232,6 +260,7 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
             _waits.Add(request, wait);
         }
 
+        wait.Audible = audible;
         if (talk.State == SayIntentions.AtcRadioState.AtcToUs)
         {
             wait.ToUs = true;
@@ -272,7 +301,19 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
         return !ExemptTags.Contains(tag, StringComparer.Ordinal);
     }
 
-    private void Release(SpeechRequest request, Wait wait, DateTimeOffset now, string outcome)
+    private Core.Radios.AtcAudibility Audible()
+    {
+        try
+        {
+            return _audible?.Invoke() ?? Core.Radios.AtcAudibility.Assumed(Core.Radios.AtcAudibility.OptionOff);
+        }
+        catch
+        {
+            return Core.Radios.AtcAudibility.Assumed(Core.Radios.AtcAudibility.Unknown);
+        }
+    }
+
+    private void Release(SpeechRequest request, Wait wait, DateTimeOffset now, string outcome, Core.Radios.AtcAudibility? audible = null)
     {
         if (wait.Reported)
         {
@@ -287,7 +328,11 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
             _released?.Invoke(new AtcWaitRelease(
                 request, now - wait.SinceUtc, outcome, wait.Basis, during,
                 wait.ToUs ? SayIntentions.AtcRadioState.AtcToUs : SayIntentions.AtcRadioState.OtherTraffic,
-                wait.Kind));
+                wait.Kind)
+            {
+                AtcAudible = (audible ?? wait.Audible).Audible,
+                AudibleBasis = (audible ?? wait.Audible).Basis,
+            });
         }
         catch
         {
@@ -303,6 +348,9 @@ public sealed class AtcTransmittingRule : ISpeechSuppressionRule
 
         /// <summary>The radio was busy with a call to this aircraft at some moment of the wait.</summary>
         public bool ToUs { get; set; }
+
+        /// <summary>The last "can the pilot hear ATC?" answer while the line waited.</summary>
+        public Core.Radios.AtcAudibility Audible { get; set; } = Core.Radios.AtcAudibility.Assumed(Core.Radios.AtcAudibility.OptionOff);
         public bool Reported { get; set; }
     }
 }

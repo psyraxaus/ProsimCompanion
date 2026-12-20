@@ -158,6 +158,52 @@ public sealed class SettingsPageRulesTests
         Assert.Equal(string.Join(", ", expected.Select(i => i + 1)), AudioPageRules.OneBasedText(expected));
     }
 
+    // ---- rc.21, DB: the VoiceMeeter source of "is ATC audible?" needs a mapping that names VHF1 ----
+
+    private static AudioOptions VoiceMeeterAudio(string acp, params AudioChannel[] channels) => new()
+    {
+        Enabled = true,
+        Backend = AudioBackend.VoiceMeeter,
+        VoiceMeeterMappings = new()
+        {
+            [acp] = [.. channels.Select((channel, index) => new VoiceMeeterTargetMapping { Channel = channel, StripIndex = index })],
+        },
+    };
+
+    [Theory]
+    [InlineData(false, "voicemeeter")]   // the option is off
+    [InlineData(true, "acp")]            // the audio panel answers: no mapping is needed
+    public void Speech_AtcAudibleSourceNote_SaysNothing_WhenVoiceMeeterIsNotAsked(bool optionOn, string source)
+    {
+        var sayIntentions = new SayIntentionsOptions { DoNotWaitWhenAtcNotAudible = optionOn, AtcAudibleSource = source };
+
+        Assert.Null(SpeechPageRules.AtcAudibleSourceNote(sayIntentions, new AudioOptions(), new SpeechOptions()));
+    }
+
+    [Theory]
+    [InlineData("voicemeeter")]
+    [InlineData("both")]
+    public void Speech_AtcAudibleSourceNote_NamesWhatTheAudioSettingsLack(string source)
+    {
+        var sayIntentions = new SayIntentionsOptions { DoNotWaitWhenAtcNotAudible = true, AtcAudibleSource = source };
+        var left = new SpeechOptions { PilotSeat = "left" };
+        var right = new SpeechOptions { PilotSeat = "right" };
+        const string NoBackend = "speechSettings.sayIntentions.audibleSource.noBackend";
+        const string NoVhf1 = "speechSettings.sayIntentions.audibleSource.noVhf1";
+
+        // Audio Control off, or on with the Windows backend.
+        Assert.Equal(NoBackend, SpeechPageRules.AtcAudibleSourceNote(sayIntentions, new AudioOptions(), left));
+        Assert.Equal(NoBackend, SpeechPageRules.AtcAudibleSourceNote(sayIntentions, new AudioOptions { Enabled = true, Backend = AudioBackend.CoreAudio }, left));
+
+        // The mapping names VHF1 of the captain's panel: good for the left seat only.
+        var captain = VoiceMeeterAudio("Captain", AudioChannel.Vhf2, AudioChannel.Vhf1);
+        Assert.Null(SpeechPageRules.AtcAudibleSourceNote(sayIntentions, captain, left));
+        Assert.Equal(NoVhf1, SpeechPageRules.AtcAudibleSourceNote(sayIntentions, captain, right));
+
+        // A mapping with no VHF1.
+        Assert.Equal(NoVhf1, SpeechPageRules.AtcAudibleSourceNote(sayIntentions, VoiceMeeterAudio("Captain", AudioChannel.Vhf2), left));
+    }
+
     [Fact]
     public void Setup_NormalizeMac_RemovesSeparatorsAndSpaces()
         => Assert.Equal("AABBCCDDEEFF", SetupPageRules.NormalizeMac(" AA:BB-CC DD:EE:FF "));

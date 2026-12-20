@@ -64,6 +64,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<CabinChime> _logger;
     private readonly SayIntentions.AtcRadioWatch? _atcRadio;
+    private readonly SayIntentions.AtcAudibleGate? _atcAudible;
     private readonly IOptionsMonitor<SayIntentionsOptions>? _sayIntentions;
     private readonly object _gate = new();
     private IDataRefSubscription<int>[]? _sounds;
@@ -82,8 +83,10 @@ public sealed class CabinChime : ICabinChime, IDisposable
         ILogger<CabinChime> logger,
         SayIntentions.AtcRadioWatch? atcRadio = null,
         IOptionsMonitor<SayIntentionsOptions>? sayIntentions = null,
-        ConnectionStatusStore? connections = null)
+        ConnectionStatusStore? connections = null,
+        SayIntentions.AtcAudibleGate? atcAudible = null)
     {
+        _atcAudible = atcAudible;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(playback);
         ArgumentNullException.ThrowIfNull(dataRefs);
@@ -196,7 +199,8 @@ public sealed class CabinChime : ICabinChime, IDisposable
                 && _sayIntentions?.CurrentValue is { Enabled: true, WaitForAtcBeforeSpeaking: true }
                 && _atcRadio.Judge().Hold);
         var waited = TimeSpan.Zero;
-        while (talking() && waited < AtcTransmittingRule.MaxDefer)
+        // Not while the pilot cannot hear ATC (rc.21, DB): asked only while ATC talks.
+        while (talking() && _atcAudible?.Read().Audible != false && waited < AtcTransmittingRule.MaxDefer)
         {
             await Delay(AtcPoll, cancellationToken).ConfigureAwait(false);
             waited += AtcPoll;

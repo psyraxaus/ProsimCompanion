@@ -590,6 +590,8 @@ Available from **1.0.0-rc.20**.
 | **Wait for ATC to finish before the First Officer speaks** | First Officer Works the Radios | off |  | While ATC talks on COM1, the First Officer and the crew wait with what they have to say. |
 | **Replies and checklist responses don't wait for other traffic** | First Officer Works the Radios | off |  | A reply to you (a checklist response, 'Checked', 'Disregarded', an answer) waits only when ATC talks to your aircraft, 3 seconds at most. |
 | **Short wait at the start of other traffic** | First Officer Works the Radios | `1.5` s |  | A reply does not start in the first seconds of a new transmission: it can be a call for you. 0 = no wait. |
+| **Don't wait for ATC when VHF1 is not audible** | First Officer Works the Radios | off |  | When you cannot hear VHF1, no spoken line waits for ATC. |
+| **Where the app reads it** | First Officer Works the Radios | `acp` |  | Audio panel = the VHF1 button and volume of your audio panel in ProSim. VoiceMeeter = the mute of the strip or bus that Audio Control binds to VHF1. |
 
 ### Radio & ATC → Weather
 

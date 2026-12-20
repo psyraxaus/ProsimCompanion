@@ -7958,6 +7958,34 @@
         "Owner check: did a checklist response or 'Checked' / 'Disregarded' come at once while other aircraft talked? Did a reply talk over a call to you?"
       ],
       "notes": "Commit DA (rc.21; option sayIntentions.repliesDoNotWaitForOtherTraffic, off by default, and sayIntentions.otherTrafficShortWaitSeconds 1.5, 0 to 5; unverified live). Flight of 2026-12-19 (ESSA-EFHK): 33 'speech.atc-wait', 136 s in all, 30 with atcTextDuringWait false; tag 'checklist' 15 times (average 4.3 s, largest 10.2 s), 'fo.disregard' 7.7 s, 'fo.baro' up to 9.2 s. Names confirmed in code: 'speech.atc-wait' in SpeechArbiterService.OnAtcWaitReleased (priority, tag, text, waitedMs, outcome, basis, atcTextDuringWait, radioState, lineKind). SpeechLineKind (Reply, SafetyCallout, OwnInitiative) from SpeechLineKinds.Of: what never waits first (AtcTransmittingRule.Holds), then SpeechRequest.Kind, then the tag (ReplyTags, prefix 'checklist.'); 'techlog', 'debrief', 'day', the advisories and untagged lines are OwnInitiative; 'wind.limits' is OwnInitiative for the advisory and the answer (one tag). AtcTransmittingRule.Decide is the table: SafetyCallout never; Reply with the option on: atcToUs 3 s (ReplyCap), otherTraffic only while the transmission is younger than the short wait; everything else 20 s. Radio state in AtcRadioWatch.JudgeTalk: atcToUs when an ATC text arrived while the radio was busy, when a text was ahead of its audio (3 s), when the transmission started within 8 s (AtcTalkJudge.OwnExchangeWindow) after L:SIAI_RADIO_PTT fell or after a sayAs of the First Officer (NoteOwnTransmission in FoRadiosService.TransmitAsync and SayIntentionsService.SayAsAsync), or while L:SIAI_RADIO_PTT reads 1. A text that arrives after its audio ended does not mark the next transmission. Owner decisions (T0, 2026-12-20): the short wait is the default with the option on, 0 = no wait; the limit is in the hint and in manual chapter 17. Not gated by the new option: SpeechArbiterCore.ReadmitDeferred puts a Reply that was deferred (by any rule) at the front of its priority queue, in the replies' own order; SpeechArbiterService.DeferPoll is 100 ms (was 500). Not changed: FoLineGate and the cabin chime (their own radio waits), RadioClearGate. Tests: AtcTransmittingRuleTests (the table, the kinds, the sequences, the limit), SpeechArbiterCoreTests.TakeNext_RepliesThatWereDeferred_GoBackToTheFront_InTheirOwnOrder."
+    },
+    {
+      "id": "atc-not-audible-no-wait-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "speech.atc-wait",
+        "fields": [
+          "outcome",
+          "atcAudible",
+          "audibleBasis"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Only with sayIntentions.waitForAtcBeforeSpeaking on. No 'speech.atc-wait': report 'not exercised'.",
+        "assert-present: every 'speech.atc-wait' has 'atcAudible' and 'audibleBasis'. With sayIntentions.doNotWaitWhenAtcNotAudible off (default): every 'audibleBasis' is 'option-off', 'atcAudible' is true, and there is no 'speech.atc-audible' event and no outcome 'not-audible'.",
+        "With it on: list each 'speech.atc-audible' {atcAudible, audibleBasis, source} with its UTC time. Between an event with atcAudible false and the next with atcAudible true: assert-absent a 'speech.atc-wait' with an outcome other than 'not-audible', assert-absent a 'speech.deferred' with reason 'atc-transmitting' that is older than 0.5 s when its line is spoken, and assert-absent a 'cabin.chime' with 'atcWaitedMs' above 500.",
+        "With it on and no 'speech.atc-audible' in the session: the pilot heard VHF1 for the whole flight, or the reading was not known. Report the 'audibleBasis' values of the 'speech.atc-wait' events: 'unknown' on every one = the app could not read the source (source 'voicemeeter' with no VHF1 mapping, or ProSim gave no value).",
+        "assert-absent: an 'audibleBasis' of 'voicemeeter-mute' with source 'acp', or of 'acp-latch' / 'acp-volume' with source 'voicemeeter'.",
+        "Owner check: switch the VHF1 receive button off (or turn the VHF1 volume to zero) while other aircraft talk, then run a checklist. Did the First Officer answer at once? Switch it on again. Did the lines wait for ATC again?"
+      ],
+      "notes": "Commit DB (rc.21; options sayIntentions.doNotWaitWhenAtcNotAudible, off by default, and sayIntentions.atcAudibleSource 'acp' | 'voicemeeter' | 'both'; unverified live). Core.Radios.IAtcAudibilitySource, implemented by Audio.AtcAudibilityService (AcpChannelFeed.Read: the VHF1 latch and volume of the panel of speech.pilotSeat, ACP3 while S_AUDIO_SWITCHING has that pilot swapped; VoiceMeeterRemote.GetMute of the strip or bus bound to VHF1 in AudioStatusStore, only with the VoiceMeeter backend). Read only. Speech.SayIntentions.AtcAudibleGate is asked by AtcTransmittingRule, FoLineGate.Hold and CabinChime.WaitForAtcAsync, and only while ATC talks. Event 'speech.atc-audible' confirmed in AtcAudibleGate.Note (atcAudible, audibleBasis, source); fields atcAudible and audibleBasis of 'speech.atc-wait' confirmed in SpeechArbiterService.OnAtcWaitReleased. Not changed: RadioClearGate for the First Officer's own radio calls. Owner rule kept: 'ATC is talking' comes from the SayIntentions L:vars and ATC text only. Tests: AcpChannelFeedTests (Read, PanelInUse, Audible_*), AtcAudibleGateTests, AtcTransmittingRuleTests (AtcNotAudible_*, ThePilotSwitchesVhf1Off*), SettingsPageRulesTests (Speech_AtcAudibleSourceNote_*)."
     }
   ]
 }

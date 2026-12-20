@@ -16,6 +16,12 @@ public interface IAcpVolumeSink
     void OnMute(AcpSide acp, AudioChannel channel, bool muted);
 }
 
+/// <summary>One channel of one panel as ProSim has it now.</summary>
+/// <param name="Volume">The raw knob value; null = not known.</param>
+/// <param name="Receiving">The receive latch: true = the channel is received, false = the
+/// latch is off; null = not known, or the dial has no latch.</param>
+public readonly record struct AcpChannelReading(double? Volume, bool? Receiving);
+
 /// <summary>
 /// The single ACP source model both backends consume: subscribes the knob analog and REC latch
 /// for each bound (ACP, channel) key at the 250 ms tier (the predecessors' proven cadence) and
@@ -40,6 +46,9 @@ public sealed class AcpChannelFeed : IDisposable
     private readonly IDataRefSubscription<int> _audioSwitching;
 
     private readonly List<ChannelBinding> _bindings = [];
+
+    // rc.21, DB: values that are read and never sent to a backend. Not part of Bind / Unbind.
+    private readonly Dictionary<(AcpSide Acp, AudioChannel Channel), ChannelBinding> _watched = [];
     private IAcpVolumeSink? _sink;
     private AcpPowerInputs _lastPower = AcpPowerInputs.Unknown;
 
@@ -140,6 +149,52 @@ public sealed class AcpChannelFeed : IDisposable
         }
     }
 
+    /// <summary>The knob and the receive latch of one channel as ProSim has them now (rc.21,
+    /// DB: "can the pilot hear VHF1?"). Read only, and apart from the backend's bindings: the
+    /// two datarefs are subscribed on the first call and stay until the feed is disposed, so
+    /// a channel with no mapping can be read. Panel power is not applied.</summary>
+    public AcpChannelReading Read(AcpSide acp, AudioChannel channel)
+    {
+        if (!channel.ExistsOn(acp))
+        {
+            return default;
+        }
+
+        lock (_gate)
+        {
+            if (!_watched.TryGetValue((acp, channel), out var watched))
+            {
+                watched = new ChannelBinding(
+                    acp,
+                    channel,
+                    _prosim.Subscribe(AcpDataRefCatalog.VolumeRef(acp, channel)),
+                    channel.HasRecLatch()
+                        ? _prosim.Subscribe(AcpDataRefCatalog.LatchRef(acp, channel))
+                        : null);
+                _watched[(acp, channel)] = watched;
+            }
+
+            // Unknown stays unknown: a value that never arrived, or one from before ProSim dropped.
+            double? volume = Known(watched.Volume) ? watched.Volume.Value : null;
+            // Latch: 0 = pushed in (not received), 1 = received.
+            bool? receiving = watched.Latch is { } latch && Known(latch) ? latch.Value != 0 : null;
+            return new AcpChannelReading(volume, receiving);
+        }
+    }
+
+    /// <summary>The panel a pilot's headset is on now: the pilot's own, or the observer's
+    /// (ACP3) while the AUDIO SWITCHING selector has that pilot swapped onto it
+    /// (0 = CAPT 3, 2 = F/O 3; an unread selector is NORM).</summary>
+    public AcpSide PanelInUse(AcpSide seat) => (seat, _audioSwitching.Value) switch
+    {
+        (AcpSide.Captain, 0) => AcpSide.Observer,
+        (AcpSide.FirstOfficer, 2) => AcpSide.Observer,
+        _ => seat,
+    };
+
+    private static bool Known(IDataRefSubscription subscription)
+        => subscription.RawValue is not null && !subscription.IsStale;
+
     public void Unbind()
     {
         lock (_gate)
@@ -152,6 +207,17 @@ public sealed class AcpChannelFeed : IDisposable
     {
         _optionsChange?.Dispose();
         Unbind();
+        lock (_gate)
+        {
+            foreach (var watched in _watched.Values)
+            {
+                watched.Volume.Dispose();
+                watched.Latch?.Dispose();
+            }
+
+            _watched.Clear();
+        }
+
         _acEss.ValueChanged -= OnPowerRefChanged;
         _dcEss.ValueChanged -= OnPowerRefChanged;
         _dc1.ValueChanged -= OnPowerRefChanged;

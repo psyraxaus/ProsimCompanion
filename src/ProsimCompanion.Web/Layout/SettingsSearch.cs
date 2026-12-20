@@ -109,6 +109,8 @@ public static class SettingsSearch
         ["speechSettings.sayIntentions.waitForAtc"] = "foRadios",
         ["speechSettings.sayIntentions.repliesSkipTraffic"] = "foRadios",
         ["speechSettings.sayIntentions.trafficShortWait"] = "foRadios",
+        ["speechSettings.sayIntentions.notAudibleNoWait"] = "foRadios",
+        ["speechSettings.sayIntentions.audibleSource"] = "foRadios",
         ["speechSettings.sayIntentions.weather"] = "weather",
         ["speechSettings.callouts.placards"] = "placards",
         ["speechSettings.callouts.gear"] = "placards",

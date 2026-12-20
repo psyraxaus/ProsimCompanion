@@ -983,6 +983,18 @@
         "hint": "Eine Antwort beginnt nicht in den ersten Sekunden eines neuen Funkspruchs: Der Funkspruch kann für dich sein. 0 = keine Wartezeit.",
         "more": "Grenze: Ein Ruf von ATC, den du nicht angefordert hast, sieht wie fremder Funkverkehr aus, bis SayIntentions den Text liefert. Ist so ein Ruf länger als diese Zeit, wird die Antwort darüber gesprochen."
       },
+      "notAudibleNoWait": {
+        "label": "Nicht auf ATC warten, wenn VHF1 nicht hörbar ist",
+        "hint": "Wenn du VHF1 nicht hören kannst, wartet keine gesprochene Zeile auf ATC.",
+        "more": "Nicht hörbar = die VHF1-Empfangstaste an deinem Audio-Panel ist aus, oder ihre Lautstärke steht auf null, oder der VoiceMeeter-Strip ist stumm (siehe nächstes Feld). Die App liest diese Werte nur und ändert nichts. Kann sie die Werte nicht lesen, warten die Zeilen wie bisher. Die eigenen Funksprüche des First Officer warten weiter auf eine freie Frequenz. Standard: aus."
+      },
+      "audibleSource": {
+        "label": "Wo die App es liest",
+        "hint": "Audio-Panel = die VHF1-Taste und -Lautstärke deines Audio-Panels in ProSim. VoiceMeeter = die Stummschaltung des Strips oder Busses, den die Audiosteuerung an VHF1 bindet.",
+        "more": "Dein Audio-Panel ist das deines Sitzes (Einstellung „Dein Sitz“). VoiceMeeter braucht das VoiceMeeter-Backend und eine Zuordnung, die VHF1 für dieses Panel nennt (Einstellungen → Audio, Bildschirm & Hardware → Audiosteuerung). Beide = es genügt, wenn eine der beiden Quellen „nicht hörbar“ meldet.",
+        "noBackend": "VoiceMeeter kann nicht antworten: Die Audiosteuerung nutzt das VoiceMeeter-Backend nicht.",
+        "noVhf1": "VoiceMeeter kann nicht antworten: Keine VoiceMeeter-Zuordnung nennt VHF1 für dein Audio-Panel. Füge VHF1 in Einstellungen → Audio, Bildschirm & Hardware → Audiosteuerung hinzu oder wähle hier das Audio-Panel."
+      },
       "autoTune": {
         "label": "Frequenz automatisch rasten",
         "hint": "Die passende Station vor dem Senden rasten."
@@ -1853,6 +1865,11 @@
         "off": "Aus",
         "confirm": "Erst bestätigen (meinten Sie …?)",
         "auto": "Sofort handeln"
+      },
+      "atcAudibleSource": {
+        "acp": "Audio-Panel (ACP)",
+        "voicemeeter": "VoiceMeeter",
+        "both": "Beide"
       },
       "apiKeySource": {
         "auto": "Auto (aus flight.json)",

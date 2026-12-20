@@ -983,6 +983,18 @@
         "hint": "A reply does not start in the first seconds of a new transmission: it can be a call for you. 0 = no wait.",
         "more": "Limit: a call from ATC that you did not ask for looks like other traffic until SayIntentions gives its text. When such a call is longer than this time, the reply is spoken over it."
       },
+      "notAudibleNoWait": {
+        "label": "Don't wait for ATC when VHF1 is not audible",
+        "hint": "When you cannot hear VHF1, no spoken line waits for ATC.",
+        "more": "Not audible = the VHF1 receive button on your audio panel is off, or its volume is at zero, or the VoiceMeeter strip is muted (see the next field). The app only reads these values and changes nothing. When it cannot read them, the lines wait as before. The First Officer's own radio calls still wait for a clear frequency. Off by default."
+      },
+      "audibleSource": {
+        "label": "Where the app reads it",
+        "hint": "Audio panel = the VHF1 button and volume of your audio panel in ProSim. VoiceMeeter = the mute of the strip or bus that Audio Control binds to VHF1.",
+        "more": "Your audio panel is the one of your seat (setting 'Your seat'). VoiceMeeter needs the VoiceMeeter backend and a mapping that names VHF1 for that panel (Settings → Audio, Screen & Hardware → Audio Control). Both = it is sufficient that one of the two says 'not audible'.",
+        "noBackend": "VoiceMeeter cannot answer: Audio Control does not use the VoiceMeeter backend.",
+        "noVhf1": "VoiceMeeter cannot answer: no VoiceMeeter mapping names VHF1 for your audio panel. Add VHF1 in Settings → Audio, Screen & Hardware → Audio Control, or select the audio panel here."
+      },
       "autoTune": {
         "label": "Auto-tune frequency",
         "hint": "Tune the matched station before transmitting."
@@ -1853,6 +1865,11 @@
         "off": "Off",
         "confirm": "Confirm first (did you mean …?)",
         "auto": "Act at once"
+      },
+      "atcAudibleSource": {
+        "acp": "Audio panel (ACP)",
+        "voicemeeter": "VoiceMeeter",
+        "both": "Both"
       },
       "apiKeySource": {
         "auto": "Auto (from flight.json)",

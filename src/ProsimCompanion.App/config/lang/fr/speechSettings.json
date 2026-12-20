@@ -983,6 +983,18 @@
         "hint": "Une réponse ne commence pas dans les premières secondes d'une nouvelle émission : ce peut être un appel pour toi. 0 = pas d'attente.",
         "more": "Limite : un appel de l'ATC que tu n'as pas demandé ressemble à un autre trafic jusqu'à ce que SayIntentions donne son texte. Si cet appel dure plus que ce temps, la réponse est dite par-dessus."
       },
+      "notAudibleNoWait": {
+        "label": "Ne pas attendre l'ATC quand VHF1 n'est pas audible",
+        "hint": "Quand tu ne peux pas entendre VHF1, aucune phrase parlée n'attend l'ATC.",
+        "more": "Pas audible = le bouton de réception VHF1 de ton panneau audio est éteint, ou son volume est à zéro, ou la tranche VoiceMeeter est coupée (voir le champ suivant). L'application lit seulement ces valeurs et ne change rien. Si elle ne peut pas les lire, les phrases attendent comme avant. Les appels radio du First Officer attendent toujours une fréquence libre. Désactivé par défaut."
+      },
+      "audibleSource": {
+        "label": "Où l'application le lit",
+        "hint": "Panneau audio = le bouton et le volume VHF1 de ton panneau audio dans ProSim. VoiceMeeter = la coupure de la tranche ou du bus que Contrôle audio lie à VHF1.",
+        "more": "Ton panneau audio est celui de ton siège (réglage « Ton siège »). VoiceMeeter a besoin du backend VoiceMeeter et d'une affectation qui nomme VHF1 pour ce panneau (Réglages → Audio, écran et matériel → Contrôle audio). Les deux = il suffit que l'une des deux sources dise « pas audible ».",
+        "noBackend": "VoiceMeeter ne peut pas répondre : Contrôle audio n'utilise pas le backend VoiceMeeter.",
+        "noVhf1": "VoiceMeeter ne peut pas répondre : aucune affectation VoiceMeeter ne nomme VHF1 pour ton panneau audio. Ajoute VHF1 dans Réglages → Audio, écran et matériel → Contrôle audio ou sélectionne ici le panneau audio."
+      },
       "autoTune": {
         "label": "Afficher la fréquence automatiquement",
         "hint": "Afficher la station correspondante avant d'émettre."
@@ -1853,6 +1865,11 @@
         "off": "Désactivé",
         "confirm": "Confirmer d’abord (vous vouliez dire… ?)",
         "auto": "Agir aussitôt"
+      },
+      "atcAudibleSource": {
+        "acp": "Panneau audio (ACP)",
+        "voicemeeter": "VoiceMeeter",
+        "both": "Les deux"
       },
       "apiKeySource": {
         "auto": "Auto (depuis flight.json)",

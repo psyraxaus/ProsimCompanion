@@ -11,6 +11,7 @@
 @inject IOptionsMonitor<CabinOptions> CabinMonitor
 @inject IOptionsMonitor<AccentOptions> AccentsMonitor
 @inject IOptionsMonitor<SayIntentionsOptions> SayIntentionsMonitor
+@inject IOptionsMonitor<AudioOptions> AudioMonitor
 @inject IOptionsMonitor<SopOptions> SopMonitor
 @inject IOptionsMonitor<AircraftLimitsOptions> AircraftLimitsMonitor
 @inject IOptionsMonitor<PersonaOptions> PersonaMonitor
@@ -655,6 +656,13 @@
         <OptionField Draft="_sayIntentions" For="o => o.WaitForAtcBeforeSpeaking" />
         <OptionField Draft="_sayIntentions" For="o => o.RepliesDoNotWaitForOtherTraffic" />
         <OptionField Draft="_sayIntentions" For="o => o.OtherTrafficShortWaitSeconds" />
+        <OptionField Draft="_sayIntentions" For="o => o.DoNotWaitWhenAtcNotAudible" />
+        <OptionField Draft="_sayIntentions" For="o => o.AtcAudibleSource" />
+        @* The VoiceMeeter source needs a mapping that names VHF1 of the pilot's panel (rc.21, DB). *@
+        @if (SpeechPageRules.AtcAudibleSourceNote(_sayIntentions.Value, AudioMonitor.CurrentValue, _speech.Value) is { } audibleNote)
+        {
+            <div class="field-hint model-off" role="status">@T[audibleNote]</div>
+        }
         <AdvancedFields>
             <OptionField Draft="_sayIntentions" For="o => o.FoRadios.PollSeconds" />
             <OptionField Draft="_sayIntentions" For="o => o.FoRadios.CheckInDelaySeconds" />

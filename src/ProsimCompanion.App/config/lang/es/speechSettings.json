@@ -983,6 +983,18 @@
         "hint": "Una respuesta no empieza en los primeros segundos de una transmisión nueva: puede ser una llamada para ti. 0 = sin espera.",
         "more": "Límite: una llamada de ATC que no has pedido parece otro tráfico hasta que SayIntentions da su texto. Si esa llamada dura más que este tiempo, la respuesta se dice encima."
       },
+      "notAudibleNoWait": {
+        "label": "No esperar a ATC cuando VHF1 no se oye",
+        "hint": "Cuando no puedes oír VHF1, ninguna frase hablada espera a ATC.",
+        "more": "No se oye = el botón de recepción de VHF1 de tu panel de audio está apagado, o su volumen está a cero, o el strip de VoiceMeeter está silenciado (ver el campo siguiente). La aplicación solo lee estos valores y no cambia nada. Si no puede leerlos, las frases esperan como antes. Las llamadas de radio del First Officer siguen esperando una frecuencia libre. Desactivado por defecto."
+      },
+      "audibleSource": {
+        "label": "Dónde lo lee la aplicación",
+        "hint": "Panel de audio = el botón y el volumen de VHF1 de tu panel de audio en ProSim. VoiceMeeter = el silencio del strip o bus que Control de audio asigna a VHF1.",
+        "more": "Tu panel de audio es el de tu asiento (ajuste «Tu asiento»). VoiceMeeter necesita el backend VoiceMeeter y una asignación que nombre VHF1 para ese panel (Ajustes → Audio, pantalla y hardware → Control de audio). Ambos = basta con que uno de los dos diga «no se oye».",
+        "noBackend": "VoiceMeeter no puede responder: Control de audio no usa el backend VoiceMeeter.",
+        "noVhf1": "VoiceMeeter no puede responder: ninguna asignación de VoiceMeeter nombra VHF1 para tu panel de audio. Añade VHF1 en Ajustes → Audio, pantalla y hardware → Control de audio o selecciona aquí el panel de audio."
+      },
       "autoTune": {
         "label": "Sintonizar la frecuencia automáticamente",
         "hint": "Sintonizar la estación correspondiente antes de transmitir."
@@ -1853,6 +1865,11 @@
         "off": "Apagado",
         "confirm": "Confirmar primero (¿quiso decir…?)",
         "auto": "Actuar al momento"
+      },
+      "atcAudibleSource": {
+        "acp": "Panel de audio (ACP)",
+        "voicemeeter": "VoiceMeeter",
+        "both": "Ambos"
       },
       "apiKeySource": {
         "auto": "Auto (desde flight.json)",
