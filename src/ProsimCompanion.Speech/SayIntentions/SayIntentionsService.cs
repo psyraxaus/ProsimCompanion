@@ -78,6 +78,12 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
     private readonly StepClimbStore? _stepClimb; // {stepLevel} for "request climb" (issue #189)
     private readonly Core.Airports.Taxi.TaxiRouteStore? _taxiRoutes; // the route for the other pillars (2026-12-13)
     private readonly RadioClearGate _radioGate;
+    private readonly Com1TransmitGate _transmitGate;
+
+    /// <summary>The COM1 transmit gate of this service; the composition test asks that the two
+    /// services that transmit have the same one (rc.21, DO).</summary>
+    internal Com1TransmitGate TransmitGate => _transmitGate;
+
     private readonly AtcRadioWatch? _atcRadio;
     private readonly CommsHandoverCore _handover = new();
     private readonly RunwayLookupCache _runwayCache = new();
@@ -142,9 +148,12 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         StepClimbStore? stepClimb = null,
         FoRadiosService? foRadios = null,
         Core.Airports.Taxi.TaxiRouteStore? taxiRoutes = null,
-        AtcRadioWatch? atcRadio = null)
+        AtcRadioWatch? atcRadio = null,
+        Com1TransmitGate? transmitGate = null)
     {
         _atcRadio = atcRadio;
+        // The shared gate of the composition; with none (a test), a gate of its own.
+        _transmitGate = transmitGate ?? new Com1TransmitGate();
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(eventLog);
@@ -429,6 +438,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
     private async Task TransmitRequestAsync(
         AtcRequestDefinition request, FlightContext flight, SayIntentionsOptions options)
     {
+        Com1TransmitGate.Lease? com1 = null;
         try
         {
             var apiKey = ResolveApiKey(flight, options);
@@ -440,6 +450,9 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
                 return;
             }
 
+            // One transmission on COM1 at a time, shared with the FO's read-backs and
+            // check-ins (rc.21, DO): the tune, the wait, the voice and sayAs are one unit.
+            com1 = await _transmitGate.EnterAsync("request").ConfigureAwait(false);
             if (options.AutoTuneFrequency && request.CommType.Length > 0)
             {
                 await TryAutoTuneAsync(apiKey, flight, request.CommType).ConfigureAwait(false);
@@ -466,6 +479,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             }
 
             await SayAsAsync(apiKey, message).ConfigureAwait(false);
+            com1.Dispose();
             try
             {
                 RequestTransmitted?.Invoke(request);
@@ -515,6 +529,10 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             _logger.LogWarning(ex, "SayIntentions request failed");
             _ = _arbiter.SpeakAsync(
                 "The SayIntentions request failed — see the log.", SpeechPriority.Normal);
+        }
+        finally
+        {
+            com1?.Dispose(); // nothing when it was given back already
         }
     }
 
@@ -936,7 +954,8 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             await SetVarAsync(apiKey, "SIAI_COPILOT", decision.Owner == CommsOwner.Copilot ? "1" : "0").ConfigureAwait(false);
             if (decision.Trigger == "holding-point" && handover.TuneTowerAtHoldingPoint)
             {
-                await TuneTowerAsync(apiKey, flight).ConfigureAwait(false);
+                // Not while a transmission is on COM1 (rc.21, DO).
+                await _transmitGate.RunAsync("tune-tower", () => TuneTowerAsync(apiKey, flight)).ConfigureAwait(false);
             }
 
             if (!string.IsNullOrWhiteSpace(line))
@@ -1066,9 +1085,12 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
             }
 
             await SetVarAsync(apiKey, "SIAI_COPILOT", "0").ConfigureAwait(false);
-            await TryAutoTuneAsync(apiKey, flight, "TOWER").ConfigureAwait(false);
-            await _radioGate.WaitForClearAsync().ConfigureAwait(false);
-            await SayAsAsync(apiKey, AtcRequestTemplate.Fill("Contact tower, {callsign}", Values(flight).Values)).ConfigureAwait(false);
+            await _transmitGate.RunAsync("departure-gate", async () =>
+            {
+                await TryAutoTuneAsync(apiKey, flight, "TOWER").ConfigureAwait(false);
+                await _radioGate.WaitForClearAsync().ConfigureAwait(false);
+                await SayAsAsync(apiKey, AtcRequestTemplate.Fill("Contact tower, {callsign}", Values(flight).Values)).ConfigureAwait(false);
+            }).ConfigureAwait(false);
             _eventLog.Record("sayintentions.departureGate", new { });
             await _arbiter.EnqueueAsync(new SpeechRequest(
                 "Comms are ours — call the takeoff request when ready.", SpeechPriority.Normal,

@@ -30,6 +30,16 @@
   auto-creates an unknown L:var as 0, so a SayIntentions that never writes them degrades to
   the fixed 400 ms settle. Each `sayintentions.request` event carries `radioWaitMs` and
   `radioBusyAtTx`.
+- One transmission on COM1 at a time (rc.21, `Com1TransmitGate`, a singleton): the requests of
+  `SayIntentionsService` and the read-backs and check-ins of `FoRadiosService` take the same
+  lock. One hold is one transmission (its tune, the radio-clear wait, the First Officer's voice,
+  `sayAs`); a tune that stands alone takes it for the tune only. `setVar` is not in it. A wait of
+  250 ms or more is one log line: `COM1 transmit: '<second>' waited <n> ms for '<first>' to end`.
+  Hold it for one transmission only - a lock held through the waits of a hand-off made each
+  later read-back wait for up to ~64 s (review 2026-11-05). Safety net: a wait is 60 s at most;
+  then the holder is taken as stuck, one WARN line names it (`… '<first>' did not end - the gate
+  is taken from it and '<second>' transmits`), the caller transmits, and the late release of the
+  stuck holder does nothing. The `sayAs` / `setVar` HTTP clients have a 10 s timeout.
 - Optional frequency auto-tune from `getWX` comms data — always standby-then-swap, never write the
   active frequency directly.
 

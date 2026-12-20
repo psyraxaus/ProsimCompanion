@@ -8275,6 +8275,24 @@
         "Discard after an edit: the bar goes away and does not come back."
       ],
       "notes": "Commit DM (rc.21; rc.20 release check R2, seen with a demo settings file; unverified live). LEAD (a draft normalised on load): confirmed. AudioSettings.OnInitialized ran AudioPageRules.NormalizeVoiceMeeterAcpNames on the draft after OptionsDraft took its baseline, so each name that the rule changes or drops made the draft dirty. It is the only page that changed a draft while it opened. Fix: OptionsDraft<T>(current, afterLoad) applies the rule in the load (the open and each Reload) and takes the baseline after it; SettingsPageBase.Draft(monitor, afterLoad). Guards: SettingsPageOpenNotDirtyRc21Tests (a draft of each option section is not dirty on open; no page source changes a draft in OnInitialized / OnParametersSet). The demo file itself was not at hand: that its names were the cause is the conclusion from the code, not a reproduction. Runtime check (owner, 2026-12-20): the one runtime reader of audio.voiceMeeterMappings is AudioControlService.ResolveVoiceMeeterSets; its name rule is now VoiceMeeterMappingValidator.MappingsFor (no regard to the case, the first name that is the ACP wins) and UnknownNames (a name that is no ACP: its mappings are not bound, one WARN line for each bind - before there was no line); tests VoiceMeeterMappingNamesRc21Tests. SpeechPageRules reads the names with no regard to the case too. AcpChannelFeed does not read the dictionary."
+    },
+    {
+      "id": "com1-transmit-serialised-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "sources": [
+        "log",
+        "session",
+        "human"
+      ],
+      "checks": [
+        "log: a line \"COM1 transmit: '<second>' waited <n> ms for '<first>' to end\" (names: request, read-back, check-in, departure-gate, tune-tower, handoff-tune) shows that the gate held a transmission back. No such line on a flight is not a failure: the two did not come at the same time (a wait below 250 ms is not written).",
+        "session: for a 'sayintentions.request' and a 'sayintentions.readback' / 'sayintentions.checkin' that are a few seconds apart, the First Officer spoke them one after the other (the owner hears it; the events are written after each sayAs), and SayIntentions answers them in the spoken order.",
+        "human: make a voice ATC request at the moment that ATC gives an instruction. The First Officer reads the instruction back and then makes the request (or the other order), never the two mixed.",
+        "human: with 'FO works the radios' and 'tune on hand-off' on, a hand-off during a request: COM1 does not change before the request is sent."
+      ],
+      "notes": "Commit DO (rc.21; architecture review 2026-12-20; unverified live). LEAD (the two services transmit with no shared lock): confirmed. FoRadiosService had a lock of its own for its read-backs and check-ins; SayIntentionsService had none. New Com1TransmitGate (a singleton of the composition) is given to the two services. One hold is one transmission: the tune that comes with it, the wait for a quiet frequency, the First Officer's voice and sayAs. The two tunes that stand alone (tower at the holding point, the hand-off tune of the First Officer) take the gate for the tune only. setVar is not in the gate: it is no transmission, and the two services write the same SIAI_COPILOT value when the First Officer works the radios. Safety net: a wait for the gate is 60 s at most; then one WARN line (COM1 transmit: '<second>' waited <n> ms, '<first>' did not end - the gate is taken from it and '<second>' transmits) and the caller transmits (it is not dropped); the late release of the stuck holder does nothing. That WARN line on a flight is a fault to look at. The two HTTP clients of sayAs / setVar had a 10 s timeout already. No event has a new field; the proof is the log line."
     }
   ]
 }

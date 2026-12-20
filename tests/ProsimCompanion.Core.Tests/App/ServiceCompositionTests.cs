@@ -110,6 +110,25 @@ public sealed class ServiceCompositionTests
         Assert.True(services.Count > 300, $"only {services.Count} registrations — is the composition still complete?");
     }
 
+    /// <summary>rc.21, DO: the two services that transmit on COM1 have the one gate of the
+    /// container. With a gate each, a request of the pilot can start in the middle of a
+    /// read-back of the First Officer.</summary>
+    [Fact]
+    public async Task TheTwoServicesThatTransmitOnCom1_HaveTheSameTransmitGate()
+    {
+        var provider = BuildValidated(ComposeAsTheAppDoes());
+        try
+        {
+            var gate = provider.GetRequiredService<ProsimCompanion.Speech.SayIntentions.Com1TransmitGate>();
+            Assert.Same(gate, provider.GetRequiredService<ProsimCompanion.Speech.SayIntentions.SayIntentionsService>().TransmitGate);
+            Assert.Same(gate, provider.GetRequiredService<ProsimCompanion.Speech.SayIntentions.FoRadiosService>().TransmitGate);
+        }
+        finally
+        {
+            await DisposeToleratingDisposalFaultsAsync(provider).ConfigureAwait(true);
+        }
+    }
+
     [Fact]
     public async Task EveryHostedService_Resolves_WithoutStarting()
     {

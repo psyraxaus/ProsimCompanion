@@ -44,7 +44,13 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
     private readonly Core.Weather.HeroWeatherStore? _weather;
     private readonly RadioClearGate _radioGate;
     private readonly AtcRadioWatch? _atcRadio;
-    private readonly SemaphoreSlim _transmitGate = new(1, 1);
+    private readonly Com1TransmitGate _transmitGate;
+
+    /// <summary>The COM1 transmit gate of this service; the composition test asks that the two
+    /// services that transmit have the same one (rc.21, DO).</summary>
+    internal Com1TransmitGate TransmitGate => _transmitGate;
+
+    private readonly bool _ownsTransmitGate;
     private readonly CancellationTokenSource _shutdown = new();
     private readonly object _state = new();
 
@@ -94,8 +100,13 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         Core.Weather.HeroWeatherStore? weather = null,
         FoHandoffTuneWindow? handoffWindow = null,
         HoldSignal? hold = null,
-        AtcRadioWatch? atcRadio = null)
+        AtcRadioWatch? atcRadio = null,
+        Com1TransmitGate? transmitGate = null)
     {
+        // The shared gate of the composition (rc.21, DO: the requests of SayIntentionsService
+        // take the same one); with none (a test), a gate of its own.
+        _ownsTransmitGate = transmitGate is null;
+        _transmitGate = transmitGate ?? new Com1TransmitGate();
         _handoffWindow = handoffWindow;
         _hold = hold;
         ArgumentNullException.ThrowIfNull(options);
@@ -188,7 +199,10 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         _shutdown.Cancel();
         _radioGate.Dispose();
         _copilotLvar?.Dispose();
-        _transmitGate.Dispose();
+        if (_ownsTransmitGate)
+        {
+            _transmitGate.Dispose();
+        }
         _shutdown.Dispose();
     }
 
@@ -470,8 +484,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
             serial = readback.Kind == ReadbackKind.Handoff ? ++_handoffSerial : _handoffSerial;
         }
 
-        await _transmitGate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
-        var holdsGate = true;
+        var lease = await _transmitGate.EnterAsync("read-back", _shutdown.Token).ConfigureAwait(false);
 
         // From the read-back to the end of this hand-off the FO changes COM1 itself: the
         // wrong-frequency question must not ask about it (2026-11-16). Opened before the
@@ -502,8 +515,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
             // the frequency-clear wait, the tune and the COM1 wait queued every later read-back
             // behind one hand-off for up to ~64 s (review 2026-11-05). Released here; taken
             // again only around the check-in's own transmission.
-            _transmitGate.Release();
-            holdsGate = false;
+            lease.Dispose();
 
             // The OLD station must hear "Contacting X on Y" before COM1 changes (EHAM 2026-11-01:
             // the sayAs and the retune were logged in the same millisecond; SayIntentions
@@ -521,7 +533,17 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
 
             if (options.FoRadios.TuneOnHandoff && _tuner is not null)
             {
-                var outcome = await _tuner.TuneCom1Async(khz, "handoff", _shutdown.Token).ConfigureAwait(false);
+                // Not while a request of SayIntentionsService is on COM1 (rc.21, DO).
+                var tuneLease = await _transmitGate.EnterAsync("handoff-tune", _shutdown.Token).ConfigureAwait(false);
+                RadioTuneOutcome outcome;
+                try
+                {
+                    outcome = await _tuner.TuneCom1Async(khz, "handoff", _shutdown.Token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    tuneLease.Dispose();
+                }
                 if (outcome is not RadioTuneOutcome.Tuned)
                 {
                     await _arbiter.EnqueueAsync(new SpeechRequest(
@@ -571,8 +593,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
                 return;
             }
 
-            await _transmitGate.WaitAsync(_shutdown.Token).ConfigureAwait(false);
-            holdsGate = true;
+            lease = await _transmitGate.EnterAsync("check-in", _shutdown.Token).ConfigureAwait(false);
             await TransmitAsync(apiKey, checkIn, options, "sayintentions.checkin", new
             {
                 station = readback.HandoffStation,
@@ -594,10 +615,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
                 _handoffWindow?.End(DateTimeOffset.UtcNow);
             }
 
-            if (holdsGate)
-            {
-                _transmitGate.Release();
-            }
+            lease.Dispose(); // nothing when it was given back already
         }
     }
 
