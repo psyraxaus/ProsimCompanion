@@ -66,6 +66,22 @@ public sealed class SayIntentionsOptions : IOptionSection
     [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.waitForAtc", DependsOn = "Enabled")]
     public bool WaitForAtcBeforeSpeaking { get; set; }
 
+    /// <summary>With <see cref="WaitForAtcBeforeSpeaking"/> on: a reply to the pilot (a
+    /// checklist response, "Checked", "Disregarded", an answer) waits for ATC only when ATC
+    /// talks to this aircraft, 3 s at most (rc.21, DA; flight of 2026-12-19: 30 of 33 waits
+    /// were for other traffic, a checklist response waited 10.2 s). The First Officer's own
+    /// lines wait as before. Off by default.</summary>
+    [OptionField(FieldKind.Bool, "speechSettings.sayIntentions.repliesSkipTraffic", DependsOn = "Enabled; WaitForAtcBeforeSpeaking")]
+    public bool RepliesDoNotWaitForOtherTraffic { get; set; }
+
+    /// <summary>With <see cref="RepliesDoNotWaitForOtherTraffic"/> on: a reply does not start
+    /// in the first seconds of a transmission that is not known to be for this aircraft (it
+    /// can be a call from ATC whose text has not arrived yet). 0 = a reply never waits for
+    /// other traffic. A call from ATC that is longer than this and was not asked for is
+    /// talked over.</summary>
+    [OptionField(FieldKind.Number, "speechSettings.sayIntentions.trafficShortWait", Suffix = "s", Step = "0.1", Min = "0", Max = "5", DependsOn = "Enabled; WaitForAtcBeforeSpeaking; RepliesDoNotWaitForOtherTraffic")]
+    public double OtherTrafficShortWaitSeconds { get; set; } = 1.5;
+
     // ---- Wrong-frequency report ----
 
     /// <summary>The FO says once when COM1 has stayed off the frequency SayIntentions ATC

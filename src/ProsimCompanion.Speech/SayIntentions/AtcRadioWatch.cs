@@ -16,6 +16,30 @@ public readonly record struct AtcRadioSample(
     DateTimeOffset? TextAtUtc,
     int TextWords);
 
+/// <summary>Who the radio is busy with (rc.21, DA).</summary>
+public enum AtcRadioState
+{
+    /// <summary>The frequency is busy and nothing says that it is for this aircraft.</summary>
+    OtherTraffic = 0,
+
+    /// <summary>ATC talks to this aircraft, or the crew transmits: an ATC text for the
+    /// aircraft belongs to this transmission, or it started a short time after our own
+    /// transmission, or our push-to-talk is keyed.</summary>
+    AtcToUs,
+}
+
+/// <summary>"Is ATC talking now, to whom, and since when?" for the speech queue.</summary>
+/// <param name="Hold">A line that waits for ATC must wait now.</param>
+/// <param name="Basis">Why (<see cref="AtcTalkJudge.Judge"/>).</param>
+/// <param name="State">Who the radio is busy with; only of meaning while <paramref name="Hold"/>.</param>
+/// <param name="TransmissionAge">How long the radio has been busy without a gap; null when
+/// no signal reads busy now.</param>
+public readonly record struct AtcTalk(bool Hold, string Basis, AtcRadioState State, TimeSpan? TransmissionAge)
+{
+    /// <summary>No radio reader: nothing waits.</summary>
+    public static AtcTalk Unknown => new(false, "unknown", AtcRadioState.OtherTraffic, null);
+}
+
 /// <summary>
 /// "Is ATC talking now?" — the one rule the speech queue and the read-back gate share
 /// (2026-12-19, flight of 2026-12-18: the First Officer read back a push clearance, and spoke
@@ -38,6 +62,11 @@ public static class AtcTalkJudge
     /// <summary>A text that arrives while the radio was busy this short a time ago belongs
     /// to audio that already played (the poll runs on the falling edge): no rise is awaited.</summary>
     public static readonly TimeSpan RecentBusy = TimeSpan.FromSeconds(5);
+
+    /// <summary>A transmission that starts this short a time after our own (the pilot's
+    /// push-to-talk, or a call the First Officer sent) is ATC's answer to us (rc.21, DA).
+    /// SayIntentions answers a call in 1 to 4 s (2026-10-25, 2026-11-01).</summary>
+    public static readonly TimeSpan OwnExchangeWindow = TimeSpan.FromSeconds(8);
 
     /// <summary>Speech rate for the estimate when the L:vars cannot be read.</summary>
     public const double WordsPerSecond = 2.5;
@@ -104,6 +133,13 @@ public sealed class AtcRadioWatch : IDisposable
     private DateTimeOffset? _textAtUtc;
     private int _textWords;
 
+    // rc.21, DA: who the radio is busy with. All under _lock.
+    private DateTimeOffset? _busySinceUtc;
+    private bool _busyIsForUs;
+    private bool _wasTransmitting;
+    private DateTimeOffset? _ownTransmissionUtc;
+    private DateTimeOffset? _expectAtcUntilUtc;
+
     public AtcRadioWatch(ILogger<AtcRadioWatch> logger, ISimVars? simVars = null)
         : this(logger, simVars, () => DateTimeOffset.UtcNow)
     {
@@ -128,6 +164,33 @@ public sealed class AtcRadioWatch : IDisposable
         {
             _textAtUtc = seenUtc;
             _textWords = words;
+            if (_wasBusy)
+            {
+                // The text of the audio that plays now (SayIntentions gives it late: 15.7 s
+                // after the start of a 21 s instruction on 2026-12-18).
+                _busyIsForUs = true;
+            }
+            else if (!(_lastBusyUtc is { } busy && busy >= seenUtc - AtcTalkJudge.RecentBusy))
+            {
+                // The text is ahead of its audio: the transmission that starts next is ours.
+                _expectAtcUntilUtc = seenUtc + AtcTalkJudge.RiseWindow;
+            }
+
+            // Else: the audio of this text has played (the poll runs on the falling edge);
+            // the next transmission is not marked by it.
+        }
+    }
+
+    /// <summary>The crew transmitted on COM1 now (a call the First Officer sent through
+    /// SayIntentions): a transmission that starts within
+    /// <see cref="AtcTalkJudge.OwnExchangeWindow"/> is ATC's answer. The pilot's own
+    /// push-to-talk is read from <c>L:SIAI_RADIO_PTT</c> and needs no call.</summary>
+    public void NoteOwnTransmission()
+    {
+        var now = _clock();
+        lock (_lock)
+        {
+            _ownTransmissionUtc = now;
         }
     }
 
@@ -149,9 +212,39 @@ public sealed class AtcRadioWatch : IDisposable
         var (receiving, ptt) = Subscriptions();
         var now = _clock();
         var readable = !RadioClearGate.Unreadable(receiving) && !RadioClearGate.Unreadable(ptt);
-        var busy = readable && (receiving!.Value >= 0.5 || ptt!.Value >= 0.5);
+        var transmitting = readable && ptt!.Value >= 0.5;
+        var busy = readable && (receiving!.Value >= 0.5 || transmitting);
         lock (_lock)
         {
+            // Our own push-to-talk, while it is keyed and at its release.
+            if (transmitting || _wasTransmitting)
+            {
+                _ownTransmissionUtc = now;
+            }
+
+            _wasTransmitting = transmitting;
+            if (busy)
+            {
+                var rise = !_wasBusy;
+                if (rise)
+                {
+                    _busySinceUtc = now;
+                    _busyIsForUs = false;
+                }
+
+                if (transmitting
+                    || (rise && _ownTransmissionUtc is { } own && now - own <= AtcTalkJudge.OwnExchangeWindow)
+                    || (rise && _expectAtcUntilUtc is { } until && now <= until))
+                {
+                    _busyIsForUs = true;
+                }
+            }
+            else
+            {
+                // _busyIsForUs stays: the settle after the fall is of the same transmission.
+                _busySinceUtc = null;
+            }
+
             // Busy now, or busy at the last sample and clear at this one (the fall): both are
             // "the radio was busy up to now" — the settle counts from the fall.
             if (busy || _wasBusy)
@@ -166,6 +259,24 @@ public sealed class AtcRadioWatch : IDisposable
 
     /// <summary>True when a line must wait now, and why (<see cref="AtcTalkJudge.Judge"/>).</summary>
     public (bool Hold, string Basis) Judge() => AtcTalkJudge.Judge(Sample(), _clock());
+
+    /// <summary>As <see cref="Judge"/>, with who the radio is busy with and for how long
+    /// (rc.21, DA). A text that is ahead of its audio (<c>rise-window</c>,
+    /// <c>text-estimate</c>) is always for this aircraft: SayIntentions' comms history holds
+    /// no other traffic.</summary>
+    public AtcTalk JudgeTalk()
+    {
+        var sample = Sample();
+        var now = _clock();
+        var (hold, basis) = AtcTalkJudge.Judge(sample, now);
+        lock (_lock)
+        {
+            var forUs = basis is "rise-window" or "text-estimate"
+                || (basis is "lvar" or "settle" && _busyIsForUs);
+            var age = sample.BusyNow && _busySinceUtc is { } since ? now - since : (TimeSpan?)null;
+            return new AtcTalk(hold, basis, forUs ? AtcRadioState.AtcToUs : AtcRadioState.OtherTraffic, age);
+        }
+    }
 
     private void OnChanged(object? sender, EventArgs e)
     {

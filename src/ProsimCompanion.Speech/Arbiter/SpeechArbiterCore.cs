@@ -82,6 +82,9 @@ public enum CancelDisposition
 /// Defer, else Allow; a throwing rule is ignored); deferred items readmitted to the TAIL of
 /// their queue once rules relent, with TTL/validity re-checked; a pre-empted Normal restarts
 /// from the head, High/Low are superseded. There is no dedup — callers own their latches.
+/// One difference since rc.21 (DA): a reply to the pilot (<see cref="SpeechLineKind.Reply"/>)
+/// that was deferred goes back to the FRONT of its queue, so a checklist response that waited
+/// for ATC is not spoken after a line that was queued later.
 ///
 /// No timers, threads, or audio here; the <see cref="SpeechArbiterService"/> shell owns those
 /// and serializes access (repo convention: ProcessTick-style cores). Not thread-safe.
@@ -284,6 +287,9 @@ public sealed class SpeechArbiterCore
 
     private void ReadmitDeferred(SpeechContext context, DateTimeOffset nowUtc, List<ArbiterDisposal> disposals)
     {
+        // How many replies this pass put at the front of each queue: the next one goes
+        // behind them, so replies keep their own order.
+        var front = new int[PriorityCount];
         for (var i = 0; i < _deferred.Count;)
         {
             var item = _deferred[i];
@@ -320,8 +326,18 @@ public sealed class SpeechArbiterCore
             {
                 // Tail, not head: items enqueued while this one was held legitimately play
                 // first (predecessor semantics — readmit uses AddLast, restart uses AddFirst).
+                // A reply to the pilot keeps its place (rc.21, DA): flight of 2026-12-19, a
+                // checklist response waited up to 10 s and could come out behind later lines.
                 _deferred.RemoveAt(i);
-                _queues[(int)item.Request.Priority].Add(item);
+                var priority = (int)item.Request.Priority;
+                if (SpeechLineKinds.Of(item.Request) == SpeechLineKind.Reply)
+                {
+                    _queues[priority].Insert(front[priority]++, item);
+                }
+                else
+                {
+                    _queues[priority].Add(item);
+                }
                 disposals.Add(new ArbiterDisposal(item, Outcome: null, SpeechEventKind.Requeued, "readmitted after deferral"));
                 continue;
             }

@@ -62,6 +62,9 @@ public enum SpeechRole
 /// <param name="Stream">When set, the utterance arrives in segments (issue #147): the item
 /// speaks them in order and <paramref name="Text"/> is only its label for logs and events.
 /// A streamed item is never restarted after a pre-emption — it ends.</param>
+/// <param name="Kind">What the line is, for the rule "wait for ATC" (rc.21). Null = taken
+/// from the tag (<see cref="SpeechLineKinds.Of"/>); set it only where a tag is shared by a
+/// reply and an advisory.</param>
 public sealed record SpeechRequest(
     string Text,
     SpeechPriority Priority = SpeechPriority.Normal,
@@ -70,7 +73,8 @@ public sealed record SpeechRequest(
     string? Tag = null,
     string? Chime = null,
     SpeechRole Role = SpeechRole.FirstOfficer,
-    StreamedUtterance? Stream = null);
+    StreamedUtterance? Stream = null,
+    SpeechLineKind? Kind = null);
 
 /// <summary>Terminal fate of a submitted request — what the caller's awaited task resolves to.
 /// Arbitration never throws at callers; it reports one of these instead.</summary>

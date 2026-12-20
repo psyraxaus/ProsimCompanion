@@ -164,10 +164,20 @@ controller.
 | Setting | Default | What it does |
 |---|---|---|
 | **Wait for ATC to finish before the First Officer speaks** | Off | While ATC talks on COM1, or while you hold the ATC push-to-talk, the lines of the FO, the purser and the ground crew wait. They are spoken, in their order, when ATC has finished. |
+| **Replies and checklist responses don't wait for other traffic** | Off | A reply to you (a checklist response, "Checked", "Disregarded", an answer to a question or a command) waits only when ATC talks to your aircraft, and then 3 seconds at most. What the First Officer says without being asked (advisories, the tech log, the debrief, reminders) waits as before. Needs the setting above. |
+| **Short wait at the start of other traffic** | 1.5 s | With the setting above on: a reply does not start in the first seconds of a new transmission, because it can be a call for you. 0 = no wait. |
 
 - **What never waits:** safety and flight-path callouts (for example V1, rotate, positive
   climb, the altitude callouts, minimums, go-around, an engine failure, the ECAM actions).
 - **The longest wait is 20 seconds.** After that the line is spoken.
+- **How the app knows that ATC talks to you:** SayIntentions gives the text of each ATC
+  message for your aircraft, and a transmission that starts a few seconds after your own
+  call is the answer to it. Other aircraft have no text.
+- **Limit of "Replies … don't wait for other traffic":** SayIntentions can give the text
+  some seconds after ATC started to talk. A call from ATC that you did not ask for looks
+  like other traffic until then. When such a call is longer than the short wait, a reply is
+  spoken over it. If that disturbs you, set a longer short wait (5 seconds at most) or
+  switch the setting off.
 - **Read-backs:** SayIntentions shows the text of an ATC message a moment before you hear
   it. With this setting on, the FO waits up to 3 seconds for the controller's voice to start,
   and then until it stops, before the FO reads back.

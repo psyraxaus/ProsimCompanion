@@ -24,7 +24,7 @@ public sealed class AtcTransmittingRuleTests
         public Rig(bool readable = true)
         {
             Watch = new AtcRadioWatch(NullLogger<AtcRadioWatch>.Instance, Sim, () => Now);
-            Rule = new AtcTransmittingRule(() => On, Watch.Judge, Released.Add, () => Now, () => Watch.LastAtcTextUtc);
+            Rule = new AtcTransmittingRule(() => On, Watch.JudgeTalk, Released.Add, () => Now, () => Watch.LastAtcTextUtc, () => Policy);
             Core = new SpeechArbiterCore([Rule]);
             _ = Watch.Sample(); // opens the subscriptions
             if (readable)
@@ -36,6 +36,7 @@ public sealed class AtcTransmittingRuleTests
 
         public DateTimeOffset Now { get; private set; } = T0;
         public bool On { get; set; } = true;
+        public AtcWaitPolicy Policy { get; set; } = AtcWaitPolicy.Off;
         public TableSimVars Sim { get; } = new();
         public AtcRadioWatch Watch { get; }
         public AtcTransmittingRule Rule { get; }
@@ -349,6 +350,286 @@ public sealed class AtcTransmittingRuleTests
         Assert.Equal("Parking brake, set", rig.At(3.5).Take());
 
         Assert.True(Assert.Single(rig.Released).AtcTextDuringWait);
+    }
+
+    // ---- rc.21, DA: replies do not wait for other traffic ----
+    // Flight of 2026-12-19: 33 waits, 30 for other traffic; a checklist response waited
+    // 10.2 s, "Disregarded." 7.7 s.
+
+    private static readonly AtcWaitPolicy RepliesOn = new(true, TimeSpan.FromSeconds(1.5));
+
+    [Theory]
+    // line kind, radio state, option, short wait (s) -> longest wait (s), "only while the transmission just started"
+    [InlineData(SpeechLineKind.Reply, AtcRadioState.OtherTraffic, false, 1.5, 20, false)]
+    [InlineData(SpeechLineKind.Reply, AtcRadioState.AtcToUs, false, 1.5, 20, false)]
+    [InlineData(SpeechLineKind.OwnInitiative, AtcRadioState.OtherTraffic, false, 1.5, 20, false)]
+    [InlineData(SpeechLineKind.OwnInitiative, AtcRadioState.AtcToUs, false, 1.5, 20, false)]
+    [InlineData(SpeechLineKind.Reply, AtcRadioState.AtcToUs, true, 1.5, 3, false)]
+    [InlineData(SpeechLineKind.Reply, AtcRadioState.OtherTraffic, true, 1.5, 1.5, true)]
+    [InlineData(SpeechLineKind.Reply, AtcRadioState.OtherTraffic, true, 0, 0, true)]
+    [InlineData(SpeechLineKind.Reply, AtcRadioState.AtcToUs, true, 0, 3, false)]
+    [InlineData(SpeechLineKind.OwnInitiative, AtcRadioState.OtherTraffic, true, 1.5, 20, false)]
+    [InlineData(SpeechLineKind.OwnInitiative, AtcRadioState.AtcToUs, true, 1.5, 20, false)]
+    [InlineData(SpeechLineKind.SafetyCallout, AtcRadioState.OtherTraffic, false, 1.5, 0, false)]
+    [InlineData(SpeechLineKind.SafetyCallout, AtcRadioState.AtcToUs, false, 1.5, 0, false)]
+    [InlineData(SpeechLineKind.SafetyCallout, AtcRadioState.OtherTraffic, true, 1.5, 0, false)]
+    [InlineData(SpeechLineKind.SafetyCallout, AtcRadioState.AtcToUs, true, 1.5, 0, false)]
+    public void TheTable_LineKind_RadioState_Option(
+        SpeechLineKind kind, AtcRadioState state, bool option, double shortWaitSeconds, double capSeconds, bool onlyWhileJustStarted)
+    {
+        var decision = AtcTransmittingRule.Decide(kind, state, new AtcWaitPolicy(option, TimeSpan.FromSeconds(shortWaitSeconds)));
+
+        Assert.Equal(TimeSpan.FromSeconds(capSeconds), decision.Cap);
+        Assert.Equal(capSeconds > 0, decision.Waits);
+        Assert.Equal(onlyWhileJustStarted, decision.OnlyWhileJustStarted);
+    }
+
+    [Theory]
+    [InlineData("Disregarded.", SpeechPriority.High, "fo.disregard", SpeechLineKind.Reply)]
+    [InlineData("Engine anti-ice off, checked.", SpeechPriority.Normal, "crewCall", SpeechLineKind.Reply)]
+    [InlineData("Copied.", SpeechPriority.Normal, "flow.acknowledged", SpeechLineKind.Reply)]
+    [InlineData("V1, V R, V2, Flex Temp", SpeechPriority.Normal, "checklist", SpeechLineKind.Reply)]
+    [InlineData("Checklist cancelled.", SpeechPriority.Normal, "checklist.cancelled", SpeechLineKind.Reply)]
+    [InlineData("QNH one zero zero five set.", SpeechPriority.High, "fo.baro", SpeechLineKind.Reply)]
+    [InlineData("Say again?", SpeechPriority.Normal, "reject", SpeechLineKind.Reply)]
+    [InlineData("Stand by.", SpeechPriority.High, "fo.standby", SpeechLineKind.Reply)]
+    [InlineData("The checklist file has an error.", SpeechPriority.Normal, "checklist.file-error", SpeechLineKind.OwnInitiative)]
+    [InlineData("Noticed a defect. I'll pop it in the tech log.", SpeechPriority.Low, "techlog", SpeechLineKind.OwnInitiative)]
+    [InlineData("That's the duty day complete.", SpeechPriority.Low, "day.debrief", SpeechLineKind.OwnInitiative)]
+    [InlineData("Destination ATIS now information India.", SpeechPriority.Normal, "fo.destination-weather", SpeechLineKind.OwnInitiative)]
+    [InlineData("Transition altitude.", SpeechPriority.Normal, "transition.reminder", SpeechLineKind.OwnInitiative)]
+    [InlineData("De-icing complete.", SpeechPriority.High, null, SpeechLineKind.OwnInitiative)]
+    [InlineData("V one.", SpeechPriority.High, "v1", SpeechLineKind.SafetyCallout)]
+    [InlineData("Minimums.", SpeechPriority.High, "minimums", SpeechLineKind.SafetyCallout)]
+    [InlineData("Go around, flaps.", SpeechPriority.Critical, "checklist", SpeechLineKind.SafetyCallout)]
+    [InlineData("Testair four two one, descending.", SpeechPriority.Normal, "sayintentions.tx", SpeechLineKind.SafetyCallout)]
+    public void TheKindOfALine_ComesFromItsTag(string text, SpeechPriority priority, string? tag, SpeechLineKind expected)
+        => Assert.Equal(expected, SpeechLineKinds.Of(new SpeechRequest(text, priority, Tag: tag)));
+
+    [Fact]
+    public void TheKindACallerGives_Wins_ButNeverOverALineThatNeverWaits()
+    {
+        Assert.Equal(SpeechLineKind.Reply, SpeechLineKinds.Of(new SpeechRequest("Crosswind limit 38 knots.", Tag: "wind.limits", Kind: SpeechLineKind.Reply)));
+        Assert.Equal(SpeechLineKind.OwnInitiative, SpeechLineKinds.Of(new SpeechRequest("Crosswind limit 38 knots.", Tag: "wind.limits")));
+        Assert.Equal(SpeechLineKind.SafetyCallout, SpeechLineKinds.Of(new SpeechRequest("Rotate.", SpeechPriority.High, Tag: "rotate", Kind: SpeechLineKind.Reply)));
+        Assert.Equal(SpeechLineKind.SafetyCallout, SpeechLineKinds.Of(new SpeechRequest("Line.", Tag: "advisory", Kind: SpeechLineKind.SafetyCallout)));
+    }
+
+    [Fact]
+    public void Reply_OtherTrafficThatTalksForSomeTime_IsSpokenAtOnce()
+    {
+        var rig = new Rig { Policy = RepliesOn };
+        rig.AtcTalks(true);
+        rig.At(5).Enqueue("Disregarded.", SpeechPriority.High, "fo.disregard");
+
+        Assert.Equal("Disregarded.", rig.Take());
+        Assert.Empty(rig.Released);
+    }
+
+    [Fact]
+    public void Reply_OtherTrafficThatJustStarted_WaitsTheShortTimeOnly()
+    {
+        var rig = new Rig { Policy = RepliesOn };
+        rig.AtcTalks(true);
+        rig.At(0.4).Enqueue("V1, V R, V2, Flex Temp", SpeechPriority.Normal, "checklist");
+
+        Assert.Null(rig.Take());
+        Assert.Null(rig.At(1.4).Take());
+        Assert.Equal("V1, V R, V2, Flex Temp", rig.At(1.5).Take());   // ATC still talks
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("short-wait", release.Outcome);
+        Assert.Equal(TimeSpan.FromSeconds(1.1), release.Waited);
+        Assert.Equal(AtcRadioState.OtherTraffic, release.RadioState);
+        Assert.Equal(SpeechLineKind.Reply, release.LineKind);
+    }
+
+    [Fact]
+    public void Reply_ShortWaitZero_NeverWaitsForOtherTraffic()
+    {
+        var rig = new Rig { Policy = new AtcWaitPolicy(true, TimeSpan.Zero) };
+        rig.AtcTalks(true);
+        rig.At(0.1).Enqueue("Checked.", SpeechPriority.Normal, "crewCall");
+
+        Assert.Equal("Checked.", rig.Take());
+        Assert.Empty(rig.Released);
+    }
+
+    [Fact]
+    public void OwnInitiativeLine_StillWaitsForOtherTraffic_UntilItHasFinished()
+    {
+        var rig = new Rig { Policy = RepliesOn };
+        rig.AtcTalks(true);
+        rig.At(0.4).Enqueue("Noticed a defect. I'll pop it in the tech log.", SpeechPriority.Low, "techlog");
+
+        Assert.Null(rig.Take());
+        Assert.Null(rig.At(5).Take());
+        rig.At(6).AtcTalks(false);
+        Assert.Equal("Noticed a defect. I'll pop it in the tech log.", rig.At(6.5).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("released", release.Outcome);
+        Assert.Equal(AtcRadioState.OtherTraffic, release.RadioState);
+        Assert.Equal(SpeechLineKind.OwnInitiative, release.LineKind);
+    }
+
+    [Fact]
+    public void Reply_AtcAnswersThePilotsOwnCall_WaitsUntilAtcHasFinished()
+    {
+        var rig = new Rig { Policy = RepliesOn };
+        rig.Sim.Push(Ptt, 1);                 // the pilot calls ATC
+        rig.At(2).Sim.Push(Ptt, 0);
+        rig.At(4).AtcTalks(true);             // ATC answers 2 s later
+        rig.At(4.5).Enqueue("Parking brake, set", SpeechPriority.Normal, "checklist");
+
+        Assert.Null(rig.Take());
+        rig.At(6).AtcTalks(false);
+        Assert.Null(rig.At(6.2).Take());      // the settle of a call to us
+        Assert.Equal("Parking brake, set", rig.At(6.5).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("released", release.Outcome);
+        Assert.Equal(AtcRadioState.AtcToUs, release.RadioState);
+    }
+
+    [Fact]
+    public void Reply_AtcAnswersACallTheFirstOfficerSent_WaitsThreeSecondsAtMost()
+    {
+        var rig = new Rig { Policy = RepliesOn };
+        rig.Watch.NoteOwnTransmission();      // sayAs went out
+        rig.At(1).AtcTalks(true);
+        rig.At(2).Enqueue("Checked.", SpeechPriority.Normal, "crewCall");
+
+        Assert.Null(rig.Take());
+        Assert.Null(rig.At(4.9).Take());
+        Assert.Equal("Checked.", rig.At(5).Take());   // ATC still talks
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("max-wait", release.Outcome);
+        Assert.Equal(AtcTransmittingRule.ReplyCap, release.Waited);
+        Assert.Equal(AtcRadioState.AtcToUs, release.RadioState);
+    }
+
+    [Fact]
+    public void Reply_TheTextArrivesInTheShortWait_SoItIsACallToUs()
+    {
+        var rig = new Rig { Policy = RepliesOn };
+        rig.AtcTalks(true);
+        rig.At(0.5).Enqueue("Transponder, set", SpeechPriority.Normal, "checklist");
+        Assert.Null(rig.Take());
+        rig.At(1.0).AtcText("Testair four two one, hold position.");
+
+        Assert.Null(rig.At(1.6).Take());      // past the short wait, but ATC talks to us
+        Assert.Null(rig.At(3.4).Take());
+        Assert.Equal("Transponder, set", rig.At(3.5).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("max-wait", release.Outcome);
+        Assert.Equal(AtcRadioState.AtcToUs, release.RadioState);
+        Assert.True(release.AtcTextDuringWait);
+    }
+
+    [Fact]
+    public void TheKnownLimit_ACallFromAtcWithNoTextYet_LooksLikeOtherTraffic()
+    {
+        // The flight of 2026-12-18: the text came 15.7 s after the audio started.
+        var rig = new Rig { Policy = RepliesOn };
+        rig.AtcTalks(true);
+        rig.At(3).Enqueue("Checked.", SpeechPriority.Normal, "crewCall");
+
+        Assert.Equal("Checked.", rig.Take());   // spoken over the call
+        rig.At(15.7).AtcText("Testair four two one, new instructions: taxi to holding point runway one nine left.");
+        Assert.Equal(AtcRadioState.AtcToUs, rig.Watch.JudgeTalk().State);   // known from here on
+    }
+
+    [Fact]
+    public void RadioState_ATextOfAudioThatHasPlayed_DoesNotMarkTheNextTransmission()
+    {
+        var rig = new Rig();
+        rig.AtcTalks(true);
+        rig.At(3).AtcTalks(false);
+        rig.At(3.1).AtcText("Testair four two one, turn left heading 330.");
+        rig.At(5).AtcTalks(true);             // other traffic
+
+        var talk = rig.At(5.5).Watch.JudgeTalk();
+        Assert.True(talk.Hold);
+        Assert.Equal(AtcRadioState.OtherTraffic, talk.State);
+        Assert.Equal(TimeSpan.FromSeconds(0.5), talk.TransmissionAge);
+    }
+
+    [Fact]
+    public void RadioState_ATextAheadOfItsAudio_MarksTheTransmissionThatStartsNext()
+    {
+        var rig = new Rig();
+        rig.AtcText("Testair four two one, climb flight level 160.");
+        Assert.Equal(AtcRadioState.AtcToUs, rig.At(0.3).Watch.JudgeTalk().State);   // rise-window
+        rig.At(0.8).AtcTalks(true);
+        Assert.Equal(AtcRadioState.AtcToUs, rig.At(2).Watch.JudgeTalk().State);
+        rig.At(4).AtcTalks(false);
+        rig.At(12).AtcTalks(true);            // later: other traffic
+        Assert.Equal(AtcRadioState.OtherTraffic, rig.At(13).Watch.JudgeTalk().State);
+    }
+
+    [Fact]
+    public void RadioState_ATransmissionLongAfterOurOwn_IsOtherTraffic()
+    {
+        var rig = new Rig();
+        rig.Sim.Push(Ptt, 1);
+        rig.At(2).Sim.Push(Ptt, 0);
+        rig.At(2 + AtcTalkJudge.OwnExchangeWindow.TotalSeconds + 0.1).AtcTalks(true);
+
+        Assert.Equal(AtcRadioState.OtherTraffic, rig.Watch.JudgeTalk().State);
+    }
+
+    [Fact]
+    public void OptionOff_AReplyWaitsAsBefore_AndTheEventNamesKindAndState()
+    {
+        var rig = new Rig();   // the policy of before rc.21
+        rig.AtcTalks(true);
+        rig.At(3).Enqueue("Disregarded.", SpeechPriority.High, "fo.disregard");
+
+        Assert.Null(rig.Take());
+        rig.At(10).AtcTalks(false);
+        Assert.Equal("Disregarded.", rig.At(10.5).Take());
+
+        var release = Assert.Single(rig.Released);
+        Assert.Equal("released", release.Outcome);
+        Assert.Equal(SpeechLineKind.Reply, release.LineKind);
+        Assert.Equal(AtcRadioState.OtherTraffic, release.RadioState);
+    }
+
+    [Fact]
+    public void ARepliesThatWaited_IsSpokenBeforeALineThatWasQueuedLater()
+    {
+        // The arbiter put a line that waited at the back of its queue.
+        var rig = new Rig { Policy = RepliesOn };
+        rig.AtcTalks(true);
+        rig.At(0.2).Enqueue("Flaps, one", SpeechPriority.Normal, "checklist");
+        rig.At(0.3).Enqueue("Confirmed.", SpeechPriority.Normal, "checklist");
+        Assert.Null(rig.Take());
+        rig.At(1.0).Enqueue("Cabin is secure.", SpeechPriority.Normal, "sayintentions.readout");   // never waits
+
+        // The line that never waits is not taken here: all three are in the queue at 1.5 s.
+        rig.At(1.5);
+        rig.Core.Enqueue(new SpeechRequest("Later line.", SpeechPriority.Normal, Tag: "sayintentions.readout"), rig.Now, default, out _);
+        Assert.Equal("Flaps, one", rig.Take());
+        Assert.Equal("Confirmed.", rig.Take());
+    }
+
+    [Fact]
+    public void Policy_ComesFromTheSettings_AndStaysInRange()
+    {
+        Assert.Equal(AtcWaitPolicy.Off, AtcWaitPolicy.From(null));
+        var defaults = AtcWaitPolicy.From(new ProsimCompanion.Core.Configuration.SayIntentionsOptions());
+        Assert.False(defaults.RepliesSkipOtherTraffic);
+        Assert.Equal(TimeSpan.FromSeconds(1.5), defaults.OtherTrafficShortWait);
+
+        var options = new ProsimCompanion.Core.Configuration.SayIntentionsOptions { RepliesDoNotWaitForOtherTraffic = true, OtherTrafficShortWaitSeconds = 60 };
+        Assert.Equal(new AtcWaitPolicy(true, AtcWaitPolicy.LongestShortWait), AtcWaitPolicy.From(options));
+        options.OtherTrafficShortWaitSeconds = -2;
+        Assert.Equal(TimeSpan.Zero, AtcWaitPolicy.From(options).OtherTrafficShortWait);
+        options.OtherTrafficShortWaitSeconds = double.NaN;
+        Assert.Equal(TimeSpan.Zero, AtcWaitPolicy.From(options).OtherTrafficShortWait);
     }
 
     // ---- the judge ----

@@ -588,6 +588,8 @@ Available from **1.0.0-rc.20**.
 | **Check in on the new frequency** | First Officer Works the Radios | on |  | After the hand-off the FO calls the new station with your level, the cleared level and the SID or STAR. |
 | **Check-in delay** | First Officer Works the Radios | `4` s | yes | Seconds between the hand-off read-back and the check-in call. |
 | **Wait for ATC to finish before the First Officer speaks** | First Officer Works the Radios | off |  | While ATC talks on COM1, the First Officer and the crew wait with what they have to say. |
+| **Replies and checklist responses don't wait for other traffic** | First Officer Works the Radios | off |  | A reply to you (a checklist response, 'Checked', 'Disregarded', an answer) waits only when ATC talks to your aircraft, 3 seconds at most. |
+| **Short wait at the start of other traffic** | First Officer Works the Radios | `1.5` s |  | A reply does not start in the first seconds of a new transmission: it can be a call for you. 0 = no wait. |
 
 ### Radio & ATC → Weather
 

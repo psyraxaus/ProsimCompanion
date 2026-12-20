@@ -973,6 +973,16 @@
         "hint": "While ATC talks on COM1, the First Officer and the crew wait with what they have to say.",
         "more": "Safety callouts never wait. No line waits more than 20 seconds. A read-back also waits a moment for ATC to start and finish. Needs SayIntentions; off by default."
       },
+      "repliesSkipTraffic": {
+        "label": "Replies and checklist responses don't wait for other traffic",
+        "hint": "A reply to you (a checklist response, 'Checked', 'Disregarded', an answer) waits only when ATC talks to your aircraft, 3 seconds at most.",
+        "more": "What the First Officer says without being asked (advisories, the tech log, the debrief, reminders) waits as before. The app knows that ATC talks to you from the text SayIntentions gives and from your own transmission just before. Needs the setting above this one; off by default."
+      },
+      "trafficShortWait": {
+        "label": "Short wait at the start of other traffic",
+        "hint": "A reply does not start in the first seconds of a new transmission: it can be a call for you. 0 = no wait.",
+        "more": "Limit: a call from ATC that you did not ask for looks like other traffic until SayIntentions gives its text. When such a call is longer than this time, the reply is spoken over it."
+      },
       "autoTune": {
         "label": "Auto-tune frequency",
         "hint": "Tune the matched station before transmitting."

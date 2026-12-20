@@ -78,6 +78,7 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
     private readonly StepClimbStore? _stepClimb; // {stepLevel} for "request climb" (issue #189)
     private readonly Core.Airports.Taxi.TaxiRouteStore? _taxiRoutes; // the route for the other pillars (2026-12-13)
     private readonly RadioClearGate _radioGate;
+    private readonly AtcRadioWatch? _atcRadio;
     private readonly CommsHandoverCore _handover = new();
     private readonly RunwayLookupCache _runwayCache = new();
     private readonly object _gate = new();
@@ -140,8 +141,10 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         OfpStore? ofp = null,
         StepClimbStore? stepClimb = null,
         FoRadiosService? foRadios = null,
-        Core.Airports.Taxi.TaxiRouteStore? taxiRoutes = null)
+        Core.Airports.Taxi.TaxiRouteStore? taxiRoutes = null,
+        AtcRadioWatch? atcRadio = null)
     {
+        _atcRadio = atcRadio;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(arbiter);
         ArgumentNullException.ThrowIfNull(eventLog);
@@ -1162,6 +1165,9 @@ public sealed class SayIntentionsService : IVoiceFeature, Core.Hosting.IStartupM
         {
             _logger.LogWarning("sayAs failed: {Status}", (int)response.StatusCode);
         }
+
+        // What ATC says next is its answer to this call (rc.21, DA).
+        _atcRadio?.NoteOwnTransmission();
     }
 
     private async Task SetVarAsync(string apiKey, string name, string value)

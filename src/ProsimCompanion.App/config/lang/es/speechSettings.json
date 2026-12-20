@@ -973,6 +973,16 @@
         "hint": "Mientras ATC habla en COM1, el First Officer y la tripulación esperan con lo que tienen que decir.",
         "more": "Los avisos de seguridad nunca esperan. Ninguna frase espera más de 20 segundos. Una colación también espera un momento a que ATC empiece y termine. Requiere SayIntentions; desactivado por defecto."
       },
+      "repliesSkipTraffic": {
+        "label": "Las respuestas y las respuestas de checklist no esperan a otro tráfico",
+        "hint": "Una respuesta para ti (una respuesta de checklist, 'Checked', 'Disregarded', una contestación) solo espera cuando ATC habla con tu avión, 3 segundos como máximo.",
+        "more": "Lo que el First Officer dice sin que se lo pidas (avisos, el tech log, el debrief, recordatorios) espera como antes. La app sabe que ATC te habla por el texto que da SayIntentions y por tu propia transmisión justo antes. Requiere el ajuste de arriba; desactivado por defecto."
+      },
+      "trafficShortWait": {
+        "label": "Espera corta al inicio de otro tráfico",
+        "hint": "Una respuesta no empieza en los primeros segundos de una transmisión nueva: puede ser una llamada para ti. 0 = sin espera.",
+        "more": "Límite: una llamada de ATC que no has pedido parece otro tráfico hasta que SayIntentions da su texto. Si esa llamada dura más que este tiempo, la respuesta se dice encima."
+      },
       "autoTune": {
         "label": "Sintonizar la frecuencia automáticamente",
         "hint": "Sintonizar la estación correspondiente antes de transmitir."

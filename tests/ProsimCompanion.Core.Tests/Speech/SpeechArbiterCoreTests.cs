@@ -231,6 +231,31 @@ public sealed class SpeechArbiterCoreTests
     }
 
     [Fact]
+    public void TakeNext_RepliesThatWereDeferred_GoBackToTheFront_InTheirOwnOrder()
+    {
+        // rc.21, DA: a checklist response that waited must not come out behind a later line.
+        var held = true;
+        var rule = new FixedRule
+        {
+            Verdict = r => held && r.Tag is "checklist" or "techlog" ? SpeechSuppressionVerdict.Defer : SpeechSuppressionVerdict.Allow,
+        };
+        var core = Core(rule);
+        core.Enqueue(new SpeechRequest("reply one", Tag: "checklist"), Now, default, out _);
+        core.Enqueue(new SpeechRequest("own line", Tag: "techlog"), Now, default, out _);
+        core.Enqueue(new SpeechRequest("reply two", Tag: "checklist"), Now, default, out _);
+        Assert.Null(core.TakeNext(SpeechContext.Unknown, Now).Next);   // all three are deferred
+        core.Enqueue(new SpeechRequest("queued later", Tag: "advisory"), Now, default, out _);
+
+        held = false;
+
+        Assert.Equal("reply one", core.TakeNext(SpeechContext.Unknown, Now).Next?.Request.Text);
+        Assert.Equal("reply two", core.TakeNext(SpeechContext.Unknown, Now).Next?.Request.Text);
+        Assert.Equal("queued later", core.TakeNext(SpeechContext.Unknown, Now).Next?.Request.Text);
+        Assert.Equal("own line", core.TakeNext(SpeechContext.Unknown, Now).Next?.Request.Text);   // the tail, as before
+        Assert.Equal(0, core.DeferredCount);
+    }
+
+    [Fact]
     public void TakeNext_SuppressedWhileDeferred_DisposedSuppressed()
     {
         var rule = new FixedRule { Verdict = _ => SpeechSuppressionVerdict.Defer };

@@ -7321,7 +7321,7 @@
       "checks": [
         "Only with sayIntentions.waitForAtcBeforeSpeaking on (default off). With it off: assert-absent 'speech.atc-wait' and 'speech.deferred' with reason 'atc-transmitting'.",
         "With it on, on a flight with ATC lines: assert-present 'speech.atc-wait' events. Report the count for each outcome and basis, and the largest waitedMs. outcome 'max-wait' (log WARN 'waited ... for ATC and the frequency is still busy') should be rare: report each one.",
-        "assert-absent: a 'speech.spoken' with a tag that is not exempt whose time lies between an 'si.com1-receiving' value 1 and the next value 0 for lvar 'L:SIAI_COM1_RECEIVING' (the line was spoken over ATC), unless a 'speech.atc-wait' with outcome 'max-wait' for that text comes just before it. Exempt tags: AtcTransmittingRule.ExemptTags and ExemptPrefixes, and every Critical line.",
+        "assert-absent: a 'speech.spoken' with a tag that is not exempt whose time lies between an 'si.com1-receiving' value 1 and the next value 0 for lvar 'L:SIAI_COM1_RECEIVING' (the line was spoken over ATC), unless a 'speech.atc-wait' with outcome 'max-wait' for that text comes just before it. Exempt tags: AtcTransmittingRule.ExemptTags and ExemptPrefixes, and every Critical line. Since rc.21, with sayIntentions.repliesDoNotWaitForOtherTraffic on: a reply (SpeechLineKinds.ReplyTags) spoken over other traffic is the rule at work, see probe 'replies-skip-other-traffic-rc21'.",
         "assert-absent: a 'speech.atc-wait' for a safety callout (tags v1, rotate, positiveClimb, minimums, oneThousand, fiveHundred, altitude:*, abnormal:*, efato.*, rto.*, stabilized:*).",
         "Each 'sayintentions.readback' with sent true: report gatePreWait and gateWaitedForEdge. gatePreWait 'rise-window' with gateWaitedForEdge true = the text came before the audio and the read-back waited for it (the fix at work). basis or gatePreWait 'text-estimate' = the L:vars were not readable; see 'si.radio-lvars-unreadable'.",
         "Owner check: did the First Officer or the crew talk over the controller? Report each time with the UTC time."
@@ -7927,6 +7927,37 @@
         "Human: the pilot did one slow full-tiller turn each way, one pedal-only input each way below 20 kt, and a take-off roll with small pedal inputs; RudderFix was off (or says when it was on)."
       ],
       "notes": "Commit CL (rc.20; option diagnostics.recordSteeringSamples, off by default; unverified live: the SimVar names and units were not read on a running MSFS). Read-only by design and by test: SteeringProbeService calls no WriteAsync and no PressMomentaryAsync (test TheShellSource_HasNoWriteCall), and holds no subscription with the option off. SteeringProbeCore: window = on the ground and 30 s after lift-off; 10 Hz while ground speed > 0.5 kt or an input field moved by more than 0.001 since the tick before, else 1 Hz; the max-angle change needs more than 0.0005 rad. Units asked of SimConnect: STEER INPUT CONTROL 'percent over 100', RUDDER POSITION and RUDDER PEDAL INDICATOR 'position', GEAR CENTER STEER ANGLE 'degrees', GEAR CENTER STEER ANGLE PCT 'percent over 100', NOSEWHEEL MAX STEERING ANGLE 'radians', GROUND VELOCITY 'knots', SIM ON GROUND 'Bool', TURB ENG N1:1 / :2 'percent' (the task said 'ENG N1 1/2'; TURB ENG N1 is the turbine N1 in percent). The limiter itself (C2) is not built."
+    },
+    {
+      "id": "replies-skip-other-traffic-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-present",
+      "machine": {
+        "kind": "required-fields",
+        "type": "speech.atc-wait",
+        "fields": [
+          "waitedMs",
+          "outcome",
+          "basis",
+          "radioState",
+          "lineKind"
+        ]
+      },
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Only with sayIntentions.waitForAtcBeforeSpeaking on. No 'speech.atc-wait': report 'option off' or 'not exercised'.",
+        "assert-present: every 'speech.atc-wait' has 'radioState' ('atcToUs' or 'otherTraffic') and 'lineKind' ('reply' or 'ownInitiative').",
+        "With sayIntentions.repliesDoNotWaitForOtherTraffic off (default): the waits are those of rc.20; report the count, the median and the largest 'waitedMs' for each lineKind and radioState.",
+        "With it on: assert-absent a 'speech.atc-wait' with lineKind 'reply' and 'waitedMs' above 3200 (the limit is 3 s; the queue looks each 0.1 s). assert-absent lineKind 'reply', radioState 'otherTraffic' and 'waitedMs' above sayIntentions.otherTrafficShortWaitSeconds (default 1.5) plus 0.3 s.",
+        "With it on: report the count of outcome 'short-wait' (a reply spoken while other traffic still talked) and of 'max-wait' with lineKind 'reply' (a reply spoken after 3 s over ATC talking to this aircraft).",
+        "The known limit, to report and not a failure: a 'speech.spoken' with a reply tag between an 'si.com1-receiving' value 1 and the next 0, followed within 25 s by a 'sayintentions.atc-line' (the reply was spoken over a call to this aircraft whose text came late). Report each one with the UTC time and the length of that transmission.",
+        "Order: assert-absent two 'speech.spoken' with tag 'checklist' in another order than their 'speech.enqueued'.",
+        "Owner check: did a checklist response or 'Checked' / 'Disregarded' come at once while other aircraft talked? Did a reply talk over a call to you?"
+      ],
+      "notes": "Commit DA (rc.21; option sayIntentions.repliesDoNotWaitForOtherTraffic, off by default, and sayIntentions.otherTrafficShortWaitSeconds 1.5, 0 to 5; unverified live). Flight of 2026-12-19 (ESSA-EFHK): 33 'speech.atc-wait', 136 s in all, 30 with atcTextDuringWait false; tag 'checklist' 15 times (average 4.3 s, largest 10.2 s), 'fo.disregard' 7.7 s, 'fo.baro' up to 9.2 s. Names confirmed in code: 'speech.atc-wait' in SpeechArbiterService.OnAtcWaitReleased (priority, tag, text, waitedMs, outcome, basis, atcTextDuringWait, radioState, lineKind). SpeechLineKind (Reply, SafetyCallout, OwnInitiative) from SpeechLineKinds.Of: what never waits first (AtcTransmittingRule.Holds), then SpeechRequest.Kind, then the tag (ReplyTags, prefix 'checklist.'); 'techlog', 'debrief', 'day', the advisories and untagged lines are OwnInitiative; 'wind.limits' is OwnInitiative for the advisory and the answer (one tag). AtcTransmittingRule.Decide is the table: SafetyCallout never; Reply with the option on: atcToUs 3 s (ReplyCap), otherTraffic only while the transmission is younger than the short wait; everything else 20 s. Radio state in AtcRadioWatch.JudgeTalk: atcToUs when an ATC text arrived while the radio was busy, when a text was ahead of its audio (3 s), when the transmission started within 8 s (AtcTalkJudge.OwnExchangeWindow) after L:SIAI_RADIO_PTT fell or after a sayAs of the First Officer (NoteOwnTransmission in FoRadiosService.TransmitAsync and SayIntentionsService.SayAsAsync), or while L:SIAI_RADIO_PTT reads 1. A text that arrives after its audio ended does not mark the next transmission. Owner decisions (T0, 2026-12-20): the short wait is the default with the option on, 0 = no wait; the limit is in the hint and in manual chapter 17. Not gated by the new option: SpeechArbiterCore.ReadmitDeferred puts a Reply that was deferred (by any rule) at the front of its priority queue, in the replies' own order; SpeechArbiterService.DeferPoll is 100 ms (was 500). Not changed: FoLineGate and the cabin chime (their own radio waits), RadioClearGate. Tests: AtcTransmittingRuleTests (the table, the kinds, the sequences, the limit), SpeechArbiterCoreTests.TakeNext_RepliesThatWereDeferred_GoBackToTheFront_InTheirOwnOrder."
     }
   ]
 }

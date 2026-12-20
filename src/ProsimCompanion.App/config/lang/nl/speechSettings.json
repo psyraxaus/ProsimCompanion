@@ -973,6 +973,16 @@
         "hint": "Terwijl ATC op COM1 spreekt, wachten de First Officer en de bemanning met wat ze te zeggen hebben.",
         "more": "Veiligheidscallouts wachten nooit. Geen zin wacht langer dan 20 seconden. Ook een readback wacht even tot ATC begonnen en klaar is. Vereist SayIntentions; standaard uit."
       },
+      "repliesSkipTraffic": {
+        "label": "Antwoorden en checklist-antwoorden wachten niet op ander verkeer",
+        "hint": "Een antwoord aan jou (een checklist-antwoord, 'Checked', 'Disregarded', een antwoord op een vraag) wacht alleen als ATC met jouw vliegtuig spreekt, hooguit 3 seconden.",
+        "more": "Wat de First Officer ongevraagd zegt (adviezen, het tech log, de debrief, herinneringen) wacht zoals voorheen. De app weet dat ATC met jou spreekt door de tekst van SayIntentions en door je eigen uitzending vlak daarvoor. Vereist de instelling hierboven; standaard uit."
+      },
+      "trafficShortWait": {
+        "label": "Korte wachttijd aan het begin van ander verkeer",
+        "hint": "Een antwoord begint niet in de eerste seconden van een nieuwe uitzending: het kan een oproep voor jou zijn. 0 = geen wachttijd.",
+        "more": "Grens: een oproep van ATC waar je niet om hebt gevraagd, lijkt ander verkeer tot SayIntentions de tekst geeft. Is zo'n oproep langer dan deze tijd, dan wordt het antwoord eroverheen gesproken."
+      },
       "autoTune": {
         "label": "Frequentie automatisch afstemmen",
         "hint": "Stem het bijpassende station af voor het zenden."

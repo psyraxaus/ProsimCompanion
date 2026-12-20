@@ -107,6 +107,8 @@ public static class SettingsSearch
         ["speechSettings.sayIntentions.handover"] = "handover",
         ["speechSettings.sayIntentions.foRadios"] = "foRadios",
         ["speechSettings.sayIntentions.waitForAtc"] = "foRadios",
+        ["speechSettings.sayIntentions.repliesSkipTraffic"] = "foRadios",
+        ["speechSettings.sayIntentions.trafficShortWait"] = "foRadios",
         ["speechSettings.sayIntentions.weather"] = "weather",
         ["speechSettings.callouts.placards"] = "placards",
         ["speechSettings.callouts.gear"] = "placards",

@@ -973,6 +973,16 @@
         "hint": "Solange ATC auf COM1 spricht, warten der First Officer und die Crew mit ihren Ansagen.",
         "more": "Sicherheitsausrufe warten nie. Keine Ansage wartet länger als 20 Sekunden. Auch eine Rückbestätigung wartet kurz, bis ATC begonnen und geendet hat. Benötigt SayIntentions; standardmäßig aus."
       },
+      "repliesSkipTraffic": {
+        "label": "Antworten und Checklisten-Antworten warten nicht auf fremden Funkverkehr",
+        "hint": "Eine Antwort an dich (Checklisten-Antwort, 'Checked', 'Disregarded', eine Auskunft) wartet nur, wenn ATC mit deinem Flugzeug spricht, höchstens 3 Sekunden.",
+        "more": "Was der First Officer ungefragt sagt (Hinweise, Tech Log, Debrief, Erinnerungen), wartet wie bisher. Dass ATC mit dir spricht, erkennt die App am Text von SayIntentions und an deinem eigenen Funkspruch kurz davor. Benötigt die Einstellung darüber; standardmäßig aus."
+      },
+      "trafficShortWait": {
+        "label": "Kurze Wartezeit am Anfang von fremdem Funkverkehr",
+        "hint": "Eine Antwort beginnt nicht in den ersten Sekunden eines neuen Funkspruchs: Der Funkspruch kann für dich sein. 0 = keine Wartezeit.",
+        "more": "Grenze: Ein Ruf von ATC, den du nicht angefordert hast, sieht wie fremder Funkverkehr aus, bis SayIntentions den Text liefert. Ist so ein Ruf länger als diese Zeit, wird die Antwort darüber gesprochen."
+      },
       "autoTune": {
         "label": "Frequenz automatisch rasten",
         "hint": "Die passende Station vor dem Senden rasten."

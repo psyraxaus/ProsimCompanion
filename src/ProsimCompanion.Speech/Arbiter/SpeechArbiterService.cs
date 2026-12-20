@@ -18,7 +18,9 @@ namespace ProsimCompanion.Speech.Arbiter;
 /// </summary>
 public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisposable
 {
-    private static readonly TimeSpan DeferPoll = TimeSpan.FromMilliseconds(500);
+    // 100 ms since rc.21 (was 500 ms): a reply that waits 1.5 s for other traffic must not
+    // wait up to half a second more for the next look.
+    private static readonly TimeSpan DeferPoll = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan DisposeWait = TimeSpan.FromSeconds(2);
 
     /// <summary>How often a streamed item that is waiting for its next segment looks for a
@@ -110,9 +112,10 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             // the radio watch or the options (tests) nothing is ever held.
             new AtcTransmittingRule(
                 () => atcRadio is not null && sayIntentions?.CurrentValue is { Enabled: true, WaitForAtcBeforeSpeaking: true },
-                () => atcRadio?.Judge() ?? (false, "unknown"),
+                () => atcRadio?.JudgeTalk() ?? SayIntentions.AtcTalk.Unknown,
                 OnAtcWaitReleased,
-                lastAtcText: () => atcRadio?.LastAtcTextUtc),
+                lastAtcText: () => atcRadio?.LastAtcTextUtc,
+                policy: () => AtcWaitPolicy.From(sayIntentions?.CurrentValue)),
         ]);
         _store.Update(s => s with { Enabled = options.CurrentValue.Enabled });
         _pump = Task.Run(PumpAsync);
@@ -124,7 +127,8 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
     private void OnAtcWaitReleased(AtcWaitRelease release)
     {
         var request = release.Request;
-        if (release.Outcome == "max-wait")
+        // A reply that reaches its own short limit (3 s) is the rule at work, not a warning.
+        if (release.Outcome == "max-wait" && release.LineKind != SpeechLineKind.Reply)
         {
             _logger.LogWarning(
                 "Speech {Tag} waited {Seconds:0.0} s for ATC and the frequency is still busy — spoken anyway",
@@ -140,6 +144,9 @@ public sealed class SpeechArbiterService : ISpeechArbiter, ISpeechControl, IDisp
             outcome = release.Outcome,
             basis = release.Basis,
             atcTextDuringWait = release.AtcTextDuringWait,
+            // rc.21, DA: who the radio was busy with, and what kind of line waited.
+            radioState = release.RadioState == SayIntentions.AtcRadioState.AtcToUs ? "atcToUs" : "otherTraffic",
+            lineKind = SpeechLineKinds.EventName(release.LineKind),
         });
     }
 

@@ -43,6 +43,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
     private readonly Core.Aircraft.Ofp.OfpStore? _ofp;
     private readonly Core.Weather.HeroWeatherStore? _weather;
     private readonly RadioClearGate _radioGate;
+    private readonly AtcRadioWatch? _atcRadio;
     private readonly SemaphoreSlim _transmitGate = new(1, 1);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly object _state = new();
@@ -118,6 +119,7 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         _runways = runways;
         _departureRunway = departureRunway;
         _radioGate = new RadioClearGate(simVars, logger, () => monitor.LastAtcTextUtc, atcRadio);
+        _atcRadio = atcRadio;
         _simVars = simVars;
     }
 
@@ -651,6 +653,8 @@ public sealed class FoRadiosService : Core.Hosting.IStartupModule, IDisposable
         }
 
         var sent = await SapiClient.SayAsAsync(apiKey, line.Transmit, _logger, _shutdown.Token).ConfigureAwait(false);
+        // What ATC says next is its answer to this call (rc.21, DA).
+        _atcRadio?.NoteOwnTransmission();
         _logger.LogInformation("FO radios {Kind}: \"{Transmit}\" (radio wait {WaitMs} ms, busy {Busy}, sent {Sent})",
             eventType, line.Transmit, (int)waited.TotalMilliseconds, busy, sent);
         _eventLog.Record(eventType, new
