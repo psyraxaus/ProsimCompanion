@@ -99,6 +99,12 @@ internal static class BoardingCore
         return new(final, manifestCount, Differs: final != manifestCount);
     }
 
+    /// <summary>GSX completed the boarding with nobody on board ("Complete now", rc.21, DH):
+    /// seat the booked passengers only while the app loads the passengers, and never with no
+    /// flight plan when one is required (#60: nothing OFP-derived is latched plan-less).</summary>
+    internal static bool SeatOnCompleteNow(bool enabled, bool holdForPlan)
+        => enabled && !holdForPlan;
+
     /// <summary>The Boarding service went Active: latch, or hold for a plan (#60).</summary>
     internal static bool ShouldHoldForPlan(bool requireOfp, bool planAvailable)
         => requireOfp && !planAvailable;

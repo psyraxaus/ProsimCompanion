@@ -8125,6 +8125,35 @@
         "Not a failure: a single fault at power-up is called at once ('failure.detected' with no burst event)."
       ],
       "notes": "Commit DG (rc.21, finding E2 of the flight of 2026-12-19; a fix, always on, no option; unverified live). Speech.Abnormals.AbnormalBurstGuard.Judge: a burst (3 triggers in 2 s, or 2 fire loops; on the ground, engines off) whose first rise is within PowerUpWindowSeconds (30) after the tick the monitor saw the phase leave ColdAndDark is held PowerUpHoldSeconds (90), else HoldSeconds (10) as before. FailureMonitor.ClassifyHeldBurst: each trigger of the held burst gone and none fired = 'failure.burst-classified'. Events confirmed in FailureMonitor.Evaluate ('failure.burst-held' ids / holdUntilUtc / powerUp - powerUp is new) and ClassifyHeldBurst ('failure.burst-classified' ids / reason / classification / heldSeconds). A held trigger never fires, so FailureDetected (the tech log) and 'failure.detected' (the debrief) do not see it. Tests: FailureBurstRc21Tests. Related: probe of issue #123 (the 10 s hold)."
+    },
+    {
+      "id": "boarding-no-passengers-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "boarding.no-passengers",
+        "fields": [
+          "booked",
+          "onBoard"
+        ]
+      },
+      "sources": [
+        "session",
+        "log",
+        "human"
+      ],
+      "checks": [
+        "A normal boarding: assert-absent 'boarding.no-passengers' and a 'gsx-service' with service 'Boarding' and event 'CompletedEmpty'.",
+        "When GSX 'Complete now' was used on a boarding that never ran (a 'gsx-service' Boarding 'Requested' with no 'Active'): assert-present in order one 'gsx-service' with event 'CompletedNow', one 'boarding.completed-now' {booked above 0, seated = booked or GSX's passenger number} and one 'gsx-service' with event 'Completed'; then the normal 'boarding complete' steps follow (cargo doors, the cabin report, the final loadsheet with the passengers and the right ZFW).",
+        "The safety net: a 'boarding.completed-now' with seated 0 (or none in 30 s) is followed by one 'gsx-service' with event 'CompletedEmpty', one 'boarding.no-passengers' {booked above 0, onBoard 0} and one spoken 'Boarding shows complete but no passengers are on board.' (not with gsx.groundVoicesEnabled off). Report it: why could nobody be seated?",
+        "assert-absent after that 'CompletedEmpty', until a 'gsx-service' Boarding 'Completed' or a skip of Boarding: 'gsx-departure-complete', a 'door.write' with reason 'boarding complete', a 'cabin.calling' with report 'cabin.boarding-complete', and the boarding-complete notification.",
+        "The departure board shows Boarding as Holding with a detail that starts 'no passengers on board', and the Skip button is on that row.",
+        "After a new boarding request in GSX: 'gsx-service' Boarding 'Requested', 'Active', 'Completed' in order, the passengers are in ProSim, and the departure completes.",
+        "Not a failure: with gsx.boardingSyncEnabled off, or with nobody booked, a completed boarding counts as before."
+      ],
+      "notes": "Commit DH (rc.21, finding E4 of the flight of 2026-12-19; a fix, always on, no option; unverified live). GsxServiceLifecycleTracker.HoldEmptyBoarding: a Boarding that GSX shows completed (state completed, or back to available) while BoardingPaxCheck reads 0 occupied seats (aircraft.passengers.seatOccupation.string) with booked seats above 0 (efb.passengers.booked.string) fires the new lifecycle event CompletedNow, not Completed; GsxBoardingSync.CompleteNowAsync seats the booked passengers on the path a normal boarding ends on (FinalizeBoardingAsync: seats, cargo 100 %, EFB boarding status), writes 'boarding.completed-now' booked / seated and calls BoardingSeated(seated): above 0 = Completed for every consumer; 0, or no answer in SeatingTimeout (30 s) with the cabin still empty = CompletedEmpty, the cycle is open again; BoardingShortfallStore holds {booked, onBoard}. DepartureSequencer holds the step with NoPassengersHoldReason (starts BoardingPaxRule.DetailStart = 'no passengers on board'). Events confirmed in GsxBootstrapService.OnServiceEvent: 'gsx-service' service / event / dutyDayOpen and 'boarding.no-passengers' booked / onBoard. The line is said by StuckServiceAdvisoryService (tag fo.boarding-empty). Tests: BoardingNoPassengersRc21Tests. Why ProSim had nobody on board: GsxBoardingSync seats passengers only after the Active edge, and 'Complete now' on a requested boarding has none."
     }
   ]
 }

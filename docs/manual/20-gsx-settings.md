@@ -142,7 +142,8 @@ When the services start, in which order, and what the cockpit "next service" swi
 | **Minutes before the notice** (advanced) | 8 | How long a service may be requested before the notice. 2 to 60. |
 
 **Skip a service.** The **Skip <service>** button is on the board row of a service that is
-stuck on its way, and on the row of a service that you aborted in the GSX menu. It tells
+stuck on its way, on the row of a service that you aborted in the GSX menu, and on a
+Boarding row that reads "no passengers on board" (GSX said complete, the cabin is empty). It tells
 the app to count the service as skipped, so the next services (boarding, for example) can
 continue. It sends nothing to GSX: a request that still stands in GSX stays there. If the
 vehicles come after all and the service starts, the skip ends and the service runs as
@@ -473,6 +474,7 @@ page. The texts below are what you will read there, or hear.
 | A row is **Skipped**: "turnaround only (this is the first leg)" | Cleaning and Lavatory run on turnarounds only by default. | Nothing. To change it, set **Runs on** to **Every leg**. |
 | The decision log reads "skip Refueling — FOB … already meets planned … (tankering) — GSX refuel not called" | The aircraft already carries the planned fuel. | Nothing; this is intended. To force the truck, untick **Skip refuel when FOB exceeds plan**. |
 | A row is **Holding**: "aborted in GSX — waiting for your call (voice, the web button or the GSX menu); other services continue" | You aborted the service in the GSX menu before it started. The app does not count it as done and does not call it again by itself. Boarding waits for it when it runs "after all services". | Call the service again (voice, the web button or the GSX menu). To go on without it, press **Skip <service>** on that row. |
+| The Boarding row is **Holding**: "no passengers on board — GSX shows boarding complete; waiting for your call (request boarding again, or Skip); other services continue" | GSX reported the boarding complete (for example after "Complete now" in the GSX menu) and the app could not seat the booked passengers (as a rule it seats all of them at once then). The FO says "Boarding shows complete but no passengers are on board." | Request boarding again in the GSX menu and let it run, or push **Skip** on the row to depart as you are. |
 | The ground crew says "refueling stopped at 4.2 tonnes, 1.0 tonnes short", and the Refueling row reads "refuelling ended at … kg, … kg short of the … kg block fuel — waiting for your call …" | GSX ended the refuelling, but the fuel on board is more than 100 kg below the block fuel (your INIT FUEL RAMP figure, else the OFP). Refueling stays open. | Say "request refueling" for the truck. If the fuel on board is what you want, set the INIT FUEL RAMP figure to it. |
 | The ground crew says "before the doors close: fuel on board is … tonnes, … tonnes below the fuel order" | Boarding is complete, the fuel on board is still more than 100 kg below the block fuel and no fuel truck is on its way. | Call the fuel truck, or go with the fuel you have. It is said once. |
 | The First Officer asks "Pushback — no GSX line ends facing north-west. The closest is …" | ATC (or you) gave a facing, and no pushback line of this stand ends within 45° of it. | Say the name of a line (*"drop point lima one"*), or *"your call"* and pick the line in the GSX menu. |

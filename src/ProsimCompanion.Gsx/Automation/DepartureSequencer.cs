@@ -18,7 +18,8 @@ public readonly record struct DepartureCycleView(
     bool ReachedActive,
     bool Completed,
     bool Aborted = false,
-    DateTimeOffset? RequestedSinceUtc = null);
+    DateTimeOffset? RequestedSinceUtc = null,
+    bool NoPassengers = false);
 
 /// <summary>One evaluation's outcome: at most ONE service to trigger now (GSX drops rapid-fire
 /// requests — dispatch is strictly one confirmed call at a time), services holding and skipped
@@ -70,6 +71,9 @@ public static class DepartureSequencer
     /// <summary>Skip reason of a step the pilot skipped (rc.20, CD). Probed by
     /// <c>gsx-service-stuck-rc20</c> — keep the wording stable.</summary>
     internal const string PilotSkipReason = "skipped by the pilot — GSX not touched";
+
+    internal const string NoPassengersHoldReason =
+        BoardingPaxRule.DetailStart + " — GSX shows boarding complete; waiting for your call (request boarding again, or Skip); other services continue";
 
     internal const string AbortedHoldReason =
         GsxStuckServiceRule.AbortedDetailStart + " — waiting for your call (voice, the web button or the GSX menu); other services continue";
@@ -214,6 +218,17 @@ public static class DepartureSequencer
                 continue;
             }
 
+            // GSX shows the boarding complete with nobody on board (rc.21, DH): not done, and
+            // the sequencer does not call it again. Held like an aborted step; the crew
+            // requests boarding again or skips it. Before the "running" test: GSX keeps the
+            // state completed, and a step that only "runs" has no row with a Skip button.
+            if (view.NoPassengers && info.State is not (GsxServiceState.Requested or GsxServiceState.Active))
+            {
+                holds.Add((id, NoPassengersHoldReason));
+                allEarlierSettled = false;
+                continue;
+            }
+
             // Running or confirmed-called (by us, or externally via the GSX menu/EFB): the
             // cursor moves past it — its cycle finishes on its own; later steps gate on it.
             if (mirrorRunning || (view.Called && !view.Completed))
@@ -246,6 +261,7 @@ public static class DepartureSequencer
                 allEarlierSettled = false;
                 continue;
             }
+
 
             // Situational hold decided by the shell (2026-09-19: Refueling waits for the
             // crew's fuel confirmation). Transparent to the activation predicates — the

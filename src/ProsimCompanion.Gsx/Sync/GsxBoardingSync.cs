@@ -27,6 +27,8 @@ public sealed class GsxBoardingSync : IDisposable
 {
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
 
+    private readonly GsxServiceLifecycleTracker _lifecycle;
+    private readonly Core.EventLog.JsonlEventLog? _eventLog;
     private readonly GsxProsimWriter _writer;
     private readonly IOptionsMonitor<GsxOptions> _options;
     private readonly GsxDiagnosticsStore _diagnostics;
@@ -67,8 +69,11 @@ public sealed class GsxBoardingSync : IDisposable
         IGsxFlightPlanStatus flightPlan,
         IOptionsMonitor<GsxOptions> options,
         GsxDiagnosticsStore diagnostics,
-        ILogger<GsxBoardingSync> logger)
+        ILogger<GsxBoardingSync> logger,
+        Core.EventLog.JsonlEventLog? eventLog = null)
     {
+        _lifecycle = lifecycle;
+        _eventLog = eventLog;
         ArgumentNullException.ThrowIfNull(lifecycle);
         ArgumentNullException.ThrowIfNull(prosim);
         ArgumentNullException.ThrowIfNull(simVars);
@@ -196,6 +201,10 @@ public sealed class GsxBoardingSync : IDisposable
                 case GsxServiceLifecycleEvent.Completed when _boardingActive:
                     _boardingActive = false;
                     _ = FinalizeBoardingAsync();
+                    break;
+
+                case GsxServiceLifecycleEvent.CompletedNow:
+                    _ = CompleteNowAsync();
                     break;
             }
         }
@@ -357,10 +366,58 @@ public sealed class GsxBoardingSync : IDisposable
         }
     }
 
-    private async Task FinalizeBoardingAsync()
+    /// <summary>
+    /// GSX reports the boarding complete with nobody on board (rc.21, DH; flight of
+    /// 2026-12-19: "Complete now" in the GSX menu on a boarding that stayed requested, so no
+    /// active phase and no passenger was seated). "Complete now" is the pilot's order to end
+    /// the boarding: every booked passenger is seated at once and the cargo goes to 100 %, on
+    /// the path a normal boarding ends on (<see cref="FinalizeBoardingAsync"/>), so the
+    /// loadsheet and the zero-fuel weight are right. The tracker gets the number seated; with
+    /// none it keeps the boarding open (the safety net).
+    /// </summary>
+    private async Task CompleteNowAsync()
+    {
+        var booked = 0;
+        var seated = 0;
+        try
+        {
+            var holdForPlan = BoardingCore.ShouldHoldForPlan(
+                _options.CurrentValue.RequireOfpBeforeDeparture, _flightPlan.FlightPlanAvailable);
+            if (BoardingCore.SeatOnCompleteNow(Enabled, holdForPlan))
+            {
+                _pendingPlanArm = false;
+                if (!_boardingActive)
+                {
+                    StartBoarding();
+                }
+
+                // Off before the writes: the 1 Hz tick must not write a counter of GSX over them.
+                _boardingActive = false;
+                (booked, seated) = await FinalizeBoardingAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Boarding 'complete now': the passengers could not be seated");
+            seated = 0;
+        }
+
+        RecordDecision(
+            "boarding sync",
+            seated > 0
+                ? $"GSX completed the boarding with nobody on board ('Complete now') — {seated} of {booked} booked passengers seated at once, cargo 100%"
+                : "GSX completed the boarding with nobody on board ('Complete now') — no passenger could be seated; boarding stays open");
+        _eventLog?.Record("boarding.completed-now", new { booked, seated });
+        _lifecycle.BoardingSeated(seated);
+    }
+
+    /// <returns>The booked seats and the seats that are taken in ProSim now (0 when the seat
+    /// map could not be made or the write failed).</returns>
+    private async Task<(int Booked, int Seated)> FinalizeBoardingAsync()
     {
         var planned = (int)_plannedTotalLvar.Value;
         var final = planned;
+        var seated = 0;
         if (await EnsureMapsAsync().ConfigureAwait(false))
         {
             var outcome = BoardingCore.Reconcile(
@@ -374,10 +431,14 @@ public sealed class GsxBoardingSync : IDisposable
             {
                 await WriteBoardedAsync(final).ConfigureAwait(false);
             }
+
+            // The write took (WriteBoardedAsync keeps the count only then).
+            seated = _lastWrittenBoarded == final ? _boardedMap.Count(seat => seat) : 0;
         }
         await WriteCargoAsync(100).ConfigureAwait(false);
         await _writer.WriteAsync(ProsimDataRefNames.EfbBoardingStatus.Name, "completed").ConfigureAwait(false);
         RecordDecision("boarding sync", $"completed — reconciled at {final} pax, cargo 100%");
+        return (_plannedMap.Count(seat => seat), seated);
     }
 
     /// <summary>

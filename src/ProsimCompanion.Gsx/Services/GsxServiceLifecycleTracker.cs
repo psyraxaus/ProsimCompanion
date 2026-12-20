@@ -16,6 +16,19 @@ public enum GsxServiceLifecycleEvent
     /// the message "&lt;Service&gt; aborted" and the service goes from requested back to available.
     /// The cycle is open again; nothing was done. Fired once per abort.</summary>
     Aborted,
+
+    /// <summary>GSX reports the boarding complete and not one booked passenger is on board
+    /// (rc.21, DH) after the boarding sync had its chance to seat the passengers
+    /// (<see cref="CompletedNow"/>). Not a completion: the cycle is open again and no consumer
+    /// of <see cref="Completed"/> acts. Fired once.</summary>
+    CompletedEmpty,
+
+    /// <summary>GSX reports the boarding complete with nobody on board (rc.21, DH: "Complete
+    /// now" in the GSX menu on a boarding that had no active phase). The boarding sync seats
+    /// every booked passenger at once and answers with
+    /// <see cref="GsxServiceLifecycleTracker.BoardingSeated"/>; then <see cref="Completed"/>
+    /// fires, or <see cref="CompletedEmpty"/> when nobody could be seated. Fired once.</summary>
+    CompletedNow,
 }
 
 /// <summary>
@@ -62,11 +75,148 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
     /// evidence to (review 2026-11-05: one definition of "boarding started" for the gate
     /// monitor and the walkaround); null in tests that need none.</param>
     public GsxServiceLifecycleTracker(ILogger<GsxServiceLifecycleTracker> logger, BoardingEvidenceStore? boarding = null, TimeProvider? time = null)
+        : this(logger, boarding, time, null, null)
+    {
+    }
+
+    /// <param name="paxCheck">The passenger check behind a completed boarding (rc.21, DH);
+    /// null = no check, a completed boarding counts as before.</param>
+    /// <param name="boardingShortfall">The Core store the First Officer's advisory reads.</param>
+    public GsxServiceLifecycleTracker(
+        ILogger<GsxServiceLifecycleTracker> logger,
+        BoardingEvidenceStore? boarding,
+        TimeProvider? time,
+        Sync.IBoardingPaxCheck? paxCheck,
+        BoardingShortfallStore? boardingShortfall)
     {
         ArgumentNullException.ThrowIfNull(logger);
         _logger = logger;
         _boarding = boarding;
         _time = time ?? TimeProvider.System;
+        _paxCheck = paxCheck;
+        _boardingShortfallStore = boardingShortfall;
+    }
+
+    private readonly Sync.IBoardingPaxCheck? _paxCheck;
+    private readonly BoardingShortfallStore? _boardingShortfallStore;
+    private BoardingShortfall? _boardingShortfall;
+
+    /// <summary>How long the boarding sync has to answer a
+    /// <see cref="GsxServiceLifecycleEvent.CompletedNow"/> before the empty cabin counts.</summary>
+    internal static readonly TimeSpan SeatingTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The boarding sync's answer to <see cref="GsxServiceLifecycleEvent.CompletedNow"/>
+    /// (rc.21, DH): how many passengers it seated. More than none: the boarding is complete
+    /// and <see cref="GsxServiceLifecycleEvent.Completed"/> fires for every consumer. None:
+    /// the safety net - <see cref="GsxServiceLifecycleEvent.CompletedEmpty"/>, boarding stays
+    /// open. An answer that nobody waits for does nothing.</summary>
+    public void BoardingSeated(int seated)
+    {
+        List<(string Id, GsxServiceLifecycleEvent Event)> toFire = [];
+        lock (_gate)
+        {
+            if (!_cycles.TryGetValue(GsxServiceIds.Boarding, out var cycle) || cycle.SeatingSinceUtc is null)
+            {
+                return;
+            }
+
+            cycle.SeatingSinceUtc = null;
+            if (seated > 0)
+            {
+                cycle.WasActive = true;
+                cycle.CompletedNotified = true;
+                toFire.Add((GsxServiceIds.Boarding, GsxServiceLifecycleEvent.Completed));
+            }
+            else
+            {
+                MarkEmpty(GsxServiceIds.Boarding, cycle, toFire);
+            }
+        }
+
+        PublishBoarding();
+        Fire(toFire);
+    }
+
+    /// <summary>Caller holds <see cref="_gate"/>: the boarding does not count, the cycle opens
+    /// again (no called / requested / active latch).</summary>
+    private void MarkEmpty(string id, ServiceCycle cycle, List<(string Id, GsxServiceLifecycleEvent Event)> toFire)
+    {
+        cycle.NoPassengers = true;
+        cycle.SeatingSinceUtc = null;
+        cycle.WasCalled = false;
+        cycle.RequestedNotified = false;
+        cycle.WasActive = false;
+        cycle.ActiveNotified = false;
+        toFire.Add((id, GsxServiceLifecycleEvent.CompletedEmpty));
+    }
+
+    private void Fire(List<(string Id, GsxServiceLifecycleEvent Event)> toFire)
+    {
+        foreach (var (id, lifecycleEvent) in toFire)
+        {
+            _logger.LogInformation("GSX service {Service}: {Event}", id, lifecycleEvent);
+            try
+            {
+                ServiceEvent?.Invoke(id, lifecycleEvent);
+            }
+            catch (Exception ex)
+            {
+                // A consumer failure must never break edge processing for other services.
+                _logger.LogError(ex, "GSX service lifecycle handler for {Service} threw", id);
+            }
+        }
+    }
+
+    /// <summary>The passenger check behind a boarding GSX shows complete (rc.21, DH); caller
+    /// holds <see cref="_gate"/>. True = nobody is on board: the completion does not count
+    /// yet. The first time <see cref="GsxServiceLifecycleEvent.CompletedNow"/> fires and the
+    /// boarding sync seats the booked passengers (<see cref="BoardingSeated"/>). With no
+    /// answer in <see cref="SeatingTimeout"/> and the cabin still empty, the safety net:
+    /// <see cref="GsxServiceLifecycleEvent.CompletedEmpty"/>. After that the reading is
+    /// checked again on each pass, and the completion counts when passengers are on board.</summary>
+    private bool HoldEmptyBoarding(string id, ServiceCycle cycle, List<(string Id, GsxServiceLifecycleEvent Event)> toFire)
+    {
+        if (_paxCheck is null || !id.Equals(GsxServiceIds.Boarding, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        BoardingShortfall? shortfall;
+        try
+        {
+            shortfall = _paxCheck.Empty();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Boarding passenger check failed - the completion counts as before");
+            shortfall = null;
+        }
+
+        if (shortfall is null)
+        {
+            cycle.NoPassengers = false;
+            cycle.SeatingSinceUtc = null;
+            return false;
+        }
+
+        _boardingShortfall = shortfall;
+        if (cycle.NoPassengers)
+        {
+            return true;
+        }
+
+        var now = _time.GetUtcNow();
+        if (cycle.SeatingSinceUtc is not { } since)
+        {
+            cycle.SeatingSinceUtc = now;
+            toFire.Add((id, GsxServiceLifecycleEvent.CompletedNow));
+        }
+        else if (now - since >= SeatingTimeout)
+        {
+            MarkEmpty(id, cycle, toFire);
+        }
+
+        return true;
     }
 
     /// <summary>The service a GSX message says was aborted ("Catering aborted" → "Catering"),
@@ -134,6 +284,22 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
     /// cycles — the one place the gate monitor's and the walkaround's "boarding started" come from.</summary>
     private void PublishBoarding()
     {
+        if (_boardingShortfallStore is not null)
+        {
+            BoardingShortfall? shortfall;
+            lock (_gate)
+            {
+                shortfall = _cycles.TryGetValue(GsxServiceIds.Boarding, out var boardingCycle) && boardingCycle.NoPassengers
+                    ? _boardingShortfall
+                    : null;
+            }
+
+            if (!Equals(_boardingShortfallStore.Current, shortfall))
+            {
+                _boardingShortfallStore.Set(shortfall);
+            }
+        }
+
         if (_boarding is null)
         {
             return;
@@ -182,9 +348,11 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
     /// again (rc.20, CC).</param>
     /// <param name="RequestedSinceUtc">When GSX took the request, while the service is requested
     /// and has not been active or completed (rc.20, CD: the "stuck on its way" notice); else null.</param>
+    /// <param name="NoPassengers">GSX shows the boarding complete with nobody on board and it
+    /// has not been requested again (rc.21, DH).</param>
     public readonly record struct ServiceCycleSnapshot(
         bool Called, bool Requested, bool Active, bool Completed, bool Aborted = false,
-        DateTimeOffset? RequestedSinceUtc = null);
+        DateTimeOffset? RequestedSinceUtc = null, bool NoPassengers = false);
 
     /// <summary>Cycle flags for every service seen this turnaround, keyed by service id.</summary>
     public IReadOnlyDictionary<string, ServiceCycleSnapshot> SnapshotCycles()
@@ -201,7 +369,8 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                     pair.Value.Aborted,
                     pair.Value.RequestedNotified && !pair.Value.WasActive && !pair.Value.CompletedNotified
                         ? pair.Value.RequestedSinceUtc
-                        : null),
+                        : null,
+                    pair.Value.NoPassengers),
                 StringComparer.OrdinalIgnoreCase);
         }
     }
@@ -252,17 +421,26 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                         cycle.RequestedNotified = true;
                         cycle.RequestedSinceUtc = _time.GetUtcNow();
                         cycle.Aborted = false;
+                        cycle.NoPassengers = false;
+                        cycle.SeatingSinceUtc = null;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Requested));
                         break;
 
                     case GsxServiceState.Active when !cycle.ActiveNotified:
                         cycle.Aborted = false;
+                        cycle.NoPassengers = false;
+                        cycle.SeatingSinceUtc = null;
                         cycle.WasActive = true;
                         cycle.ActiveNotified = true;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Active));
                         break;
 
                     case GsxServiceState.Completed when !cycle.CompletedNotified:
+                        if (HoldEmptyBoarding(info.Id, cycle, toFire))
+                        {
+                            break;
+                        }
+
                         // A completed reading with no observed active phase means the active
                         // edge was missed — reconcile by latching was-active first.
                         cycle.WasActive = true;
@@ -288,6 +466,11 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
                         // edge). A service we called that reached at least Requested and came
                         // back to available also completed — Water never shows an Active edge,
                         // and without this it re-triggers forever (round-4 smoke test).
+                        if (HoldEmptyBoarding(info.Id, cycle, toFire))
+                        {
+                            break;
+                        }
+
                         cycle.WasActive = true;
                         cycle.CompletedNotified = true;
                         toFire.Add((info.Id, GsxServiceLifecycleEvent.Completed));
@@ -302,19 +485,7 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
             _logger.LogInformation("GSX service {Service}: requested again after its completion - a new cycle", id);
         }
 
-        foreach (var (id, lifecycleEvent) in toFire)
-        {
-            _logger.LogInformation("GSX service {Service}: {Event}", id, lifecycleEvent);
-            try
-            {
-                ServiceEvent?.Invoke(id, lifecycleEvent);
-            }
-            catch (Exception ex)
-            {
-                // A consumer failure must never break edge processing for other services.
-                _logger.LogError(ex, "GSX service lifecycle handler for {Service} threw", id);
-            }
-        }
+        Fire(toFire);
     }
 
     /// <summary>
@@ -464,6 +635,14 @@ public sealed class GsxServiceLifecycleTracker : IGsxServiceLifecycleView
 
         /// <summary>The pilot aborted the service in GSX; cleared by the next Requested / Active.</summary>
         public bool Aborted { get; set; }
+
+        /// <summary>GSX shows the boarding complete with nobody on board (rc.21, DH); cleared
+        /// by the next Requested / Active and when passengers are on board.</summary>
+        public bool NoPassengers { get; set; }
+
+        /// <summary>When <see cref="GsxServiceLifecycleEvent.CompletedNow"/> fired and the
+        /// boarding sync has not answered yet; else null.</summary>
+        public DateTimeOffset? SeatingSinceUtc { get; set; }
 
         /// <summary>After the completion a reading that was not requested / active was seen:
         /// a later Requested or Active is a second run, not the tail of the first.</summary>

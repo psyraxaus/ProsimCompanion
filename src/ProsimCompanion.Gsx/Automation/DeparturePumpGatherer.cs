@@ -202,7 +202,8 @@ public sealed class DeparturePumpGatherer : IDisposable
                 ReachedActive: c.Active || c.Completed,
                 Completed: c.Completed,
                 Aborted: c.Aborted,
-                RequestedSinceUtc: c.RequestedSinceUtc);
+                RequestedSinceUtc: c.RequestedSinceUtc,
+                NoPassengers: c.NoPassengers);
         }
 
         // The de-icing policy (2026-10-09) shapes the step list for THIS cycle: a requested

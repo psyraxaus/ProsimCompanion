@@ -378,6 +378,8 @@ public static class CoreServiceCollectionExtensions
         // service control, read by the departure hold rule and the INIT / Flight Status pages.
         services.AddSingleton<FuelConfirmationStore>();
         services.AddSingleton<RefuelShortfallStore>();
+        // rc.21, DH: a boarding GSX reports complete with nobody on board is not counted as done.
+        services.AddSingleton<BoardingShortfallStore>();
         services.AddSingleton<GsxServiceSkipStore>();
         services.AddSingleton<GsxServiceSkipControl>();
         services.AddSingleton<GsxResyncState>();

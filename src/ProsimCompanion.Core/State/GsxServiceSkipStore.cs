@@ -57,7 +57,8 @@ public static class GsxStuckServiceRule
     public const string AbortedDetailStart = "aborted in GSX";
 
     /// <summary>True when the board offers "Skip" on this row: a service that is stuck on its
-    /// way, or one the pilot aborted in GSX. Other rows have "Call next service now".</summary>
+    /// way, one the pilot aborted in GSX, or a boarding GSX shows complete with nobody on
+    /// board (rc.21, DH). Other rows have "Call next service now".</summary>
     public static bool OffersSkip(GsxServiceBoardRow row, IReadOnlyList<GsxStuckServiceView> stuck)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -65,7 +66,8 @@ public static class GsxStuckServiceRule
         return CanSkip(row.Stage)
             && (stuck.Any(s => string.Equals(s.ServiceId, row.ServiceId, StringComparison.OrdinalIgnoreCase))
                 || (row.Stage == GsxServiceStage.Held
-                    && row.Detail?.StartsWith(AbortedDetailStart, StringComparison.Ordinal) == true));
+                    && (row.Detail?.StartsWith(AbortedDetailStart, StringComparison.Ordinal) == true
+                        || row.Detail?.StartsWith(BoardingPaxRule.DetailStart, StringComparison.Ordinal) == true)));
     }
 
     /// <summary>A step the pilot may skip: not running and not finished. An active service is

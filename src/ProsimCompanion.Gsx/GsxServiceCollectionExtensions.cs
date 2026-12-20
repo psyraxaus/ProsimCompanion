@@ -22,7 +22,14 @@ public static class GsxServiceCollectionExtensions
         services.AddSingleton<Core.Diagnostics.Ecam.IDiagnosticsCollector, Diagnostics.GsxDiagnosticsCollector>();
         services.AddSingleton<Core.Diagnostics.Ecam.IDiagnosticsCollector, Diagnostics.GsxSourceDiagnosticsCollector>();
         services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<GsxRemoteApiClient>());
-        services.AddSingleton<GsxServiceLifecycleTracker>();
+        // The passenger check behind a completed boarding (rc.21, DH): read only.
+        services.AddSingleton<Sync.IBoardingPaxCheck, Sync.BoardingPaxCheck>();
+        services.AddSingleton(provider => new GsxServiceLifecycleTracker(
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GsxServiceLifecycleTracker>>(),
+            provider.GetService<Core.State.BoardingEvidenceStore>(),
+            provider.GetService<TimeProvider>(),
+            provider.GetService<Sync.IBoardingPaxCheck>(),
+            provider.GetService<Core.State.BoardingShortfallStore>()));
         services.AddSingleton<IGsxServiceLifecycleView>(provider => provider.GetRequiredService<GsxServiceLifecycleTracker>());
         // One way to ask for the menu (Remote API, then the legacy LVAR — issue #141), shared
         // by the intent executor and the parking wake.

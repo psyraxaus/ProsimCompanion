@@ -26,6 +26,7 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<GsxBootstrapService> _logger;
     private readonly Core.Day.DayStatusStore? _day;
+    private readonly Core.State.BoardingShortfallStore? _boardingShortfall;
     private readonly HashSet<string> _reportedUnknownKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reportedUnknownStates = new(StringComparer.OrdinalIgnoreCase);
     private Timer? _reconcileTimer;
@@ -40,9 +41,11 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
         Automation.GsxAutomationService automation,
         JsonlEventLog eventLog,
         ILogger<GsxBootstrapService> logger,
-        Core.Day.DayStatusStore? day = null)
+        Core.Day.DayStatusStore? day = null,
+        Core.State.BoardingShortfallStore? boardingShortfall = null)
     {
         _day = day;
+        _boardingShortfall = boardingShortfall;
         // The sync modules used to be injected here purely to force their construction —
         // they are startup modules now (campaign #87), activated by the StartupModuleHost.
         ArgumentNullException.ThrowIfNull(questionCatalog);
@@ -272,5 +275,16 @@ public sealed class GsxBootstrapService : IHostedService, IDisposable
         });
         _diagnostics.RecordHandlerEvent(
             new GsxHandlerEventView(DateTimeOffset.UtcNow, serviceId, lifecycleEvent.ToString()));
+
+        if (lifecycleEvent == GsxServiceLifecycleEvent.CompletedEmpty)
+        {
+            // rc.21, DH: GSX says "complete", the cabin is empty and the boarding sync could
+            // seat nobody. Not counted as done.
+            var shortfall = _boardingShortfall?.Current;
+            _logger.LogWarning(
+                "GSX shows {Service} complete but no passengers are on board ({OnBoard} of {Booked} booked) - boarding stays open: request it again or skip it",
+                serviceId, shortfall?.OnBoard, shortfall?.Booked);
+            _eventLog.Record("boarding.no-passengers", new { booked = shortfall?.Booked, onBoard = shortfall?.OnBoard });
+        }
     }
 }
