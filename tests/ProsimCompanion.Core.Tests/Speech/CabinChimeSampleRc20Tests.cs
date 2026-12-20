@@ -15,7 +15,7 @@ namespace ProsimCompanion.Core.Tests.Speech;
 
 /// <summary>rc.20, CH. ESSA 2026-12-18: four CALLS FWD presses, the owner heard ProSim's
 /// chime each time, and every <c>cabin.chime</c> read prosimSoundSeen false and
-/// acpCallLampSeen false. The sample read the cached values every 50 ms only, so a value
+/// (the two fields of then, removed in rc.21, DL). The sample read the cached values every 50 ms only, so a value
 /// that goes to 1 and back between two reads was not seen. These tests give the sample a
 /// feed that pushes such short values.</summary>
 public sealed class CabinChimeSampleRc20Tests
@@ -40,7 +40,7 @@ public sealed class CabinChimeSampleRc20Tests
     }
 
     [Fact]
-    public async Task AShortSoundState_ThatIsBackAtZeroBeforeTheNextRead_IsSeen()
+    public async Task AShortSoundState_ThatIsBackAtZeroBeforeTheNextRead_IsListedInUpdatedRefs()
     {
         var feed = new PulseDataRefs();
         feed.OnPress = () =>
@@ -62,8 +62,6 @@ public sealed class CabinChimeSampleRc20Tests
             .Select(l => JsonDocument.Parse(l).RootElement.GetProperty("payload"))
             .ToArray();
         Assert.Equal(2, payloads.Length);
-        Assert.All(payloads, p => Assert.True(p.GetProperty("prosimSoundSeen").GetBoolean()));
-        Assert.False(payloads[1].GetProperty("acpCallLampSeen").GetBoolean());
         Assert.Contains(ProsimDataRefNames.AudioCabinCallFwd.Name, Names(payloads[1]));
     }
 
@@ -82,13 +80,11 @@ public sealed class CabinChimeSampleRc20Tests
 
         var payload = await ChimeEventAsync(chime);
         Assert.True(payload.GetProperty("callsSwitchSeen").GetBoolean());
-        Assert.False(payload.GetProperty("prosimSoundSeen").GetBoolean());
-        Assert.False(payload.GetProperty("acpCallLampSeen").GetBoolean());
         Assert.Contains(ProsimDataRefNames.OhCallsFwd, Names(payload));    // two pushes: more than the first value
     }
 
     [Fact]
-    public async Task NothingMoves_AllThreeAreFalse_AndNoNameIsListed_TheFlightsEvent()
+    public async Task NothingMoves_TheSwitchIsNotSeen_AndNoNameIsListed_TheFlightsEvent()
     {
         var feed = new PulseDataRefs();
         using var chime = Create(feed);
@@ -97,8 +93,6 @@ public sealed class CabinChimeSampleRc20Tests
 
         var payload = await ChimeEventAsync(chime);
         Assert.Equal("prosim", payload.GetProperty("source").GetString());
-        Assert.False(payload.GetProperty("prosimSoundSeen").GetBoolean());
-        Assert.False(payload.GetProperty("acpCallLampSeen").GetBoolean());
         Assert.False(payload.GetProperty("callsSwitchSeen").GetBoolean());
         Assert.Empty(Names(payload));
     }
@@ -113,7 +107,6 @@ public sealed class CabinChimeSampleRc20Tests
         await chime.RingAsync("cabin call", CancellationToken.None);
 
         var payload = await ChimeEventAsync(chime);
-        Assert.False(payload.GetProperty("acpCallLampSeen").GetBoolean());
         Assert.Empty(Names(payload));
     }
 

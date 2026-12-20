@@ -52,7 +52,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
     /// synthesized cabin chime (190 + 45 + 240 ms), rounded up.</summary>
     public static readonly TimeSpan ProsimChimeSettle = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>How long ProSim's sound state and the ACP CALL lamps are watched after the press.</summary>
+    /// <summary>How long the CALLS switch and the watched datarefs are looked at after the press.</summary>
     public static readonly TimeSpan SampleWindow = TimeSpan.FromSeconds(2);
 
     private static readonly TimeSpan SamplePoll = TimeSpan.FromMilliseconds(50);
@@ -213,7 +213,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
     {
         try
         {
-            var (sound, lamp) = await watch.FinishAsync(SampleWindow).ConfigureAwait(false);
+            await watch.FinishAsync(SampleWindow).ConfigureAwait(false);
             var updated = watch.Updated;
             _eventLog.Record(EventName, new
             {
@@ -221,17 +221,19 @@ public sealed class CabinChime : ICabinChime, IDisposable
                 button,
                 reason,
                 fallback = false,
-                prosimSoundSeen = sound,
-                acpCallLampSeen = lamp,
                 // rc.20, CH: did ProSim take the press (the switch read back as pushed), and
                 // which of the watched datarefs sent an update in the window at all.
+                // rc.21, DL: the fields prosimSoundSeen and acpCallLampSeen are gone. They
+                // read false on each press of three flights (2026-12-18 to 2026-12-19) with
+                // the chime heard each time: ProSim's cabin-call sound state and the ACP CAB
+                // CALL lamps do not react to a press of CALLS from the flight deck.
                 callsSwitchSeen = watch.SwitchSeen,
                 updatedRefs = updated,
                 atcWaitedMs = atcWaitedMs > 0 ? (int?)atcWaitedMs : null,
             });
-            if (!sound)
+            if (!watch.SwitchSeen)
             {
-                _logger.LogDebug("No ProSim cabin-call sound state seen in {Seconds} s after the CALLS {Button} press", SampleWindow.TotalSeconds, button);
+                _logger.LogDebug("The CALLS {Button} switch did not read as pushed in {Seconds} s after the press", button, SampleWindow.TotalSeconds);
             }
         }
         catch (Exception ex)
@@ -240,8 +242,9 @@ public sealed class CabinChime : ICabinChime, IDisposable
         }
     }
 
-    /// <summary>Starts to watch ProSim's cabin-call sound state and the three ACP CALL lamps
-    /// (read-only, subscribed once, the cached value is read — never a round trip).</summary>
+    /// <summary>Starts to watch the CALLS switch, and ProSim's cabin-call sound state and the
+    /// three ACP CALL lamps for the <c>updatedRefs</c> list only (read-only, subscribed once,
+    /// the cached value is read — never a round trip).</summary>
     private Watch StartWatch(string button)
     {
         lock (_gate)
@@ -295,8 +298,6 @@ public sealed class CabinChime : ICabinChime, IDisposable
     /// deck; a call from the flight deck may never light them.</para></summary>
     private sealed class Watch
     {
-        private readonly IDataRefSubscription<int>[] _sounds;
-        private readonly IDataRefSubscription<int>[] _lamps;
         private readonly Func<TimeSpan, CancellationToken, Task> _delay;
         private readonly TimeSpan _poll;
         private readonly CancellationTokenSource _stop = new();
@@ -305,16 +306,12 @@ public sealed class CabinChime : ICabinChime, IDisposable
         private readonly List<IDataRefSubscription<int>> _all;
         private readonly Dictionary<string, DateTimeOffset?> _stampAtStart;
         private readonly Dictionary<string, HashSet<DateTimeOffset>> _stamps = new(StringComparer.Ordinal);
-        private volatile bool _sound;
-        private volatile bool _lamp;
         private volatile bool _switchSeen;
 
         public Watch(
             IDataRefSubscription<int>[] sounds, IDataRefSubscription<int>[] lamps, IDataRefSubscription<int>? callsSwitch,
             Func<TimeSpan, CancellationToken, Task> delay, TimeSpan poll)
         {
-            _sounds = sounds;
-            _lamps = lamps;
             _switch = callsSwitch;
             _delay = delay;
             _poll = poll;
@@ -380,8 +377,6 @@ public sealed class CabinChime : ICabinChime, IDisposable
 
         private void Look()
         {
-            _sound |= _sounds.Any(Lit);
-            _lamp |= _lamps.Any(Lit);
             _switchSeen |= Lit(_switch);
             NoteUpdates();
         }
@@ -416,7 +411,7 @@ public sealed class CabinChime : ICabinChime, IDisposable
             _stop.Cancel();
         }
 
-        public async Task<(bool Sound, bool Lamp)> FinishAsync(TimeSpan window)
+        public async Task FinishAsync(TimeSpan window)
         {
             try
             {
@@ -431,7 +426,6 @@ public sealed class CabinChime : ICabinChime, IDisposable
             Look();
             Unhook();
             _stop.Dispose();
-            return (_sound, _lamp);
         }
     }
 }

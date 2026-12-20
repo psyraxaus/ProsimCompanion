@@ -88,8 +88,8 @@ public sealed class CabinChimeTests
         Assert.Contains("\"source\":\"prosim\"", line, StringComparison.Ordinal);
         Assert.Contains($"\"button\":\"{CabinChime.Button(_options)}\"", line, StringComparison.Ordinal);
         Assert.Contains("\"fallback\":false", line, StringComparison.Ordinal);
-        Assert.Contains("\"prosimSoundSeen\":false", line, StringComparison.Ordinal);
-        Assert.Contains("\"acpCallLampSeen\":false", line, StringComparison.Ordinal);
+        Assert.Contains("\"callsSwitchSeen\":", line, StringComparison.Ordinal);
+        Assert.Contains("\"updatedRefs\":", line, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -203,8 +203,11 @@ public sealed class CabinChimeTests
         _playback.Verify(p => p.PlayChimeAsync("cabin", It.IsAny<CancellationToken>(), "cabin call"), Times.Once);
     }
 
+    // rc.21, DL: prosimSoundSeen and acpCallLampSeen read false on each press of the flights
+    // of 2026-12-18 and 2026-12-19 with the chime heard each time. The two fields are gone;
+    // callsSwitchSeen and updatedRefs stay.
     [Fact]
-    public async Task TheSample_SeesProSimsSoundState_AndTheAcpCallLamp()
+    public async Task TheEvent_HasNoSoundAndLampFields_AlsoWhenThoseDatarefsAreLit()
     {
         _options.UseProsimChime = true;
         _dataRefs.Values[ProsimDataRefNames.AudioCabinCallFwd.Name] = 1;
@@ -214,7 +217,9 @@ public sealed class CabinChimeTests
         await chime.RingAsync("cabin call", CancellationToken.None);
 
         var line = Assert.Single(await EventsAsync(chime));
-        Assert.Contains("\"prosimSoundSeen\":true", line, StringComparison.Ordinal);
-        Assert.Contains("\"acpCallLampSeen\":true", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("prosimSoundSeen", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("acpCallLampSeen", line, StringComparison.Ordinal);
+        Assert.Contains("\"callsSwitchSeen\":", line, StringComparison.Ordinal);
+        Assert.Contains("\"updatedRefs\":", line, StringComparison.Ordinal);
     }
 }

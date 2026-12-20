@@ -7567,7 +7567,7 @@
       "checks": [
         "Precondition: Settings -> Voice & Crew -> Cabin Crew -> 'Use ProSim's cabin chime (overhead CALLS button)' is on (CALLS button FWD). With the option off every 'cabin.chime' has source 'synth' and fallback false: report 'option off', not a failure.",
         "assert-present: with the option on and ProSim connected, a 'cabin.chime' with source 'prosim', button 'FWD' (or 'AFT' when chosen) and fallback false for each of: reason 'cabin ding: startup' (when 'Ding on startup' is on), 'cabin ding: final loadsheet', 'cabin call' (the purser's cabin-secure report, the cruise query), and a line tag such as 'gsx.boarding-complete'.",
-        "Session: report 'prosimSoundSeen' and 'acpCallLampSeen' of each 'prosim' event. Both false on every event = ProSim did not react to the push in 2 s, or the on-values of those datarefs are not as assumed: ask the pilot whether the chime was heard.",
+        "Session: report 'callsSwitchSeen' of each 'prosim' event (the fields 'prosimSoundSeen' and 'acpCallLampSeen' are gone since rc.21). False = ProSim did not show the press in 2 s: ask the pilot whether the chime was heard.",
         "assert-absent: with the option on and ProSim connected, a 'cabin.chime' with source 'synth' and fallback true (the push failed), and an 'audio.chime' with chime 'cabin' within 2 s of a 'cabin.chime' with source 'prosim' (two chimes).",
         "Human: ProSim's own chime was heard through ProSim audio, once per call; the purser's voice began after the chime, not over it; the overhead CALLS button did not stay pushed; whether the button light or an ATTND indication showed."
       ],
@@ -7825,8 +7825,6 @@
           "source": "prosim"
         },
         "fields": [
-          "prosimSoundSeen",
-          "acpCallLampSeen",
           "callsSwitchSeen",
           "updatedRefs"
         ]
@@ -7838,10 +7836,11 @@
       "checks": [
         "Precondition: 'Use ProSim's cabin chime (overhead CALLS button)' is on and ProSim is connected. No 'cabin.chime' with source 'prosim': report 'option off' or 'not exercised'.",
         "assert-present: every 'cabin.chime' with source 'prosim' has 'callsSwitchSeen' and 'updatedRefs'.",
-        "Session: list per event 'reason', 'prosimSoundSeen', 'acpCallLampSeen', 'callsSwitchSeen', 'updatedRefs'. 'callsSwitchSeen' true on every event = ProSim took each press. 'updatedRefs' empty on every event = ProSim sent no update for the switch, the two audio datarefs or the three ACP lamps in 2 s: the audio datarefs do not follow the sound on this ProSim version; propose to drop 'prosimSoundSeen' and 'acpCallLampSeen'.",
-        "Human: was ProSim's chime heard at each event? Heard with 'prosimSoundSeen' false and the audio datarefs not in 'updatedRefs' = those datarefs are not a signal of the sound."
+        "Session: list per event 'reason', 'callsSwitchSeen', 'updatedRefs'. 'callsSwitchSeen' true on every event = ProSim took each press. Flight of 2026-12-19: 'callsSwitchSeen' true with updatedRefs ['system.switches.S_OH_CALLS_FWD'] on each press.",
+        "assert-absent (rc.21, commit DL): a 'cabin.chime' with the field 'prosimSoundSeen' or 'acpCallLampSeen'.",
+        "Human: was ProSim's chime heard at each event? Not heard with 'callsSwitchSeen' true = report it (ProSim took the press and played no sound)."
       ],
-      "notes": "Commit CH (rc.20; logging only, no option; unverified live: ProSim was off when it was written). Flight 2026-12-18 ESSA, ProSim 1.76b8: four 'cabin.chime' with source 'prosim' (23:23:56Z, 23:29:04Z, 23:32:57Z, 23:42:05Z), the owner heard ProSim's chime, all four read prosimSoundSeen false and acpCallLampSeen false. ProSim's audio config has the sounds 'Cabin call fwd' and 'Cabin call aft' enabled (group Overhead); ProSim's audio log has no line per sound. CabinChime.Watch read the cached values every 50 ms: a value that goes to 1 and back between two reads was never seen. Now every push is looked at (ValueChanged), the pressed switch is watched (DataRefTier.Frequent) and the names of the datarefs that sent an update are kept (a name with no value at the start needs two pushes: the first value is not an answer to the press). The two old fields keep their names. Adds to probe 'cabin-chime-prosim-rc19'."
+      "notes": "Commit CH (rc.20; logging only, no option; unverified live: ProSim was off when it was written). Flight 2026-12-18 ESSA, ProSim 1.76b8: four 'cabin.chime' with source 'prosim' (23:23:56Z, 23:29:04Z, 23:32:57Z, 23:42:05Z), the owner heard ProSim's chime, all four read prosimSoundSeen false and acpCallLampSeen false. ProSim's audio config has the sounds 'Cabin call fwd' and 'Cabin call aft' enabled (group Overhead); ProSim's audio log has no line per sound. CabinChime.Watch read the cached values every 50 ms: a value that goes to 1 and back between two reads was never seen. Now every push is looked at (ValueChanged), the pressed switch is watched (DataRefTier.Frequent) and the names of the datarefs that sent an update are kept (a name with no value at the start needs two pushes: the first value is not an answer to the press). The two old fields keep their names. rc.21, commit DL: the two old fields are removed (false on each press of the flights of 2026-12-18 and 2026-12-19 with the chime heard; the owner's decision); the five datarefs are still watched for 'updatedRefs'. Adds to probe 'cabin-chime-prosim-rc19'."
     },
     {
       "id": "cabin-ding-startup-waits-rc20",
