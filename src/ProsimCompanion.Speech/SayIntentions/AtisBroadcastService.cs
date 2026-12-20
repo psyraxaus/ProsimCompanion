@@ -60,6 +60,10 @@ public static class AtisBroadcastCall
 /// </summary>
 public sealed class AtisBroadcastService : Core.Hosting.IStartupModule, IDisposable
 {
+    /// <summary>An ATIS notice that was not spoken: the crew was busy with the landing
+    /// (rc.21, DC). Fields: icao, reason, notice, text.</summary>
+    public const string NoticeDroppedEvent = "atis.notice-dropped";
+
     private readonly AtisBroadcastStore _broadcasts;
     private readonly HeroWeatherStore _cards;
     private readonly WeatherStore _stationWeather;
@@ -71,6 +75,7 @@ public sealed class AtisBroadcastService : Core.Hosting.IStartupModule, IDisposa
     private readonly IFlightDataSource? _flightData;
     private readonly ISpeechArbiter? _arbiter;
     private readonly OfpStore? _ofp;
+    private readonly LandingClearanceWatch? _landing;
     private readonly IDataRefSubscription<bool>? _captainStd;
     private readonly IDataRefSubscription<double>? _captainHpa;
     private readonly IDataRefSubscription<int>? _captainMode;
@@ -88,8 +93,10 @@ public sealed class AtisBroadcastService : Core.Hosting.IStartupModule, IDisposa
         IFlightDataSource? flightData = null,
         ISpeechArbiter? arbiter = null,
         IProsimDataRefs? dataRefs = null,
-        OfpStore? ofp = null)
+        OfpStore? ofp = null,
+        LandingClearanceWatch? landing = null)
     {
+        _landing = landing;
         ArgumentNullException.ThrowIfNull(broadcasts);
         ArgumentNullException.ThrowIfNull(cards);
         ArgumentNullException.ThrowIfNull(stationWeather);
@@ -198,6 +205,14 @@ public sealed class AtisBroadcastService : Core.Hosting.IStartupModule, IDisposa
         if (_sop.CurrentValue.Monitoring.DestinationWeather.AnnounceAtisBroadcast && _arbiter is not null)
         {
             var text = AtisBroadcastCall.Compose(note.To, note.QnhHpa, AltimeterHpa());
+            // rc.21, DC: not after the landing clearance or below 1,000 ft. The board has the letter.
+            if (airborne && _landing?.QuietReason() is { } quiet)
+            {
+                _logger.LogInformation("ATIS {Icao}: notice not spoken ({Reason})", note.Icao, quiet);
+                _eventLog.Record(NoticeDroppedEvent, new { icao = note.Icao, reason = quiet, notice = "atc-broadcast", text });
+                return note;
+            }
+
             _eventLog.Record("atis.announced", new { icao = note.Icao, to = note.To, qnh = note.QnhHpa, text });
             _ = _arbiter.EnqueueAsync(new SpeechRequest(text, SpeechPriority.Normal, Tag: "atis.changed"));
         }

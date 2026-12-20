@@ -225,6 +225,8 @@ public static class SpeechServiceCollectionExtensions
         // "Information Kilo is now current": the letter reaches the board at once (2026-12-11).
         services.AddStartupModule<SayIntentions.AtisBroadcastService>();
         services.AddStartupModule<SayIntentions.TakeoffClearanceWatch>();
+        // "Cleared to land" / below 1,000 ft: the ATIS-letter notices stay silent (rc.21, DC).
+        services.AddStartupModule<SayIntentions.LandingClearanceWatch>();
         // The FO reads out SayIntentions' taxi route (2026-12-13; speech.taxiRouteReadout, off
         // by default): a briefing sentence, a line after the taxi clearance, and on request.
         // The gate is the wait rule of the FO's own advisory lines.

@@ -516,6 +516,30 @@ public sealed class AtcTransmittingRuleTests
         Assert.Empty(rig.Released);
     }
 
+    // rc.21, DC (owner): the one-word acknowledgements are replies. Each is spoken at once
+    // while another aircraft talks; with the option off each waits as in rc.20.
+    [Theory]
+    [InlineData("Disregarded.", SpeechPriority.High, "fo.disregard")]
+    [InlineData("Checked.", SpeechPriority.Normal, "checklist")]
+    [InlineData("Checked.", SpeechPriority.Normal, "crewCall")]
+    [InlineData("Copied.", SpeechPriority.Normal, "flow.acknowledged")]
+    [InlineData("Copied.", SpeechPriority.Normal, "cabin.seatbelts.answer")]
+    public void AOneWordAcknowledgement_IsAReply_AndDoesNotWaitForOtherTraffic(string text, SpeechPriority priority, string tag)
+    {
+        Assert.Equal(SpeechLineKind.Reply, SpeechLineKinds.Of(new SpeechRequest(text, priority, Tag: tag)));
+
+        var on = new Rig { Policy = RepliesOn };
+        on.AtcTalks(true);
+        on.At(5).Enqueue(text, priority, tag);
+        Assert.Equal(text, on.Take());
+        Assert.Empty(on.Released);
+
+        var off = new Rig();
+        off.AtcTalks(true);
+        off.At(5).Enqueue(text, priority, tag);
+        Assert.Null(off.Take());
+    }
+
     [Fact]
     public void Reply_OtherTrafficThatJustStarted_WaitsTheShortTimeOnly()
     {

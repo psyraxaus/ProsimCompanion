@@ -16,6 +16,8 @@ namespace ProsimCompanion.Speech.Monitoring;
 /// <see cref="DestinationWeatherWatchCore"/> finds changed at the destination, with the
 /// alternate's figures once the destination is below a limit. Arms on Flight live; resets
 /// its baseline with the flight cycle and when the destination changes. Advisory only.
+/// Since rc.21 (DC) the ATIS-letter notice is dropped after the landing clearance and below
+/// 1,000 ft radio height (<see cref="SayIntentions.LandingClearanceWatch"/>).
 /// </summary>
 public sealed class DestinationWeatherWatch : Core.Hosting.IStartupModule, IDisposable
 {
@@ -30,6 +32,7 @@ public sealed class DestinationWeatherWatch : Core.Hosting.IStartupModule, IDisp
     private readonly JsonlEventLog _eventLog;
     private readonly ILogger<DestinationWeatherWatch> _logger;
     private readonly Core.Speech.ISpokenText _spokenText;
+    private readonly SayIntentions.LandingClearanceWatch? _landing;
     private readonly DestinationWeatherWatchCore _core = new();
     private readonly object _gate = new();
     private IDisposable? _subscription;
@@ -44,8 +47,10 @@ public sealed class DestinationWeatherWatch : Core.Hosting.IStartupModule, IDisp
         ISpeechArbiter arbiter,
         JsonlEventLog eventLog,
         ILogger<DestinationWeatherWatch> logger,
-        Core.Speech.ISpokenText spokenText)
+        Core.Speech.ISpokenText spokenText,
+        SayIntentions.LandingClearanceWatch? landing = null)
     {
+        _landing = landing;
         ArgumentNullException.ThrowIfNull(sop);
         ArgumentNullException.ThrowIfNull(flight);
         ArgumentNullException.ThrowIfNull(weather);
@@ -121,6 +126,27 @@ public sealed class DestinationWeatherWatch : Core.Hosting.IStartupModule, IDisp
                 if (announcements.Count == 0)
                 {
                     return [];
+                }
+
+                // rc.21, DC: a new ATIS letter is not worth a word after the landing clearance
+                // or below 1,000 ft. Dropped, not held: the core has taken the letter as its
+                // baseline. Visibility, ceiling and tailwind are still said.
+                if (announcements.Any(a => a.Trigger == WeatherTrigger.Atis) && _landing?.QuietReason() is { } quiet)
+                {
+                    var dropped = announcements.First(a => a.Trigger == WeatherTrigger.Atis);
+                    _logger.LogInformation("Destination weather watch {Icao}: ATIS notice not spoken ({Reason})", destination, quiet);
+                    _eventLog.Record(SayIntentions.AtisBroadcastService.NoticeDroppedEvent, new
+                    {
+                        icao = destination,
+                        reason = quiet,
+                        notice = "destination-weather",
+                        text = dropped.Text,
+                    });
+                    announcements = [.. announcements.Where(a => a.Trigger != WeatherTrigger.Atis)];
+                    if (announcements.Count == 0)
+                    {
+                        return [];
+                    }
                 }
 
                 var alternate = snapshot.Local.Role == WeatherCardRole.Alternate ? snapshot.Local

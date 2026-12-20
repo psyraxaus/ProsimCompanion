@@ -226,6 +226,48 @@ public sealed class AtisBroadcastTests
         Assert.Equal("atis.changed", spoken.Tag);
     }
 
+    // rc.21, DC: not after the landing clearance or below 1,000 ft; the board still has the letter.
+    [Theory]
+    [InlineData(true, 2400, false, "landing-clearance")]
+    [InlineData(false, 700, false, "below-1000ft")]
+    [InlineData(false, 2400, true, null)]
+    public async Task WithTheOptionOn_TheFoSaysNothing_WhenTheCrewIsBusyWithTheLanding(bool cleared, double radioFt, bool spoken, string? reason)
+    {
+        var phases = new FakePhaseSource();
+        phases.SetPhase(FlightPhase.Approach);
+        var flight = new FakeFlightSource { Snapshot = new FlightDataSnapshot { IsValid = true, OnGround = false, RadioAltitudeFt = radioFt } };
+        var eventLog = SpeechTestSupport.TempEventLog();
+        var landing = new LandingClearanceWatch(eventLog, NullLogger<LandingClearanceWatch>.Instance, phases, flight);
+        var h = new Harness();
+        h.Sop.Monitoring.DestinationWeather.AnnounceAtisBroadcast = true;
+        var service = new AtisBroadcastService(
+            h.Broadcasts, h.Cards, h.Cache, SpeechTestSupport.SopMonitor(h.Sop), SpeechTestSupport.SpeechMonitor(new SpeechOptions()),
+            eventLog, NullLogger<AtisBroadcastService>.Instance, flightData: flight, arbiter: h.Arbiter, landing: landing);
+        if (cleared)
+        {
+            landing.Observe("Testair 421, runway 34, cleared to land");
+        }
+
+        var note = service.Observe(Kilo, T0);
+
+        Assert.Equal("LGTS", note!.Icao);                              // the letter is taken in each case
+        Assert.Equal("K", h.Broadcasts.For("LGTS")!.To);
+        Assert.Equal(spoken ? 1 : 0, h.Arbiter.Requests.Count);
+        var path = eventLog.Path;
+        await eventLog.DisposeAsync();
+        var dropped = File.ReadAllLines(path).Where(l => l.Contains("\"type\":\"atis.notice-dropped\"", StringComparison.Ordinal)).ToArray();
+        if (reason is null)
+        {
+            Assert.Empty(dropped);
+        }
+        else
+        {
+            var line = Assert.Single(dropped);
+            Assert.Contains($"\"reason\":\"{reason}\"", line, StringComparison.Ordinal);
+            Assert.Contains("\"notice\":\"atc-broadcast\"", line, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void TheNewOption_IsOffByDefault()
         => Assert.False(new SopOptions().Monitoring.DestinationWeather.AnnounceAtisBroadcast);

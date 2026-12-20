@@ -238,6 +238,77 @@ public sealed class DestinationWeatherWatchTests
         Assert.Single(h.Watch.Observe(fog, T0));                 // first observation of a below-limit destination
     }
 
+    // ---- rc.21, DC: the ATIS notice and the landing ----
+
+    private sealed class LandingHarness
+    {
+        public Harness H { get; }
+        public FakeFlightSource Flight { get; } = new() { Snapshot = new FlightDataSnapshot { IsValid = true, OnGround = false, RadioAltitudeFt = 2400 } };
+        public ProsimCompanion.Core.EventLog.JsonlEventLog EventLog { get; } = SpeechTestSupport.TempEventLog();
+        public ProsimCompanion.Speech.SayIntentions.LandingClearanceWatch Landing { get; }
+        public DestinationWeatherWatch Watch { get; }
+
+        public LandingHarness()
+        {
+            H = new Harness();
+            H.Phases.SetPhase(FlightPhase.Approach);
+            Landing = new ProsimCompanion.Speech.SayIntentions.LandingClearanceWatch(
+                EventLog, NullLogger<ProsimCompanion.Speech.SayIntentions.LandingClearanceWatch>.Instance, H.Phases, Flight, H.Signals);
+            Watch = new DestinationWeatherWatch(
+                SpeechTestSupport.SopMonitor(H.Sop), H.Phases, new HeroWeatherStore(), H.Ofp, H.Signals, H.Arbiter,
+                EventLog, NullLogger<DestinationWeatherWatch>.Instance, new SpokenText(), Landing);
+            Watch.Observe(Harness.Snapshot(Facts(atis: "I")), T0);       // the baseline
+        }
+
+        public async Task<string[]> DroppedAsync()
+        {
+            var path = EventLog.Path;
+            await EventLog.DisposeAsync();
+            return [.. File.ReadAllLines(path).Where(l => l.Contains("\"type\":\"atis.notice-dropped\"", StringComparison.Ordinal))];
+        }
+    }
+
+    [Fact]
+    public async Task Shell_OnTheApproach_AboveOneThousandFeet_WithNoClearance_TheAtisNoticeIsSpoken()
+    {
+        var h = new LandingHarness();
+
+        h.Watch.Observe(Harness.Snapshot(Facts(atis: "J")), T0.AddMinutes(20));
+
+        Assert.Equal("Destination ATIS now information Juliet.", Assert.Single(h.H.Arbiter.Requests).Text);
+        Assert.Empty(await h.DroppedAsync());
+    }
+
+    [Fact]
+    public async Task Shell_AfterTheLandingClearance_TheAtisNoticeIsNotSpoken_AndNotSaidLater()
+    {
+        var h = new LandingHarness();
+        h.Landing.Observe("Testair 421, runway 22 left, cleared to land");
+
+        Assert.Empty(h.Watch.Observe(Harness.Snapshot(Facts(atis: "J")), T0.AddMinutes(20)));
+        Assert.Empty(h.Watch.Observe(Harness.Snapshot(Facts(atis: "J")), T0.AddMinutes(40)));
+
+        Assert.Empty(h.H.Arbiter.Requests);
+        var line = Assert.Single(await h.DroppedAsync());
+        Assert.Contains("\"icao\":\"EHAM\"", line, StringComparison.Ordinal);
+        Assert.Contains("\"reason\":\"landing-clearance\"", line, StringComparison.Ordinal);
+        Assert.Contains("\"notice\":\"destination-weather\"", line, StringComparison.Ordinal);
+        Assert.Contains("Destination ATIS now information Juliet.", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Shell_BelowOneThousandFeet_TheAtisNoticeIsNotSpoken_ButAWeatherLimitIs()
+    {
+        var h = new LandingHarness();
+        h.Flight.Snapshot = new FlightDataSnapshot { IsValid = true, OnGround = false, RadioAltitudeFt = 800 };
+
+        var spoken = h.Watch.Observe(Harness.Snapshot(Facts(vis: 600, atis: "J")), T0.AddMinutes(20));
+
+        Assert.Equal(WeatherTrigger.Visibility, Assert.Single(spoken).Trigger);
+        Assert.Equal("Destination visibility now 600 metres, below 1500 metres.", Assert.Single(h.H.Arbiter.Requests).Text);
+        Assert.Contains("\"reason\":\"below-1000ft\"", Assert.Single(await h.DroppedAsync()), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Shell_ANewDestinationOrFlightCycle_StartsAFreshBaseline()
     {

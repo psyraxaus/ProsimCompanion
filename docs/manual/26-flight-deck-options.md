@@ -67,6 +67,11 @@ new letter at once, and the FO uses it for the check-in and the briefings. Tick 
 and the FO also says it once: *"Information Kilo is now current, QNH niner niner one."* If
 your altimeter is on another QNH, the FO adds *"Our altimeter shows one zero one three."*
 
+The FO does not say a new ATIS letter when you are busy with the landing: after ATC gave the
+landing clearance, and below 1,000 ft above the ground on the approach. This is so for the two
+options above. The weather card still shows the new letter. A visibility, ceiling or tailwind
+limit is still said.
+
 | Option | Default | What it does |
 |---|---|---|
 | **Repeat ATIS changes from ATC** | off | The FO says each new ATIS letter that ATC broadcasts, once, with the QNH. |

@@ -7986,6 +7986,36 @@
         "Owner check: switch the VHF1 receive button off (or turn the VHF1 volume to zero) while other aircraft talk, then run a checklist. Did the First Officer answer at once? Switch it on again. Did the lines wait for ATC again?"
       ],
       "notes": "Commit DB (rc.21; options sayIntentions.doNotWaitWhenAtcNotAudible, off by default, and sayIntentions.atcAudibleSource 'acp' | 'voicemeeter' | 'both'; unverified live). Core.Radios.IAtcAudibilitySource, implemented by Audio.AtcAudibilityService (AcpChannelFeed.Read: the VHF1 latch and volume of the panel of speech.pilotSeat, ACP3 while S_AUDIO_SWITCHING has that pilot swapped; VoiceMeeterRemote.GetMute of the strip or bus bound to VHF1 in AudioStatusStore, only with the VoiceMeeter backend). Read only. Speech.SayIntentions.AtcAudibleGate is asked by AtcTransmittingRule, FoLineGate.Hold and CabinChime.WaitForAtcAsync, and only while ATC talks. Event 'speech.atc-audible' confirmed in AtcAudibleGate.Note (atcAudible, audibleBasis, source); fields atcAudible and audibleBasis of 'speech.atc-wait' confirmed in SpeechArbiterService.OnAtcWaitReleased. Not changed: RadioClearGate for the First Officer's own radio calls. Owner rule kept: 'ATC is talking' comes from the SayIntentions L:vars and ATC text only. Tests: AcpChannelFeedTests (Read, PanelInUse, Audible_*), AtcAudibleGateTests, AtcTransmittingRuleTests (AtcNotAudible_*, ThePilotSwitchesVhf1Off*), SettingsPageRulesTests (Speech_AtcAudibleSourceNote_*)."
+    },
+    {
+      "id": "atis-notice-quiet-on-landing-rc21",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "machine": {
+        "kind": "required-fields",
+        "type": "atis.notice-dropped",
+        "fields": [
+          "icao",
+          "reason",
+          "notice",
+          "text"
+        ]
+      },
+      "sources": [
+        "session",
+        "human"
+      ],
+      "checks": [
+        "Find the landing clearance: the 'atc.landing-clearance' {cleared true, reason 'atc', phase} event. With SayIntentions ATC and a landing, assert-present one before the 'phase-changed' event to LandingRollout. None on a flight where a 'sayintentions.atc-line' has the words 'cleared to land' = a failure: report the text of that line.",
+        "assert-absent: a 'fo.destination-weather' whose 'triggers' is only ['atis'], or an 'atis.announced', between an 'atc.landing-clearance' with cleared true and the next 'phase-changed' event to TaxiIn (or an 'atc.landing-clearance' with cleared false).",
+        "assert-absent: a 'fo.destination-weather' whose 'triggers' is only ['atis'], or an 'atis.announced', while the nearest 'flight-sample' is airborne with a radio height below 1000 ft in the phase Descent or Approach.",
+        "Report each 'atis.notice-dropped' {icao, reason, notice, text} with its UTC time: reason is 'landing-clearance' or 'below-1000ft', notice is 'destination-weather' or 'atc-broadcast'. None = no ATIS letter changed late on the approach: 'not exercised'.",
+        "assert-absent: an 'atis.notice-dropped' on the ground or in a phase before Descent.",
+        "A 'fo.destination-weather' with a trigger 'visibility', 'ceiling' or 'tailwind' after the landing clearance is as designed (a limit is still said): report it, not a failure.",
+        "Owner check: did the First Officer say an ATIS letter after 'cleared to land' or on short final?"
+      ],
+      "notes": "Commit DC (rc.21; no setting; unverified live). Flight of 2026-12-19: 'fo.destination-weather' {triggers ['atis'], text 'Destination ATIS now information Juliet.'} late on the approach to EFHK. SayIntentions.LandingClearanceWatch (LandingClearanceLine.IsClearedToLand / IsGoAround on SayIntentionsFrequencyMonitor.AtcTransmissionObserved; held in Descent / Approach / LandingRollout; QuietBelowFt 1000 from IFlightDataSource.RadioAltitudeFt, airborne, phase Descent or Approach). Asked by Monitoring.DestinationWeatherWatch.Observe (the Atis trigger only) and AtisBroadcastService.Observe (airborne only). Events confirmed in code: 'atc.landing-clearance' in LandingClearanceWatch.Set (cleared, reason, phase); 'atis.notice-dropped' (AtisBroadcastService.NoticeDroppedEvent) in the two services (icao, reason, notice, text). The one-word acknowledgements ('Disregarded.', 'Checked.', 'Copied.') are replies: AtcTransmittingRuleTests.AOneWordAcknowledgement_IsAReply_AndDoesNotWaitForOtherTraffic; see probe 'replies-skip-other-traffic-rc21'. Tests: LandingClearanceWatchTests, DestinationWeatherWatchTests (Shell_AfterTheLandingClearance_*, Shell_BelowOneThousandFeet_*), AtisBroadcastTests (WithTheOptionOn_TheFoSaysNothing_WhenTheCrewIsBusyWithTheLanding)."
     }
   ]
 }
