@@ -365,6 +365,7 @@ public static class SpeechServiceCollectionExtensions
         services.AddStartupModule<Crew.ParkingConflictAdvisoryService>();
         // Dropped GSX call (issue #76): the slot's retry failed too — say so, once per drop.
         services.AddStartupModule<Crew.DroppedCallAdvisoryService>();
+        services.AddStartupModule<Crew.SteeringLimitAdvisoryService>();
         services.AddStartupModule<Crew.StuckServiceAdvisoryService>();
         // "Check the aircraft state" re-check trigger (issue #92). The control seam lives in
         // Core and is implemented by the GSX pillar; resolved as optional so the feature

@@ -59,6 +59,7 @@
       "connection": "Connexion {0}",
       "unknown": "inconnu",
       "licence": "Sous licence GNU GPL v3 ou ultérieure. Sans garantie.",
+      "steeringLimit": "Limite de direction pas normale",
       "kokoro": {
         "notInChain": "absent de la chaîne",
         "healthy": "opérationnel",

@@ -144,7 +144,8 @@
           "armed": "Listo",
           "capped": "Activo (0°)",
           "restore-waits": "La restauración espera",
-          "foreign-writer": "Detenido: otro programa"
+          "foreign-writer": "Detenido: otro programa",
+          "write-mismatch": "No normal"
         },
         "labState": {
           "off": "Desactivado",
@@ -157,6 +158,16 @@
         "title": "Dirección de MSFS a alta velocidad",
         "hint": "Qué hace MSFS con la rueda de morro a velocidad de despegue y aterrizaje",
         "foreign": "Detenido: otro programa escribe el límite de ángulo de la rueda de morro de MSFS (la aplicación leyó {0}°). ¿Está RudderFix en marcha? La aplicación no restaura nada. Cierra el otro programa y luego desactiva y activa esta opción.",
+        "fault": "El límite de ángulo de la rueda de morro de MSFS no es normal: la aplicación escribió {0}° y MSFS tiene {1}°. La dirección en tierra puede ser débil. En tierra la aplicación escribe el valor de nuevo cada 2 segundos. También puedes pulsar Restaurar dirección normal.",
+        "restore": {
+          "button": "Restaurar dirección normal",
+          "hint": "Escribe el límite normal de ángulo de la rueda de morro de MSFS ({0}°) y lo vuelve a leer. Úsalo cuando el avión no gira en tierra. Funciona con la opción desactivada. No disponible con un tractor en el avión o con MSFS no conectado.",
+          "ok": "Hecho: MSFS tiene {0}° ahora.",
+          "mismatch": "No hecho: la aplicación escribió {0}° y MSFS tiene {1}°.",
+          "no-sim": "No hecho: MSFS no está conectado.",
+          "tug": "No hecho: hay un tractor en el avión.",
+          "failed": "No hecho: la escritura en MSFS falló. Consulta el registro."
+        },
         "state": {
           "no-sim": "Estado: MSFS no está conectado.",
           "no-value": "Estado: la aplicación aún no puede leer el valor de MSFS.",

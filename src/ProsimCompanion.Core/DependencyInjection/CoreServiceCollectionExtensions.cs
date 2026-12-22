@@ -481,6 +481,7 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Steering.SteeringCapStateFile>();
         services.AddSingleton<Steering.SteeringCapService>();
         services.AddSingleton<Steering.ISteeringCapStatus>(p => p.GetRequiredService<Steering.SteeringCapService>());
+        services.AddSingleton<Steering.ISteeringCapControl>(p => p.GetRequiredService<Steering.SteeringCapService>());
         services.AddHostedService(p => p.GetRequiredService<Steering.SteeringCapService>());
         // The live tile of the Steering page (rc.21, DF): read only, subscribed while a page is open.
         services.AddSingleton<Steering.ISteeringLiveFeed, Steering.SteeringLiveFeed>();

@@ -78,7 +78,20 @@ public sealed class SteeringCapRc21Tests : IDisposable
         public SteeringCapService Create() => new(
             OptionsSupport.Monitor(Options), Connections,
             new SteeringCapStateFile(NullLogger<SteeringCapStateFile>.Instance, StatePath),
-            Log, NullLogger<SteeringCapService>.Instance, Tug, Sim, () => Now);
+            Log, NullLogger<SteeringCapService>.Instance, Tug, Sim, () => Now)
+        {
+            // rc.22, EB: the stop reads its restore back. No real wait: MSFS answers at once.
+            Delay = (_, _) =>
+            {
+                if (SimTakesWrites && Sim.Writes.Count > 0)
+                {
+                    SimValue = Sim.Writes[^1].Value;
+                    Sim.Push(Angle, SimValue.Value);
+                }
+
+                return Task.CompletedTask;
+            },
+        };
 
         public void Restart()
         {
@@ -312,6 +325,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
         await using var rig = new Rig(_dir);
         await rig.StepAsync(140);
         Assert.Equal([0.0], rig.Written());
+        await rig.StepAsync(140); // rc.22, EB: the 0 is read back - from here a change is another program
 
         rig.SimValue = 0.35; // not the 0 of the app, not the value from before its write
         await rig.StepAsync(140);
@@ -352,7 +366,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
     }
 
     [Fact]
-    public async Task AWriterThatPutsItsValueBackEachFrame_IsFoundAfterTheGraceTime()
+    public async Task AWriterThatPutsItsValueBackEachFrame_IsFoundAfterTheSecondWrite()
     {
         await using var rig = new Rig(_dir);
         rig.SimTakesWrites = false; // the other program wins: MSFS keeps 2.5
@@ -360,18 +374,24 @@ public sealed class SteeringCapRc21Tests : IDisposable
         await rig.StepAsync(140);
         Assert.Equal([0.0], rig.Written());
 
-        // For two seconds the value from before the write is "MSFS has not sent the new one yet".
-        for (var i = 0; i < 8; i++)
+        // For one second the value from before the write is "MSFS has not sent the new one yet".
+        for (var i = 0; i < 4; i++)
         {
             await rig.StepAsync(140);
         }
 
         Assert.Equal("capped", rig.Service.Status.State);
+        Assert.Equal([0.0], rig.Written());
 
-        await rig.StepAsync(140);
-        await rig.StepAsync(140);
+        // rc.22, EB: then the 0 is written one more time, and one second later the fault is known.
+        for (var i = 0; i < 7; i++)
+        {
+            await rig.StepAsync(140);
+        }
+
         Assert.Equal("foreign-writer", rig.Service.Status.State);
-        Assert.Equal([0.0], rig.Written()); // one write, not one each tick
+        Assert.Equal([0.0, 0.0], rig.Written()); // two writes, not one each tick
+        Assert.False(rig.Service.LimitNotNormal); // MSFS has the session value: the limit is normal
         Assert.Single(await rig.PayloadsAsync(SteeringCapCore.ForeignEvent));
     }
 
@@ -380,6 +400,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
     {
         await using var rig = new Rig(_dir);
         await rig.StepAsync(140);
+        await rig.StepAsync(140); // the 0 is read back
         rig.SimValue = 0.35;
         await rig.StepAsync(140);
         Assert.Equal("foreign-writer", rig.Service.Status.State);

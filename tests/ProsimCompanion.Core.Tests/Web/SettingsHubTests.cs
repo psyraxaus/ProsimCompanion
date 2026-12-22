@@ -259,7 +259,7 @@ public sealed partial class SettingsHubTests
             ProsimCompanion.Web.Pages.SteeringSettings.LiveFields);
         Assert.All(ProsimCompanion.Web.Pages.SteeringSettings.LiveFields, field => Assert.True(english.ContainsKey("flightDeck.steering.live." + field), field));
         Assert.All(
-            new[] { "off", "no-sim", "no-value", "no-angle", "armed", "capped", "restore-waits", "foreign-writer" },
+            new[] { "off", "no-sim", "no-value", "no-angle", "armed", "capped", "restore-waits", "foreign-writer", "write-mismatch" },
             state => Assert.True(english.ContainsKey("flightDeck.steering.live.capState." + state), state));
         Assert.All(
             new[] { "off", "ready", "holding", "restore-waits" },
@@ -269,7 +269,18 @@ public sealed partial class SettingsHubTests
         Assert.Equal("-0.25", (-0.25).ToString(ProsimCompanion.Web.Pages.SteeringSettings.SignedFormat, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal("0.00", 0.0.ToString(ProsimCompanion.Web.Pages.SteeringSettings.SignedFormat, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Contains("-1.00", english["flightDeck.steering.live.hint"], StringComparison.Ordinal);
-        Assert.DoesNotContain("<button", source, StringComparison.Ordinal);
+        // rc.22, EB: the page has one button, "Restore normal steering". It goes through the
+        // cap's control (one write with its read-back); the page itself writes nothing. Each
+        // outcome of the button and the red banner have a text.
+        Assert.Single(Regex.Matches(source, "<button"));
+        Assert.Contains(@"@onclick=""RestoreNormal""", source, StringComparison.Ordinal);
+        Assert.Contains("_control.RestoreNormalAsync()", source, StringComparison.Ordinal);
+        Assert.Contains(@"disabled=""@(!status.CanRestore || _restoring)""", source, StringComparison.Ordinal);
+        Assert.All(
+            new[] { "button", "hint", "ok", "mismatch", "no-sim", "tug", "failed" },
+            text => Assert.True(english.ContainsKey("flightDeck.steering.cap.restore." + text), text));
+        Assert.True(english.ContainsKey("flightDeck.steering.cap.fault"));
+        Assert.True(english.ContainsKey("layout.footer.steeringLimit"));
         Assert.Single(Regex.Matches(source, "<input "));
         Assert.DoesNotContain("WriteAsync", source, StringComparison.Ordinal);
         Assert.DoesNotContain("SetAsync", source, StringComparison.Ordinal);

@@ -331,8 +331,23 @@ program writes the MSFS nose-wheel angle limit* on the page. It restores nothing
 because the other program owns the value. Close the other program, then switch the setting
 off and on.
 
+The app reads each of its writes back. When MSFS does not have the value the app wrote, the
+app writes it one more time. When MSFS still does not have it, the page shows a red line
+(*The MSFS nose-wheel angle limit is not normal*), the status bar at the bottom shows
+**Steering limit not normal** in red, and the First Officer says one time: "Nose-wheel
+steering limit is not normal — check steering." This line has no switch. On the ground, with
+no tug on the aircraft, the app then writes the normal value again every 2 seconds until
+MSFS has it.
+
+**Restore normal steering** is a button under the setting. Use it when the aircraft does not
+steer on the ground. It writes the normal MSFS angle limit (the value MSFS had at the start
+of the session, or 180° when the app does not know it), reads it back and shows the result.
+It works with the setting off. It is not available with a tug on the aircraft or when MSFS
+is not connected.
+
 The line under the setting shows the state: ready, active, or a restore that waits. The
-session log has `steering.cap` and `steering.cap-foreign-writer`.
+session log has `steering.cap`, `steering.cap-foreign-writer`, `steering.cap-write-mismatch`
+and `steering.manual-restore`.
 
 The card **Live Steering Values** shows what ProSim and MSFS have now: tiller, pedals, pedal
 disconnect, the nose-wheel angle of ProSim, the rudder position and the nose gear angle of

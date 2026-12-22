@@ -9,6 +9,7 @@
 @using ProsimCompanion.Web.Localization
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizer T
+@inject IServiceProvider ScopedServices
 @inject UiLanguageStore UiLanguage
 @inject ConnectionStatusStore Status
 @inject SpeechStatusStore Speech
@@ -164,6 +165,14 @@
        services) and the running version. Hidden on phones. *@
     <footer class="footer">
         <div class="footer-links">
+            @* rc.22, EB: the MSFS steering limit is not normal - first in the bar, red, to the Steering page. *@
+            @if (_steeringCap?.LimitNotNormal == true)
+            {
+                <a class="footer-link footer-alert" role="alert" href="@(SettingsNav.HrefOf<ProsimCompanion.Web.Pages.SteeringSettings>())">
+                    <span class="conn-dot closed"></span>
+                    <span>@T["layout.footer.steeringLimit"]</span>
+                </a>
+            }
             @foreach (var (label, subsystem) in FooterLinks)
             {
                 @* The remote mixer is an opt-in extra: no dot at all while it is off. *@
@@ -323,6 +332,7 @@
     }
 
     private SpeechStatusSnapshot _speech = SpeechStatusSnapshot.Empty;
+    private ProsimCompanion.Core.Steering.ISteeringCapStatus? _steeringCap;
 
     // The running version without the "+sha" build metadata — what the release tag reads.
     private static readonly string Version = (typeof(MainLayout).Assembly
@@ -348,6 +358,12 @@
         Watch(Speech, snapshot => _speech = snapshot);
         Watch(Diagnostics, snapshot => _gsx = snapshot);
         Watch(EcamDiagnostics, snapshot => _ecam = snapshot);
+        // Optional: a host with no steering services has no steering alert.
+        _steeringCap = ScopedServices.GetService(typeof(ProsimCompanion.Core.Steering.ISteeringCapStatus)) as ProsimCompanion.Core.Steering.ISteeringCapStatus;
+        if (_steeringCap is { } steeringCap)
+        {
+            WatchChanged(h => steeringCap.LimitNotNormalChanged += h, h => steeringCap.LimitNotNormalChanged -= h, () => { });
+        }
         WatchChanged(h => Ofp.Changed += h, h => Ofp.Changed -= h, () => { });
         WatchChanged(h => Profiles.Changed += h, h => Profiles.Changed -= h, () => { });
         WatchChanged(h => Status.Changed += h, h => Status.Changed -= h, () => { });

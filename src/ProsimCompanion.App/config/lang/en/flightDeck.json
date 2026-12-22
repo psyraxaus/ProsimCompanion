@@ -144,7 +144,8 @@
           "armed": "Ready",
           "capped": "Active (0°)",
           "restore-waits": "Restore waits",
-          "foreign-writer": "Stopped: other program"
+          "foreign-writer": "Stopped: other program",
+          "write-mismatch": "Not normal"
         },
         "labState": {
           "off": "Off",
@@ -157,6 +158,16 @@
         "title": "MSFS High-speed Steering",
         "hint": "What MSFS does with the nose wheel at take-off and landing speed",
         "foreign": "Stopped: another program writes the MSFS nose-wheel angle limit (the app read {0}°). Is RudderFix running? The app restores nothing. Close the other program, then switch this option off and on.",
+        "fault": "The MSFS nose-wheel angle limit is not normal: the app wrote {0}° and MSFS has {1}°. Steering on the ground can be weak. On the ground the app writes the value again every 2 seconds. You can also push Restore normal steering.",
+        "restore": {
+          "button": "Restore normal steering",
+          "hint": "Writes the normal MSFS nose-wheel angle limit ({0}°) and reads it back. Use it when the aircraft does not steer on the ground. It works with the option off. Not available with a tug on the aircraft or with MSFS not connected.",
+          "ok": "Done: MSFS has {0}° now.",
+          "mismatch": "Not done: the app wrote {0}° and MSFS has {1}°.",
+          "no-sim": "Not done: MSFS is not connected.",
+          "tug": "Not done: a tug is on the aircraft.",
+          "failed": "Not done: the write to MSFS failed. See the log."
+        },
         "state": {
           "no-sim": "State: MSFS is not connected.",
           "no-value": "State: the app cannot read the MSFS value yet.",

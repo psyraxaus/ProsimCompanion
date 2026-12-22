@@ -20,13 +20,41 @@
         <OptionField Draft="_o" For="o => o.RemoveHighSpeedNosewheelSteering" />
         @if (_cap?.Status is { } status)
         {
-            @if (status.State == "foreign-writer")
+            @if (status.State == SteeringCapStatus.StateWriteMismatch)
+            {
+                @* rc.22, EB: the limit is not normal - the red banner. *@
+                <div class="warn-banner steering-fault" role="alert">
+                    <span aria-hidden="true">⚠</span>
+                    <span>@T["flightDeck.steering.cap.fault", Degrees(status.WroteRad), Degrees(status.CurrentRad)]</span>
+                </div>
+            }
+            else if (status.State == "foreign-writer")
             {
                 <div class="field-hint model-off" role="alert">@T["flightDeck.steering.cap.foreign", Degrees(status.ForeignSeenRad)]</div>
             }
             else if (status.State != "off")
             {
                 <div class="field-hint" role="status">@T["flightDeck.steering.cap.state." + status.State, Degrees(status.SessionRad)]</div>
+            }
+
+            @if (_control is not null)
+            {
+                @* Always here, with the option off too: the pilot's way out when the aircraft does not steer. *@
+                <div class="field">
+                    <span class="field-label">@T["flightDeck.steering.cap.restore.button"]</span>
+                    <div class="field-control">
+                        <button type="button" class="btn secondary" disabled="@(!status.CanRestore || _restoring)" @onclick="RestoreNormal">
+                            @T["flightDeck.steering.cap.restore.button"]
+                        </button>
+                    </div>
+                </div>
+                <div class="field-hint" style="max-width:640px;">@T["flightDeck.steering.cap.restore.hint", Degrees(status.SessionRad ?? SteeringCapCore.NormalRad)]</div>
+                @if (_restored is { } restored)
+                {
+                    <div class="field-hint @(restored.Ok ? "" : "model-off")" role="status">
+                        @T["flightDeck.steering.cap.restore." + restored.Outcome, Degrees(restored.Ok ? restored.ReadRad : restored.ToRad), Degrees(restored.ReadRad)]
+                    </div>
+                }
             }
         }
     </Section>
@@ -80,6 +108,9 @@
         ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "cap", "lab"];
 
     private ISteeringCapStatus? _cap;
+    private ISteeringCapControl? _control;
+    private SteeringRestoreResult? _restored;
+    private bool _restoring;
     private ISteeringLabControl? _lab;
     private ISteeringLiveView? _view;
     private Timer? _timer;
@@ -89,6 +120,7 @@
         _o = Draft(Monitor);
         // Optional: a host with no steering services shows the setting and no state.
         _cap = Services.GetService(typeof(ISteeringCapStatus)) as ISteeringCapStatus;
+        _control = Services.GetService(typeof(ISteeringCapControl)) as ISteeringCapControl;
         _lab = Services.GetService(typeof(ISteeringLabControl)) as ISteeringLabControl;
         // The tile subscribes while this page is open and lets go in Dispose.
         _view = (Services.GetService(typeof(ISteeringLiveFeed)) as ISteeringLiveFeed)?.Open();
@@ -110,6 +142,29 @@
         base.Dispose();
     }
 
+    /// <summary>"Restore normal steering": one write with its read-back; the result stays on the page.</summary>
+    private async Task RestoreNormal()
+    {
+        if (_control is null || _restoring)
+        {
+            return;
+        }
+
+        _restoring = true;
+        try
+        {
+            _restored = await _control.RestoreNormalAsync();
+        }
+        catch (Exception)
+        {
+            _restored = new SteeringRestoreResult("failed", null, SteeringCapCore.NormalRad, null);
+        }
+        finally
+        {
+            _restoring = false;
+        }
+    }
+
     private IEnumerable<(string TextId, string Value, string Tone)> LiveRows(SteeringLiveReading live)
     {
         // ProSim's two inputs are -1 (full left) to +1 (full right): measured on the probe flight.
@@ -128,7 +183,13 @@
 
         var cap = _cap?.Status.State ?? "off";
         yield return (LiveFields[7], T["flightDeck.steering.live.capState." + cap].Value,
-            cap switch { "capped" => "tone-ok", "foreign-writer" or "restore-waits" => "tone-warn", _ => "tone-neutral" });
+            cap switch
+            {
+                "capped" => "tone-ok",
+                SteeringCapStatus.StateWriteMismatch => "tone-danger",
+                "foreign-writer" or "restore-waits" => "tone-warn",
+                _ => "tone-neutral",
+            });
 
         var lab = _lab?.Status;
         var labState = lab is null || (!lab.LabOn && lab.LabValue is null) ? "off"

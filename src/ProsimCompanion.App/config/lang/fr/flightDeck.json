@@ -144,7 +144,8 @@
           "armed": "Prêt",
           "capped": "Actif (0°)",
           "restore-waits": "La restauration attend",
-          "foreign-writer": "Arrêté : autre programme"
+          "foreign-writer": "Arrêté : autre programme",
+          "write-mismatch": "Pas normal"
         },
         "labState": {
           "off": "Désactivé",
@@ -157,6 +158,16 @@
         "title": "Direction MSFS à grande vitesse",
         "hint": "Ce que MSFS fait de la roue avant à la vitesse de décollage et d'atterrissage",
         "foreign": "Arrêté : un autre programme écrit la limite d'angle de la roue avant de MSFS (l'application a lu {0}°). RudderFix est-il lancé ? L'application ne restaure rien. Ferme l'autre programme, puis désactive et réactive cette option.",
+        "fault": "La limite d'angle de la roue avant de MSFS n'est pas normale : l'application a écrit {0}° et MSFS a {1}°. La direction au sol peut être faible. Au sol, l'application écrit de nouveau la valeur toutes les 2 secondes. Tu peux aussi appuyer sur Rétablir la direction normale.",
+        "restore": {
+          "button": "Rétablir la direction normale",
+          "hint": "Écrit la limite normale d'angle de la roue avant de MSFS ({0}°) et la relit. À utiliser quand l'avion ne tourne pas au sol. Fonctionne avec l'option désactivée. Non disponible avec un tracteur sur l'avion ou si MSFS n'est pas connecté.",
+          "ok": "Fait : MSFS a {0}° maintenant.",
+          "mismatch": "Non fait : l'application a écrit {0}° et MSFS a {1}°.",
+          "no-sim": "Non fait : MSFS n'est pas connecté.",
+          "tug": "Non fait : un tracteur est sur l'avion.",
+          "failed": "Non fait : l'écriture vers MSFS a échoué. Voir le journal."
+        },
         "state": {
           "no-sim": "État : MSFS n'est pas connecté.",
           "no-value": "État : l'application ne peut pas encore lire la valeur de MSFS.",

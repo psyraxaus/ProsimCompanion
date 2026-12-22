@@ -959,6 +959,10 @@ split-flap { display: inline-flex; align-items: center; justify-content: center;
 .tone-ok { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.25); color: var(--success); }
 .tone-active { background: rgba(0, 217, 255, 0.12); border-color: rgba(0, 217, 255, 0.25); color: var(--accent); text-shadow: 0 0 6px var(--accent-muted); }
 .tone-warn { background: rgba(255, 183, 3, 0.15); border-color: rgba(255, 183, 3, 0.25); color: var(--warning); }
+.tone-danger { background: rgba(244, 67, 54, 0.15); border-color: rgba(244, 67, 54, 0.35); color: var(--danger); }
+/* rc.22, EB: the MSFS steering limit is not normal - red, on the Steering page and in the status footer. */
+.warn-banner.steering-fault { border-color: var(--danger); background: rgba(244, 67, 54, 0.12); color: var(--danger); max-width: 640px; }
+.footer-alert { color: var(--danger); font-weight: 600; text-decoration: none; }
 .tone-neutral { background: rgba(176, 184, 193, 0.12); border-color: var(--border); color: var(--text-secondary); }
 .tone-bad { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.25); color: var(--danger); }
 

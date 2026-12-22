@@ -144,7 +144,8 @@
           "armed": "Bereit",
           "capped": "Aktiv (0°)",
           "restore-waits": "Wiederherstellung wartet",
-          "foreign-writer": "Gestoppt: anderes Programm"
+          "foreign-writer": "Gestoppt: anderes Programm",
+          "write-mismatch": "Nicht normal"
         },
         "labState": {
           "off": "Aus",
@@ -157,6 +158,16 @@
         "title": "MSFS-Lenkung bei hoher Geschwindigkeit",
         "hint": "Was MSFS bei Start- und Landegeschwindigkeit mit dem Bugrad macht",
         "foreign": "Gestoppt: Ein anderes Programm schreibt die MSFS-Bugradwinkelgrenze (die App hat {0}° gelesen). Läuft RudderFix? Die App stellt nichts wieder her. Schließe das andere Programm und schalte diese Option aus und wieder ein.",
+        "fault": "Die MSFS-Bugradwinkelgrenze ist nicht normal: Die App hat {0}° geschrieben und MSFS hat {1}°. Die Lenkung am Boden kann schwach sein. Am Boden schreibt die App den Wert alle 2 Sekunden erneut. Du kannst auch „Normale Lenkung wiederherstellen“ drücken.",
+        "restore": {
+          "button": "Normale Lenkung wiederherstellen",
+          "hint": "Schreibt die normale MSFS-Bugradwinkelgrenze ({0}°) und liest sie zurück. Nutze das, wenn das Flugzeug am Boden nicht lenkt. Es funktioniert auch bei ausgeschalteter Option. Nicht verfügbar mit einem Schlepper am Flugzeug oder wenn MSFS nicht verbunden ist.",
+          "ok": "Erledigt: MSFS hat jetzt {0}°.",
+          "mismatch": "Nicht erledigt: Die App hat {0}° geschrieben und MSFS hat {1}°.",
+          "no-sim": "Nicht erledigt: MSFS ist nicht verbunden.",
+          "tug": "Nicht erledigt: Ein Schlepper ist am Flugzeug.",
+          "failed": "Nicht erledigt: Das Schreiben an MSFS ist fehlgeschlagen. Siehe Protokoll."
+        },
         "state": {
           "no-sim": "Zustand: MSFS ist nicht verbunden.",
           "no-value": "Zustand: Die App kann den MSFS-Wert noch nicht lesen.",

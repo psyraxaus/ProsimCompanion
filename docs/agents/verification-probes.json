@@ -8402,6 +8402,39 @@
         "A thanks in front of a command ('Thanks, gear down.') is routed as the command: no tag 'courtesy' for it."
       ],
       "notes": "Commit EE (rc.22; flight of 2026-12-22 00:41:05Z: voice.unmatched {normalized:'thank you that is interesting', reason:'reject'} 6 s after an fo.answer; unverified live). CourtesyWords.IsOnlyCourtesy takes a thanks + optional 'captain' + one comment of a closed list; the router's TryAnswerCourtesy answers it (speech.answerCourtesies on, 20 s window) or takes it silently. UtteranceInterpreter tries the words after a leading thanks as a last candidate (CourtesyWords.AfterLeadingThanks). Tests: FlightFindingsEeRc22Tests, UtteranceRouterTests."
+    },
+    {
+      "id": "steering-cap-read-back-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "watch",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "Only with steering.removeHighSpeedNosewheelSteering on. For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad, or a 'steering.cap-write-mismatch' {wroteRad, readRad, attempt} follows within 1.5 s.",
+        "assert-absent: a 'steering.cap-foreign-writer' within 2 s after a 'steering.cap' with state 'released' or 'restored' (the fault pattern of 2026-12-22 01:44:35Z: released 3.14159, then foreign-writer seenRad 0.05483).",
+        "After a 'steering.cap-write-mismatch' with attempt 1: one more 'steering.cap' with the same valueRad within 0.5 s. After one with attempt 2 and no good read-back: one 'fo.steering-limit-advisory' {text} (one in the session at most), and on the ground with no tug one 'steering.cap' {state:'restored', reason:'write-mismatch'} each 2 s to 3 s until a 'steering.max-angle-changed' has toRad at the session value.",
+        "No 'steering.cap' with reason 'write-mismatch' while a flight-sample has onGround false, and none while GSX pushback is active.",
+        "Report each 'steering.cap-write-mismatch' with wroteRad and readRad: readRad = wroteRad x pi / 180 means MSFS took the number as degrees."
+      ],
+      "notes": "Commit EB (rc.22; blocker S1 of the rc.21 flight of 2026-12-22 01:44:35Z: steering.cap released valueRad 3.14159, steering.max-angle-changed toRad 0.05483, steering.cap-foreign-writer; unverified live, not sim-tested). SteeringCapCore reads each write back (ReadBackWithin 1 s, ReadBackToleranceRad 0.001): wrong at attempt 1 = the write again; wrong at attempt 2 = WriteFault (state 'write-mismatch'), the session value each RetryEvery 2 s on the ground, never with a tug, never in the air; no new cap before the aircraft was below 120 kt on the ground. The state file has restoreUnverified while the fault is there. A foreign writer is a change with no pending write, or a cap write put back two times to the session value. Tests: SteeringCapReadBackRc22Tests, SteeringCapRc21Tests. Limit: EB does not change the unit of the write (commit EA); until then the fault state and the retries are what a wrong unit gives."
+    },
+    {
+      "id": "steering-manual-restore-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "watch",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "For each 'steering.manual-restore' {fromRad, toRad, ok, readRad}: with ok true the next 'steering.sample' / 'steering.max-angle-changed' has the MSFS limit at toRad (0.001 rad).",
+        "toRad is the session value of the cap (the valueRad of the last 'steering.cap' released / restored), or 3.14159 when the session has none.",
+        "assert-absent: a 'steering.manual-restore' while GSX pushback is active (the button is refused with a tug).",
+        "Report each one with ok false: fromRad, toRad, readRad."
+      ],
+      "notes": "Commit EB (rc.22; unverified live, not sim-tested). SteeringCapService.RestoreNormalAsync (ISteeringCapControl): the session value, or 3.14159 rad when none is known; read back within 1 s; works with the option off; outcomes ok / mismatch / no-sim / tug / failed. The button is on Settings, Flight Deck, Steering. Tests: SteeringCapReadBackRc22Tests (TheButton_*), SettingsHubTests."
     }
   ]
 }

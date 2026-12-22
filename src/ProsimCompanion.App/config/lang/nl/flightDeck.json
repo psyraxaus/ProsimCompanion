@@ -144,7 +144,8 @@
           "armed": "Gereed",
           "capped": "Actief (0°)",
           "restore-waits": "Herstel wacht",
-          "foreign-writer": "Gestopt: ander programma"
+          "foreign-writer": "Gestopt: ander programma",
+          "write-mismatch": "Niet normaal"
         },
         "labState": {
           "off": "Uit",
@@ -157,6 +158,16 @@
         "title": "MSFS-besturing bij hoge snelheid",
         "hint": "Wat MSFS met het neuswiel doet bij start- en landingssnelheid",
         "foreign": "Gestopt: een ander programma schrijft de MSFS-hoeklimiet van het neuswiel (de app las {0}°). Draait RudderFix? De app herstelt niets. Sluit het andere programma en zet deze optie daarna uit en weer aan.",
+        "fault": "De MSFS-hoeklimiet van het neuswiel is niet normaal: de app schreef {0}° en MSFS heeft {1}°. De besturing op de grond kan zwak zijn. Op de grond schrijft de app de waarde elke 2 seconden opnieuw. Je kunt ook op Normale besturing herstellen drukken.",
+        "restore": {
+          "button": "Normale besturing herstellen",
+          "hint": "Schrijft de normale MSFS-hoeklimiet van het neuswiel ({0}°) en leest die terug. Gebruik dit als het vliegtuig op de grond niet stuurt. Het werkt ook met de optie uit. Niet beschikbaar met een trekker aan het vliegtuig of als MSFS niet verbonden is.",
+          "ok": "Gedaan: MSFS heeft nu {0}°.",
+          "mismatch": "Niet gedaan: de app schreef {0}° en MSFS heeft {1}°.",
+          "no-sim": "Niet gedaan: MSFS is niet verbonden.",
+          "tug": "Niet gedaan: er staat een trekker aan het vliegtuig.",
+          "failed": "Niet gedaan: het schrijven naar MSFS is mislukt. Zie het logboek."
+        },
         "state": {
           "no-sim": "Status: MSFS is niet verbonden.",
           "no-value": "Status: de app kan de MSFS-waarde nog niet lezen.",

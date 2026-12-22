@@ -59,6 +59,7 @@
       "connection": "{0}-verbinding",
       "unknown": "onbekend",
       "licence": "Gelicentieerd onder de GNU GPL v3 of later. Geen garantie.",
+      "steeringLimit": "Besturingslimiet niet normaal",
       "kokoro": {
         "notInChain": "niet in de keten",
         "healthy": "in orde",
