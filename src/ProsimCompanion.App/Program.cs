@@ -44,6 +44,10 @@ public static class Program
         var logDirectory = UserDataPaths.Logs;
 
         var settingsPath = Path.Combine(AppContext.BaseDirectory, "config", "settings.json");
+        // First, before any reader of the file: a settings file that is not valid JSON is moved
+        // aside and the last good one (or no file = defaults) takes its place. The logger does
+        // not exist yet: the result is written below, and shown as a banner when the host is up.
+        var settingsRecovery = SettingsFileRecovery.RecoverIfMalformed(settingsPath);
         var settingsFile = new JsonSettingsFile(settingsPath);
         EnsureAccessToken(settingsFile);
         var migrationNotes = new List<string>(); // the logger does not exist yet: written below
@@ -79,6 +83,11 @@ public static class Program
 
         try
         {
+            if (settingsRecovery is not null)
+            {
+                Log.Warning("{Problem:l}", settingsRecovery.Describe());
+            }
+
             if (previousVersion < SettingsMigrator.CurrentVersion)
             {
                 Log.Information(
@@ -154,6 +163,15 @@ public static class Program
                     web.Services.GetRequiredService<ProsimCompanion.Core.Configuration.OptionSectionRegistry>()))
             {
                 Log.Information("Settings file updated with newly available option defaults");
+            }
+
+            // The file is read, migrated, protected and complete: this is the copy that a later
+            // start takes when the file is not valid JSON then.
+            SettingsFileRecovery.KeepLastGood(settingsPath);
+            if (settingsRecovery is not null)
+            {
+                web.Services.GetRequiredService<ProsimCompanion.Core.State.ConfigProblemStore>().Report(
+                    ProsimCompanion.Core.State.ConfigAreas.Settings, "settings.json", settingsRecovery.Describe());
             }
 
             // Populate the named-command registry (web/API/StreamDeck seam). RegisterAll

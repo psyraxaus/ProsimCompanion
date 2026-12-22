@@ -86,6 +86,35 @@ public sealed class ProtectedJsonConfigurationProviderTests : IDisposable
         Assert.Null(configuration["prosim:apiKey"]);
     }
 
+    /// <summary>rc.22, EF (G1): a hand edit that is not valid JSON while the app runs. The
+    /// stock provider empties every setting and throws from the file watcher.</summary>
+    [Fact]
+    public void Reload_OfAFileThatIsNotValidJson_KeepsTheSettingsOfBefore_AndDoesNotThrow()
+    {
+        File.WriteAllText(_path, """{ "prosim": { "host": "simpc" } }""");
+        var configuration = Build();
+
+        File.WriteAllText(_path, "{ \"prosim\": { \"host\": \"C:\\Users\" } }");
+        configuration.Reload();
+
+        Assert.Equal("simpc", configuration["prosim:host"]);
+
+        File.WriteAllText(_path, """{ "prosim": { "host": "other" } }""");
+        configuration.Reload();
+
+        Assert.Equal("other", configuration["prosim:host"]);
+    }
+
+    [Fact]
+    public void FirstLoad_OfAFileThatIsNotValidJson_DoesNotThrow_AndBindsNothing()
+    {
+        File.WriteAllText(_path, "{ not json");
+
+        var configuration = Build();
+
+        Assert.Null(configuration["prosim:host"]);
+    }
+
     private IConfigurationRoot Build()
         => new ConfigurationBuilder()
             .Add(new ProtectedJsonConfigurationSource { Path = _path, Optional = true })

@@ -22,6 +22,14 @@ public sealed class JsonSettingsFile
         _path = path;
     }
 
+    /// <summary>True for the one object the running app writes with (the container's): each
+    /// <see cref="Update"/> then also writes <c>settings.json.last-good.bak</c>
+    /// (<see cref="SettingsFileRecovery"/>), so the copy that a start takes after a bad hand
+    /// edit has the last save of the web UI. What <see cref="Update"/> writes is valid JSON
+    /// with the secrets protected. Off by default: the objects of the start and of the tests
+    /// write no copy.</summary>
+    public bool KeepLastGoodCopy { get; init; }
+
     /// <summary>Path of the underlying settings file.</summary>
     public string Path => _path;
 
@@ -60,6 +68,10 @@ public sealed class JsonSettingsFile
             var tempPath = _path + ".tmp";
             File.WriteAllText(tempPath, root.ToJsonString(WriteOptions));
             File.Move(tempPath, _path, overwrite: true);
+            if (KeepLastGoodCopy)
+            {
+                SettingsFileRecovery.KeepLastGood(_path); // never throws on a file error
+            }
         }
     }
 

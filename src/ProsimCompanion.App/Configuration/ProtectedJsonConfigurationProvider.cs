@@ -21,7 +21,23 @@ public sealed class ProtectedJsonConfigurationProvider : JsonConfigurationProvid
     /// <inheritdoc />
     public override void Load(Stream stream)
     {
-        base.Load(stream);
+        // A hand edit that is not valid JSON while the app runs: the stock provider would
+        // empty every setting and throw from the file watcher. The settings that were read
+        // before stay in use until the file is valid again (rc.22, G1).
+        var before = Data;
+        try
+        {
+            base.Load(stream);
+        }
+        catch (FormatException ex)
+        {
+            Data = before;
+            var error = (ex.InnerException?.Message ?? ex.Message).ReplaceLineEndings(" ");
+            Log.Warning(
+                "settings.json is not valid JSON ({Error:l}); the settings that were read before stay in use until the file is valid again",
+                error);
+            return;
+        }
 
         var unreadable = new List<string>();
         foreach (var path in SecretProtector.ExpandSecretKeys(Data.Keys))

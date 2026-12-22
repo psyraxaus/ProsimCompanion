@@ -8293,6 +8293,25 @@
         "human: with 'FO works the radios' and 'tune on hand-off' on, a hand-off during a request: COM1 does not change before the request is sent."
       ],
       "notes": "Commit DO (rc.21; architecture review 2026-12-20; unverified live). LEAD (the two services transmit with no shared lock): confirmed. FoRadiosService had a lock of its own for its read-backs and check-ins; SayIntentionsService had none. New Com1TransmitGate (a singleton of the composition) is given to the two services. One hold is one transmission: the tune that comes with it, the wait for a quiet frequency, the First Officer's voice and sayAs. The two tunes that stand alone (tower at the holding point, the hand-off tune of the First Officer) take the gate for the tune only. setVar is not in the gate: it is no transmission, and the two services write the same SIAI_COPILOT value when the First Officer works the radios. Safety net: a wait for the gate is 60 s at most; then one WARN line (COM1 transmit: '<second>' waited <n> ms, '<first>' did not end - the gate is taken from it and '<second>' transmits) and the caller transmits (it is not dropped); the late release of the stuck holder does nothing. That WARN line on a flight is a fault to look at. The two HTTP clients of sayAs / setVar had a 10 s timeout already. No event has a new field; the proof is the log line."
+    },
+    {
+      "id": "settings-file-not-valid-json-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "sources": [
+        "human",
+        "log"
+      ],
+      "checks": [
+        "Stop the app. Make config\\settings.json not valid JSON (for example a path value with one backslash: \"C:\\Users\"). Start the app: it starts.",
+        "In the config folder: settings.json.corrupt-<utc date>-<utc time>.bak is the bad file, byte for byte. settings.json has the settings of the last good start (settings.json.last-good.bak), or, with no such copy, the defaults.",
+        "Log: one WARN line 'The settings file was not valid JSON (line N, position M: ...). It is kept as settings.json.corrupt-....bak; the app started with the settings of the last good start (last-good.bak).' (or '... with default settings.'). The Flight Status page has a banner with the same text.",
+        "After a normal start: settings.json.last-good.bak is there and has no plain secret (each API value and the access token start with 'dpapi:'). After a save on a settings page: the copy has the new value.",
+        "After more than 5 starts with a bad file: 5 settings.json.corrupt-*.bak files are in the folder, the newest ones.",
+        "With the app running, make settings.json not valid JSON by hand and save: the app keeps running with the settings of before; the log has one WARN line 'settings.json is not valid JSON (...); the settings that were read before stay in use until the file is valid again'."
+      ],
+      "notes": "Commit EF (rc.22; G1 of the rc.21 release check R0, G2 of R2; unverified on the running app). G1: the first read of the start (Program.EnsureAccessToken, JsonSettingsFile.Read) threw JsonException before the logger existed. New Core SettingsFileRecovery.RecoverIfMalformed runs first in Program.Main, before any reader; KeepLastGood runs after SecretProtector.EnsureProtected and SettingsDefaultsWriter.EnsureDefaults, so the copy holds protected secrets only. The banner is a ConfigProblemStore entry of the new area 'settings'. ProtectedJsonConfigurationProvider.Load keeps its data on a file that is not valid JSON (the stock provider emptied every setting and threw from the file watcher). The container's JsonSettingsFile has KeepLastGoodCopy, so each write of the running app (a web-UI save, the WPF window, the saved FOB of the arrival) refreshes the copy; the objects of the start and of the tests write none. RecoverIfMalformed keeps the newest 5 corrupt copies (CorruptCopiesKept; owner additions before the commit). Limits: a config folder that cannot be written stops the start as before; the banner of a bad edit while the app runs is the log line only. No event is recorded (the session log does not exist when the recovery runs). G2: nl\\appearance.json has $language.name; ShippedLanguagePackGuardTests reports a file with no name where the English file has one."
     }
   ]
 }

@@ -111,6 +111,15 @@ public sealed partial class ShippedLanguagePackGuardTests
 
                 var english = LanguagePack.Load(englishFile, "en");
                 var pack = LanguagePack.Load(Path.Combine(folder, file), code);
+
+                // $language.name is no text id, so the id comparison below does not see it:
+                // a file that has it in English has it in each language (rc.21 release
+                // check R2: nl\appearance.json had none).
+                if (english.NativeName != english.Code && pack.NativeName == pack.Code)
+                {
+                    problems.Add($"{code}\\{file}: missing $language.name");
+                }
+
                 foreach (var id in english.Strings.Keys.Except(pack.Strings.Keys, StringComparer.Ordinal))
                 {
                     problems.Add($"{code}\\{file}: missing {id}");

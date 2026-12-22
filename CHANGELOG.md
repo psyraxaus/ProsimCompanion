@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - after 1.0.0-rc.21
+
+Work on the findings of the rc.21 flight of 2026-12-22. No version yet.
+
+- Fixed: **A settings file that is not valid JSON does not stop the app** - a hand edit with a mistake (for example a Windows path with one backslash, `"C:\Users"`) stopped the app at the start with no message. Now the start moves the bad file to `settings.json.corrupt-<date>-<time>.bak` in the same folder and takes the settings of the last good start (`settings.json.last-good.bak`, which the app now writes at each start and after each save in the web UI); with no such copy it starts with default settings. At most 5 copies of bad files stay in the folder; the oldest go. A banner on Flight Status and one WARN line in the log say where the file is wrong (line and position) and where the bad file is. A bad edit while the app runs changes nothing: the settings that were read before stay in use and the log has one WARN line.
+- Fixed: **The Dutch Appearance file has the language name** - `nl\appearance.json` had no `$language.name` (the Dutch name came from another file of the pack, so the picker was right). A test now fails when a file of a language has no name where the English file has one.
+
 ## 1.0.0-rc.21 — 2026-12-20
 
 Pre-release build, 2026-12-20, over 1.0.0-rc.20. **Not flown yet.** No change of this build was flown; it is tested by the unit tests and by a start of the app without the simulator. The First Officer can wait only for ATC calls to your aircraft, and can skip the wait when VHF1 is not audible; these two options are off by default. A **steering lab** (diagnostics, off by default) and an option that removes the MSFS nose-wheel steering at high speed (off by default) are added, with a card of live steering values. The findings of the rc.20 flight of 2026-12-19 are fixed: the fault burst at power-up, a boarding with no passengers after "Complete now" in GSX, a first leg that was treated as a turnaround, the ATIS letter on short final, a checklist word that was refused, an invented city fact, and two radio calls at the same time. Audio Control no longer opens with "unsaved changes". New options are off by default.

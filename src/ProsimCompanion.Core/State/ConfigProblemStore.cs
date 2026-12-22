@@ -26,6 +26,10 @@ public static class ConfigAreas
 
     /// <summary>The optional HTTPS listener (ADR-0013): a certificate that could not be used.</summary>
     public const string WebHttps = "webUi.https";
+
+    /// <summary>The settings file itself: it was not valid JSON at the start and the app took
+    /// the last good copy or the defaults (<see cref="Configuration.SettingsFileRecovery"/>).</summary>
+    public const string Settings = "settings";
 }
 
 /// <summary>One user-content file that failed to parse/load. <see cref="Message"/> is the

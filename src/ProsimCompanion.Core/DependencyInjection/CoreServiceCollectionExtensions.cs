@@ -118,7 +118,8 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Diagnostics.Ecam.IDiagMemoSource, Diagnostics.Ecam.DiagMemoSource>();
         services.AddHostedService<Diagnostics.Ecam.DiagnosticsSnapshotService>();
 
-        services.AddSingleton(new JsonSettingsFile(settingsFilePath));
+        // The object the web UI saves with: each save also refreshes the last good copy (rc.22, EF).
+        services.AddSingleton(new JsonSettingsFile(settingsFilePath) { KeepLastGoodCopy = true });
         // The typed settings write path — pages and services write through this, never through
         // hand-written section/key strings.
         services.AddSingleton<SettingsWriter>();
