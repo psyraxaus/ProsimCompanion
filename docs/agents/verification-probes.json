@@ -8312,6 +8312,22 @@
         "With the app running, make settings.json not valid JSON by hand and save: the app keeps running with the settings of before; the log has one WARN line 'settings.json is not valid JSON (...); the settings that were read before stay in use until the file is valid again'."
       ],
       "notes": "Commit EF (rc.22; G1 of the rc.21 release check R0, G2 of R2; unverified on the running app). G1: the first read of the start (Program.EnsureAccessToken, JsonSettingsFile.Read) threw JsonException before the logger existed. New Core SettingsFileRecovery.RecoverIfMalformed runs first in Program.Main, before any reader; KeepLastGood runs after SecretProtector.EnsureProtected and SettingsDefaultsWriter.EnsureDefaults, so the copy holds protected secrets only. The banner is a ConfigProblemStore entry of the new area 'settings'. ProtectedJsonConfigurationProvider.Load keeps its data on a file that is not valid JSON (the stock provider emptied every setting and threw from the file watcher). The container's JsonSettingsFile has KeepLastGoodCopy, so each write of the running app (a web-UI save, the WPF window, the saved FOB of the arrival) refreshes the copy; the objects of the start and of the tests write none. RecoverIfMalformed keeps the newest 5 corrupt copies (CorruptCopiesKept; owner additions before the commit). Limits: a config folder that cannot be written stops the start as before; the banner of a bad edit while the app runs is the log line only. No event is recorded (the session log does not exist when the recovery runs). G2: nl\\appearance.json has $language.name; ShippedLanguagePackGuardTests reports a file with no name where the English file has one."
+    },
+    {
+      "id": "pause-in-refuelling-not-respawn-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a sim-pause-ended whose detail starts with 'respawn' and has 'moved N m (within' and 'fuel changed N kg (beyond' (a fuel-only respawn), for a sim-paused that comes between a gsx-service Refueling Active and 60 s after its Completed. The next pause record there is sim-resumed.",
+        "That sim-resumed has in detail 'fuel changed N kg (not counted: a GSX refuelling is active or just ended)' or '(not counted: it follows the R kg/s of the 30 s before the pause)', or 'fuel changed N kg (within 50 kg)'.",
+        "No phase-changed with rule 'session-ended', no gsx-ground-prep-stage 'Reposition' and no persona.foOnDuty in the 10 s after such a pause.",
+        "Fault pattern of 2026-12-21 23:41:42Z: sim-pause-ended detail 'respawn — moved 0 m (within 50 m), fuel changed 84 kg (beyond 50 kg)' with Refueling Active."
+      ],
+      "notes": "Commit ED (rc.22; finding E8 of the rc.21 flight EFHK 2026-12-21; unverified live). FlightStateEngine.TryResolvePause gives IsSameFlight a PauseFuelContext: a GSX refuelling is active or ended at most 60 s before the pause (GroundOpsSignals RefuelServiceActive / RefuelCompleted; a FlightCycleReset ends one that never reported its end), the fuel rate of the live samples of the 30 s before the pause (5 s of history at least), and the time since the last live sample. A fuel change beyond flightState.pauseSameFuelKg does not count when the position was compared and is within the limit and the refuelling is known, or the change lies between 0 and rate x time, each end wider by the limit. With no position on a side the fuel counts as before. No new setting, no new event, no field renamed: the text of detail has a new form. Replay: Flight/Recordings/efhk-refuel-pause-2026-12-21-1.0.0-rc21.jsonl (the slice 23:39-23:44Z of the session: flight-sample, phase-changed, gsx-service, sim-paused, sim-pause-ended) replays to Unknown -> Preflight -> Departure with no session-ended; with the fix taken out the test fails. FlightReplay changed for it: gsx-service Refueling is fed to the ground-ops hub, a sim-pause-ended with 'respawn' is a return to the flight, and the tick of a return takes the first sample recorded after it (before, the sample held from before the pause, which hid the fuel change). Limits: a refuelling with no GSX report that starts in the pause (no rate before it) is still a respawn; a respawn at the same stand in a refuelling with fuel inside the expected range is taken as a pause."
     }
   ]
 }

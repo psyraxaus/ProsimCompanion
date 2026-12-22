@@ -1,0 +1,2 @@
+Unknown -> Preflight
+Preflight -> Departure

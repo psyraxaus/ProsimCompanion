@@ -209,6 +209,19 @@ public static class FlightReplay
                             signals.Add(new ReplaySignal(at, ReplaySignalKind.BoardingCompleted));
                         }
                     }
+                    else if (string.Equals(serviceName, "Refueling", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The refuelling the live relay reported (rc.22, ED): a pause that
+                        // ends in it must replay with what the live engine knew.
+                        if (string.Equals(serviceEvent, "Active", StringComparison.OrdinalIgnoreCase))
+                        {
+                            signals.Add(new ReplaySignal(at, ReplaySignalKind.RefuelActive));
+                        }
+                        else if (string.Equals(serviceEvent, "Completed", StringComparison.OrdinalIgnoreCase))
+                        {
+                            signals.Add(new ReplaySignal(at, ReplaySignalKind.RefuelCompleted));
+                        }
+                    }
                     else if (string.Equals(serviceName, "Deboarding", StringComparison.OrdinalIgnoreCase)
                         && string.Equals(serviceEvent, "Completed", StringComparison.OrdinalIgnoreCase))
                     {
@@ -224,6 +237,15 @@ public static class FlightReplay
                 }
                 else if (type == "sim-resumed")
                 {
+                    signals.Add(new ReplaySignal(at, ReplaySignalKind.SimResumed));
+                }
+                else if (type == "sim-pause-ended" && root.TryGetProperty("payload", out var ended)
+                    && ended.TryGetProperty("detail", out var detailEl)
+                    && (detailEl.GetString() ?? "").StartsWith("respawn", StringComparison.Ordinal))
+                {
+                    // The live engine judged "respawn": the session was back in the flight at
+                    // this moment (an end by the grace has "away for" and can be still away).
+                    // The replay gives the engine the same return and lets it judge again.
                     signals.Add(new ReplaySignal(at, ReplaySignalKind.SimResumed));
                 }
             }
@@ -267,7 +289,7 @@ public static class FlightReplay
                     for (var t = now + FlightStateEngine.TickInterval; t < at; t += FlightStateEngine.TickInterval)
                     {
                         now = t;
-                        RaiseSignalsDue(engine, session, groundOps, signals, ref nextSignal, ref pauses, t, held);
+                        RaiseSignalsDue(engine, session, groundOps, signals, ref nextSignal, ref pauses, t, ref held, samples);
                         engine.ProcessTick(held, t);
                     }
                 }
@@ -275,7 +297,7 @@ public static class FlightReplay
 
             held = sample.ToSnapshot();
             now = at;
-            RaiseSignalsDue(engine, session, groundOps, signals, ref nextSignal, ref pauses, at, held);
+            RaiseSignalsDue(engine, session, groundOps, signals, ref nextSignal, ref pauses, at, ref held, samples);
             engine.ProcessTick(held, at);
         }
 
@@ -299,6 +321,8 @@ public static class FlightReplay
         DeboardingCompleted,
         SimPaused,
         SimResumed,
+        RefuelActive,
+        RefuelCompleted,
     }
 
     private sealed record ReplaySignal(DateTimeOffset At, ReplaySignalKind Kind);
@@ -308,10 +332,15 @@ public static class FlightReplay
     /// would have set) and pause edges through the session store. A session edge is followed
     /// by one engine tick at its own time with the held sample, so the engine registers the
     /// pause even when the recording has no sample between pause and resume (the recorder
-    /// stops while not live) or the gap is too long to tick-fill.</summary>
+    /// stops while not live) or the gap is too long to tick-fill. The tick of a return to the
+    /// flight takes the first sample recorded after it, not the one held from before the
+    /// pause (rc.22, ED): the live engine judged the return on the values of that moment,
+    /// and the fuel of a refuelling had moved (EFHK 2026-12-21: 5039 kg before, 5151 kg in
+    /// the first sample after). That sample is the held one from then on.</summary>
     private static void RaiseSignalsDue(
         FlightStateEngine engine, SimSessionStore session, GroundOpsSignals groundOps,
-        List<ReplaySignal> signals, ref int next, ref int pauses, DateTimeOffset now, FlightDataSnapshot? held)
+        List<ReplaySignal> signals, ref int next, ref int pauses, DateTimeOffset now, ref FlightDataSnapshot? held,
+        List<(DateTimeOffset At, FlightSample Sample)> samples)
     {
         while (next < signals.Count && signals[next].At <= now)
         {
@@ -327,6 +356,12 @@ public static class FlightReplay
                 case ReplaySignalKind.DeboardingCompleted:
                     groundOps.RaiseArrivalCompleted();
                     break;
+                case ReplaySignalKind.RefuelActive:
+                    groundOps.RaiseRefuelServiceActive();
+                    break;
+                case ReplaySignalKind.RefuelCompleted:
+                    groundOps.RaiseRefuelCompleted();
+                    break;
                 case ReplaySignalKind.SimPaused:
                     pauses++;
                     session.Publish(PausedOutOfSession);
@@ -338,6 +373,13 @@ public static class FlightReplay
                     break;
                 case ReplaySignalKind.SimResumed:
                     session.Publish(InSession);
+                    var resumedAt = signal.At;
+                    var after = samples.FindIndex(s => s.At >= resumedAt);
+                    if (after >= 0)
+                    {
+                        held = samples[after].Sample.ToSnapshot();
+                    }
+
                     if (held is not null)
                     {
                         engine.ProcessTick(held, signal.At);

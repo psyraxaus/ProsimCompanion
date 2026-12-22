@@ -79,6 +79,12 @@ public enum FlightPauseEvent
     Ended,
 }
 
+/// <summary>What the engine knows of the fuel when a pause ends (rc.22, ED).</summary>
+/// <param name="RefuelService">A GSX refuelling is active, or it ended a short time before the pause.</param>
+/// <param name="TrendKgPerSecond">The fuel rate of the last seconds before the pause; null = not known.</param>
+/// <param name="SinceLastSample">The time from the last live sample to the resume.</param>
+public sealed record PauseFuelContext(bool RefuelService, double? TrendKgPerSecond, TimeSpan SinceLastSample);
+
 /// <summary>Payload of <see cref="IFlightPhaseSource.PauseChanged"/>.</summary>
 /// <param name="Kind">Which edge this is.</param>
 /// <param name="Phase">The phase being held (or that was held).</param>
@@ -196,6 +202,17 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
     private FlightDataSnapshot? _lastLiveSnapshot;
     private bool _resetNotified;
 
+    // Fuel that moves by itself (rc.22, ED; EFHK 2026-12-22): a GSX refuelling at 28 kg/s ran
+    // through a 3 s pause, 84 kg came in, and the resume was judged a respawn - the flight
+    // reset from Preflight, the ground preparation ran again and a new First Officer was
+    // drawn. What the resume needs to know: is a GSX refuelling active (or did it end just
+    // now), and how did the fuel move in the last seconds before the pause.
+    private readonly Queue<(DateTimeOffset At, double Kg)> _fuelHistory = new();
+    private DateTimeOffset? _lastLiveAt;
+    private DateTimeOffset _lastTickUtc;
+    private bool _refuelActive;
+    private DateTimeOffset? _refuelEndedAt;
+
     /// <summary>Defaults-only construction — tests and the replay harness.</summary>
     public FlightStateEngine(IFlightDataSource source, SimSessionStore session, ILogger<FlightStateEngine> logger)
         : this(source, session, logger, new FixedOptionsMonitor<FlightStateOptions>(FlightStateOptions.Default), null)
@@ -238,9 +255,41 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
             // GSX read is the Completed edge alone (EHAM 2026-11-01: boarding done, the app
             // restarted, the phase sat in Preflight instead of Departure).
             _groundOps.BoardingCompleted += NotifyBoardingStarted;
+            _groundOps.RefuelServiceActive += OnRefuelServiceActive;
+            _groundOps.RefuelCompleted += OnRefuelCompleted;
+            _groundOps.FlightCycleReset += OnFlightCycleReset;
         }
 
         _timer = new Timer(_ => Tick(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    private void OnRefuelServiceActive()
+    {
+        lock (_gate)
+        {
+            _refuelActive = true;
+            _refuelEndedAt = null;
+        }
+    }
+
+    private void OnRefuelCompleted()
+    {
+        lock (_gate)
+        {
+            _refuelActive = false;
+            _refuelEndedAt = _lastTickUtc;
+        }
+    }
+
+    /// <summary>A refuelling that never reported its end must not hide a fuel change for
+    /// ever: the cycle reset (arrival, new plan, EFB reset) ends it.</summary>
+    private void OnFlightCycleReset(FlightCycleResetKind kind)
+    {
+        lock (_gate)
+        {
+            _refuelActive = false;
+            _refuelEndedAt = null;
+        }
     }
 
     /// <summary>Boarding has begun for this departure (GSX Boarding went Active). Latched
@@ -387,6 +436,7 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
     private void ProcessTickLocked(FlightDataSnapshot snapshot, DateTimeOffset nowUtc)
     {
         LastSnapshot = snapshot;
+        _lastTickUtc = nowUtc;
         var options = _options.CurrentValue;
 
         var session = _session.Snapshot();
@@ -444,6 +494,8 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
         // The pause-vs-respawn comparison needs the last sample the engine trusted, not the
         // first one after the camera left (ProSim keeps pushing through the Escape menu).
         _lastLiveSnapshot = snapshot;
+        _lastLiveAt = nowUtc;
+        NoteLiveFuel(snapshot, nowUtc);
         RearmBoardingLatchFromGroundOps();
 
         var classified = ApplyGroundContactFilter(snapshot, options);
@@ -589,6 +641,8 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
         _pausedAt = null;
         _pausedSnapshot = null;
         IsPaused = false;
+        _fuelHistory.Clear();
+        _lastLiveAt = null;
 
         if (HasBeenAirborneThisSession)
         {
@@ -719,7 +773,11 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
             return false; // a respawn re-registers the refs; the grace bounds this wait
         }
 
-        var same = IsSameFlight(_pausedSnapshot, snapshot, options, out var detail);
+        var fuel = new PauseFuelContext(
+            _refuelActive || (_refuelEndedAt is { } ended && pausedAt - ended <= RefuelJustEnded),
+            FuelTrendKgPerSecond(_fuelHistory),
+            _lastLiveAt is { } live ? nowUtc - live : elapsed);
+        var same = IsSameFlight(_pausedSnapshot, snapshot, options, fuel, out var detail);
         if (!same)
         {
             EndPause(elapsed, options, $"respawn — {detail}", snapshot);
@@ -764,18 +822,65 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
     /// side has no value (no position ref, fuel not reported); with neither available the
     /// grace alone decides. Pure; public so tests and the Status page can quote it.</summary>
     public static bool IsSameFlight(FlightDataSnapshot? before, FlightDataSnapshot after, FlightStateOptions options, out string detail)
+        => IsSameFlight(before, after, options, null, out detail);
+
+    /// <summary>The fuel history that the trend is taken from: this long before the pause.</summary>
+    public static readonly TimeSpan FuelTrendWindow = TimeSpan.FromSeconds(30);
+
+    /// <summary>The trend needs samples this far apart at least; less says nothing.</summary>
+    public static readonly TimeSpan FuelTrendMinSpan = TimeSpan.FromSeconds(5);
+
+    /// <summary>A GSX refuelling that ended this long before the pause still counts: the
+    /// fuel of ProSim follows the end of the GSX service by some seconds.</summary>
+    public static readonly TimeSpan RefuelJustEnded = TimeSpan.FromSeconds(60);
+
+    /// <summary>The fuel rate over a history of live samples, kg/s (plus = fuel comes in);
+    /// null when the history is shorter than <see cref="FuelTrendMinSpan"/>. Pure.</summary>
+    public static double? FuelTrendKgPerSecond(IReadOnlyCollection<(DateTimeOffset At, double Kg)> history)
+    {
+        ArgumentNullException.ThrowIfNull(history);
+        if (history.Count < 2)
+        {
+            return null;
+        }
+
+        var first = history.First();
+        var last = history.Last();
+        var span = last.At - first.At;
+        return span < FuelTrendMinSpan ? null : (last.Kg - first.Kg) / span.TotalSeconds;
+    }
+
+    /// <summary>The fuel change is what the rate before the pause gives in the time since
+    /// the last live sample, or less (the refuelling can end in the pause): it lies between
+    /// no change and the expected change, each end wider by the normal limit. Pure.</summary>
+    public static bool FuelFollowsTrend(double changeKg, double rateKgPerSecond, TimeSpan sinceLastSample, double limitKg)
+    {
+        var expected = rateKgPerSecond * Math.Max(0, sinceLastSample.TotalSeconds);
+        return changeKg >= Math.Min(0, expected) - limitKg && changeKg <= Math.Max(0, expected) + limitKg;
+    }
+
+    /// <summary><see cref="IsSameFlight(FlightDataSnapshot?, FlightDataSnapshot, FlightStateOptions, out string)"/>
+    /// with what the engine knows of the fuel (rc.22, ED). A fuel change beyond the limit does
+    /// not count when the aircraft is where it was (a position on each side, within the
+    /// limit) and a GSX refuelling is active or just ended, or the change follows the fuel
+    /// rate of the <see cref="FuelTrendWindow"/> before the pause. With no position to
+    /// compare the fuel counts as before: fuel alone must not excuse a respawn.</summary>
+    public static bool IsSameFlight(
+        FlightDataSnapshot? before, FlightDataSnapshot after, FlightStateOptions options, PauseFuelContext? fuel, out string detail)
     {
         ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(options);
 
         var parts = new List<string>(2);
         var same = true;
+        var samePlace = false;
 
         if (before?.Position is { } from && after.Position is { } to)
         {
             var metres = GreatCircle.DistanceNm(from, to) * 1852.0;
             var within = metres <= options.PauseSamePositionMetres;
             same &= within;
+            samePlace = within;
             parts.Add($"moved {metres:F0} m ({(within ? "within" : "beyond")} {options.PauseSamePositionMetres:F0} m)");
         }
         else
@@ -788,8 +893,24 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
         {
             var delta = Math.Abs(fuelAfter - fuelBefore);
             var within = delta <= options.PauseSameFuelKg;
-            same &= within;
-            parts.Add($"fuel changed {delta:F0} kg ({(within ? "within" : "beyond")} {options.PauseSameFuelKg:F0} kg)");
+            string? notCounted = null;
+            if (!within && samePlace && fuel is not null)
+            {
+                if (fuel.RefuelService)
+                {
+                    notCounted = "a GSX refuelling is active or just ended";
+                }
+                else if (fuel.TrendKgPerSecond is { } rate
+                    && FuelFollowsTrend(fuelAfter - fuelBefore, rate, fuel.SinceLastSample, options.PauseSameFuelKg))
+                {
+                    notCounted = $"it follows the {rate:F0} kg/s of the {FuelTrendWindow.TotalSeconds:F0} s before the pause";
+                }
+            }
+
+            same &= within || notCounted is not null;
+            parts.Add(notCounted is null
+                ? $"fuel changed {delta:F0} kg ({(within ? "within" : "beyond")} {options.PauseSameFuelKg:F0} kg)"
+                : $"fuel changed {delta:F0} kg (not counted: {notCounted})");
         }
         else
         {
@@ -798,6 +919,26 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
 
         detail = string.Join(", ", parts);
         return same;
+    }
+
+    private void NoteLiveFuel(FlightDataSnapshot snapshot, DateTimeOffset nowUtc)
+    {
+        if (snapshot.FuelOnBoardKg is not { } kg || !double.IsFinite(kg))
+        {
+            return;
+        }
+
+        // A clock that went back (a replay of another file) makes the history worthless.
+        if (_fuelHistory.Count > 0 && nowUtc < _fuelHistory.Last().At)
+        {
+            _fuelHistory.Clear();
+        }
+
+        _fuelHistory.Enqueue((nowUtc, kg));
+        while (_fuelHistory.Count > 0 && nowUtc - _fuelHistory.Peek().At > FuelTrendWindow)
+        {
+            _fuelHistory.Dequeue();
+        }
     }
 
     /// <summary>After a genuine reset the boarding latch is gone with the phase, but GSX may
@@ -929,6 +1070,9 @@ public sealed class FlightStateEngine : IFlightPhaseSource, IFlightPhaseControl,
             _groundOps.ArrivalCompleted -= NotifyArrivalComplete;
             _groundOps.BoardingStarted -= NotifyBoardingStarted;
             _groundOps.BoardingCompleted -= NotifyBoardingStarted;
+            _groundOps.RefuelServiceActive -= OnRefuelServiceActive;
+            _groundOps.RefuelCompleted -= OnRefuelCompleted;
+            _groundOps.FlightCycleReset -= OnFlightCycleReset;
         }
 
         _timer.Dispose();
