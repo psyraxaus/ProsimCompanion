@@ -108,5 +108,7 @@ public sealed class GsxDeiceOptions
 
     /// <summary>The question TTL the options describe, floored at one minute so a zero in the
     /// file can never decline a question the moment it is asked.</summary>
+    // Not a setting: never written to settings.json (rc.22, EH).
+    [System.Text.Json.Serialization.JsonIgnore]
     public TimeSpan QuestionTtl => TimeSpan.FromMinutes(Math.Max(1, QuestionTimeoutMinutes));
 }

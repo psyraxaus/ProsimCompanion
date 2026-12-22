@@ -77,7 +77,10 @@ public sealed class SkalarkiOptions : IOptionSection
     public string LinkFingerprint()
         => string.Join("|", Enabled, SdkPath.Trim(), ProfilerHost.Trim(), ProfilerPort, Catalogue, string.Join(",", EnabledDevices));
 
-    /// <summary>The configured backoff, never below the floor.</summary>
+    /// <summary>The configured backoff, never below the floor. Not a setting: never written to
+    /// settings.json (rc.22, EH: it was written as "reconnectBackoff": "00:00:05" beside the
+    /// setting reconnectBackoffMs).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public TimeSpan ReconnectBackoff => TimeSpan.FromMilliseconds(Math.Max(MinReconnectBackoffMs, ReconnectBackoffMs));
 
     /// <summary>The enabled boards as ids; unknown names are ignored.</summary>

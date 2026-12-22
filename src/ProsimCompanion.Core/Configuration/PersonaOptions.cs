@@ -93,5 +93,7 @@ public sealed class PersonaRosterOptions
             && !string.Equals(Mode.Trim(), ModeOff, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True in pinned mode (the pinned FO flies; nothing is drawn).</summary>
+    // Not a setting: never written to settings.json (rc.22, EH).
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsPinned => string.Equals(Mode?.Trim(), ModePinned, StringComparison.OrdinalIgnoreCase);
 }

@@ -32,6 +32,10 @@ public sealed class PttBindingOptions
     public string JoystickDeviceName { get; set; } = "";
     public int? Button { get; set; }
 
+    // Not a setting: never written to settings.json (rc.22, EH).
+
+    [System.Text.Json.Serialization.JsonIgnore]
+
     public bool IsSet => Kind.Length > 0;
 }
 

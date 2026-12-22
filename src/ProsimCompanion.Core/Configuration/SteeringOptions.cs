@@ -29,7 +29,11 @@ public sealed class SteeringOptions : IOptionSection
     public const double MinFollowMarginDegrees = 0.1;
     public const double MaxFollowMarginDegrees = 5;
 
-    /// <summary>The margin the cap works with: inside its range, the default for no number.</summary>
+    /// <summary>The margin the cap works with: inside its range, the default for no number.
+    /// Not a setting: it is never written to settings.json (rc.22, EH - the first start of
+    /// the release build wrote "effectiveFollowMarginDegrees" when it added the new option
+    /// defaults; SettingsFileComputedValuesRc22Tests holds this for each options class).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public double EffectiveFollowMarginDegrees
         => double.IsFinite(FollowMarginDegrees)
             ? Math.Clamp(FollowMarginDegrees, MinFollowMarginDegrees, MaxFollowMarginDegrees)
