@@ -117,10 +117,17 @@
       "title": "Nose-wheel Steering",
       "hint": "Planned: not available in this version",
       "note": "The app will get its own nose-wheel steering function. These are the settings it will have. They do nothing now. The read-only steering recording is here:",
-      "removeHighSpeed": {
-        "label": "Remove MSFS nosewheel steering above 130 kt",
-        "hint": "Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of MSFS to 0. Below 120 kt it puts the MSFS value back.",
-        "more": "Above 130 kt MSFS still steers the nose wheel about 1.5 degrees from the rudder. The aircraft does not. The app writes one MSFS value (NOSEWHEEL MAX STEERING ANGLE) and never the rudder or the tiller. It also puts the value back when you switch this off and when the app stops; after a crash the next start does it. It writes nothing in a pushback or a tow. It stops when another program (for example RudderFix) writes the same value. Off by default."
+      "mode": {
+        "label": "MSFS nose-wheel steering",
+        "hint": "What the app does with the largest nose-wheel angle of MSFS. Remove above 130 kt: the angle is 0 above 130 kt and in the air. Follow ProSim's nose wheel: from 40 kt MSFS can turn the nose wheel only as far as ProSim does.",
+        "more": "MSFS turns the nose wheel from the rudder at any speed, and more than the aircraft does. Small pedal inputs on the take-off roll then swing the nose too much. Follow ProSim's nose wheel: on the ground from 40 kt the MSFS limit is ProSim's nose-wheel angle plus the margin; from 130 kt and in the air it is 0; below 35 kt MSFS has its own value again, so taxi and tiller do not change. Remove above 130 kt: the limit is 0 above 130 kt and in the air, and the MSFS value is back below 120 kt. The app writes one MSFS value (NOSEWHEEL MAX STEERING ANGLE) and never the rudder or the tiller. It puts the value back when you select Off and when the app stops; after a crash the next start does it. It writes nothing in a pushback or a tow. It stops when another program (for example RudderFix) writes the same value.",
+        "off": "Off",
+        "removeAbove130": "Remove above 130 kt",
+        "followProsim": "Follow ProSim's nose wheel"
+      },
+      "followMargin": {
+        "label": "Follow margin",
+        "hint": "Only for Follow ProSim's nose wheel: the MSFS limit is ProSim's nose-wheel angle plus this margin. A smaller margin holds MSFS nearer to ProSim."
       },
       "live": {
         "title": "Live Steering Values",
@@ -133,6 +140,7 @@
         "msfsGear": "Nose gear angle (MSFS)",
         "groundSpeed": "Ground speed",
         "cap": "High-speed cap",
+        "capMode": "MSFS steering mode",
         "lab": "Steering lab",
         "pushed": "Pushed",
         "notPushed": "Not pushed",
@@ -143,6 +151,7 @@
           "no-angle": "Nothing to remove",
           "armed": "Ready",
           "capped": "Active (0°)",
+          "following": "Follows ProSim ({0}°)",
           "restore-waits": "Restore waits",
           "foreign-writer": "Stopped: other program",
           "write-mismatch": "Not normal"
@@ -174,6 +183,7 @@
           "no-angle": "State: the MSFS angle limit is 0. There is nothing to remove.",
           "armed": "State: ready. MSFS angle limit: {0}°.",
           "capped": "State: active. The MSFS angle limit is 0 now; {0}° goes back below 120 kt.",
+          "following": "State: follows ProSim. The MSFS angle limit is {1}° now; {0}° goes back below 35 kt.",
           "restore-waits": "State: the restore of {0}° waits. A tug is on the aircraft, or MSFS is not connected."
         }
       },

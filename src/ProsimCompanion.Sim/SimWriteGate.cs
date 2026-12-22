@@ -39,10 +39,11 @@ public static class SimWriteGate
         // saved pilot view's InitialZoom in cameras.cfg the page nudges the sim so the new
         // zoom shows without an aircraft reload — zoom slider back to 50 %, then a cockpit
         // view reset. Camera state only; nothing that touches the aircraft.
-        // The MSFS high-speed steering cap (rc.21, DE; steering.removeHighSpeedNosewheelSteering,
-        // off by default): the largest nose-wheel angle, written by Core's SteeringCapService
-        // only - 0 above 130 kt and in the air, the value read at the session start below
-        // 120 kt and on each stop path. A limit, NOT an axis: RUDDER POSITION and every
+        // The MSFS high-speed steering cap (rc.21, DE; rc.22, EC: steering.msfsNosewheelSteering,
+        // Off by default): the largest nose-wheel angle, written by Core's SteeringCapService
+        // only - 0 above 130 kt and in the air; in follow mode ProSim's own nose-wheel angle
+        // plus a margin from 40 kt; the value read at the session start below 120 kt (35 kt
+        // in follow mode) and on each stop path. A limit, NOT an axis: RUDDER POSITION and every
         // steering input stay ProSim's and are on no allow-list.
         "NOSEWHEEL MAX STEERING ANGLE",
         "COCKPIT CAMERA ZOOM",

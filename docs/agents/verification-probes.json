@@ -8067,7 +8067,7 @@
         "human"
       ],
       "checks": [
-        "Only with steering.removeHighSpeedNosewheelSteering on (default off). With it off for the whole session and no 'startup-recovery': assert-absent 'steering.cap' and 'steering.cap-foreign-writer'.",
+        "Only with steering.msfsNosewheelSteering = removeAbove130 or followProsim (up to rc.21: steering.removeHighSpeedNosewheelSteering on) (default off). With it off for the whole session and no 'startup-recovery': assert-absent 'steering.cap' and 'steering.cap-foreign-writer'.",
         "Take-off: assert-present one 'steering.cap' with state 'capped', valueRad 0, reason 'above-130' and gsKt above 130 on the take-off run. assert-absent a 'capped' with gsKt at or below 130 and reason 'above-130'.",
         "Landing: assert-present one 'steering.cap' with state 'released', reason 'below-120' and gsKt below 120 on the landing roll; its valueRad is the value MSFS had at the session start (3.14159 = 180 degrees on the owner's rig; with diagnostics.recordSteeringSamples on, the nosewheelMaxSteeringAngleRad of the first 'steering.sample').",
         "Pair the events in time order: each 'capped' is followed by one 'released', 'restored' or 'dropped' before the session ends, or by a 'steering.cap-foreign-writer'. A 'capped' with none of these = the app ended with the 0 in MSFS: the next session must have a 'steering.cap' with reason 'startup-recovery' (state 'restored' or 'dropped'). Report a session that has neither.",
@@ -8412,7 +8412,7 @@
         "session"
       ],
       "checks": [
-        "Only with steering.removeHighSpeedNosewheelSteering on. For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad, or a 'steering.cap-write-mismatch' {wroteRad, readRad, attempt} follows within 1.5 s.",
+        "Only with steering.msfsNosewheelSteering = removeAbove130 or followProsim (up to rc.21: steering.removeHighSpeedNosewheelSteering on). For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad, or a 'steering.cap-write-mismatch' {wroteRad, readRad, attempt} follows within 1.5 s.",
         "assert-absent: a 'steering.cap-foreign-writer' within 2 s after a 'steering.cap' with state 'released' or 'restored' (the fault pattern of 2026-12-22 01:44:35Z: released 3.14159, then foreign-writer seenRad 0.05483).",
         "After a 'steering.cap-write-mismatch' with attempt 1: one more 'steering.cap' with the same valueRad within 0.5 s. After one with attempt 2 and no good read-back: one 'fo.steering-limit-advisory' {text} (one in the session at most), and on the ground with no tug one 'steering.cap' {state:'restored', reason:'write-mismatch'} each 2 s to 3 s until a 'steering.max-angle-changed' has toRad at the session value.",
         "No 'steering.cap' with reason 'write-mismatch' while a flight-sample has onGround false, and none while GSX pushback is active.",
@@ -8446,7 +8446,7 @@
         "log"
       ],
       "checks": [
-        "Only with steering.removeHighSpeedNosewheelSteering on. For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad (3.14159 on the owner's rig: toDeg 180), and no 'steering.cap-write-mismatch' follows.",
+        "Only with steering.msfsNosewheelSteering = removeAbove130 or followProsim (up to rc.21: steering.removeHighSpeedNosewheelSteering on). For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad (3.14159 on the owner's rig: toDeg 180), and no 'steering.cap-write-mismatch' follows.",
         "assert-absent: a 'steering.max-angle-changed' with toRad = valueRad x pi / 180 (0.05483 for 3.14159: MSFS took radians as degrees - the fault of 2026-12-22) or toRad = valueRad x 180 / pi after a 'steering.cap'.",
         "For each 'steering.cap' with state 'capped': the next 'steering.max-angle-changed' has toRad 0.",
         "The unit and the number of the cap's write changed in commit EA2: see probe steering-cap-raw-degrees-rc22."
@@ -8463,13 +8463,35 @@
         "log"
       ],
       "checks": [
-        "Only with steering.removeHighSpeedNosewheelSteering on. For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad (3.14159 on the owner's rig: toDeg 180) and no 'steering.cap-write-mismatch' follows.",
+        "Only with steering.msfsNosewheelSteering = removeAbove130 or followProsim (up to rc.21: steering.removeHighSpeedNosewheelSteering on). For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad (3.14159 on the owner's rig: toDeg 180) and no 'steering.cap-write-mismatch' follows.",
         "assert-absent: 'steering.max-angle-changed' toRad 0.05483 (3.14 degrees: the fault of 2026-12-22) after a 'steering.cap' released / restored or a 'steering.manual-restore'.",
         "A 'steering.manual-restore' has ok true and readRad within 0.001 of toRad.",
         "A 'steering.cap-write-mismatch' with readRad = wroteRad x 180 / pi (180 for 3.14159) means this MSFS obeys the unit of the definition: SteeringCapCore.WriteRawDegrees must be false for it. Report it as a blocker with the MSFS version.",
         "App log at Debug: 'Wrote 180 radians to SimVar NOSEWHEEL MAX STEERING ANGLE' is right: the number is degrees, the definition is radians (the quirk)."
       ],
       "notes": "Commit EA2 (rc.22; blocker S1; rig-tested with tools/NwsProbe steering-write-test on MSFS 2024 SU 12.2 on 2026-12-22, the app itself unverified live). MSFS stores the number of a write of NOSEWHEEL MAX STEERING ANGLE as degrees with no conversion: 1.0 through a radians definition gave 1.000 deg, 1.0 through a degrees definition gave 0.017 deg; reads are right. SteeringCapCore.WriteRawDegrees = true, WriteUnit = 'radians', WriteNumber(valueRad) = valueRad / pi x 180; SteeringCapService.WriteAngleAsync is the one write (cap, release, retry, stop, button). Tests: SteeringCapReadBackRc22Tests (TheFlight_WithTheRawDegreesWrite_*, ASmallSessionValue_*, AnMsfsThatObeysTheUnit_IsSeenByTheReadBack, TheButton_OnTheRigMsfs_*, TheRetry_OnTheRigMsfs_*), SimVarWriteUnitRc22Tests (TheCapWrite_*). The event fields stay in radians. Limit: MSFS 2020 and other MSFS 2024 versions are not tested; the read-back is the guard."
+    },
+    {
+      "id": "steering-follow-prosim-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "requires-human",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with steering.msfsNosewheelSteering = followProsim (Off by default). With it off for the whole session and no 'startup-recovery': assert-absent 'steering.follow'.",
+        "Taxi: while gsKt stays below 35 on the ground, assert-absent 'steering.follow' with state 'following' or 'zero', and with diagnostics.recordSteeringSamples on each 'steering.sample' has capMode 'followProsim' and no capLimitDeg, and nosewheelMaxSteeringAngleDeg is the session value (180 on the owner's rig).",
+        "Take-off roll: the first 'steering.follow' {state:'following'} has gsKt 40 or more. For each 'steering.follow' {state:'following', limitDeg, prosimNwDeg}: limitDeg is not less than |prosimNwDeg| + steering.followMarginDegrees (0.5) - 0.11 and not more than that + 10.11 (the rate of ProSim's angle x 0.25 s is added, 10 at the most; with an angle that does not move it is within 0.11). With the recording on: on the ground from 40 kt each 'steering.sample' has |gearCenterSteerAngleDeg| not more than capLimitDeg + 0.05, and nosewheelMaxSteeringAngleDeg within 0.11 of capLimitDeg.",
+        "From 130 kt on the ground and in the air: 'steering.follow' {state:'zero', limitDeg:0}; with the recording on gearCenterSteerAngleDeg is 0 there (rc.20 had -1.5).",
+        "Landing roll: 'zero', then 'following' below 128 kt, then 'off' below 35 kt together with 'steering.cap' {state:'released', reason:'below-35'}; the next 'steering.max-angle-changed' has toRad within 0.001 of that valueRad.",
+        "At most one 'steering.follow' {state:'following'} a second with no state change between them.",
+        "assert-absent in the session: 'steering.cap-write-mismatch', 'steering.cap-foreign-writer' (with no other tool running), and a 'steering.follow' with state 'following' or 'zero' between a GSX pushback start and its end.",
+        "A 'steering.cap' {reason:'prosim-unknown'} means ProSim's nose-wheel angle was not there above 40 kt: check the ProSim link in the log at that time.",
+        "Human check (the owner): small pedal inputs above 50 kt on the take-off roll do not swing the nose; taxi and tiller are as with the setting Off."
+      ],
+      "notes": "Commit EC (rc.22; the owner's rudder fix, CONTEXT section 2 of the rc.21 flight of 2026-12-22; unverified live, not flown). SteeringOptions.MsfsNosewheelSteering (Off / RemoveAbove130 / FollowProsim) replaces RemoveHighSpeedNosewheelSteering (SettingsMigrator version 6, settings.json.v5.bak); FollowMarginDegrees 0.5 (0.1 to 5). SteeringCapCore.DecideFollow: FollowFromKt 40, FollowOffBelowKt 35, CapAboveKt 130, FollowAgainBelowKt 128 (2 kt of hysteresis, not in the prompt), FollowStepRad 0.1 degrees, FollowWriteEvery 50 ms, the rate term (owner addition: FollowLeadSeconds 0.25, FollowRateWindow 0.3 s, FollowRateExtraMaxDeg 10; test ATillerRampOf20DegreesASecond_*), FollowReadBackToleranceRad 0.0005 rad; the writes are WriteNumber through the radians definition (EA2); more than one write can be on its way to MSFS and each read-back confirms the oldest write with that value. Event confirmed against SteeringCapService.TickAsync: _eventLog.Record(SteeringCapCore.FollowEvent, new { state, limitDeg, prosimNwDeg, gsKt }); null fields are not written. steering.sample: SteeringProbeService adds capMode and capLimitDeg from ISteeringCapStatus. Tests: SteeringFollowRc22Tests, SettingsMigratorTests (MigrateV5_*, MigrateV4_TheSteeringSwitchOn_*). Limits: the read rate of the SimVar is 10 a second, so the limit follows ProSim with up to about 0.1 to 0.2 s of delay; the rate term covers an angle that moves, but not the first 0.1 to 0.2 s of a sudden input (the margin alone is there then); MSFS 2020 not tested."
     }
   ]
 }

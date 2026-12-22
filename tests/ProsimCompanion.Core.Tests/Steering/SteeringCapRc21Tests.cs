@@ -50,7 +50,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
         {
             StatePath = Path.Combine(dir, "steering-cap.json");
             Log = new JsonlEventLog(Path.Combine(dir, "log-" + Guid.NewGuid().ToString("N")), NullLogger<JsonlEventLog>.Instance);
-            Options.RemoveHighSpeedNosewheelSteering = enabled;
+            Options.MsfsNosewheelSteering = enabled ? MsfsNosewheelSteeringMode.RemoveAbove130 : MsfsNosewheelSteeringMode.Off;
             Connections.Set(Subsystems.SimConnect, ConnectionState.Connected);
             Tug = new GroundTugWatch(Sim, Flight);
             _ = Tug.Active; // the watch listens to the GSX values from its first read on
@@ -150,7 +150,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
 
     [Fact]
     public void TheCapIsOffByDefault()
-        => Assert.False(new SteeringOptions().RemoveHighSpeedNosewheelSteering);
+        => Assert.Equal(MsfsNosewheelSteeringMode.Off, new SteeringOptions().MsfsNosewheelSteering);
 
     [Fact]
     public void TheSimWriteAllowList_HasTheAngleLimit_AndNoRudderOrSteeringAxis()
@@ -305,7 +305,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
 
         Tug(true);
         await rig.StepAsync(100); // the release is due
-        rig.Options.RemoveHighSpeedNosewheelSteering = false; // and so is the restore of "option off"
+        rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.Off; // and so is the restore of "option off"
         await rig.StepAsync(100);
         Assert.Equal([0.0], rig.Written());
         Assert.Equal("restore-waits", rig.Service.Status.State);
@@ -336,7 +336,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
 
         await rig.StepAsync(100);            // the release speed
         await rig.StepAsync(160, onGround: false);
-        rig.Options.RemoveHighSpeedNosewheelSteering = false; // the option off
+        rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.Off; // the option off
         await rig.StepAsync(50);
         await rig.Service.StopAsync(CancellationToken.None);  // the stop of the app
         Assert.Equal([0.0], rig.Written());  // no write after the fault, a restore included
@@ -405,10 +405,10 @@ public sealed class SteeringCapRc21Tests : IDisposable
         await rig.StepAsync(140);
         Assert.Equal("foreign-writer", rig.Service.Status.State);
 
-        rig.Options.RemoveHighSpeedNosewheelSteering = false;
+        rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.Off;
         await rig.StepAsync(20);
         rig.SimValue = 3.0; // the other program is closed; MSFS has its value
-        rig.Options.RemoveHighSpeedNosewheelSteering = true;
+        rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.RemoveAbove130;
         await rig.StepAsync(20);
         Assert.Equal("armed", rig.Service.Status.State);
 
@@ -433,7 +433,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
 
         if (reason == "option-off")
         {
-            rig.Options.RemoveHighSpeedNosewheelSteering = false;
+            rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.Off;
             await rig.StepAsync(160, onGround: false);
         }
         else
@@ -499,7 +499,7 @@ public sealed class SteeringCapRc21Tests : IDisposable
         Assert.True(rig.FileThere);
 
         rig.Restart(); // no StopAsync: the app died with the 0 in MSFS
-        rig.Options.RemoveHighSpeedNosewheelSteering = false;
+        rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.Off;
         await rig.Service.StartAsync(CancellationToken.None);
         await rig.StepAsync(160, onGround: false);
 

@@ -17,7 +17,12 @@
 
 <div class="panel" style="padding-bottom:96px;">
     <Section Title="@T["flightDeck.steering.cap.title"]" Hint="@T["flightDeck.steering.cap.hint"]">
-        <OptionField Draft="_o" For="o => o.RemoveHighSpeedNosewheelSteering" />
+        @* rc.22, EC: one choice (Off / Remove above 130 kt / Follow ProSim's nose wheel) in
+           place of the switch of rc.21; the margin of follow mode is an advanced number. *@
+        <OptionField Draft="_o" For="o => o.MsfsNosewheelSteering" />
+        <AdvancedFields>
+            <OptionField Draft="_o" For="o => o.FollowMarginDegrees" />
+        </AdvancedFields>
         @if (_cap?.Status is { } status)
         {
             @if (status.State == SteeringCapStatus.StateWriteMismatch)
@@ -34,7 +39,7 @@
             }
             else if (status.State != "off")
             {
-                <div class="field-hint" role="status">@T["flightDeck.steering.cap.state." + status.State, Degrees(status.SessionRad)]</div>
+                <div class="field-hint" role="status">@T["flightDeck.steering.cap.state." + status.State, Degrees(status.SessionRad), Limit(status.LimitDeg)]</div>
             }
 
             @if (_control is not null)
@@ -105,7 +110,7 @@
     /// <summary>The rows of the live tile, in the order of the page (the texts are
     /// <c>flightDeck.steering.live.&lt;name&gt;</c>).</summary>
     public static readonly string[] LiveFields =
-        ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "cap", "lab"];
+        ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "capMode", "cap", "lab"];
 
     private ISteeringCapStatus? _cap;
     private ISteeringCapControl? _control;
@@ -181,11 +186,15 @@
         yield return (LiveFields[5], Number(live.MsfsGearAngleDeg, "0.0", "°"), "tone-neutral");
         yield return (LiveFields[6], Number(live.GroundSpeedKt, "0", " kt"), "tone-neutral");
 
-        var cap = _cap?.Status.State ?? "off";
-        yield return (LiveFields[7], T["flightDeck.steering.live.capState." + cap].Value,
+        // rc.22, EC: the mode that is set, then the state with the limit of the app in MSFS.
+        var capStatus = _cap?.Status;
+        yield return (LiveFields[7], T["flightDeck.steering.mode." + (capStatus?.Mode ?? SteeringCapStatus.ModeOff)].Value, "tone-neutral");
+
+        var cap = capStatus?.State ?? "off";
+        yield return (LiveFields[8], T["flightDeck.steering.live.capState." + cap, Limit(capStatus?.LimitDeg)].Value,
             cap switch
             {
-                "capped" => "tone-ok",
+                "capped" or SteeringCapStatus.StateFollowing => "tone-ok",
                 SteeringCapStatus.StateWriteMismatch => "tone-danger",
                 "foreign-writer" or "restore-waits" => "tone-warn",
                 _ => "tone-neutral",
@@ -196,7 +205,7 @@
             : lab.RestoreDue is not null ? "restore-waits"
             : lab.LabValue is not null ? "holding"
             : "ready";
-        yield return (LiveFields[8],
+        yield return (LiveFields[9],
             T["flightDeck.steering.live.labState." + labState, Number(lab?.LabValue, "0.0#"), Number(lab?.Original, "0.0#")].Value,
             labState switch { "holding" => "tone-ok", "restore-waits" => "tone-warn", _ => "tone-neutral" });
     }
@@ -208,6 +217,10 @@
 
     private static string Number(double? value, string format, string unit = "")
         => value is { } number ? number.ToString(format, CultureInfo.InvariantCulture) + unit : Unknown;
+
+    /// <summary>A limit in degrees with two decimals at most; "?" when not known.</summary>
+    private static string Limit(double? degrees)
+        => degrees is { } value ? value.ToString("0.##", CultureInfo.InvariantCulture) : "?";
 
     /// <summary>Radians as whole degrees with one decimal; "?" when not known.</summary>
     private static string Degrees(double? rad)

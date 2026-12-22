@@ -15,23 +15,38 @@ namespace ProsimCompanion.Core.Steering;
 /// <param name="GroundSpeedKt">Null = not known.</param>
 /// <param name="TugActive">A GSX pushback or tow is active (<see cref="GroundTugWatch"/>).</param>
 /// <param name="CurrentRad">NOSEWHEEL MAX STEERING ANGLE now, radians; null = not known.</param>
+/// <param name="Follow">The mode "Follow ProSim's nose wheel" (rc.22, EC); false = "Remove above 130 kt".</param>
+/// <param name="ProsimNosewheelDeg">ProSim's nose-wheel angle, degrees, with its sign; null = not known. Read from ProSim.</param>
+/// <param name="MarginDeg">Follow mode: what is added to ProSim's angle, degrees.</param>
 public sealed record SteeringCapInputs(
     bool Enabled,
     bool SimConnected,
     bool? OnGround,
     double? GroundSpeedKt,
     bool TugActive,
-    double? CurrentRad);
+    double? CurrentRad,
+    bool Follow = false,
+    double? ProsimNosewheelDeg = null,
+    double MarginDeg = SteeringOptions.DefaultFollowMarginDegrees);
 
 /// <summary>A write the core asks the shell to do.</summary>
-/// <param name="State"><c>capped</c> (0 is written), <c>released</c> (below 120 kt: the
-/// session value is back) or <c>restored</c> (a stop path: the session value is back).</param>
+/// <param name="State"><c>capped</c> (0 is written), <c>follow</c> (rc.22, EC: ProSim's angle
+/// plus the margin is written), <c>released</c> (below 120 kt, or below 35 kt in follow
+/// mode: the session value is back) or <c>restored</c> (a stop path: the session value is back).</param>
 /// <param name="Attempt">1 = the first write of this value; 2 and more = a write again after
 /// MSFS did not have the value (rc.22, EB).</param>
 public sealed record SteeringCapWrite(double ValueRad, string State, string Reason, int Attempt = 1);
 
 /// <summary>MSFS did not have the value the app wrote (rc.22, EB).</summary>
 public sealed record SteeringCapMismatch(double WroteRad, double ReadRad, int Attempt);
+
+/// <summary>The follow mode has something to record (rc.22, EC): its state changed, or one
+/// second of following went by.</summary>
+/// <param name="State"><c>following</c> (the limit is ProSim's angle plus the margin),
+/// <c>zero</c> (the limit is 0: 130 kt and more, or in the air) or <c>off</c> (MSFS has its
+/// own value).</param>
+/// <param name="LimitDeg">The limit of the app in MSFS, degrees; null with <c>off</c>.</param>
+public sealed record SteeringFollowReport(string State, double? LimitDeg, double? ProsimNosewheelDeg);
 
 /// <summary>Another program wrote the SimVar.</summary>
 public sealed record SteeringCapForeign(double ExpectedRad, double SeenRad, bool WasCapped);
@@ -76,6 +91,14 @@ public sealed record SteeringCapTick(SteeringCapWrite? Write, SteeringCapForeign
 /// more time. Still wrong: the steering limit is "not normal" (<see cref="WriteFault"/>), and
 /// the session value is written again each <see cref="RetryEvery"/> on the ground, never with
 /// a tug, until MSFS has it.</item>
+/// <item>Follow mode (rc.22, EC; the owner: "small pedal inputs swing the nose too much" on
+/// the take-off roll - MSFS turns the nose wheel from RUDDER POSITION, which from about 50 kt
+/// also has the share of the rudder surface): on the ground from <see cref="FollowFromKt"/>
+/// (off below <see cref="FollowOffBelowKt"/>) the limit is ProSim's own nose-wheel angle plus
+/// a margin; from <see cref="CapAboveKt"/> and in the air it is 0; below 35 kt and on each
+/// stop path the session value is back, so taxi and tiller are not touched. A new limit is
+/// written when it differs more than <see cref="FollowStepRad"/> from the last one, at most
+/// each <see cref="FollowWriteEvery"/>. With no value of ProSim the session value goes back.</item>
 /// <item>Foreign writer: the value changes with no write of the app before it, or a cap
 /// write is put back two times to the value from before it. The cap stops, writes nothing
 /// more and restores nothing, until the option is switched off and on.</item>
@@ -97,6 +120,56 @@ public sealed class SteeringCapCore
 
     /// <summary>A write of the app is in MSFS when the value read is within this, radians.</summary>
     public const double ReadBackToleranceRad = 0.001;
+
+    public const string FollowEvent = "steering.follow";
+
+    /// <summary>Follow mode starts at this ground speed.</summary>
+    public const double FollowFromKt = 40;
+
+    /// <summary>Follow mode ends below this ground speed: the session value goes back.</summary>
+    public const double FollowOffBelowKt = 35;
+
+    /// <summary>After 0 at <see cref="CapAboveKt"/> the limit follows ProSim again below this
+    /// (2 kt under it, so a speed that stays near 130 kt is not a write each tick).</summary>
+    public const double FollowAgainBelowKt = 128;
+
+    /// <summary>A new follow limit is written when it differs more than this from the last
+    /// one: 0.1 degrees.</summary>
+    public const double FollowStepRad = 0.1 * Math.PI / 180.0;
+
+    /// <summary>The follow limit is a multiple of this, degrees.</summary>
+    public const double FollowGrainDeg = 0.01;
+
+    /// <summary>
+    /// The limit leads a nose wheel that moves (owner, 2026-12-22): MSFS has a new limit 0.1
+    /// to 0.2 s after ProSim's angle changed, so the limit also has the rate of the angle
+    /// times this many seconds. A fast tiller or pedal input is then not held below ProSim.
+    /// </summary>
+    public const double FollowLeadSeconds = 0.25;
+
+    /// <summary>The rate of ProSim's angle is taken from the samples of this long.</summary>
+    public static readonly TimeSpan FollowRateWindow = TimeSpan.FromSeconds(0.3);
+
+    /// <summary>Two samples this far apart give a rate (ProSim sends 10 values a second; the
+    /// timer can be faster).</summary>
+    public static readonly TimeSpan FollowRateMinSpan = TimeSpan.FromSeconds(0.09);
+
+    /// <summary>The most the rate adds to the limit, degrees.</summary>
+    public const double FollowRateExtraMaxDeg = 10;
+
+    /// <summary>At most one follow write in this time (20 a second).</summary>
+    public static readonly TimeSpan FollowWriteEvery = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>While the limit follows: one <see cref="FollowEvent"/> each this long.</summary>
+    public static readonly TimeSpan FollowReportEvery = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// A follow write is in MSFS when the value read is within this, radians: 0.0005 rad =
+    /// 0.03 degrees. It is under a third of the write step of 0.1 degrees, so at 10 values a
+    /// second the read-back of the write before is not taken for the newest write. MSFS gives
+    /// a written number back to better than 0.001 degrees (rig test of 2026-12-22).
+    /// </summary>
+    public const double FollowReadBackToleranceRad = 0.0005;
 
     /// <summary>After a write of the app the value from before it may still be read for this long.</summary>
     public static readonly TimeSpan ReadBackWithin = TimeSpan.FromSeconds(1);
@@ -128,7 +201,15 @@ public sealed class SteeringCapCore
     /// <summary>The number that goes to MSFS for a value of the cap (radians). Pure.</summary>
     public static double WriteNumber(double valueRad)
         => WriteRawDegrees ? valueRad / Math.PI * 180.0 : valueRad;
+
     public const string StateCapped = "capped";
+    public const string StateFollow = "follow";
+    public const string FollowStateFollowing = "following";
+    public const string FollowStateZero = "zero";
+    public const string FollowStateOff = "off";
+    public const string ReasonFollow = "follow";
+    public const string ReasonBelow35 = "below-35";
+    public const string ReasonProsimUnknown = "prosim-unknown";
     public const string StateReleased = "released";
     public const string StateRestored = "restored";
     public const string StateDropped = "dropped";
@@ -153,8 +234,25 @@ public sealed class SteeringCapCore
     private bool _restoreUnverified;
     private bool _lostSight;
 
-    /// <summary>A write of the app that is not read back yet.</summary>
-    private sealed record PendingWrite(SteeringCapWrite Write, double? BeforeRad, DateTimeOffset AtUtc);
+    /// <summary>The writes of the app that are not read back yet, oldest first. More than
+    /// one only in follow mode, where a new limit can go out before MSFS sent the one before.</summary>
+    private readonly List<(double ValueRad, double ToleranceRad, DateTimeOffset AtUtc)> _inFlight = [];
+    private double? _beforeRad;
+
+    /// <summary>The values the app wrote in the last <see cref="ReadBackWithin"/>. MSFS can
+    /// still send one of them after a newer write was read back (a limit that went up and
+    /// down again): that is no other program.</summary>
+    private readonly List<(double ValueRad, DateTimeOffset AtUtc)> _recent = [];
+    private double? _lastWrittenRad;
+    private DateTimeOffset _lastWriteUtc;
+    private bool _followEngaged;
+    private bool _followZero;
+    private readonly List<(DateTimeOffset AtUtc, double Deg)> _nosewheelSamples = [];
+    private string _followState = FollowStateOff;
+    private DateTimeOffset _lastFollowReportUtc;
+
+    /// <summary>The newest write of the app that is not read back yet.</summary>
+    private sealed record PendingWrite(SteeringCapWrite Write, DateTimeOffset AtUtc);
 
     /// <summary>The steering limit of MSFS is not normal: a write of the app did not arrive
     /// as written and the session value is not back yet.</summary>
@@ -173,8 +271,14 @@ public sealed class SteeringCapCore
     /// <summary>The value read at the start of the session; null = not read yet.</summary>
     public double? SessionRad { get; private set; }
 
-    /// <summary>True while the 0 of the app is in MSFS (as far as the app knows).</summary>
+    /// <summary>True while a limit of the app (0, or the follow limit) is in MSFS, as far as
+    /// the app knows.</summary>
     public bool Capped { get; private set; }
+
+    /// <summary>The limit of the app that is in MSFS, radians; null = MSFS has its own value
+    /// (or the limit is not normal).</summary>
+    public double? LimitRad => Capped && !WriteFault && RestoreDue is null ? _lastWrittenRad : null;
+
 
     /// <summary>Why a restore is due; null = none is due.</summary>
     public string? RestoreDue { get; private set; }
@@ -236,6 +340,7 @@ public sealed class SteeringCapCore
     public SteeringCapTick ProcessTick(SteeringCapInputs inputs, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(inputs);
+        NoteNosewheel(inputs, now);
         if (!inputs.Enabled)
         {
             // Off and on again is the pilot's "try again" after a foreign writer.
@@ -261,6 +366,7 @@ public sealed class SteeringCapCore
             // MSFS is away: a write that was not read back can not be checked now.
             var unchecked_ = _pending;
             _pending = null;
+            _inFlight.Clear();
             if (Capped || (unchecked_ is not null && unchecked_.Write.State != StateCapped))
             {
                 if (!Capped)
@@ -271,8 +377,9 @@ public sealed class SteeringCapCore
                     _expectedRad = null;
                 }
 
-                // With the limit not normal the app does not know what MSFS has.
-                _restoreUnverified |= WriteFault;
+                // With the limit not normal, or a follow limit that changed 10 times a
+                // second, the app does not know what MSFS has.
+                _restoreUnverified |= WriteFault || inputs.Follow;
                 RestoreDue ??= ReasonSimDisconnect;
                 _lostSight = true;
             }
@@ -290,6 +397,7 @@ public sealed class SteeringCapCore
         }
 
         _lastReadRad = current;
+        _recent.RemoveAll(write => now - write.AtUtc > ReadBackWithin);
         if (Capped && _lostSight)
         {
             _lostSight = false;
@@ -324,26 +432,43 @@ public sealed class SteeringCapCore
         if (_pending is { } pending)
         {
             var target = pending.Write.ValueRad;
-            if (Math.Abs(current - target) <= ReadBackToleranceRad)
+            // The oldest write with this value: MSFS sends the values in the order of the writes.
+            var arrived = _inFlight.FindIndex(write => Math.Abs(current - write.ValueRad) <= write.ToleranceRad);
+            if (arrived >= 0)
             {
-                // Read back: the write is in MSFS.
-                _pending = null;
+                // Read back: this write, and each one before it, is in MSFS.
+                _inFlight.RemoveRange(0, arrived + 1);
                 _expectedRad = current;
-                if (WriteFault && Math.Abs(current - session) <= ReadBackToleranceRad)
+                _beforeRad = current;
+                if (_inFlight.Count == 0)
                 {
-                    ClearFault();
-                    return SteeringCapTick.None with { FaultCleared = true };
+                    _pending = null;
+                    if (WriteFault && Math.Abs(current - session) <= ReadBackToleranceRad)
+                    {
+                        ClearFault();
+                        return SteeringCapTick.None with { FaultCleared = true };
+                    }
                 }
             }
             else
             {
-                var stillTheOldValue = pending.BeforeRad is { } before && Math.Abs(current - before) <= EpsilonRad;
-                if (stillTheOldValue && now - pending.AtUtc < ReadBackWithin)
+                // The value from before the write, or (follow mode: a limit that came back to
+                // a value it had) a value the app wrote less than a second ago.
+                var stillTheOldValue = (_beforeRad is { } before && Math.Abs(current - before) <= EpsilonRad)
+                    || _recent.Exists(write => Math.Abs(current - write.ValueRad) <= FollowReadBackToleranceRad);
+                if (stillTheOldValue && _inFlight.Count > 0 && now - _inFlight[0].AtUtc < ReadBackWithin)
                 {
-                    return SteeringCapTick.None; // MSFS has not sent the new value yet
+                    if (!inputs.Follow || WriteFault || !inputs.Enabled)
+                    {
+                        return SteeringCapTick.None; // MSFS has not sent the new value yet
+                    }
+
+                    // Follow mode: the limit can change while MSFS has not sent the write before.
+                    return Decide(inputs, now, session, null, false);
                 }
 
                 _pending = null;
+                _inFlight.Clear();
                 mismatch = new SteeringCapMismatch(target, current, pending.Write.Attempt);
                 LastMismatch = mismatch;
                 if (pending.Write.Attempt == 1 && !WriteFault && !inputs.TugActive)
@@ -352,7 +477,7 @@ public sealed class SteeringCapCore
                     return SteeringCapTick.None with { Mismatch = mismatch, Write = pending.Write with { Attempt = 2 } };
                 }
 
-                if (pending.Write.State == StateCapped && !WriteFault && Math.Abs(current - session) <= ReadBackToleranceRad)
+                if ((pending.Write.State is StateCapped or StateFollow) && !WriteFault && Math.Abs(current - session) <= ReadBackToleranceRad)
                 {
                     // The 0 did not stay and MSFS has the session value: the limit itself is
                     // normal. Two times: another program holds the value.
@@ -376,7 +501,8 @@ public sealed class SteeringCapCore
                 RaiseFault(now);
             }
         }
-        else if (!WriteFault && _expectedRad is { } expected && Math.Abs(current - expected) > EpsilonRad)
+        else if (!WriteFault && _expectedRad is { } expected && Math.Abs(current - expected) > EpsilonRad
+            && !_recent.Exists(write => Math.Abs(current - write.ValueRad) <= FollowReadBackToleranceRad))
         {
             // No write of the app before this change: another program wrote the value.
             var wasCapped = Capped;
@@ -385,6 +511,13 @@ public sealed class SteeringCapCore
             return new SteeringCapTick(null, new SteeringCapForeign(expected, current, wasCapped), null);
         }
 
+        return Decide(inputs, now, session, mismatch, faultRaised);
+    }
+
+    /// <summary>What to write now. The read-back of this tick is done.</summary>
+    private SteeringCapTick Decide(SteeringCapInputs inputs, DateTimeOffset now, double session, SteeringCapMismatch? mismatch, bool faultRaised)
+    {
+        var current = _lastReadRad!.Value;
         if (WriteFault)
         {
             if (Math.Abs(current - session) <= ReadBackToleranceRad && !faultRaised)
@@ -407,7 +540,10 @@ public sealed class SteeringCapCore
             };
         }
 
-        if (Capped)
+        // Follow mode has its own rule for the way back (below). A restore that is due - the
+        // option off, the stop, MSFS back after a disconnect, the next start - is as before.
+        var follows = inputs.Follow && inputs.Enabled && !_stopping;
+        if (Capped && (!follows || RestoreDue is not null))
         {
             RestoreDue ??= inputs.OnGround == true && inputs.GroundSpeedKt < ReleaseBelowKt ? ReasonBelow120 : null;
             if (RestoreDue is not { } reason || inputs.TugActive)
@@ -419,15 +555,26 @@ public sealed class SteeringCapCore
                 new SteeringCapWrite(session, reason == ReasonBelow120 ? StateReleased : StateRestored, reason), null, null);
         }
 
-        if (inputs.OnGround == true && inputs.GroundSpeedKt < ReleaseBelowKt)
+        if (inputs.OnGround == true && inputs.GroundSpeedKt < (inputs.Follow ? FollowOffBelowKt : ReleaseBelowKt))
         {
             _capBlocked = false; // a new take-off is a new try
         }
 
         // A session value of 0 leaves nothing to cap (and nothing the app could put back).
-        // A write that is not read back yet is waited for. After a limit that was not normal
-        // there is no new cap before the aircraft was below 120 kt on the ground.
-        if (!inputs.Enabled || inputs.TugActive || _pending is not null || _capBlocked || _stopping || Math.Abs(session) <= EpsilonRad)
+        // After a limit that was not normal there is no new cap before the aircraft was
+        // below 120 kt on the ground (35 kt in follow mode).
+        if (!inputs.Enabled || inputs.TugActive || _capBlocked || _stopping || Math.Abs(session) <= EpsilonRad)
+        {
+            return SteeringCapTick.None;
+        }
+
+        if (inputs.Follow)
+        {
+            return DecideFollow(inputs, now, session);
+        }
+
+        // A write that is not read back yet is waited for.
+        if (_pending is not null)
         {
             return SteeringCapTick.None;
         }
@@ -438,11 +585,140 @@ public sealed class SteeringCapCore
         return why is null ? SteeringCapTick.None : new SteeringCapTick(new SteeringCapWrite(0, StateCapped, why), null, null);
     }
 
+    /// <summary>Follow mode (rc.22, EC): the limit that is right now, and a write when MSFS
+    /// does not have it.</summary>
+    private SteeringCapTick DecideFollow(SteeringCapInputs inputs, DateTimeOffset now, double session)
+    {
+        if (inputs.OnGround is not { } onGround || (onGround && inputs.GroundSpeedKt is null))
+        {
+            return SteeringCapTick.None; // not known: nothing changes
+        }
+
+        var speed = inputs.GroundSpeedKt ?? 0;
+        if (!onGround)
+        {
+            _followEngaged = true;
+            _followZero = true;
+        }
+        else
+        {
+            _followEngaged = speed >= FollowFromKt || (_followEngaged && speed >= FollowOffBelowKt);
+            _followZero = speed >= CapAboveKt || (_followZero && speed >= FollowAgainBelowKt);
+        }
+
+        string? backWhy = !_followEngaged ? ReasonBelow35
+            : !_followZero && inputs.ProsimNosewheelDeg is null ? ReasonProsimUnknown
+            : null;
+        if (backWhy is not null)
+        {
+            // The session value: MSFS steers as it does with the option off.
+            return Capped
+                ? new SteeringCapTick(new SteeringCapWrite(session, StateReleased, backWhy), null, null)
+                : SteeringCapTick.None;
+        }
+
+        double target;
+        string state;
+        string why;
+        if (_followZero)
+        {
+            target = 0;
+            state = StateCapped;
+            why = onGround ? ReasonAbove130 : ReasonAirborne;
+        }
+        else
+        {
+            target = Math.Min(FollowLimitRad(inputs.ProsimNosewheelDeg!.Value, inputs.MarginDeg, NosewheelRateDegPerSecond), session);
+            state = StateFollow;
+            why = ReasonFollow;
+        }
+
+        var last = Capped ? _lastWrittenRad : null;
+        var due = last is not { } written
+            || (target == 0 ? written != 0 : Math.Abs(target - written) > FollowStepRad + 1e-9 || written == 0);
+        return due && now - _lastWriteUtc >= FollowWriteEvery
+            ? new SteeringCapTick(new SteeringCapWrite(target, state, why), null, null)
+            : SteeringCapTick.None;
+    }
+
+    /// <summary>The size of ProSim's nose-wheel angle, plus the margin, plus the rate of the
+    /// angle times <see cref="FollowLeadSeconds"/> (not more than
+    /// <see cref="FollowRateExtraMaxDeg"/>), as the MSFS limit in radians. Pure.</summary>
+    public static double FollowLimitRad(double prosimNosewheelDeg, double marginDeg, double rateDegPerSecond = 0)
+    {
+        var lead = Math.Min(Math.Abs(rateDegPerSecond) * FollowLeadSeconds, FollowRateExtraMaxDeg);
+        var degrees = Math.Round((Math.Abs(prosimNosewheelDeg) + marginDeg + lead) / FollowGrainDeg) * FollowGrainDeg;
+        return Math.Round(degrees, 2) * Math.PI / 180.0;
+    }
+
+    /// <summary>Follow mode: one more sample of ProSim's angle; the old ones go.</summary>
+    private void NoteNosewheel(SteeringCapInputs inputs, DateTimeOffset now)
+    {
+        if (!inputs.Follow || inputs.ProsimNosewheelDeg is not { } degrees)
+        {
+            _nosewheelSamples.Clear();
+            return;
+        }
+
+        _nosewheelSamples.RemoveAll(sample => now - sample.AtUtc > FollowRateWindow || sample.AtUtc > now);
+        _nosewheelSamples.Add((now, degrees));
+    }
+
+    /// <summary>How fast ProSim's angle moves, degrees a second, with no sign: the largest
+    /// rate between two samples of the last <see cref="FollowRateWindow"/> that are at least
+    /// <see cref="FollowRateMinSpan"/> apart. 0 with fewer samples.</summary>
+    public double NosewheelRateDegPerSecond
+    {
+        get
+        {
+            var rate = 0.0;
+            for (var newer = 1; newer < _nosewheelSamples.Count; newer++)
+            {
+                for (var older = 0; older < newer; older++)
+                {
+                    var span = _nosewheelSamples[newer].AtUtc - _nosewheelSamples[older].AtUtc;
+                    if (span >= FollowRateMinSpan)
+                    {
+                        rate = Math.Max(rate, Math.Abs(_nosewheelSamples[newer].Deg - _nosewheelSamples[older].Deg) / span.TotalSeconds);
+                    }
+                }
+            }
+
+            return rate;
+        }
+    }
+
+    /// <summary>What the follow mode has to record after this tick; null = nothing.</summary>
+    public SteeringFollowReport? FollowReport(SteeringCapInputs inputs, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        var limit = inputs.Follow && inputs.Enabled ? LimitRad : null;
+        var state = limit is not { } value ? FollowStateOff : value > 0 ? FollowStateFollowing : FollowStateZero;
+        var changed = state != _followState;
+        if (!changed && (state != FollowStateFollowing || now - _lastFollowReportUtc < FollowReportEvery))
+        {
+            return null;
+        }
+
+        _followState = state;
+        _lastFollowReportUtc = now;
+        return new SteeringFollowReport(state, limit is { } rad ? Math.Round(rad * 180.0 / Math.PI, 2) : null, inputs.ProsimNosewheelDeg);
+    }
+
     /// <summary>The shell did the write.</summary>
     public void Written(SteeringCapWrite write, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(write);
-        _pending = new PendingWrite(write, _lastReadRad, now);
+        if (_inFlight.Count == 0)
+        {
+            _beforeRad = _lastReadRad;
+        }
+
+        _inFlight.Add((write.ValueRad, write.State == StateFollow ? FollowReadBackToleranceRad : ReadBackToleranceRad, now));
+        _recent.Add((write.ValueRad, now));
+        _pending = new PendingWrite(write, now);
+        _lastWrittenRad = write.ValueRad;
+        _lastWriteUtc = now;
         _expectedRad = write.ValueRad;
         _lostSight = false;
         _restoreUnverified = false;
@@ -453,7 +729,7 @@ public sealed class SteeringCapCore
             return;
         }
 
-        Capped = write.State == StateCapped;
+        Capped = write.State is StateCapped or StateFollow;
         RestoreDue = null;
     }
 
@@ -481,6 +757,7 @@ public sealed class SteeringCapCore
         Capped = false;
         RestoreDue = null;
         _pending = null;
+        _inFlight.Clear();
         _attempt = 0;
     }
 
@@ -493,6 +770,11 @@ public sealed class SteeringCapCore
         LastMismatch = null;
         _expectedRad = null;
         _pending = null;
+        _inFlight.Clear();
+        _recent.Clear();
+        _lastWrittenRad = null;
+        _followEngaged = false;
+        _followZero = false;
         _attempt = 0;
         _capBlocked = false;
         _restoreUnverified = false;
@@ -546,8 +828,11 @@ public sealed class SteeringCapStateFile : JsonStateFile<SteeringCapState>
 /// <summary>What the Steering page shows of the cap.</summary>
 /// <param name="State"><c>off</c>, <c>no-sim</c> (MSFS not connected), <c>no-value</c> (the
 /// SimVar is not read yet), <c>no-angle</c> (the session value is 0: nothing to cap),
-/// <c>armed</c>, <c>capped</c>, <c>restore-waits</c>, <c>foreign-writer</c>,
+/// <c>armed</c>, <c>capped</c>, <c>following</c> (rc.22, EC: follow mode has its limit, or its
+/// 0, in MSFS), <c>restore-waits</c>, <c>foreign-writer</c>,
 /// <c>write-mismatch</c> (the limit is not normal: a write of the app did not arrive as written).</param>
+/// <param name="Mode">The setting: <c>off</c>, <c>removeAbove130</c> or <c>followProsim</c>.</param>
+/// <param name="LimitDeg">The limit of the app that is in MSFS now, degrees; null = MSFS has its own value.</param>
 /// <param name="WroteRad">With <c>write-mismatch</c>: what the app wrote.</param>
 /// <param name="CanRestore">"Restore normal steering" can be done now: MSFS is connected and no tug is on the aircraft.</param>
 public sealed record SteeringCapStatus(
@@ -558,9 +843,23 @@ public sealed record SteeringCapStatus(
     double? ForeignSeenRad,
     double? GroundSpeedKt,
     double? WroteRad = null,
-    bool CanRestore = false)
+    bool CanRestore = false,
+    string Mode = SteeringCapStatus.ModeOff,
+    double? LimitDeg = null)
 {
     public const string StateWriteMismatch = "write-mismatch";
+    public const string StateFollowing = "following";
+    public const string ModeOff = "off";
+    public const string ModeRemoveAbove130 = "removeAbove130";
+    public const string ModeFollowProsim = "followProsim";
+
+    /// <summary>The name of a mode in the events and on the page (the name in the settings file).</summary>
+    public static string ModeName(MsfsNosewheelSteeringMode mode) => mode switch
+    {
+        MsfsNosewheelSteeringMode.RemoveAbove130 => ModeRemoveAbove130,
+        MsfsNosewheelSteeringMode.FollowProsim => ModeFollowProsim,
+        _ => ModeOff,
+    };
 }
 
 /// <summary>The cap as the web UI sees it. Read only.</summary>
@@ -574,6 +873,13 @@ public interface ISteeringCapStatus
 
     /// <summary><see cref="LimitNotNormal"/> changed. Raised on a worker thread.</summary>
     event EventHandler? LimitNotNormalChanged;
+
+    /// <summary>The setting (<see cref="SteeringCapStatus.ModeName"/>). Read from memory.</summary>
+    string Mode => SteeringCapStatus.ModeOff;
+
+    /// <summary>The limit of the app that is in MSFS now, degrees; null = none. Read from
+    /// memory: for the steering recording, 20 times a second.</summary>
+    double? LimitDeg => null;
 }
 
 /// <summary>The result of "Restore normal steering".</summary>
@@ -594,17 +900,21 @@ public interface ISteeringCapControl
 }
 
 /// <summary>
-/// The shell of the steering cap: reads three MSFS SimVars while the option is on, keeps the
-/// state file and does the one write the cap has - <c>NOSEWHEEL MAX STEERING ANGLE</c>
-/// through the sim write allow-list. Owner of that write: this class and no other. With the
-/// option off and nothing capped it holds no subscription.
+/// The shell of the steering cap: reads three MSFS SimVars while the option is on (and, in
+/// follow mode, ProSim's nose-wheel angle - read only), keeps the state file and does the
+/// one write the cap has - <c>NOSEWHEEL MAX STEERING ANGLE</c> through the sim write
+/// allow-list. Owner of that write: this class and no other. With the option off and
+/// nothing capped it holds no subscription. It writes nothing to ProSim.
 /// </summary>
 public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISteeringCapControl, IDisposable
 {
     /// <summary>How often a read-back is looked at outside the timer (the stop, the button).</summary>
     private static readonly TimeSpan ReadBackPoll = TimeSpan.FromMilliseconds(50);
 
-    private static readonly TimeSpan Period = TimeSpan.FromMilliseconds(200);
+    /// <summary>The timer: 20 a second, the most follow mode writes. Other modes take each
+    /// fourth one (200 ms, as in rc.21).</summary>
+    private static readonly TimeSpan Period = SteeringCapCore.FollowWriteEvery;
+    private const int SlowEvery = 4;
     private static readonly TimeSpan StopBudget = TimeSpan.FromSeconds(2);
 
     private readonly IOptionsMonitor<SteeringOptions> _options;
@@ -621,7 +931,14 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
     private IDataRefSubscription<double>? _angle;
     private IDataRefSubscription<double>? _speed;
     private IDataRefSubscription<bool>? _onGround;
+    private IDataRefSubscription<double>? _prosimNosewheel;
+    private readonly IProsimDataRefs? _dataRefs;
     private int _ticking;
+    private int _timerCount;
+
+    /// <summary>What the state file says now: null = no file of this run, true = "MSFS can
+    /// have any value" (follow mode, a limit that is not normal), false = "the 0 of the app".</summary>
+    private bool? _fileUnverified;
 
     /// <summary>The wait between two looks at a read-back. Given by the tests.</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
@@ -637,8 +954,9 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         JsonlEventLog eventLog,
         ILogger<SteeringCapService> logger,
         GroundTugWatch tug,
-        ISimVars? simVars = null)
-        : this(options, connections, file, eventLog, logger, tug, simVars, () => DateTimeOffset.UtcNow)
+        ISimVars? simVars = null,
+        IProsimDataRefs? dataRefs = null)
+        : this(options, connections, file, eventLog, logger, tug, simVars, () => DateTimeOffset.UtcNow, dataRefs)
     {
     }
 
@@ -651,7 +969,8 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         ILogger<SteeringCapService> logger,
         GroundTugWatch tug,
         ISimVars? simVars,
-        Func<DateTimeOffset> clock)
+        Func<DateTimeOffset> clock,
+        IProsimDataRefs? dataRefs = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(connections);
@@ -668,8 +987,21 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         _tug = tug;
         _simVars = simVars;
         _clock = clock;
-        _timer = new Timer(_ => _ = TickAsync(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _dataRefs = dataRefs;
+        _timer = new Timer(_ => _ = TimerTickAsync(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
+
+    private MsfsNosewheelSteeringMode ModeNow => _options.CurrentValue.MsfsNosewheelSteering;
+
+    public string Mode => SteeringCapStatus.ModeName(ModeNow);
+
+    public double? LimitDeg => _core.LimitRad is { } limit ? Math.Round(limit * 180.0 / Math.PI, 2) : null;
+
+    /// <summary>Follow mode takes each timer tick; the other modes each fourth.</summary>
+    private Task TimerTickAsync()
+        => ModeNow == MsfsNosewheelSteeringMode.FollowProsim || Interlocked.Increment(ref _timerCount) % SlowEvery == 0
+            ? TickAsync()
+            : Task.CompletedTask;
 
     public SteeringCapStatus Status
     {
@@ -678,7 +1010,7 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
             var inputs = Read();
             var state = _core.ForeignSeenRad is not null ? "foreign-writer"
                 : _core.WriteFault ? SteeringCapStatus.StateWriteMismatch
-                : _core.Capped ? (_core.RestoreDue is null ? "capped" : "restore-waits")
+                : _core.Capped ? (_core.RestoreDue is not null ? "restore-waits" : inputs.Follow && inputs.Enabled ? SteeringCapStatus.StateFollowing : "capped")
                 : !inputs.Enabled ? "off"
                 : !inputs.SimConnected ? "no-sim"
                 : inputs.CurrentRad is null ? "no-value"
@@ -686,7 +1018,7 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
                 : "armed";
             return new SteeringCapStatus(
                 inputs.Enabled, state, _core.SessionRad, inputs.CurrentRad, _core.ForeignSeenRad, inputs.GroundSpeedKt,
-                _core.LastMismatch?.WroteRad, CanRestore: SimConnected && !_tug.Active);
+                _core.LastMismatch?.WroteRad, CanRestore: SimConnected && !_tug.Active, Mode: Mode, LimitDeg: LimitDeg);
         }
     }
 
@@ -772,7 +1104,7 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
                 return new SteeringRestoreResult("tug", null, to, null);
             }
 
-            var enabled = _options.CurrentValue.RemoveHighSpeedNosewheelSteering;
+            var enabled = ModeNow != MsfsNosewheelSteeringMode.Off;
             _angle ??= _simVars.Subscribe(ProsimDataRefNames.SimVars.NosewheelMaxSteeringAngle);
             // With the option off the app did not listen: a short wait for the value of now.
             for (var polls = 0; polls < 5 && Known(_angle) is null; polls++)
@@ -802,7 +1134,7 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
                 _core.ManualRestore(to, ok, read, enabled, _clock());
                 if (ok)
                 {
-                    _file.Clear();
+                    ClearFile();
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -907,7 +1239,7 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
                 if (tick.FaultRaised)
                 {
                     // On disk: a stop or a crash now leaves MSFS with a value that is not the session value.
-                    _file.Save(new SteeringCapState { SessionValueRad = _core.SessionRad!.Value, CappedAtUtc = now, RestoreUnverified = true });
+                    SaveFile(_core.SessionRad!.Value, now, unverified: true);
                     _logger.LogWarning(
                         "Steering limit of MSFS is not normal: {Session} rad does not go back. The app writes it again each {Seconds} s on the ground. The pilot can use 'Restore normal steering' (Flight Deck, Steering).",
                         _core.SessionRad, SteeringCapCore.RetryEvery.TotalSeconds);
@@ -916,14 +1248,14 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
 
                 if (tick.FaultCleared)
                 {
-                    _file.Clear();
+                    ClearFile();
                     _logger.LogInformation("Steering limit of MSFS is normal again ({Value} rad)", inputs.CurrentRad);
                     RaiseLimitChanged();
                 }
 
                 if (tick.Foreign is { } foreign)
                 {
-                    _file.Clear();
+                    ClearFile();
                     _logger.LogWarning(
                         "Steering cap stopped: another program wrote NOSEWHEEL MAX STEERING ANGLE ({Seen} rad; the app expected {Expected} rad). Is RudderFix running? Nothing is restored. Switch the option off and on to start again.",
                         foreign.SeenRad, foreign.ExpectedRad);
@@ -937,7 +1269,7 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
                 }
                 else if (tick.Dropped is { } dropped)
                 {
-                    _file.Clear();
+                    ClearFile();
                     _logger.LogInformation("Steering cap: MSFS has its own value again ({Value} rad); nothing to restore ({Reason})", inputs.CurrentRad, dropped);
                     _eventLog.Record(SteeringCapCore.CapEvent, new
                     {
@@ -949,29 +1281,62 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
                 }
                 else if (tick.Dropped is null && tick.Write is { } write)
                 {
-                    if (write.State == SteeringCapCore.StateCapped)
+                    var limit = write.State is SteeringCapCore.StateCapped or SteeringCapCore.StateFollow;
+                    if (limit && _fileUnverified != (inputs.Follow || _fileUnverified == true))
                     {
                         // The file first: a crash between the two leaves a file and the session
-                        // value, and the next start finds no 0 and drops it.
-                        _file.Save(new SteeringCapState { SessionValueRad = _core.SessionRad!.Value, CappedAtUtc = now });
+                        // value, and the next start finds no 0 and drops it. In follow mode the
+                        // limit changes 10 times a second: the file says "MSFS can have any
+                        // value" one time, and the next start puts the session value back
+                        // unless MSFS has it.
+                        SaveFile(_core.SessionRad!.Value, now, unverified: inputs.Follow);
                     }
 
                     await WriteAngleAsync(write.ValueRad, cancellationToken).ConfigureAwait(false);
                     _core.Written(write, now);
-                    if (write.State != SteeringCapCore.StateCapped && !_core.WriteFault)
+                    if (!limit && !_core.WriteFault)
                     {
-                        _file.Clear();
+                        ClearFile();
                     }
 
-                    _logger.LogInformation(
-                        "Steering cap {State}: NOSEWHEEL MAX STEERING ANGLE = {Value} rad at {Speed} kt ({Reason})",
-                        write.State, write.ValueRad, inputs.GroundSpeedKt, write.Reason);
-                    _eventLog.Record(SteeringCapCore.CapEvent, new
+                    if (write.State == SteeringCapCore.StateFollow)
                     {
-                        state = write.State,
-                        valueRad = Math.Round(write.ValueRad, 5),
+                        // 10 a second: no event and no INFO line for each. steering.follow has the state.
+                        _logger.LogDebug(
+                            "Steering follow: NOSEWHEEL MAX STEERING ANGLE = {Value} rad at {Speed} kt (ProSim nose wheel {Nosewheel} deg)",
+                            write.ValueRad, inputs.GroundSpeedKt, inputs.ProsimNosewheelDeg);
+                    }
+                    else
+                    {
+                        _logger.LogInformation(
+                            "Steering cap {State}: NOSEWHEEL MAX STEERING ANGLE = {Value} rad at {Speed} kt ({Reason})",
+                            write.State, write.ValueRad, inputs.GroundSpeedKt, write.Reason);
+                        _eventLog.Record(SteeringCapCore.CapEvent, new
+                        {
+                            state = write.State,
+                            valueRad = Math.Round(write.ValueRad, 5),
+                            gsKt = Rounded(inputs.GroundSpeedKt),
+                            reason = write.Reason,
+                        });
+                    }
+                }
+
+                if (_core.FollowReport(inputs, now) is { } report)
+                {
+                    if (report.State != SteeringCapCore.FollowStateFollowing || _lastFollowLogged != report.State)
+                    {
+                        _logger.LogInformation(
+                            "Steering follow {State}: MSFS limit {Limit} deg, ProSim nose wheel {Nosewheel} deg, {Speed} kt",
+                            report.State, report.LimitDeg, report.ProsimNosewheelDeg, inputs.GroundSpeedKt);
+                    }
+
+                    _lastFollowLogged = report.State;
+                    _eventLog.Record(SteeringCapCore.FollowEvent, new
+                    {
+                        state = report.State,
+                        limitDeg = report.LimitDeg,
+                        prosimNwDeg = report.ProsimNosewheelDeg is { } nosewheel ? Math.Round(nosewheel, 2) : (double?)null,
                         gsKt = Rounded(inputs.GroundSpeedKt),
-                        reason = write.Reason,
                     });
                 }
 
@@ -1000,9 +1365,25 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         }
     }
 
+    private string? _lastFollowLogged;
+
+    private void SaveFile(double sessionRad, DateTimeOffset now, bool unverified)
+    {
+        _file.Save(new SteeringCapState { SessionValueRad = sessionRad, CappedAtUtc = now, RestoreUnverified = unverified });
+        _fileUnverified = unverified;
+    }
+
+    private void ClearFile()
+    {
+        _file.Clear();
+        _fileUnverified = null;
+    }
+
     private SteeringCapInputs Read()
     {
-        var enabled = _options.CurrentValue.RemoveHighSpeedNosewheelSteering;
+        var options = _options.CurrentValue;
+        var enabled = options.MsfsNosewheelSteering != MsfsNosewheelSteeringMode.Off;
+        var follow = options.MsfsNosewheelSteering == MsfsNosewheelSteeringMode.FollowProsim;
         var connected = SimConnected;
         if (_simVars is null || (!enabled && !_core.Busy))
         {
@@ -1013,13 +1394,28 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         _speed ??= _simVars.Subscribe(ProsimDataRefNames.SimVars.GroundVelocity);
         _onGround ??= _simVars.Subscribe(ProsimDataRefNames.SimVars.SimOnGround);
         bool? ground = _onGround is { IsStale: false, RawValue: not null } ? _onGround.Value : null;
+        if (follow && _dataRefs is not null)
+        {
+            // Read only: the angle ProSim computes for the A320 nose wheel.
+            _prosimNosewheel ??= _dataRefs.Subscribe(ProsimDataRefNames.FcNosewheel);
+        }
+        else if (_prosimNosewheel is not null)
+        {
+            _prosimNosewheel.Dispose();
+            _prosimNosewheel = null;
+        }
+
+        var prosimConnected = _connections.Snapshot().Any(pair => pair.Key == Subsystems.Prosim && pair.Value == ConnectionState.Connected);
         return new SteeringCapInputs(
             enabled,
             connected,
             connected ? ground : null,
             connected ? Known(_speed) : null,
             _tug.Active,
-            connected ? Known(_angle) : null);
+            connected ? Known(_angle) : null,
+            follow,
+            follow && prosimConnected ? Known(_prosimNosewheel) : null,
+            options.EffectiveFollowMarginDegrees);
     }
 
     private static double? Rounded(double? value) => value is { } number ? Math.Round(number, 1) : null;
@@ -1032,6 +1428,8 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         _angle?.Dispose();
         _speed?.Dispose();
         _onGround?.Dispose();
+        _prosimNosewheel?.Dispose();
+        _prosimNosewheel = null;
         _angle = null;
         _speed = null;
         _onGround = null;

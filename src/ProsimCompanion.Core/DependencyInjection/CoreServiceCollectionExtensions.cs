@@ -474,10 +474,12 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<Diagnostics.SteeringLabService>();
         services.AddSingleton<Diagnostics.ISteeringLabControl>(p => p.GetRequiredService<Diagnostics.SteeringLabService>());
         services.AddHostedService(p => p.GetRequiredService<Diagnostics.SteeringLabService>());
-        // The MSFS high-speed steering cap (rc.21, DE; steering.removeHighSpeedNosewheelSteering,
-        // off by default): the one writer of NOSEWHEEL MAX STEERING ANGLE. It writes the value
-        // of the session start back below 120 kt and on each stop path, and stops when
-        // another program writes the SimVar.
+        // The MSFS steering cap (rc.21, DE; rc.22, EC: steering.msfsNosewheelSteering, Off by
+        // default; "Remove above 130 kt" or "Follow ProSim's nose wheel"): the one writer of
+        // NOSEWHEEL MAX STEERING ANGLE. It writes the value of the session start back below
+        // 120 kt (35 kt in follow mode) and on each stop path, and stops when another
+        // program writes the SimVar. Follow mode reads ProSim's nose-wheel angle; it writes
+        // nothing to ProSim.
         services.AddSingleton<Steering.SteeringCapStateFile>();
         services.AddSingleton<Steering.SteeringCapService>();
         services.AddSingleton<Steering.ISteeringCapStatus>(p => p.GetRequiredService<Steering.SteeringCapService>());

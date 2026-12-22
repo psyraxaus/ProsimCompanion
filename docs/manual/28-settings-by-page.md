@@ -537,7 +537,8 @@ Available from **1.0.0-rc.20**.
 
 | Setting | Card | Start value | Adv. | What it does |
 |---|---|---|---|---|
-| **Remove MSFS nosewheel steering above 130 kt** | MSFS High-speed Steering | off |  | Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of MSFS to 0. Below 120 kt it puts the MSFS value back. |
+| **MSFS nose-wheel steering** | MSFS High-speed Steering | `Off` |  | What the app does with the largest nose-wheel angle of MSFS. Remove above 130 kt: the angle is 0 above 130 kt and in the air. Follow ProSim's nose wheel: from 40 kt MSFS can turn the nose wheel only as far as ProSim does. |
+| **Follow margin** | MSFS High-speed Steering | `0.5` ° | yes | Only for Follow ProSim's nose wheel: the MSFS limit is ProSim's nose-wheel angle plus this margin. A smaller margin holds MSFS nearer to ProSim. |
 
 ## Radio & ATC
 

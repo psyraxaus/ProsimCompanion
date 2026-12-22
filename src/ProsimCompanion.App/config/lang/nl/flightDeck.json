@@ -117,10 +117,17 @@
       "title": "Neuswielbesturing",
       "hint": "Gepland: niet beschikbaar in deze versie",
       "note": "De app krijgt een eigen neuswielbesturing. Dit zijn de instellingen die deze functie krijgt. Ze doen nu niets. De alleen-lezen stuuropname staat hier:",
-      "removeHighSpeed": {
-        "label": "MSFS-neuswielbesturing boven 130 kt verwijderen",
-        "hint": "Boven 130 kt op de grond, en in de lucht, zet de app de grootste neuswielhoek van MSFS op 0. Onder 120 kt zet de app de MSFS-waarde terug.",
-        "more": "Boven 130 kt stuurt MSFS het neuswiel nog ongeveer 1,5 graad met het richtingsroer. Het vliegtuig doet dat niet. De app schrijft één MSFS-waarde (NOSEWHEEL MAX STEERING ANGLE) en nooit het roer of de tiller. De app zet de waarde ook terug als je dit uitzet en als de app stopt; na een crash doet de volgende start het. De app schrijft niets tijdens een pushback of sleep. De app stopt als een ander programma (bijvoorbeeld RudderFix) dezelfde waarde schrijft. Standaard uit."
+      "mode": {
+        "label": "MSFS-neuswielbesturing",
+        "hint": "Wat de app doet met de grootste neuswielhoek van MSFS. Boven 130 kt verwijderen: de hoek is 0 boven 130 kt en in de lucht. Neuswiel van ProSim volgen: vanaf 40 kt kan MSFS het neuswiel maar zo ver draaien als ProSim.",
+        "more": "MSFS stuurt het neuswiel bij elke snelheid met het richtingsroer, en meer dan het vliegtuig. Kleine pedaalbewegingen in de startaanloop bewegen de neus dan te veel. Neuswiel van ProSim volgen: op de grond vanaf 40 kt is de MSFS-limiet de neuswielhoek van ProSim plus de marge; vanaf 130 kt en in de lucht is ze 0; onder 35 kt heeft MSFS weer zijn eigen waarde, dus taxiën en tiller veranderen niet. Boven 130 kt verwijderen: de limiet is 0 boven 130 kt en in de lucht, en onder 120 kt geldt weer de MSFS-waarde. De app schrijft één MSFS-waarde (NOSEWHEEL MAX STEERING ANGLE) en nooit het richtingsroer of de tiller. De app zet de waarde terug als u Uit kiest en als de app stopt; na een crash doet de volgende start dat. Bij een pushback of bij slepen schrijft de app niets. De app stopt als een ander programma (bijvoorbeeld RudderFix) dezelfde waarde schrijft.",
+        "off": "Uit",
+        "removeAbove130": "Boven 130 kt verwijderen",
+        "followProsim": "Neuswiel van ProSim volgen"
+      },
+      "followMargin": {
+        "label": "Volgmarge",
+        "hint": "Alleen voor Neuswiel van ProSim volgen: de MSFS-limiet is de neuswielhoek van ProSim plus deze marge. Een kleinere marge houdt MSFS dichter bij ProSim."
       },
       "live": {
         "title": "Actuele stuurwaarden",
@@ -133,6 +140,7 @@
         "msfsGear": "Neuswielhoek (MSFS)",
         "groundSpeed": "Grondsnelheid",
         "cap": "Limiet bij hoge snelheid",
+        "capMode": "MSFS-stuurmodus",
         "lab": "Stuurlab",
         "pushed": "Ingedrukt",
         "notPushed": "Niet ingedrukt",
@@ -143,6 +151,7 @@
           "no-angle": "Niets te verwijderen",
           "armed": "Gereed",
           "capped": "Actief (0°)",
+          "following": "Volgt ProSim ({0}°)",
           "restore-waits": "Herstel wacht",
           "foreign-writer": "Gestopt: ander programma",
           "write-mismatch": "Niet normaal"
@@ -174,6 +183,7 @@
           "no-angle": "Status: de MSFS-hoeklimiet is 0. Er is niets te verwijderen.",
           "armed": "Status: gereed. MSFS-hoeklimiet: {0}°.",
           "capped": "Status: actief. De MSFS-hoeklimiet is nu 0; onder 120 kt geldt weer {0}°.",
+          "following": "Status: volgt ProSim. De MSFS-hoeklimiet is nu {1}°; onder 35 kt geldt weer {0}°.",
           "restore-waits": "Status: het herstel van {0}° wacht. Er staat een trekker aan het vliegtuig, of MSFS is niet verbonden."
         }
       },

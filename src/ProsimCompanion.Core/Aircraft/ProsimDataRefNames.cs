@@ -1232,7 +1232,7 @@ public static class ProsimDataRefNames
         public static readonly SimVarRef<double> GearCenterSteerAnglePct = new("GEAR CENTER STEER ANGLE PCT", "percent over 100", DataRefTier.Critical, 0.0);
 
         /// <summary>The largest nose-wheel steering angle, radians. A settable SimVar: the forum
-        /// tool "RudderFix" writes it every frame. The steering probe reads it; the steering cap (rc.21, <c>steering.removeHighSpeedNosewheelSteering</c>) is the one writer of the app. A change that is not the cap's is another
+        /// tool "RudderFix" writes it every frame. The steering probe reads it; the steering cap (rc.21; rc.22: <c>steering.msfsNosewheelSteering</c>) is the one writer of the app. A change that is not the cap's is another
         /// writer or the aircraft model (<c>steering.max-angle-changed</c>).</summary>
         public static readonly SimVarRef<double> NosewheelMaxSteeringAngle = new("NOSEWHEEL MAX STEERING ANGLE", "radians", DataRefTier.Critical, 0.0);
 

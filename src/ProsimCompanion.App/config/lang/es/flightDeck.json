@@ -117,10 +117,17 @@
       "title": "Dirección de la rueda de morro",
       "hint": "Previsto: no disponible en esta versión",
       "note": "La aplicación tendrá su propia función de dirección de la rueda de morro. Estos son los ajustes que tendrá. Ahora no hacen nada. El registro de dirección, solo de lectura, está aquí:",
-      "removeHighSpeed": {
-        "label": "Quitar la dirección de rueda de morro de MSFS por encima de 130 kt",
-        "hint": "Por encima de 130 kt en tierra, y en el aire, la aplicación pone a 0 el ángulo máximo de la rueda de morro de MSFS. Por debajo de 120 kt restaura el valor de MSFS.",
-        "more": "Por encima de 130 kt MSFS todavía gira la rueda de morro unos 1,5 grados con el timón. El avión no lo hace. La aplicación escribe un valor de MSFS (NOSEWHEEL MAX STEERING ANGLE) y nunca el timón ni el tiller. También restaura el valor cuando desactivas esto y cuando la aplicación se cierra; después de un fallo lo hace el siguiente inicio. No escribe nada durante un pushback o un remolque. Se detiene cuando otro programa (por ejemplo RudderFix) escribe el mismo valor. Desactivado por defecto."
+      "mode": {
+        "label": "Dirección de la rueda de morro de MSFS",
+        "hint": "Lo que la aplicación hace con el ángulo máximo de la rueda de morro de MSFS. Quitar por encima de 130 kt: el ángulo es 0 por encima de 130 kt y en el aire. Seguir la rueda de morro de ProSim: desde 40 kt MSFS solo puede girar la rueda de morro tanto como ProSim.",
+        "more": "MSFS gira la rueda de morro con el timón a cualquier velocidad, y más que el avión. Las entradas pequeñas de pedal en la carrera de despegue mueven entonces demasiado el morro. Seguir la rueda de morro de ProSim: en tierra desde 40 kt el límite de MSFS es el ángulo de la rueda de morro de ProSim más el margen; desde 130 kt y en el aire es 0; por debajo de 35 kt MSFS tiene otra vez su valor, así que el rodaje y el tiller no cambian. Quitar por encima de 130 kt: el límite es 0 por encima de 130 kt y en el aire, y el valor de MSFS vuelve por debajo de 120 kt. La aplicación escribe un valor de MSFS (NOSEWHEEL MAX STEERING ANGLE) y nunca el timón ni el tiller. Restaura el valor cuando selecciona Desactivado y cuando la aplicación se cierra; después de un fallo lo hace el siguiente inicio. No escribe nada en un pushback o un remolque. Se detiene cuando otro programa (por ejemplo RudderFix) escribe el mismo valor.",
+        "off": "Desactivado",
+        "removeAbove130": "Quitar por encima de 130 kt",
+        "followProsim": "Seguir la rueda de morro de ProSim"
+      },
+      "followMargin": {
+        "label": "Margen de seguimiento",
+        "hint": "Solo para Seguir la rueda de morro de ProSim: el límite de MSFS es el ángulo de la rueda de morro de ProSim más este margen. Un margen menor mantiene MSFS más cerca de ProSim."
       },
       "live": {
         "title": "Valores de dirección en vivo",
@@ -133,6 +140,7 @@
         "msfsGear": "Ángulo del tren de morro (MSFS)",
         "groundSpeed": "Velocidad sobre el suelo",
         "cap": "Límite de alta velocidad",
+        "capMode": "Modo de dirección de MSFS",
         "lab": "Laboratorio de dirección",
         "pushed": "Pulsado",
         "notPushed": "No pulsado",
@@ -143,6 +151,7 @@
           "no-angle": "Nada que quitar",
           "armed": "Listo",
           "capped": "Activo (0°)",
+          "following": "Sigue a ProSim ({0}°)",
           "restore-waits": "La restauración espera",
           "foreign-writer": "Detenido: otro programa",
           "write-mismatch": "No normal"
@@ -174,6 +183,7 @@
           "no-angle": "Estado: el límite de ángulo de MSFS es 0. No hay nada que quitar.",
           "armed": "Estado: listo. Límite de ángulo de MSFS: {0}°.",
           "capped": "Estado: activo. El límite de ángulo de MSFS es 0 ahora; {0}° vuelve por debajo de 120 kt.",
+          "following": "Estado: sigue a ProSim. El límite de ángulo de MSFS es {1}° ahora; {0}° vuelve por debajo de 35 kt.",
           "restore-waits": "Estado: la restauración de {0}° espera. Hay un tractor en el avión o MSFS no está conectado."
         }
       },

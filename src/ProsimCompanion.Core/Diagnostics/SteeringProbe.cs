@@ -188,16 +188,22 @@ public sealed class SteeringProbeService : IHostedService, IDisposable
     private bool _subscribeFailed;
     private int _ticking;
 
+    /// <summary>The steering cap, for the two fields <c>capMode</c> and <c>capLimitDeg</c>
+    /// (rc.22, EC). Read from its memory only.</summary>
+    private readonly Steering.ISteeringCapStatus? _cap;
+
     public SteeringProbeService(
         IOptionsMonitor<DiagnosticsOptions> options,
         JsonlEventLog eventLog,
         ILogger<SteeringProbeService> logger,
         ISimVars? simVars = null,
-        IProsimDataRefs? dataRefs = null)
+        IProsimDataRefs? dataRefs = null,
+        Steering.ISteeringCapStatus? cap = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(eventLog);
         ArgumentNullException.ThrowIfNull(logger);
+        _cap = cap;
         _options = options;
         _eventLog = eventLog;
         _logger = logger;
@@ -275,6 +281,16 @@ public sealed class SteeringProbeService : IHostedService, IDisposable
                 if (reading.Get(SteeringProbeCore.MaxAngleRad) is { } rad)
                 {
                     payload["nosewheelMaxSteeringAngleDeg"] = Math.Round(rad * 180.0 / Math.PI, 2);
+                }
+
+                if (_cap is not null)
+                {
+                    // rc.22, EC: what the app does with the limit at this sample.
+                    payload["capMode"] = _cap.Mode;
+                    if (_cap.LimitDeg is { } limitDeg)
+                    {
+                        payload["capLimitDeg"] = limitDeg;
+                    }
                 }
 
                 _eventLog.Record(SteeringProbeCore.SampleEvent, payload);

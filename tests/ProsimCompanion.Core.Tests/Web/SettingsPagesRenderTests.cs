@@ -90,7 +90,7 @@ public sealed partial class SettingsPagesRenderTests
             AtcAudibleSource = configured ? "both" : "acp",
         });
         Options(services, new AudioOptions());
-        Options(services, new SteeringOptions { RemoveHighSpeedNosewheelSteering = configured }); // rc.21, DE
+        Options(services, new SteeringOptions { MsfsNosewheelSteering = configured ? MsfsNosewheelSteeringMode.RemoveAbove130 : MsfsNosewheelSteeringMode.Off }); // rc.21, DE
         Options(services, new AircraftLimitsOptions()); // the wind limits card of the placards page (B4)
         Options(services, new SopOptions { Stabilized = { Enabled = !configured, RequireThrustStabilized = configured }, PlacardAdvisory = { Enabled = !configured }, Monitoring = { FuelCheck = { Enabled = configured }, GrossErrorCheck = { Enabled = configured }, DestinationWeather = { Enabled = configured }, Readbacks = { Enabled = configured } } });
         Options(services, new PersonaOptions { Enabled = configured, StyleAdvisories = !configured });

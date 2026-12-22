@@ -155,6 +155,14 @@ public static class FieldChoiceCatalog
                 ("all", T["audioSettings.coreAudio.deviceState.all"].Value),
             ],
 
+            // ---- Flight Deck, Steering (rc.22, EC) ----
+            ["msfsNosewheelSteering"] = T =>
+            [
+                ("off", T["flightDeck.steering.mode.off"].Value),
+                ("removeAbove130", T["flightDeck.steering.mode.removeAbove130"].Value),
+                ("followProsim", T["flightDeck.steering.mode.followProsim"].Value),
+            ],
+
             // ---- Display & Flight Data ----
             ["unitSource"] = T => [("app", T["appSettings.display.unitSource.app"].Value), ("aircraft", T["appSettings.display.unitSource.aircraft"].Value)],
             // Units, not prose — the same in every language.

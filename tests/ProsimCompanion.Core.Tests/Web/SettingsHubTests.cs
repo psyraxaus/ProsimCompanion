@@ -249,17 +249,20 @@ public sealed partial class SettingsHubTests
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Web", "Pages", "SteeringSettings.razor"));
         var english = English().Strings;
 
-        Assert.Contains(@"<OptionField Draft=""_o"" For=""o => o.RemoveHighSpeedNosewheelSteering"" />", source, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(source, "<OptionField "));
+        // rc.22, EC: the switch of rc.21 is a choice of three, with one advanced number.
+        Assert.Contains(@"<OptionField Draft=""_o"" For=""o => o.MsfsNosewheelSteering"" />", source, StringComparison.Ordinal);
+        Assert.Contains(@"<OptionField Draft=""_o"" For=""o => o.FollowMarginDegrees"" />", source, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(source, "<OptionField ").Count);
+        Assert.DoesNotContain("RemoveHighSpeedNosewheelSteering", source, StringComparison.Ordinal);
 
         // rc.21, DF: the live tile. Nine rows, each with a text; each state of the cap and of
         // the lab has a text; the tile has no input and no button (it only reads).
         Assert.Equal(
-            ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "cap", "lab"],
+            ["tiller", "pedals", "pedalDisconnect", "prosimNosewheel", "msfsRudder", "msfsGear", "groundSpeed", "capMode", "cap", "lab"],
             ProsimCompanion.Web.Pages.SteeringSettings.LiveFields);
         Assert.All(ProsimCompanion.Web.Pages.SteeringSettings.LiveFields, field => Assert.True(english.ContainsKey("flightDeck.steering.live." + field), field));
         Assert.All(
-            new[] { "off", "no-sim", "no-value", "no-angle", "armed", "capped", "restore-waits", "foreign-writer", "write-mismatch" },
+            new[] { "off", "no-sim", "no-value", "no-angle", "armed", "capped", "following", "restore-waits", "foreign-writer", "write-mismatch" },
             state => Assert.True(english.ContainsKey("flightDeck.steering.live.capState." + state), state));
         Assert.All(
             new[] { "off", "ready", "holding", "restore-waits" },

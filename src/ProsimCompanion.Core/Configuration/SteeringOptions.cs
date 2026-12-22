@@ -10,13 +10,42 @@ public sealed class SteeringOptions : IOptionSection
     public static string SectionName => "steering";
 
     /// <summary>
-    /// "Remove MSFS nosewheel steering above 130 kt" (rc.21, DE; off by default). MSFS still
-    /// steers the nose wheel about 1.5 degrees from the rudder channel above 130 kt. With this
-    /// on the app writes the MSFS SimVar <c>NOSEWHEEL MAX STEERING ANGLE</c> to 0 above 130 kt
-    /// on the ground and in the air, and writes the value it read at the start of the session
-    /// back below 120 kt and on each stop path (<see cref="Steering.SteeringCapCore"/>). Never
-    /// in a pushback or a tow. It stops when another program writes that SimVar.
+    /// "MSFS nose-wheel steering" (rc.22, EC; Off by default). It replaces the switch
+    /// <c>removeHighSpeedNosewheelSteering</c> of rc.21 (settings version 6 moves it). MSFS
+    /// turns the nose wheel from RUDDER POSITION at any speed; the A320 does not. The app
+    /// writes one MSFS SimVar, <c>NOSEWHEEL MAX STEERING ANGLE</c>, and never a rudder or
+    /// steering axis (<see cref="Steering.SteeringCapCore"/>). Never in a pushback or a tow.
+    /// It stops when another program writes that SimVar.
     /// </summary>
-    [OptionField(FieldKind.Bool, "flightDeck.steering.removeHighSpeed")]
-    public bool RemoveHighSpeedNosewheelSteering { get; set; }
+    [OptionField(FieldKind.Select, "flightDeck.steering.mode", Choices = "msfsNosewheelSteering")]
+    public MsfsNosewheelSteeringMode MsfsNosewheelSteering { get; set; }
+
+    /// <summary>"Follow ProSim's nose wheel": the MSFS limit is ProSim's nose-wheel angle
+    /// plus this, degrees. 0.1 to 5; a value out of that range is taken as the nearest end.</summary>
+    [OptionField(FieldKind.Number, "flightDeck.steering.followMargin", Suffix = "°", Min = "0.1", Max = "5", Step = "0.1", Advanced = true)]
+    public double FollowMarginDegrees { get; set; } = DefaultFollowMarginDegrees;
+
+    public const double DefaultFollowMarginDegrees = 0.5;
+    public const double MinFollowMarginDegrees = 0.1;
+    public const double MaxFollowMarginDegrees = 5;
+
+    /// <summary>The margin the cap works with: inside its range, the default for no number.</summary>
+    public double EffectiveFollowMarginDegrees
+        => double.IsFinite(FollowMarginDegrees)
+            ? Math.Clamp(FollowMarginDegrees, MinFollowMarginDegrees, MaxFollowMarginDegrees)
+            : DefaultFollowMarginDegrees;
+}
+
+/// <summary>What the app does with the MSFS nose-wheel angle limit (rc.22, EC).</summary>
+public enum MsfsNosewheelSteeringMode
+{
+    /// <summary>Nothing is written.</summary>
+    Off,
+
+    /// <summary>The limit is 0 above 130 kt on the ground and in the air (the switch of rc.21).</summary>
+    RemoveAbove130,
+
+    /// <summary>From 40 kt the limit is ProSim's own nose-wheel angle plus a margin; 0 from
+    /// 130 kt and in the air; the MSFS value below 35 kt.</summary>
+    FollowProsim,
 }

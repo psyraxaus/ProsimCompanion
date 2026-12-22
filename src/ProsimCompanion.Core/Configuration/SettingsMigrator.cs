@@ -14,7 +14,7 @@ namespace ProsimCompanion.Core.Configuration;
 public static class SettingsMigrator
 {
     /// <summary>Version written by this build. Bump only alongside a new migration step.</summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     private const string VersionKey = "configVersion";
 
@@ -48,7 +48,12 @@ public static class SettingsMigrator
 
         if (foundVersion < 5)
         {
-            KeepTheFileOfBeforeVersion5(file.Path, notes);
+            KeepTheFileOfBefore(file.Path, Version4BackupSuffix, notes);
+        }
+        else
+        {
+            // Version 6 takes one name away (the steering switch): the same copy as at 5.
+            KeepTheFileOfBefore(file.Path, Version5BackupSuffix, notes);
         }
 
         file.Update(root =>
@@ -82,6 +87,12 @@ public static class SettingsMigrator
                 version = 5;
             }
 
+            if (version < 6)
+            {
+                MigrateSteeringSwitchToMode(root, notes);
+                version = 6;
+            }
+
             _ = version;
             root[VersionKey] = CurrentVersion;
         });
@@ -99,17 +110,17 @@ public static class SettingsMigrator
     /// second upgrade must not replace the first backup. The secrets in it are in the same
     /// form as in the file. A copy that cannot be made does not stop the start.
     /// </summary>
-    private static void KeepTheFileOfBeforeVersion5(string path, ICollection<string>? notes)
+    private static void KeepTheFileOfBefore(string path, string suffix, ICollection<string>? notes)
     {
         if (!File.Exists(path))
         {
             return; // a new installation: nothing to keep
         }
 
-        var name = Path.GetFileName(path) + Version4BackupSuffix;
+        var name = Path.GetFileName(path) + suffix;
         try
         {
-            var backup = path + Version4BackupSuffix;
+            var backup = path + suffix;
             if (File.Exists(backup))
             {
                 notes?.Add($"the settings file of before this version is in {name} (it was there already, not written again)");
@@ -122,6 +133,40 @@ public static class SettingsMigrator
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             notes?.Add($"the backup {name} could not be written ({ex.GetType().Name}); the settings are migrated without it");
+        }
+    }
+
+    /// <summary>The name part of the copy that is made before the version 6 step (a file
+    /// that was at version 5).</summary>
+    public const string Version5BackupSuffix = ".v5.bak";
+
+    /// <summary>The switch of rc.21 that version 6 moves.</summary>
+    public const string RetiredSteeringSwitch = "removeHighSpeedNosewheelSteering";
+
+    /// <summary>v5 → v6 (2026-12-22, rc.22 EC): the switch
+    /// <c>steering.removeHighSpeedNosewheelSteering</c> becomes the choice
+    /// <c>steering.msfsNosewheelSteering</c>. On → "removeAbove130" (the same behaviour);
+    /// off or not there → nothing is written (Off is the default). The old name goes. A
+    /// choice that is in the file already is kept.</summary>
+    private static void MigrateSteeringSwitchToMode(JsonObject root, ICollection<string>? notes)
+    {
+        if (root[SteeringOptions.SectionName] is not JsonObject steering || !steering.ContainsKey(RetiredSteeringSwitch))
+        {
+            return;
+        }
+
+        var on = steering[RetiredSteeringSwitch] is JsonValue value
+            && ((value.TryGetValue<bool>(out var flag) && flag)
+                || (value.TryGetValue<string>(out var text) && bool.TryParse(text, out var parsed) && parsed));
+        steering.Remove(RetiredSteeringSwitch);
+        if (on && steering["msfsNosewheelSteering"] is null)
+        {
+            steering["msfsNosewheelSteering"] = "removeAbove130";
+            notes?.Add("steering.removeHighSpeedNosewheelSteering (on) is now steering.msfsNosewheelSteering = removeAbove130");
+        }
+        else
+        {
+            notes?.Add("steering.removeHighSpeedNosewheelSteering is removed (the setting is now steering.msfsNosewheelSteering)");
         }
     }
 

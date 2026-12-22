@@ -117,10 +117,17 @@
       "title": "Orientation de la roue avant",
       "hint": "Prévu : non disponible dans cette version",
       "note": "L'application aura sa propre fonction d'orientation de la roue avant. Voici les réglages qu'elle aura. Ils ne font rien pour l'instant. L'enregistrement de la direction, en lecture seule, est ici :",
-      "removeHighSpeed": {
-        "label": "Supprimer la direction de roue avant de MSFS au-dessus de 130 kt",
-        "hint": "Au-dessus de 130 kt au sol, et en vol, l'application met à 0 l'angle maximal de la roue avant de MSFS. Au-dessous de 120 kt elle remet la valeur de MSFS.",
-        "more": "Au-dessus de 130 kt, MSFS braque encore la roue avant d'environ 1,5 degré avec la gouverne de direction. L'avion ne le fait pas. L'application écrit une valeur de MSFS (NOSEWHEEL MAX STEERING ANGLE) et jamais la gouverne ni le tiller. Elle remet aussi la valeur quand tu désactives ceci et quand l'application s'arrête ; après un plantage, le démarrage suivant le fait. Elle n'écrit rien pendant un repoussage ou un remorquage. Elle s'arrête quand un autre programme (par exemple RudderFix) écrit la même valeur. Désactivé par défaut."
+      "mode": {
+        "label": "Orientation du train avant de MSFS",
+        "hint": "Ce que l'application fait de l'angle maximal du train avant de MSFS. Retirer au-dessus de 130 kt : l'angle est 0 au-dessus de 130 kt et en vol. Suivre le train avant de ProSim : à partir de 40 kt, MSFS ne peut tourner le train avant qu'autant que ProSim.",
+        "more": "MSFS oriente le train avant avec la gouverne de direction à toute vitesse, et plus que l'avion. De petites actions sur les palonniers pendant la course au décollage déplacent alors trop le nez. Suivre le train avant de ProSim : au sol à partir de 40 kt, la limite de MSFS est l'angle du train avant de ProSim plus la marge ; à partir de 130 kt et en vol elle est 0 ; au-dessous de 35 kt MSFS a de nouveau sa valeur, donc le roulage et le tiller ne changent pas. Retirer au-dessus de 130 kt : la limite est 0 au-dessus de 130 kt et en vol, et la valeur de MSFS revient au-dessous de 120 kt. L'application écrit une valeur de MSFS (NOSEWHEEL MAX STEERING ANGLE) et jamais la gouverne de direction ni le tiller. Elle remet la valeur quand vous choisissez Désactivé et quand l'application s'arrête ; après un plantage, le démarrage suivant le fait. Elle n'écrit rien pendant un repoussage ou un tractage. Elle s'arrête quand un autre programme (par exemple RudderFix) écrit la même valeur.",
+        "off": "Désactivé",
+        "removeAbove130": "Retirer au-dessus de 130 kt",
+        "followProsim": "Suivre le train avant de ProSim"
+      },
+      "followMargin": {
+        "label": "Marge de suivi",
+        "hint": "Seulement pour Suivre le train avant de ProSim : la limite de MSFS est l'angle du train avant de ProSim plus cette marge. Une marge plus petite garde MSFS plus près de ProSim."
       },
       "live": {
         "title": "Valeurs de direction en direct",
@@ -133,6 +140,7 @@
         "msfsGear": "Angle du train avant (MSFS)",
         "groundSpeed": "Vitesse sol",
         "cap": "Limite à grande vitesse",
+        "capMode": "Mode d'orientation MSFS",
         "lab": "Laboratoire de direction",
         "pushed": "Appuyé",
         "notPushed": "Non appuyé",
@@ -143,6 +151,7 @@
           "no-angle": "Rien à supprimer",
           "armed": "Prêt",
           "capped": "Actif (0°)",
+          "following": "Suit ProSim ({0}°)",
           "restore-waits": "La restauration attend",
           "foreign-writer": "Arrêté : autre programme",
           "write-mismatch": "Pas normal"
@@ -174,6 +183,7 @@
           "no-angle": "État : la limite d'angle de MSFS est 0. Il n'y a rien à supprimer.",
           "armed": "État : prêt. Limite d'angle de MSFS : {0}°.",
           "capped": "État : actif. La limite d'angle de MSFS est 0 maintenant ; {0}° revient au-dessous de 120 kt.",
+          "following": "État : suit ProSim. La limite d'angle de MSFS est {1}° maintenant ; {0}° revient au-dessous de 35 kt.",
           "restore-waits": "État : la restauration de {0}° attend. Un tracteur est sur l'avion, ou MSFS n'est pas connecté."
         }
       },

@@ -156,4 +156,87 @@ public sealed class SettingsMigratorTests : IDisposable
         Assert.Null(root["speech"]);
         Assert.Equal("simpc", (string?)root["prosim"]?["host"]);
     }
+    // ---- v5 -> v6 (rc.22, EC): the steering switch becomes a choice ----
+
+    [Fact]
+    public void MigrateV5_TheSteeringSwitchOn_BecomesRemoveAbove130_AndTheFileOfBeforeIsKept()
+    {
+        File.WriteAllText(_path, """{ "configVersion": 5, "steering": { "removeHighSpeedNosewheelSteering": true }, "web": { "port": 5320 } }""");
+        var before = File.ReadAllText(_path);
+        var notes = new List<string>();
+
+        var previous = SettingsMigrator.Migrate(new JsonSettingsFile(_path), notes);
+
+        Assert.Equal(5, previous);
+        var root = new JsonSettingsFile(_path).Read();
+        Assert.Equal(6, (int?)root["configVersion"]);
+        Assert.Equal("removeAbove130", (string?)root["steering"]!["msfsNosewheelSteering"]);
+        Assert.Null(root["steering"]!["removeHighSpeedNosewheelSteering"]);
+        Assert.Equal(5320, (int?)root["web"]!["port"]);
+        Assert.Equal(before, File.ReadAllText(_path + SettingsMigrator.Version5BackupSuffix));
+        Assert.Contains(notes, note => note.Contains("settings.json.v5.bak", StringComparison.Ordinal));
+        Assert.Contains(notes, note => note.Contains("removeAbove130", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void MigrateV5_TheSteeringSwitchOff_IsRemoved_AndTheModeStaysOff()
+    {
+        File.WriteAllText(_path, """{ "configVersion": 5, "steering": { "removeHighSpeedNosewheelSteering": false } }""");
+
+        SettingsMigrator.Migrate(new JsonSettingsFile(_path));
+
+        var steering = new JsonSettingsFile(_path).Read()["steering"]!.AsObject();
+        Assert.False(steering.ContainsKey("removeHighSpeedNosewheelSteering"));
+        Assert.False(steering.ContainsKey("msfsNosewheelSteering")); // Off is the default
+    }
+
+    [Fact]
+    public void MigrateV5_AChoiceThatIsThere_IsKept()
+    {
+        File.WriteAllText(_path, """{ "configVersion": 5, "steering": { "removeHighSpeedNosewheelSteering": true, "msfsNosewheelSteering": "followProsim" } }""");
+
+        SettingsMigrator.Migrate(new JsonSettingsFile(_path));
+
+        var steering = new JsonSettingsFile(_path).Read()["steering"]!.AsObject();
+        Assert.Equal("followProsim", (string?)steering["msfsNosewheelSteering"]);
+        Assert.False(steering.ContainsKey("removeHighSpeedNosewheelSteering"));
+    }
+
+    [Fact]
+    public void MigrateV5_WithNoSteeringSection_OnlyStamps()
+    {
+        File.WriteAllText(_path, """{ "configVersion": 5, "web": { "port": 5320 } }""");
+
+        SettingsMigrator.Migrate(new JsonSettingsFile(_path));
+
+        var root = new JsonSettingsFile(_path).Read();
+        Assert.Equal(6, (int?)root["configVersion"]);
+        Assert.Null(root["steering"]);
+    }
+
+    [Fact]
+    public void MigrateV4_TheSteeringSwitchOn_IsMovedToo_WithTheV4Copy()
+    {
+        File.WriteAllText(_path, """{ "configVersion": 4, "steering": { "removeHighSpeedNosewheelSteering": true } }""");
+
+        SettingsMigrator.Migrate(new JsonSettingsFile(_path));
+
+        Assert.Equal("removeAbove130", (string?)new JsonSettingsFile(_path).Read()["steering"]!["msfsNosewheelSteering"]);
+        Assert.True(File.Exists(_path + SettingsMigrator.Version4BackupSuffix));
+        Assert.False(File.Exists(_path + SettingsMigrator.Version5BackupSuffix));
+    }
+
+    /// <summary>The moved value binds: the name in the file is the name of the enum.</summary>
+    [Theory]
+    [InlineData("off", MsfsNosewheelSteeringMode.Off)]
+    [InlineData("removeAbove130", MsfsNosewheelSteeringMode.RemoveAbove130)]
+    [InlineData("followProsim", MsfsNosewheelSteeringMode.FollowProsim)]
+    public void TheModeNameInTheFile_Binds(string name, MsfsNosewheelSteeringMode mode)
+    {
+        var configuration = Microsoft.Extensions.Configuration.MemoryConfigurationBuilderExtensions.AddInMemoryCollection(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder(), new Dictionary<string, string?> { ["steering:msfsNosewheelSteering"] = name }).Build();
+        var options = new SteeringOptions();
+        Microsoft.Extensions.Configuration.ConfigurationBinder.Bind(configuration.GetSection("steering"), options);
+        Assert.Equal(mode, options.MsfsNosewheelSteering);
+    }
 }

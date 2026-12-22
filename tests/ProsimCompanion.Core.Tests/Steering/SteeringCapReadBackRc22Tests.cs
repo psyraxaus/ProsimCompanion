@@ -54,7 +54,7 @@ public sealed class SteeringCapReadBackRc22Tests : IDisposable
         {
             StatePath = Path.Combine(dir, "steering-cap.json");
             Log = new JsonlEventLog(Path.Combine(dir, "log-" + Guid.NewGuid().ToString("N")), NullLogger<JsonlEventLog>.Instance);
-            Options.RemoveHighSpeedNosewheelSteering = enabled;
+            Options.MsfsNosewheelSteering = enabled ? MsfsNosewheelSteeringMode.RemoveAbove130 : MsfsNosewheelSteeringMode.Off;
             Connections.Set(Subsystems.SimConnect, ConnectionState.Connected);
             Tug = new GroundTugWatch(Sim, Flight);
             _ = Tug.Active;
@@ -423,7 +423,7 @@ public sealed class SteeringCapReadBackRc22Tests : IDisposable
 
         rig.SimTakes = written => written;
         rig.Restart();
-        rig.Options.RemoveHighSpeedNosewheelSteering = false; // also with the option off
+        rig.Options.MsfsNosewheelSteering = MsfsNosewheelSteeringMode.Off; // also with the option off
         await rig.Service.StartAsync(CancellationToken.None);
         await rig.StepsAsync(3, 0);
 

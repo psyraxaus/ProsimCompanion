@@ -306,30 +306,53 @@ after V1"*. The FO goes through the memory items as a rehearsal. While a procedu
 
 ## Steering
 
-Settings → Flight Deck → **Steering** has one setting: **Remove MSFS nosewheel steering above
-130 kt**. It is **off by default**.
+Settings → Flight Deck → **Steering** has the setting **MSFS nose-wheel steering**. It has
+three choices and it is **Off by default**:
 
-The problem: above 130 kt MSFS still steers the nose wheel about 1.5 degrees when the rudder
-moves. The aircraft does not. You can feel it on the take-off run and after touch-down.
+| Choice | What the app does |
+|---|---|
+| **Off** | Nothing. |
+| **Remove above 130 kt** | The largest nose-wheel angle of MSFS is 0 above 130 kt on the ground and in the air. Below 120 kt the MSFS value is back. (This was the switch *Remove MSFS nosewheel steering above 130 kt*; when it was on, an update selects this choice.) |
+| **Follow ProSim's nose wheel** | From 40 kt on the ground, MSFS can turn the nose wheel only as far as ProSim's own nose wheel, plus a small margin. From 130 kt and in the air the angle is 0. Below 35 kt the MSFS value is back. |
 
-With the setting on:
+The problem: MSFS turns the nose wheel from the rudder at any speed, and more than the
+aircraft does. On the take-off roll a small pedal input then swings the nose too much. Above
+130 kt the aircraft has no nose-wheel steering from the pedals, but MSFS still steers about
+1.5 degrees.
 
-- Above 130 kt on the ground, and in the air, the app sets the largest nose-wheel angle of
-  MSFS to 0.
-- Below 120 kt on the ground the app puts the MSFS value back. It is the value the app read
-  when it started to work in this session.
-- The app also puts the value back when you switch the setting off and when the app stops.
-  After a crash the next start does it.
+**Follow ProSim's nose wheel** is the full fix:
+
+- ProSim already computes the nose-wheel angle of the aircraft (tiller and pedals, less at
+  speed). The app reads this angle. It writes nothing to ProSim.
+- On the ground from 40 kt the app sets the largest nose-wheel angle of MSFS to ProSim's
+  angle plus the margin. So MSFS cannot turn the nose wheel more than the aircraft does.
+- While ProSim's angle moves, the limit is larger: the app adds the speed of the angle
+  times 0.25 seconds (10° at the most). MSFS gets a new limit 0.1 to 0.2 seconds after
+  ProSim's angle changed. With this, a fast tiller or pedal input is not held back.
+- From 130 kt on the ground, and in the air, the limit is 0.
+- Below 35 kt the app puts the MSFS value back. Taxi and the tiller do not change.
+- The app writes a new limit when it changes more than 0.1°, at most 20 times a second.
+- When the app has no angle from ProSim (ProSim is not connected), it puts the MSFS value
+  back until ProSim has a value again.
+
+**Follow margin** (under *Show advanced settings*, default 0.5°, 0.1° to 5°) is what the app
+adds to ProSim's angle. A smaller margin holds MSFS nearer to ProSim.
+
+For the two choices:
+
+- The MSFS value that goes back is the value the app read when it started to work in this
+  session.
+- The app also puts the value back when you select **Off** and when the app stops. After a
+  crash the next start does it.
 - The app writes nothing while a GSX pushback or tow is active. A write that is due waits.
-
 The app writes this one MSFS value (`NOSEWHEEL MAX STEERING ANGLE`). It never writes the
 rudder, the tiller or a steering axis: those are ProSim's.
 
 **Do not use it together with RudderFix** or another tool that writes the same value. When
 the app sees that another program changed the value, it stops and shows *Stopped: another
 program writes the MSFS nose-wheel angle limit* on the page. It restores nothing then,
-because the other program owns the value. Close the other program, then switch the setting
-off and on.
+because the other program owns the value. Close the other program, then select **Off** and
+your choice again.
 
 The app reads each of its writes back. When MSFS does not have the value the app wrote, the
 app writes it one more time. When MSFS still does not have it, the page shows a red line
@@ -345,13 +368,14 @@ of the session, or 180° when the app does not know it), reads it back and shows
 It works with the setting off. It is not available with a tug on the aircraft or when MSFS
 is not connected.
 
-The line under the setting shows the state: ready, active, or a restore that waits. The
-session log has `steering.cap`, `steering.cap-foreign-writer`, `steering.cap-write-mismatch`
-and `steering.manual-restore`.
+The line under the setting shows the state: ready, active, follows ProSim (with the limit
+of now), or a restore that waits. The session log has `steering.cap`, `steering.follow`,
+`steering.cap-foreign-writer`, `steering.cap-write-mismatch` and `steering.manual-restore`.
 
 The card **Live Steering Values** shows what ProSim and MSFS have now: tiller, pedals, pedal
 disconnect, the nose-wheel angle of ProSim, the rudder position and the nose gear angle of
-MSFS, the ground speed, the state of the high-speed cap and the state of the steering lab
+MSFS, the ground speed, the MSFS steering mode that is set, the state of the cap with the
+limit the app has in MSFS now, and the state of the steering lab
 (chapter 13). Tiller and pedals read -1.00 (full left) to +1.00 (full right). The app only
 reads these values. A dash means the app has no value: ProSim or
 MSFS is not connected.

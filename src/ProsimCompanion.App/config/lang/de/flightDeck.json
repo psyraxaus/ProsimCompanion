@@ -117,10 +117,17 @@
       "title": "Bugradlenkung",
       "hint": "Geplant: in dieser Version nicht verfügbar",
       "note": "Die App erhält eine eigene Bugradlenkung. Dies sind die Einstellungen, die sie haben wird. Sie bewirken jetzt nichts. Die reine Lenkungsaufzeichnung finden Sie hier:",
-      "removeHighSpeed": {
-        "label": "MSFS-Bugradlenkung über 130 kt entfernen",
-        "hint": "Über 130 kt am Boden und in der Luft setzt die App den größten Bugradwinkel von MSFS auf 0. Unter 120 kt stellt sie den MSFS-Wert wieder her.",
-        "more": "Über 130 kt lenkt MSFS das Bugrad noch etwa 1,5 Grad über das Seitenruder. Das Flugzeug tut das nicht. Die App schreibt einen MSFS-Wert (NOSEWHEEL MAX STEERING ANGLE) und nie das Seitenruder oder den Tiller. Sie stellt den Wert auch wieder her, wenn du dies ausschaltest und wenn die App beendet wird; nach einem Absturz erledigt es der nächste Start. Bei Pushback oder Schleppen schreibt sie nichts. Sie stoppt, wenn ein anderes Programm (zum Beispiel RudderFix) denselben Wert schreibt. Standard: aus."
+      "mode": {
+        "label": "MSFS-Bugradlenkung",
+        "hint": "Was die App mit dem größten Bugradwinkel von MSFS tut. Über 130 kt entfernen: Der Winkel ist über 130 kt und in der Luft 0. ProSim-Bugrad folgen: Ab 40 kt kann MSFS das Bugrad nur so weit drehen wie ProSim.",
+        "more": "MSFS lenkt das Bugrad bei jeder Geschwindigkeit über das Seitenruder, und stärker als das Flugzeug. Kleine Pedaleingaben beim Startlauf bewegen die Nase dann zu stark. ProSim-Bugrad folgen: Am Boden ab 40 kt ist die MSFS-Grenze der Bugradwinkel von ProSim plus die Toleranz; ab 130 kt und in der Luft ist sie 0; unter 35 kt hat MSFS wieder seinen eigenen Wert, also ändern sich Rollen und Tiller nicht. Über 130 kt entfernen: Die Grenze ist über 130 kt und in der Luft 0, unter 120 kt gilt wieder der MSFS-Wert. Die App schreibt einen MSFS-Wert (NOSEWHEEL MAX STEERING ANGLE) und nie das Seitenruder oder den Tiller. Sie stellt den Wert wieder her, wenn Sie Aus wählen und wenn die App endet; nach einem Absturz macht das der nächste Start. Bei Pushback oder Schleppen schreibt sie nichts. Sie stoppt, wenn ein anderes Programm (zum Beispiel RudderFix) denselben Wert schreibt.",
+        "off": "Aus",
+        "removeAbove130": "Über 130 kt entfernen",
+        "followProsim": "ProSim-Bugrad folgen"
+      },
+      "followMargin": {
+        "label": "Toleranz beim Folgen",
+        "hint": "Nur für ProSim-Bugrad folgen: Die MSFS-Grenze ist der Bugradwinkel von ProSim plus diese Toleranz. Eine kleinere Toleranz hält MSFS näher an ProSim."
       },
       "live": {
         "title": "Aktuelle Lenkwerte",
@@ -133,6 +140,7 @@
         "msfsGear": "Bugfahrwerkswinkel (MSFS)",
         "groundSpeed": "Geschwindigkeit über Grund",
         "cap": "Begrenzung bei hoher Geschwindigkeit",
+        "capMode": "MSFS-Lenkmodus",
         "lab": "Lenkungslabor",
         "pushed": "Gedrückt",
         "notPushed": "Nicht gedrückt",
@@ -143,6 +151,7 @@
           "no-angle": "Nichts zu entfernen",
           "armed": "Bereit",
           "capped": "Aktiv (0°)",
+          "following": "Folgt ProSim ({0}°)",
           "restore-waits": "Wiederherstellung wartet",
           "foreign-writer": "Gestoppt: anderes Programm",
           "write-mismatch": "Nicht normal"
@@ -174,6 +183,7 @@
           "no-angle": "Zustand: Die MSFS-Winkelgrenze ist 0. Es gibt nichts zu entfernen.",
           "armed": "Zustand: bereit. MSFS-Winkelgrenze: {0}°.",
           "capped": "Zustand: aktiv. Die MSFS-Winkelgrenze ist jetzt 0; unter 120 kt gilt wieder {0}°.",
+          "following": "Zustand: folgt ProSim. Die MSFS-Winkelgrenze ist jetzt {1}°; unter 35 kt gilt wieder {0}°.",
           "restore-waits": "Zustand: Die Wiederherstellung von {0}° wartet. Ein Schlepper ist am Flugzeug, oder MSFS ist nicht verbunden."
         }
       },
