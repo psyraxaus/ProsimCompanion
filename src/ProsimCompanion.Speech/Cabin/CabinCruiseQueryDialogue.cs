@@ -58,6 +58,18 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
 
     /// <summary>The question was not spoken, so no window was opened (2026-12-19).</summary>
     public const string UnspokenEvent = "cabin.cruise-query-unspoken";
+
+    /// <summary>The call was not made because the speech queue was not quiet (rc.22, EE):
+    /// no chime, the caller tries again later.</summary>
+    public const string DeferredEvent = "cabin.cruise-query-deferred";
+
+    /// <summary>How long the call waits for the speech queue to be quiet before it gives up
+    /// for now. The chime rings only when the question can be spoken next (flight of
+    /// 2026-12-22: the chime rang, the question waited 88 s behind a briefing and expired -
+    /// a chime with no call).</summary>
+    public TimeSpan QuietWait { get; set; } = TimeSpan.FromSeconds(30);
+
+    private static readonly TimeSpan QuietPoll = TimeSpan.FromMilliseconds(250);
     public const string Tag = "cabin.cruise-query";
 
     /// <summary>How long after a window that closed in silence an answer is still the answer
@@ -77,6 +89,7 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
     private readonly ILogger<CabinCruiseQueryDialogue> _logger;
     private readonly IRecognitionWindow? _window;
     private readonly Checklists.ChecklistActivity? _checklist;
+    private readonly Core.State.SpeechStatusStore? _speech;
 
     public CabinCruiseQueryDialogue(
         IMicOwnership mic,
@@ -87,9 +100,11 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
         ILogger<CabinCruiseQueryDialogue> logger,
         IRecognitionWindow? window = null,
         Checklists.ChecklistActivity? checklist = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        Core.State.SpeechStatusStore? speech = null)
     {
         _checklist = checklist;
+        _speech = speech;
         _time = time ?? TimeProvider.System;
         ArgumentNullException.ThrowIfNull(mic);
         ArgumentNullException.ThrowIfNull(arbiter);
@@ -151,6 +166,28 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
         var freeForm = _window?.FreeFormCapable ?? true;
         var window = TimeSpan.FromSeconds(Math.Max(3, options.CruiseQueryWindowSeconds));
 
+        // The chime belongs to the question: it rings only when the question can be spoken
+        // next. A briefing or another line that runs is waited for; when it does not end in
+        // time there is no chime and no question now, and the caller tries again later.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (!SpeechIsQuiet())
+        {
+            if (waited.Elapsed >= QuietWait)
+            {
+                _eventLog.Record(DeferredEvent, new
+                {
+                    reason = "speech-busy",
+                    waitedSeconds = Math.Round(waited.Elapsed.TotalSeconds, 1),
+                    phase = _flight.CurrentPhase.ToString(),
+                });
+                _logger.LogInformation(
+                    "Purser cruise query deferred - the speech queue was not quiet for {Seconds:F0} s (no chime)", waited.Elapsed.TotalSeconds);
+                return new CruiseQueryResult(CruiseQueryOutcome.MicBusy, null, CruiseReplyKind.Silence);
+            }
+
+            await Task.Delay(QuietPoll, cancellationToken).ConfigureAwait(false);
+        }
+
         await ringAndWait(cancellationToken).ConfigureAwait(false);
 
         _eventLog.Record(QueryEvent, new
@@ -165,8 +202,10 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
 
         // Awaited to the terminal outcome so the window opens after the question, not under
         // it. Still valid only in the cruise: a descent that began in the queue drops it.
+        // No shelf life (rc.22, EE): the chime rang, so the question is not thrown away
+        // for its age - a line that started between the chime and the question is waited for.
         var said = await _arbiter.EnqueueAsync(new SpeechRequest(
-            options.CruiseQueryText, SpeechPriority.Normal, Ttl: TimeSpan.FromSeconds(45),
+            options.CruiseQueryText, SpeechPriority.Normal, Ttl: null,
             IsStillValid: () => _flight.CurrentPhase == FlightPhase.Cruise,
             Tag: Tag, Role: SpeechRole.Purser), cancellationToken).ConfigureAwait(false);
 
@@ -210,6 +249,11 @@ public sealed class CabinCruiseQueryDialogue : ICabinLateAnswer
         return new CruiseQueryResult(
             kind == CruiseReplyKind.Silence ? CruiseQueryOutcome.NoReply : CruiseQueryOutcome.Replied, heard, kind);
     }
+
+    /// <summary>Nothing is spoken and nothing waits to be spoken. With no status store (a
+    /// test, a build with no speech) the queue counts as quiet.</summary>
+    private bool SpeechIsQuiet()
+        => _speech?.Snapshot() is not { } status || (string.IsNullOrEmpty(status.NowPlaying) && status.QueueDepth == 0);
 
     /// <inheritdoc />
     /// <remarks>Only what the reply parser reads as an arrival time or the ride ("Arrival.",

@@ -804,6 +804,50 @@ public sealed class UtteranceRouterTests
         Assert.Empty(_unmatched.Snapshot().Recent);
     }
 
+    // ---- rc.22, EE: "Thank you. That is interesting." after an answer got "Didn't catch that." ----
+
+    [Fact]
+    public void ThanksWithAComment_RightAfterTheFoActed_GetsTheCourtesyReply()
+    {
+        var lever = new ScriptedFeature("gear up");
+        using var router = CreateRouter(null, new SpeechOptions { AnswerCourtesies = true }, lever);
+
+        _window.Hear("gear up");
+        _window.Hear("Thank you. That is interesting.");
+
+        Assert.Equal(["gear up"], lever.Handled);
+        Assert.Single(_arbiter.Requests, r => r.Tag == "courtesy");
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag is "reject" or "clarifier");
+        Assert.Empty(_unmatched.Snapshot().Recent);
+    }
+
+    [Fact]
+    public void ThanksWithAComment_WithTheSwitchOff_IsTakenSilently()
+    {
+        var lever = new ScriptedFeature("gear up");
+        using var router = CreateRouter(lever);
+
+        _window.Hear("gear up");
+        _window.Hear("Thank you. That is interesting.");
+
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag is "reject" or "clarifier" or "courtesy");
+        Assert.Empty(_unmatched.Snapshot().Recent);
+    }
+
+    [Fact]
+    public void ThanksAndACommand_StillRoutesTheCommand()
+    {
+        var gearUp = new ScriptedFeature("gear up");
+        var gearDown = new ScriptedFeature("gear down");
+        using var router = CreateRouter(null, new SpeechOptions { AnswerCourtesies = true }, gearUp, gearDown);
+
+        _window.Hear("gear up");
+        _window.Hear("Thanks, gear down.");
+
+        Assert.Equal(["gear down"], gearDown.Handled);
+        Assert.DoesNotContain(_arbiter.Requests, r => r.Tag == "courtesy");
+    }
+
     // ---- commit BL, 2026-12-19: courtesy words and a doubtful filler are taken silently ----
 
     [Theory]

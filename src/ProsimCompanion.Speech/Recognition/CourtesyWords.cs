@@ -85,7 +85,78 @@ public static class CourtesyWords
         }
 
         return text is "thanks very much" or "thanks a lot" or "many thanks" or "thank you captain"
-            or "thanks captain" or "thank you first officer" or "cheers mate" or "thanks mate";
+            or "thanks captain" or "thank you first officer" or "cheers mate" or "thanks mate"
+            || IsCourtesyWithComment(text);
+    }
+
+    // The thanks at the start of a courtesy that has a comment after it. Longest first.
+    private static readonly string[] ThanksFirst =
+    [
+        "thank you very much", "thanks very much", "thanks a lot", "many thanks", "thank you", "thanks", "cheers",
+    ];
+
+    // What a pilot says after the thanks about an answer of the First Officer. A closed list,
+    // in CommandMatcher.Normalize form ("that's" is "that s"): any other word after the
+    // thanks is not a courtesy, so "thanks, gear down" is still a command.
+    private static readonly HashSet<string> Comments = new(StringComparer.Ordinal)
+    {
+        "interesting", "very interesting", "that is interesting", "that s interesting", "thats interesting",
+        "that is very interesting", "that s very interesting", "that was interesting",
+        "good to know", "that is good to know", "that s good to know",
+        "that is helpful", "that s helpful", "very helpful", "that helps",
+        "great", "that is great", "that s great", "nice", "very nice", "that is nice", "that s nice",
+        "good", "very good", "that is good", "that s good", "perfect", "lovely",
+        "i did not know that", "i didn t know that", "appreciated", "much appreciated",
+        "i appreciate it", "i appreciate that",
+    };
+
+    /// <summary>The words after a thanks at the start ("thanks gear down" gives "gear down"):
+    /// a thanks for the last answer in front of the next command is not part of the command
+    /// (rc.22, EE). Null when the text does not start with a thanks or has nothing after it.
+    /// The caller tries this text after the whole one, so a phrase that starts with a thanks
+    /// ("thanks for the briefing any questions") is still itself.</summary>
+    public static string? AfterLeadingThanks(string normalized)
+    {
+        ArgumentNullException.ThrowIfNull(normalized);
+        var text = normalized.Trim();
+        foreach (var thanks in ThanksFirst)
+        {
+            if (StartsWithWord(text, thanks))
+            {
+                var rest = text[thanks.Length..].TrimStart();
+                return rest.Length == 0 ? null : rest;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>"Thank you. That is interesting." (flight of 2026-12-22: it got "Didn't catch
+    /// that."): the thanks, an optional "captain" / "mate", and one comment of the closed
+    /// list. Nothing else may be in the text.</summary>
+    private static bool IsCourtesyWithComment(string text)
+    {
+        foreach (var thanks in ThanksFirst)
+        {
+            if (!StartsWithWord(text, thanks) || text.Length == thanks.Length)
+            {
+                continue;
+            }
+
+            var rest = text[thanks.Length..].TrimStart();
+            foreach (var address in new[] { "captain", "mate", "first officer" })
+            {
+                if (StartsWithWord(rest, address) && rest.Length > address.Length)
+                {
+                    rest = rest[address.Length..].TrimStart();
+                    break;
+                }
+            }
+
+            return Comments.Contains(rest);
+        }
+
+        return false;
     }
 
     private static bool StartsWithWord(string text, string word)

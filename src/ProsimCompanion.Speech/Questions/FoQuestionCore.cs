@@ -444,7 +444,16 @@ public static class FoQuestionCore
     /// <param name="Name">The atlas name, as the Captain says it.</param>
     /// <param name="Title">The encyclopaedia title to ask for.</param>
     /// <param name="CountryName">The country of a town (for the disambiguation), else null.</param>
-    public sealed record ChatPlace(string Name, string Title, string? CountryName);
+    /// <param name="Kind">How specific the place is; a town is before an area, an area before a country.</param>
+    public sealed record ChatPlace(string Name, string Title, string? CountryName, ChatPlaceKind Kind = ChatPlaceKind.Town);
+
+    /// <summary>The kinds of place of the atlas, the most specific first.</summary>
+    public enum ChatPlaceKind
+    {
+        Town = 0,
+        Area = 1,
+        Country = 2,
+    }
 
     /// <summary>The names the atlas has at one point of the flight: the big city, the nearest
     /// town, the region, the sea and the country. Pure.</summary>
@@ -465,14 +474,14 @@ public static class FoQuestionCore
         {
             if (area?.Name is { Length: > 0 } name)
             {
-                places.Add(new ChatPlace(name.Trim(), name.Trim(), null));
+                places.Add(new ChatPlace(name.Trim(), name.Trim(), null, ChatPlaceKind.Area));
             }
         }
 
         if (!string.IsNullOrEmpty(country))
         {
             // The same title the region facts ask for ("Georgia (country)").
-            places.Add(new ChatPlace(country, Immersion.RegionFactCore.SourceTitle(fix) ?? country, null));
+            places.Add(new ChatPlace(country, Immersion.RegionFactCore.SourceTitle(fix) ?? country, null, ChatPlaceKind.Country));
         }
 
         return places;
@@ -482,8 +491,12 @@ public static class FoQuestionCore
     internal const int ChatPlaceMinLength = 4;
 
     /// <summary>The place the question names: a name of the list as whole words in the
-    /// question, the longest one when there are more ("New Testville" before "Testville"),
-    /// the first of the list on a tie. Null = the question names none: ordinary small talk. Pure.</summary>
+    /// question. When the question names more than one ("Oslo in Norway", flight of
+    /// 2026-12-22: the answer was about Norway), the most specific wins - a town before a
+    /// region or a sea, those before the country. A name that is part of a longer name of the
+    /// question does not count ("Testville" in "New Testville", "Test" in "Test Hills").
+    /// Of two of the same kind the longest wins, the first of the list on a tie.
+    /// Null = the question names none: ordinary small talk. Pure.</summary>
     public static ChatPlace? NamedChatPlace(string question, IEnumerable<ChatPlace> places)
     {
         ArgumentNullException.ThrowIfNull(places);
@@ -493,13 +506,28 @@ public static class FoQuestionCore
         }
 
         var text = " " + CommandMatcher.Normalize(question) + " ";
-        ChatPlace? best = null;
-        var bestLength = 0;
+        var named = new List<(ChatPlace Place, string Name)>();
         foreach (var place in places)
         {
             var name = CommandMatcher.Normalize(place.Name);
-            if (name.Length >= ChatPlaceMinLength && name.Length > bestLength
-                && text.Contains(" " + name + " ", StringComparison.Ordinal))
+            if (name.Length >= ChatPlaceMinLength && text.Contains(" " + name + " ", StringComparison.Ordinal))
+            {
+                named.Add((place, name));
+            }
+        }
+
+        ChatPlace? best = null;
+        var bestLength = 0;
+        foreach (var (place, name) in named)
+        {
+            var partOfALongerName = named.Any(other => other.Name.Length > name.Length
+                && (" " + other.Name + " ").Contains(" " + name + " ", StringComparison.Ordinal));
+            if (partOfALongerName)
+            {
+                continue;
+            }
+
+            if (best is null || place.Kind < best.Kind || (place.Kind == best.Kind && name.Length > bestLength))
             {
                 best = place;
                 bestLength = name.Length;

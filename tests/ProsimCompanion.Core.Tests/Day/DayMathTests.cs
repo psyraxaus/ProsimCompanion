@@ -62,6 +62,8 @@ public sealed class DayMathTests
     [InlineData(10, 10)]   // behind schedule
     [InlineData(-8, -8)]   // ahead of schedule
     [InlineData(0, 0)]     // on the dot
+    [InlineData(24 * 60 - 9, -9)] // rc.22, EE: the plan has the date of the day before
+    [InlineData(24 * 60 + 25, 25)]
     public void DelayMinutes_ComparesLastScheduledLeg(int actualOffsetMin, int expected)
     {
         var day = Day();

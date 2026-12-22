@@ -172,6 +172,9 @@ public sealed class MovementMessageService : Core.Hosting.IStartupModule, IDispo
         var ofp = _ofp.Current;
         var delay = MovementMessageComposer.DelayMinutes(ofp?.ScheduledOutUtc, outUtc);
         var onTime = MovementMessageComposer.OnTime(delay, options.DelayToleranceMinutes);
+        // The flight plan can have another date than the simulator (2026-12-22: the day
+        // before): the delay is against the scheduled time on the day of the OUT stamp.
+        var shiftDays = ofp?.ScheduledOutUtc is { } planned ? MovementMessageComposer.OnTheDayOf(planned, outUtc).ShiftDays : 0;
         _eventLog.Record("flight.punctuality", new
         {
             outUtc,
@@ -179,11 +182,12 @@ public sealed class MovementMessageService : Core.Hosting.IStartupModule, IDispo
             delayMinutes = delay,
             toleranceMinutes = options.DelayToleranceMinutes,
             onTime,
+            scheduleShiftDays = shiftDays,
         });
         if (delay is { } late)
         {
-            _logger.LogInformation("Off blocks {Out:HH:mm}Z against STD {Std:HH:mm}Z: {Delay} min, {Verdict}",
-                outUtc, ofp!.ScheduledOutUtc, late, onTime == true ? "on time" : "late");
+            _logger.LogInformation("Off blocks {Out:HH:mm}Z against STD {Std:HH:mm}Z: {Delay} min, {Verdict} (schedule moved {ShiftDays} day(s) to the day of the OUT time)",
+                outUtc, ofp!.ScheduledOutUtc, late, onTime == true ? "on time" : "late", shiftDays);
         }
 
         if (!options.DelayCodes || onTime != false || delay is not { } minutes || _questionAsked)

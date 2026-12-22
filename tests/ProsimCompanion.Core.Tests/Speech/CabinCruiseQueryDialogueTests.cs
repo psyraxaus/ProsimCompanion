@@ -257,4 +257,95 @@ public sealed class CabinCruiseQueryDialogueTests
         Assert.False(dialogue.TryTakeLateAnswer("Smooth ahead."));
         Assert.Empty(_arbiter.Requests);
     }
+
+    // ---- rc.22, EE (finding E11 of the flight of 2026-12-22): the chime rang at 00:58:20Z,
+    // the question waited behind a briefing and expired at 00:59:46Z - a chime with no call ----
+
+    private readonly ProsimCompanion.Core.State.SpeechStatusStore _speech = new();
+
+    private CabinCruiseQueryDialogue DialogueWithSpeech(TimeSpan quietWait)
+    {
+        var monitor = new Mock<IOptionsMonitor<CabinOptions>>();
+        monitor.SetupGet(m => m.CurrentValue).Returns(() => _options);
+        _log = SpeechTestSupport.TempEventLog();
+        return new CabinCruiseQueryDialogue(
+            _mic.Object, _arbiter, monitor.Object, _phases, _log,
+            NullLogger<CabinCruiseQueryDialogue>.Instance, time: _time, speech: _speech)
+        {
+            QuietWait = quietWait,
+        };
+    }
+
+    private async Task<List<System.Text.Json.JsonElement>> Events()
+    {
+        await _log!.DisposeAsync();
+        return [.. File.ReadAllLines(_log.Path).Select(l => System.Text.Json.JsonDocument.Parse(l).RootElement)];
+    }
+
+    [Theory]
+    [InlineData("Arrival briefing, part 3.", 0)] // a line is spoken
+    [InlineData(null, 2)]                         // lines wait in the queue
+    public async Task WhileSpeechIsBusy_ThereIsNoChime_NoQuestion_AndTheCallerTriesAgain(string? nowPlaying, int queueDepth)
+    {
+        _speech.Update(s => s with { NowPlaying = nowPlaying, QueueDepth = queueDepth });
+        var dialogue = DialogueWithSpeech(TimeSpan.FromMilliseconds(300));
+
+        var result = await dialogue.RunAsync(Ring, CancellationToken.None);
+
+        Assert.Equal(CruiseQueryOutcome.MicBusy, result.Outcome); // the service opens the query again
+        Assert.Equal(0, _rings);
+        Assert.Empty(_arbiter.Requests);
+        var events = await Events();
+        var deferred = Assert.Single(events, e => e.GetProperty("type").GetString() == CabinCruiseQueryDialogue.DeferredEvent);
+        Assert.Equal("speech-busy", deferred.GetProperty("payload").GetProperty("reason").GetString());
+        Assert.DoesNotContain(events, e => e.GetProperty("type").GetString() == CabinCruiseQueryDialogue.QueryEvent);
+    }
+
+    [Fact]
+    public async Task TheChimeWaits_UntilTheRunningLineEnds_ThenTheQuestionFollows()
+    {
+        Hears("on time");
+        _speech.Update(s => s with { NowPlaying = "Arrival briefing, part 3." });
+        var dialogue = DialogueWithSpeech(TimeSpan.FromSeconds(20));
+
+        var run = dialogue.RunAsync(Ring, CancellationToken.None);
+        await Task.Delay(400);
+        Assert.Equal(0, _rings); // not into the briefing
+        Assert.Empty(_arbiter.Requests);
+
+        _speech.Update(s => s with { NowPlaying = null });
+        var result = await run.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(CruiseQueryOutcome.Replied, result.Outcome);
+        Assert.Equal(1, _rings);
+        Assert.Equal(_options.CruiseQueryText, _arbiter.Requests[0].Text);
+    }
+
+    [Fact]
+    public async Task WithQuietSpeech_TheCallIsAsBefore()
+    {
+        Hears("on time");
+        var dialogue = DialogueWithSpeech(TimeSpan.FromSeconds(20));
+
+        var result = await dialogue.RunAsync(Ring, CancellationToken.None);
+
+        Assert.Equal(CruiseQueryOutcome.Replied, result.Outcome);
+        Assert.Equal(1, _rings);
+    }
+
+    [Fact]
+    public async Task TheQuestionAfterTheChime_HasNoShelfLife_SoAChimeAndAnExpiredQuestionNeverComeTogether()
+    {
+        Hears("on time");
+        var dialogue = DialogueWithSpeech(TimeSpan.FromSeconds(20));
+
+        await dialogue.RunAsync(Ring, CancellationToken.None);
+
+        // The arbiter expires a line only by its Ttl: with none, the question of a chime that
+        // rang can not end as "Expired". The descent still drops it (IsStillValid).
+        var question = _arbiter.Requests[0];
+        Assert.Equal(CabinCruiseQueryDialogue.Tag, question.Tag);
+        Assert.Null(question.Ttl);
+        Assert.NotNull(question.IsStillValid);
+    }
 }

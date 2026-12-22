@@ -8328,6 +8328,80 @@
         "Fault pattern of 2026-12-21 23:41:42Z: sim-pause-ended detail 'respawn — moved 0 m (within 50 m), fuel changed 84 kg (beyond 50 kg)' with Refueling Active."
       ],
       "notes": "Commit ED (rc.22; finding E8 of the rc.21 flight EFHK 2026-12-21; unverified live). FlightStateEngine.TryResolvePause gives IsSameFlight a PauseFuelContext: a GSX refuelling is active or ended at most 60 s before the pause (GroundOpsSignals RefuelServiceActive / RefuelCompleted; a FlightCycleReset ends one that never reported its end), the fuel rate of the live samples of the 30 s before the pause (5 s of history at least), and the time since the last live sample. A fuel change beyond flightState.pauseSameFuelKg does not count when the position was compared and is within the limit and the refuelling is known, or the change lies between 0 and rate x time, each end wider by the limit. With no position on a side the fuel counts as before. No new setting, no new event, no field renamed: the text of detail has a new form. Replay: Flight/Recordings/efhk-refuel-pause-2026-12-21-1.0.0-rc21.jsonl (the slice 23:39-23:44Z of the session: flight-sample, phase-changed, gsx-service, sim-paused, sim-pause-ended) replays to Unknown -> Preflight -> Departure with no session-ended; with the fix taken out the test fails. FlightReplay changed for it: gsx-service Refueling is fed to the ground-ops hub, a sim-pause-ended with 'respawn' is a return to the flight, and the tick of a return takes the first sample recorded after it (before, the sample held from before the pause, which hid the fuel change). Limits: a refuelling with no GSX report that starts in the pause (no rate before it) is still a respawn; a respawn at the same stand in a refuelling with fuel inside the expected range is taken as a pause."
+    },
+    {
+      "id": "punctuality-plan-of-another-day-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'flight.punctuality' with |delayMinutes| > 720.",
+        "For a 'flight.punctuality' whose outUtc and scheduledOutUtc are more than 12 h apart: scheduleShiftDays is not 0, and delayMinutes is outUtc minus (scheduledOutUtc + scheduleShiftDays days), in minutes.",
+        "For one with the two times at most 12 h apart: scheduleShiftDays 0 and delayMinutes as before.",
+        "No 'flight.delayCode' question after a 'flight.punctuality' with onTime true."
+      ],
+      "notes": "Commit EE (rc.22; finding E9 of the rc.21 flight of 2026-12-22: out 05:10:43Z on the 22nd, scheduledOutUtc 05:20Z on the 21st, delayMinutes 1431; unverified live). MovementMessageComposer.OnTheDayOf moves a schedule that is more than 12 h (SameDayLimit) from the actual time by whole days; DelayMinutes, MovementMessageService.JudgeDeparture, DayMath.DelayMinutes and the fallback of DebriefFactExtractor use it. The extractor does not use a recorded delayMinutes beyond 720. Tests: FlightFindingsEeRc22Tests, MovementMessageTests, DayMathTests. Limit: a real delay of more than 12 h is shown as the delay against the nearest day."
+    },
+    {
+      "id": "chat-question-most-specific-place-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "watch",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "For each 'fo.answer' with mode 'chat' and a 'place': when the question has the name of a town and the name of its country or region, 'place' is the town.",
+        "Fault pattern of 2026-12-22 00:40:23Z: question 'What can you tell me about Oslo in Norway, please?' with place 'Norway' and outcome 'unverified'."
+      ],
+      "notes": "Commit EE (rc.22; finding E10: fo.answer {place:'Norway', outcome:'unverified'} for 'What can you tell me about Oslo in Norway, please?' at 2026-12-22 00:40:23Z; unverified live). FoQuestionCore.NamedChatPlace: ChatPlace has a Kind (Town, Area, Country), the most specific named place wins, a name inside a longer named name does not count. Tests: FlightFindingsEeRc22Tests."
+    },
+    {
+      "id": "cabin-chime-without-question-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'speech.expired' with tag 'cabin.cruise-query' after a 'cabin.calling' {report:'cabin.cruise-query'}.",
+        "Each 'cabin.calling' {report:'cabin.cruise-query'} has a 'speech.spoken' (or 'speech.dropped' on a descent) with tag 'cabin.cruise-query' after it, and no 'speech.dequeued' of another tag was open at the time of the 'cabin.calling'.",
+        "A 'cabin.cruise-query-deferred' {reason:'speech-busy', waitedSeconds, phase} has no 'cabin.calling' and no 'audio.chime' of the cabin call in the 30 s before it; a later 'cabin.calling' {report:'cabin.cruise-query'} in the cruise follows."
+      ],
+      "notes": "Commit EE (rc.22; finding E11: cabin.calling at 2026-12-22 00:58:20Z, speech.expired of tag cabin.cruise-query at 00:59:46Z; unverified live). CabinCruiseQueryDialogue waits for SpeechStatusStore NowPlaying empty and QueueDepth 0 (QuietWait 30 s) before the chime; else it records cabin.cruise-query-deferred {reason:'speech-busy', waitedSeconds, phase}, returns MicBusy and CabinCrewService opens the query again. The question after the chime has no Ttl (IsStillValid: the cruise). Tests: CabinCruiseQueryDialogueTests. Limit: the secure / ready / boarding reports are as before (their line has no Ttl or 30 s, they did not fail on the flight)."
+    },
+    {
+      "id": "engine-start-calls-are-replies-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'speech.atc-wait' with a tag that starts with 'engineStart.' and lineKind 'ownInitiative'.",
+        "Each 'speech.atc-wait' of an 'engineStart.*' tag has lineKind 'reply' and a waitedMs inside the limit of a reply."
+      ],
+      "notes": "Commit EE (rc.22; flight of 2026-12-22 00:13:37Z: speech.atc-wait {tag:'engineStart.avail', lineKind:'ownInitiative', waitedMs:2709}; unverified live). SpeechLineKinds.ReplyPrefixes has 'engineStart.'. Test: FlightFindingsEeRc22Tests.AnEngineStartCall_IsAReply_ForTheRuleWaitForAtc."
+    },
+    {
+      "id": "thanks-with-comment-is-courtesy-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session"
+      ],
+      "checks": [
+        "assert-absent: a 'voice.unmatched' whose normalized text starts with 'thank you' / 'thanks' / 'cheers' and has only a short comment after it ('that is interesting', 'good to know', 'that helps'), in the 20 s after an 'fo.answer' or another line of the First Officer.",
+        "With speech.answerCourtesies on: a 'speech.enqueued' with tag 'courtesy' follows such words. With it off: no 'speech.enqueued' with tag 'reject' follows.",
+        "A thanks in front of a command ('Thanks, gear down.') is routed as the command: no tag 'courtesy' for it."
+      ],
+      "notes": "Commit EE (rc.22; flight of 2026-12-22 00:41:05Z: voice.unmatched {normalized:'thank you that is interesting', reason:'reject'} 6 s after an fo.answer; unverified live). CourtesyWords.IsOnlyCourtesy takes a thanks + optional 'captain' + one comment of a closed list; the router's TryAnswerCourtesy answers it (speech.answerCourtesies on, 20 s window) or takes it silently. UtteranceInterpreter tries the words after a leading thanks as a last candidate (CourtesyWords.AfterLeadingThanks). Tests: FlightFindingsEeRc22Tests, UtteranceRouterTests."
     }
   ]
 }

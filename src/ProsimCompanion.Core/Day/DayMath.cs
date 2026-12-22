@@ -64,7 +64,9 @@ public static class DayMath
             return null;
         }
 
-        return (int)Math.Round((actual - scheduled).TotalMinutes);
+        // The schedule on the day of the actual time: a flight plan of another date than the
+        // simulator's is not a delay of a day (rc.22, EE).
+        return (int)Math.Round((actual - Aircraft.Acars.MovementMessageComposer.OnTheDayOf(scheduled, actual).Scheduled).TotalMinutes);
     }
 
     /// <summary>Builds the derived view for the given moment.</summary>

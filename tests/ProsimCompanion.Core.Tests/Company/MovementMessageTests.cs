@@ -192,6 +192,45 @@ public sealed class MovementMessageTests : IDisposable
         Assert.Empty(h.Sent);
     }
 
+    // ---- rc.22, EE (finding E9 of the flight of 2026-12-22): the flight plan had the date of
+    // the day before the date of the simulator - "1431 minutes late" ----
+
+    [Fact]
+    public async Task OffBlocksNineMinutesEarly_OnTheDayAfterThePlan_IsOnTime_NoDelayCodeQuestion()
+    {
+        var h = Harness(delayCodes: true);
+        await h.Service.OnTimesAsync(new FlightTimesSnapshot(Std.AddDays(1).AddMinutes(-9), null, null, null));
+
+        Assert.False(h.Delay.Snapshot().Asking.QuestionStands);
+    }
+
+    [Fact]
+    public async Task ARealDelay_OnTheDayAfterThePlan_IsStillAsked()
+    {
+        var h = Harness(delayCodes: true);
+        await h.Service.OnTimesAsync(new FlightTimesSnapshot(Std.AddDays(1).AddMinutes(22), null, null, null));
+
+        var snapshot = h.Delay.Snapshot();
+        Assert.True(snapshot.Asking.QuestionStands);
+        Assert.Equal(22, snapshot.DelayMinutes);
+    }
+
+    [Fact]
+    public void Extractor_DoesNotUseARecordedDelayOfADay_OfASessionOfBeforeTheFix()
+    {
+        var path = new SessionLogBuilder()
+            .At("09:30:00").Event("ofp.loaded", new { origin = "EGLL", destination = "LIRF", scheduledOutUtc = "2026-10-02T10:00:00+00:00", scheduledInUtc = "2026-10-02T12:35:00+00:00" })
+            .At("09:51:00").Event("flight.punctuality", new { delayMinutes = 1431, toleranceMinutes = 15, onTime = false })
+            .At("12:10:00").Phase("TaxiIn", "Shutdown")
+            .Write(_dir);
+
+        var facts = new DebriefFactExtractor(NullLogger<DebriefFactExtractor>.Instance).Extract(path);
+
+        // No delay of a day in the debrief: none at all, or the one against the plan on the day.
+        Assert.True(facts.DelayMinutes is null || Math.Abs(facts.DelayMinutes.Value) <= 720, $"delay {facts.DelayMinutes}");
+        Assert.NotEqual(false, facts.OnTime);
+    }
+
     // ---- extractor, logbook, cell ----
 
     [Fact]

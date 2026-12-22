@@ -50,7 +50,7 @@ public static class SpeechLineKinds
 
     /// <summary>Tag prefixes of replies: the lines of a running checklist
     /// (<c>checklist.cancelled</c>, <c>checklist.fuel-figure</c>).</summary>
-    public static readonly IReadOnlyList<string> ReplyPrefixes = ["checklist."];
+    public static readonly IReadOnlyList<string> ReplyPrefixes = ["checklist.", "engineStart."];
 
     /// <summary>Tags that start with a reply prefix and are not replies: the notice of a
     /// checklist file that cannot be read is the First Officer's own.</summary>

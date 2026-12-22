@@ -343,6 +343,15 @@ public sealed class DebriefFactExtractor : IDebriefFactExtractor
                         case "flight.punctuality":
                         {
                             // Issue #185: the movement service's verdict at the OUT edge.
+                            // A record of before rc.22 can have a delay of a day (the flight
+                            // plan had another date than the simulator: 1431 minutes on
+                            // 2026-12-22). That is no delay to speak of: the record is not used.
+                            if (Num(payload, "delayMinutes") is { } recorded
+                                && Math.Abs(recorded) > Aircraft.Acars.MovementMessageComposer.SameDayLimit.TotalMinutes)
+                            {
+                                break;
+                            }
+
                             delayMinutes = Num(payload, "delayMinutes") is { } judged ? (int)Math.Round(judged) : delayMinutes;
                             onTime = payload.TryGetProperty("onTime", out var onTimeValue)
                                 && onTimeValue.ValueKind is JsonValueKind.True or JsonValueKind.False

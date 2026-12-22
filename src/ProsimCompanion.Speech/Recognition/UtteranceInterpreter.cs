@@ -91,6 +91,12 @@ public sealed class UtteranceInterpreter
         // the unstripped form stays first so a hail ("ground from cockpit") is still itself.
         var addressed = AddressWords.Strip(normalized);
         string[] candidates = string.Equals(addressed, normalized, StringComparison.Ordinal) ? [normalized] : [normalized, addressed];
+        // "Thanks, gear down." is also tried as "gear down" (rc.22, EE), last. Not for words
+        // that are a courtesy and no more ("Thank you, Captain.", "Thanks, that is interesting.").
+        if (!CourtesyWords.IsOnlyCourtesy(normalizedEarly) && CourtesyWords.AfterLeadingThanks(normalized) is { } afterThanks)
+        {
+            candidates = [.. candidates, afterThanks];
+        }
 
         // Exact match accepts the spoken-digit form too ("flaps 1" == "flaps one", #119):
         // whisper chooses the written form freely and the pilot said the same thing.

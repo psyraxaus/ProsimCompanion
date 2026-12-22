@@ -88,8 +88,35 @@ public static class MovementMessageComposer
             : "Movement message not sent — ACARS unavailable.";
 
     /// <summary>The delay the OUT stamp carries against the schedule, minutes (positive = late); null without a schedule.</summary>
+    /// <remarks>The schedule is taken on the day of the actual time (<see cref="OnTheDayOf"/>).</remarks>
     public static int? DelayMinutes(DateTimeOffset? scheduledOutUtc, DateTimeOffset? actualOutUtc)
-        => scheduledOutUtc is { } std && actualOutUtc is { } actual ? (int)Math.Round((actual - std).TotalMinutes) : null;
+        => scheduledOutUtc is { } std && actualOutUtc is { } actual
+            ? (int)Math.Round((actual - OnTheDayOf(std, actual).Scheduled).TotalMinutes)
+            : null;
+
+    /// <summary>A schedule and an actual time more than this apart are not of the same day.</summary>
+    public static readonly TimeSpan SameDayLimit = TimeSpan.FromHours(12);
+
+    /// <summary>
+    /// The scheduled time on the day of the actual time (rc.22, EE; finding E9 of the flight
+    /// of 2026-12-22: the flight plan had the date of the day before the date of the
+    /// simulator, off blocks 05:10 against 05:20 was "1431 minutes late"). A flight plan made
+    /// on another day than the one the simulator has is the normal case, and a real delay of
+    /// more than 12 hours is not: beyond <see cref="SameDayLimit"/> the schedule is moved by
+    /// whole days to the time nearest to the actual one. Pure.
+    /// </summary>
+    /// <returns>The schedule to compare with, and the days it was moved (0 = none).</returns>
+    public static (DateTimeOffset Scheduled, int ShiftDays) OnTheDayOf(DateTimeOffset scheduledUtc, DateTimeOffset actualUtc)
+    {
+        var apart = actualUtc - scheduledUtc;
+        if (apart.Duration() <= SameDayLimit)
+        {
+            return (scheduledUtc, 0);
+        }
+
+        var days = (int)Math.Round(apart.TotalDays, MidpointRounding.AwayFromZero);
+        return (scheduledUtc.AddDays(days), days);
+    }
 
     /// <summary>On time = off blocks no later than the schedule plus the tolerance (the industry
     /// OTP rule, 15 minutes by default). Null without a schedule.</summary>
