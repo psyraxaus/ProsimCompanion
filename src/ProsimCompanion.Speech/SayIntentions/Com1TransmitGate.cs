@@ -43,6 +43,13 @@ public sealed class Com1TransmitGate : IDisposable
     /// holder that will not come back.</summary>
     internal TimeSpan MaxWait { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>The wait for the gate with its time limit: true = entered, false = the time
+    /// ran out. The app waits on the real clock. A test gives its own, so that "the time ran
+    /// out" is a signal of the test and not real time (rc.22, EG: a test with 300 ms and
+    /// 150 ms of real time failed 1 time in about 25 runs of the whole project).</summary>
+    internal Func<SemaphoreSlim, TimeSpan, CancellationToken, Task<bool>> TimedWait { get; init; }
+        = static (one, longest, cancellationToken) => one.WaitAsync(longest, cancellationToken);
+
     /// <summary>What holds the gate now ("" = free). For the log line and the tests.</summary>
     internal string Holder
     {
@@ -75,7 +82,7 @@ public sealed class Com1TransmitGate : IDisposable
                 seen = _generation;
             }
 
-            entered = await _one.WaitAsync(MaxWait, cancellationToken).ConfigureAwait(false);
+            entered = await TimedWait(_one, MaxWait, cancellationToken).ConfigureAwait(false);
             lock (_sync)
             {
                 // Not entered, and the holder changed while this caller waited (another one

@@ -178,28 +178,194 @@ public sealed class Com1TransmitGateRc21Tests
         (await third.WaitAsync(TimeSpan.FromSeconds(5))).Dispose();
     }
 
+    /// <summary>The waits of a gate, with "the time ran out" as a signal of the test (rc.22,
+    /// EG). No real time: the test says when a wait is at its limit.</summary>
+    private sealed class SignalledWaits
+    {
+        private readonly List<CancellationTokenSource> _open = [];
+        private readonly SemaphoreSlim _started = new(0);
+
+        public async Task<bool> WaitAsync(SemaphoreSlim one, TimeSpan longest, CancellationToken cancellationToken)
+        {
+            var limit = new CancellationTokenSource();
+            using var either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, cancellationToken);
+            lock (_open)
+            {
+                _open.Add(limit);
+            }
+
+            _started.Release();
+            try
+            {
+                await one.WaitAsync(either.Token).ConfigureAwait(false);
+                return true;
+            }
+            catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                return false; // the time of this wait ran out
+            }
+            finally
+            {
+                lock (_open)
+                {
+                    _open.Remove(limit);
+                }
+            }
+        }
+
+        /// <summary>This many waits started (a wait that enters at once counts too).</summary>
+        public async Task StartedAsync(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                Assert.True(await _started.WaitAsync(TimeSpan.FromSeconds(30)), "a wait for the gate did not start");
+            }
+        }
+
+        /// <summary>The time runs out for each wait that is open now, and only for those: a
+        /// wait that starts after this call has its own time.</summary>
+        /// <param name="atTheSameTime">Each wait gets its signal from its own thread.</param>
+        public void TimeRunsOut(bool atTheSameTime = false)
+        {
+            CancellationTokenSource[] open;
+            lock (_open)
+            {
+                open = [.. _open];
+            }
+
+            if (atTheSameTime)
+            {
+                Parallel.ForEach(open, new ParallelOptions { MaxDegreeOfParallelism = open.Length }, limit => limit.Cancel());
+                return;
+            }
+
+            foreach (var limit in open)
+            {
+                limit.Cancel();
+            }
+        }
+
+        public int Open
+        {
+            get
+            {
+                lock (_open)
+                {
+                    return _open.Count;
+                }
+            }
+        }
+    }
+
+    /// <summary>rc.22, EG: the test of rc.21 with real time (MaxWait 300 ms, a transmission of
+    /// 150 ms) failed 1 time in about 25 runs of the whole project: on a busy machine the
+    /// first transmission was inside for more than 300 ms, so the second took the gate from
+    /// it - which is the rule of the gate, not a fault. Here the time is a signal.</summary>
     [Fact]
     public async Task TwoThatWaitForAStuckHolder_AreStillOneAfterTheOther()
     {
-        using var gate = new Com1TransmitGate { MaxWait = TimeSpan.FromMilliseconds(300) };
-        _ = await gate.EnterAsync("read-back");                            // never disposed
-        var inside = 0;
-        var most = 0;
+        var waits = new SignalledWaits();
+        using var gate = new Com1TransmitGate { TimedWait = waits.WaitAsync };
+        var stuck = await gate.EnterAsync("read-back");                    // never disposed in time
+        await waits.StartedAsync(1);
 
-        async Task Transmission()
-        {
-            InterlockedMax(ref most, Interlocked.Increment(ref inside));
-            await Task.Delay(150);
-            Interlocked.Decrement(ref inside);
-        }
+        var request = gate.EnterAsync("request");
+        var checkIn = gate.EnterAsync("check-in");
+        await waits.StartedAsync(2);
+        Assert.False(request.IsCompleted || checkIn.IsCompleted);
+        Assert.Equal("read-back", gate.Holder);
 
-        await Task.WhenAll(
-            gate.RunAsync("request", Transmission),
-            gate.RunAsync("check-in", Transmission)).WaitAsync(TimeSpan.FromSeconds(5));
+        waits.TimeRunsOut();                                               // for the two at the same moment
 
-        Assert.Equal(1, most);
+        // One takes the gate. The other sees a new holder and waits again: it is not inside.
+        var first = await Task.WhenAny(request, checkIn).WaitAsync(TimeSpan.FromSeconds(30));
+        var second = first == request ? checkIn : request;
+        await waits.StartedAsync(1);                                       // the new wait of the other one
+        Assert.False(second.IsCompleted);
+        Assert.Equal(1, waits.Open);
+        Assert.Equal(first == request ? "request" : "check-in", gate.Holder);
+
+        // The stuck holder comes back late: its lease is void, the second stays outside.
+        stuck.Dispose();
+        Assert.False(second.IsCompleted);
+        Assert.Equal(first == request ? "request" : "check-in", gate.Holder);
+
+        // The first ends: now the second is inside, with no time-out.
+        (await first).Dispose();
+        using var lease = await second.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(second == request ? "request" : "check-in", gate.Holder);
+        Assert.Equal(0, waits.Open);
     }
 
+    /// <summary>Many wait for a stuck holder and the time runs out for all of them at one
+    /// moment, 200 rounds: in each round one is inside and each other one waits again.</summary>
+    [Fact]
+    public async Task ManyThatWaitForAStuckHolder_OnlyOneTakesTheGate_EachRound()
+    {
+        const int waiters = 8;
+        for (var round = 0; round < 200; round++)
+        {
+            var waits = new SignalledWaits();
+            using var gate = new Com1TransmitGate { TimedWait = waits.WaitAsync };
+            _ = await gate.EnterAsync("read-back");                        // stuck
+            await waits.StartedAsync(1);
+            var all = Enumerable.Range(0, waiters).Select(i => Task.Run(() => gate.EnterAsync("request-" + i))).ToList();
+            await waits.StartedAsync(waiters);
+
+            waits.TimeRunsOut(atTheSameTime: true);                        // each wait from its own thread
+
+            var inside = await Task.WhenAny(all).WaitAsync(TimeSpan.FromSeconds(30));
+            await waits.StartedAsync(waiters - 1);                         // each other one waits again
+            Assert.Single(all, task => task.IsCompleted);
+            Assert.Equal(waiters - 1, waits.Open);
+
+            // They leave one after the other, never two inside.
+            var left = 1;
+            (await inside).Dispose();
+            all.Remove(inside);
+            while (all.Count > 0)
+            {
+                var next = await Task.WhenAny(all).WaitAsync(TimeSpan.FromSeconds(30));
+                Assert.Equal(waiters - left - 1, waits.Open);              // each other one still waits
+                Assert.Single(all, task => task.IsCompleted);
+                (await next).Dispose();
+                all.Remove(next);
+                left++;
+            }
+
+            Assert.Equal("", gate.Holder);
+        }
+    }
+
+    /// <summary>The rule that made the old test fail on a busy machine, as a rule: a holder
+    /// that is inside for longer than the limit is taken as stuck, also when it took the gate
+    /// from a stuck holder itself. Its late Dispose releases nothing.</summary>
+    [Fact]
+    public async Task TheOneThatTookTheGate_AndIsInsideLongerThanTheLimit_LosesItToTheNext()
+    {
+        var waits = new SignalledWaits();
+        using var gate = new Com1TransmitGate { TimedWait = waits.WaitAsync };
+        _ = await gate.EnterAsync("read-back");
+        var request = gate.EnterAsync("request");
+        var checkIn = gate.EnterAsync("check-in");
+        await waits.StartedAsync(3);
+        waits.TimeRunsOut();
+        var first = await Task.WhenAny(request, checkIn).WaitAsync(TimeSpan.FromSeconds(30));
+        var second = first == request ? checkIn : request;
+        await waits.StartedAsync(1);
+
+        waits.TimeRunsOut();                                               // the first is still inside at the limit
+
+        using var lease = await second.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal(second == request ? "request" : "check-in", gate.Holder);
+        (await first).Dispose();                                           // late: void
+        Assert.Equal(second == request ? "request" : "check-in", gate.Holder);
+        var third = gate.EnterAsync("request");
+        await waits.StartedAsync(1);
+        Assert.False(third.IsCompleted);                                   // the gate is still held by the second
+        lease.Dispose();
+        (await third.WaitAsync(TimeSpan.FromSeconds(30))).Dispose();
+    }
     [Fact]
     public async Task ALease_DisposedTwoTimes_ReleasesOneTime()
     {
