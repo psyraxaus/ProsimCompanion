@@ -5,7 +5,13 @@
        ProSim only mirrors the simulator, so this console reads the MSFS pushback / freeze /
        steering variables on the sim PC and offers the candidate release actions one key at a
        time. NOT part of the solution build; never shipped. Run on the sim PC with MSFS up:
-         NwsProbe.exe            (prints every change; number keys run the actions; Q quits) -->
+         NwsProbe.exe            (prints every change; number keys run the actions; Q quits)
+       2026-12-22 (rc.22): the write test of NOSEWHEEL MAX STEERING ANGLE (SteeringWriteTest.cs):
+         NwsProbe.exe steering-write-test
+       Aircraft at the stand, parking brake set. It refuses in each other state, prints one
+       table and writes 180 degrees back at the end, also after Ctrl+C.
+         NwsProbe.exe steering-restore
+       Only the restore of 180 degrees with read-back (on the ground, no tug). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>

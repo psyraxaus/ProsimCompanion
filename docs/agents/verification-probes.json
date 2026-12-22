@@ -8449,10 +8449,27 @@
         "Only with steering.removeHighSpeedNosewheelSteering on. For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad (3.14159 on the owner's rig: toDeg 180), and no 'steering.cap-write-mismatch' follows.",
         "assert-absent: a 'steering.max-angle-changed' with toRad = valueRad x pi / 180 (0.05483 for 3.14159: MSFS took radians as degrees - the fault of 2026-12-22) or toRad = valueRad x 180 / pi after a 'steering.cap'.",
         "For each 'steering.cap' with state 'capped': the next 'steering.max-angle-changed' has toRad 0.",
-        "A 'steering.cap-write-mismatch' with readRad = wroteRad x 180 / pi means the degrees constant is wrong for this MSFS (the unit must be radians): report it as a blocker.",
-        "App log at Debug: 'Wrote 180 degrees to SimVar NOSEWHEEL MAX STEERING ANGLE (WriteOnly)' and no 'Failed to register' / no COMException for that SimVar."
+        "The unit and the number of the cap's write changed in commit EA2: see probe steering-cap-raw-degrees-rc22."
       ],
-      "notes": "Commit EA (rc.22; blocker S1 of the rc.21 flight of 2026-12-22; unverified live, not tested on the rig - PROVISIONAL until the write test of tools/NwsProbe is run). SteeringCapCore.WriteUnit = 'degrees' is the one place for the unit of the cap's write; SteeringCapService.WriteAngleAsync sends InUnit(valueRad, WriteUnit) through ISimVars.WriteAsync(name, unit, value); the read-back is radians (EB). SimVarService: a write with no unit is 'number' for an LVAR, else the declared unit (kept after the last subscriber went), else InvalidOperationException 'no known unit'; the release of the last subscriber and a new subscribe are in one lock. SimConnectService.RouteOf: the read definition when it has the unit of the write, an LVAR with no definition as before ('number', 2000 ms), any other case a write-only definition by name and unit (no data request, defined again with the same unit in a new session). Tests: SimVarWriteUnitRc22Tests, SteeringCapReadBackRc22Tests (TheFlight_WithTheWriteUnitOfTheCap_*, TheFlight_OverAnMsfsThatObeysTheUnit_IsRightToo). Limits: no test runs real SimConnect; a write-only definition is not proven on MSFS."
+      "notes": "Commit EA (rc.22; blocker S1 of the rc.21 flight of 2026-12-22). SUPERSEDED for the cap by commit EA2: the rig test showed that 180 through a degrees definition gives 3.14 degrees too. At EA: SteeringCapCore.WriteUnit = 'degrees' was the one place for the unit of the cap's write; SteeringCapService.WriteAngleAsync sends InUnit(valueRad, WriteUnit) through ISimVars.WriteAsync(name, unit, value); the read-back is radians (EB). SimVarService: a write with no unit is 'number' for an LVAR, else the declared unit (kept after the last subscriber went), else InvalidOperationException 'no known unit'; the release of the last subscriber and a new subscribe are in one lock. SimConnectService.RouteOf: the read definition when it has the unit of the write, an LVAR with no definition as before ('number', 2000 ms), any other case a write-only definition by name and unit (no data request, defined again with the same unit in a new session). Tests: SimVarWriteUnitRc22Tests, SteeringCapReadBackRc22Tests (TheFlight_WithTheWriteUnitOfTheCap_*, TheFlight_OverAnMsfsThatObeysTheUnit_IsRightToo). Limits: no test runs real SimConnect; a write-only definition is not proven on MSFS."
+    },
+    {
+      "id": "steering-cap-raw-degrees-rc22",
+      "issue": 0,
+      "state": "fixed-unverified",
+      "kind": "assert-absent",
+      "sources": [
+        "session",
+        "log"
+      ],
+      "checks": [
+        "Only with steering.removeHighSpeedNosewheelSteering on. For each 'steering.cap' with state 'released' or 'restored' {valueRad}: the next 'steering.max-angle-changed' has toRad within 0.001 of valueRad (3.14159 on the owner's rig: toDeg 180) and no 'steering.cap-write-mismatch' follows.",
+        "assert-absent: 'steering.max-angle-changed' toRad 0.05483 (3.14 degrees: the fault of 2026-12-22) after a 'steering.cap' released / restored or a 'steering.manual-restore'.",
+        "A 'steering.manual-restore' has ok true and readRad within 0.001 of toRad.",
+        "A 'steering.cap-write-mismatch' with readRad = wroteRad x 180 / pi (180 for 3.14159) means this MSFS obeys the unit of the definition: SteeringCapCore.WriteRawDegrees must be false for it. Report it as a blocker with the MSFS version.",
+        "App log at Debug: 'Wrote 180 radians to SimVar NOSEWHEEL MAX STEERING ANGLE' is right: the number is degrees, the definition is radians (the quirk)."
+      ],
+      "notes": "Commit EA2 (rc.22; blocker S1; rig-tested with tools/NwsProbe steering-write-test on MSFS 2024 SU 12.2 on 2026-12-22, the app itself unverified live). MSFS stores the number of a write of NOSEWHEEL MAX STEERING ANGLE as degrees with no conversion: 1.0 through a radians definition gave 1.000 deg, 1.0 through a degrees definition gave 0.017 deg; reads are right. SteeringCapCore.WriteRawDegrees = true, WriteUnit = 'radians', WriteNumber(valueRad) = valueRad / pi x 180; SteeringCapService.WriteAngleAsync is the one write (cap, release, retry, stop, button). Tests: SteeringCapReadBackRc22Tests (TheFlight_WithTheRawDegreesWrite_*, ASmallSessionValue_*, AnMsfsThatObeysTheUnit_IsSeenByTheReadBack, TheButton_OnTheRigMsfs_*, TheRetry_OnTheRigMsfs_*), SimVarWriteUnitRc22Tests (TheCapWrite_*). The event fields stay in radians. Limit: MSFS 2020 and other MSFS 2024 versions are not tested; the read-back is the guard."
     }
   ]
 }

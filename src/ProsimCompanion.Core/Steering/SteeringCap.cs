@@ -108,25 +108,26 @@ public sealed class SteeringCapCore
     public const double NormalRad = Math.PI;
 
     /// <summary>
-    /// The unit of the one write of the cap. The one place for it (rc.22, EA).
-    /// <b>Provisional: degrees.</b> The cap reads <c>NOSEWHEEL MAX STEERING ANGLE</c> in
-    /// radians. On the flight of 2026-12-22 it wrote 3.14159 through that radians definition
-    /// and MSFS 2024 had 0.05483 rad after it - 3.14159 degrees: MSFS took the number as
-    /// degrees. Why is not proven (the rig test of tools/NwsProbe decides it). 180 written
-    /// through a degrees definition is 180 degrees when MSFS obeys the unit of the definition
-    /// and also when it takes each write of this SimVar as degrees. Each write is read back
-    /// in radians (EB), so a wrong unit here is seen at the first write.
+    /// The one named quirk of the write of the cap (rc.22, EA2): MSFS 2024 stores the number
+    /// of a write of <c>NOSEWHEEL MAX STEERING ANGLE</c> as DEGREES, with no conversion.
+    /// Rig test of 2026-12-22 (tools/NwsProbe steering-write-test, MSFS 2024 SU 12.2):
+    /// 1.0 through a radians definition gave 1.000 deg; 1.0 through a degrees definition gave
+    /// 0.017 deg (SimConnect made 0.01745 rad of it and MSFS stored that number as degrees).
+    /// A read is right (180 deg reads 3.14159 rad). So the flight of 2026-12-22 had 3.14 deg
+    /// after a write of 3.14159, and 180 through a degrees definition (commit EA) gives
+    /// 3.14 deg too. With this on, the cap sends the degree number through the radians
+    /// definition, which SimConnect does not convert. Each write is read back in radians
+    /// (EB): an MSFS that does obey the unit is seen at the first write.
     /// </summary>
-    public const string WriteUnit = "degrees";
+    public const bool WriteRawDegrees = true;
 
-    /// <summary>A value of the cap (radians) in a write unit. Pure.</summary>
-    public static double InUnit(double valueRad, string unit) => unit.Trim().ToLowerInvariant() switch
-    {
-        "degrees" or "degree" => valueRad * 180.0 / Math.PI,
-        "radians" or "radian" => valueRad,
-        _ => throw new ArgumentOutOfRangeException(nameof(unit), unit, "The steering limit is written in degrees or in radians."),
-    };
+    /// <summary>The unit of the definition the cap writes through: the one SimConnect does
+    /// not convert. With <see cref="WriteRawDegrees"/> the number in it is degrees.</summary>
+    public const string WriteUnit = "radians";
 
+    /// <summary>The number that goes to MSFS for a value of the cap (radians). Pure.</summary>
+    public static double WriteNumber(double valueRad)
+        => WriteRawDegrees ? valueRad / Math.PI * 180.0 : valueRad;
     public const string StateCapped = "capped";
     public const string StateReleased = "released";
     public const string StateRestored = "restored";
@@ -838,13 +839,15 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         }
     }
 
-    /// <summary>The one write to MSFS this class has. The value is in radians here and goes
-    /// out in <see cref="SteeringCapCore.WriteUnit"/>; the read-back is in radians.</summary>
+    /// <summary>The one write to MSFS this class has: the cap, the release, the retry, the
+    /// stop and the button. The value is in radians here and goes out as
+    /// <see cref="SteeringCapCore.WriteNumber"/> (the quirk
+    /// <see cref="SteeringCapCore.WriteRawDegrees"/>); the read-back is in radians.</summary>
     private Task WriteAngleAsync(double valueRad, CancellationToken cancellationToken)
         => _simVars!.WriteAsync(
             ProsimDataRefNames.SimVars.NosewheelMaxSteeringAngle.Name,
             SteeringCapCore.WriteUnit,
-            SteeringCapCore.InUnit(valueRad, SteeringCapCore.WriteUnit),
+            SteeringCapCore.WriteNumber(valueRad),
             cancellationToken);
 
     private bool SimConnected

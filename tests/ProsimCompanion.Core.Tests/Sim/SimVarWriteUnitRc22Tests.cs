@@ -114,10 +114,10 @@ public sealed class SimVarWriteUnitRc22Tests
 
         probe.Dispose(); // the steering recording goes off; the cap still reads
 
-        await service.WriteAsync(Angle, SteeringCapCore.WriteUnit, SteeringCapCore.InUnit(Math.PI, SteeringCapCore.WriteUnit));
+        await service.WriteAsync(Angle, SteeringCapCore.WriteUnit, SteeringCapCore.WriteNumber(Math.PI));
 
         Assert.Equal(
-            [$"register {Angle} [radians]", $"write {Angle} [degrees] 180"],
+            [$"register {Angle} [radians]", $"write {Angle} [radians] 180"],
             backend.Calls);
 
         cap.Dispose();
@@ -229,20 +229,31 @@ public sealed class SimVarWriteUnitRc22Tests
 
     // ---- the unit of the cap ----
 
+    /// <summary>EA2: the rig test of 2026-12-22. MSFS 2024 stores the raw number as degrees,
+    /// so the cap sends degrees through the radians definition.</summary>
     [Fact]
-    public void TheUnitOfTheCapWrite_IsOneConstant_Degrees_ForNow()
+    public void TheCapWrite_IsTheDegreeNumber_ThroughTheRadiansDefinition_OneNamedQuirk()
     {
-        Assert.Equal("degrees", SteeringCapCore.WriteUnit);
-        Assert.Equal(180.0, SteeringCapCore.InUnit(Math.PI, "degrees"), 9);
-        Assert.Equal(0.0, SteeringCapCore.InUnit(0, "degrees"));
-        Assert.Equal(Math.PI, SteeringCapCore.InUnit(Math.PI, "radians"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => SteeringCapCore.InUnit(1, "number"));
+        Assert.True(SteeringCapCore.WriteRawDegrees);
+        Assert.Equal("radians", SteeringCapCore.WriteUnit);
+        Assert.Equal(180.0, SteeringCapCore.WriteNumber(Math.PI));
+        Assert.Equal(0.0, SteeringCapCore.WriteNumber(0));
+        Assert.Equal(0.6, SteeringCapCore.WriteNumber(0.6 * Math.PI / 180.0), 12);
+        Assert.Equal(1.5, SteeringCapCore.WriteNumber(1.5 * Math.PI / 180.0), 12);
 
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ProsimCompanion.Core", "Steering", "SteeringCap.cs"));
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(source, "\"degrees\";"));
-        Assert.Contains("SteeringCapCore.InUnit(valueRad, SteeringCapCore.WriteUnit)", source, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(source, @"\.WriteAsync\("));
+        Assert.Contains("SteeringCapCore.WriteNumber(valueRad)", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"degrees\"", source, StringComparison.Ordinal);
     }
 
+    /// <summary>The read definition of the cap is radians, so the write has the same unit
+    /// and goes through that definition: no second definition for this SimVar.</summary>
+    [Fact]
+    public void TheCapWrite_GoesThroughTheReadDefinition()
+        => Assert.Equal(
+            SimConnectService.WriteRoute.Registered,
+            SimConnectService.RouteOf(Angle, SteeringCapCore.WriteUnit, ProsimDataRefNames.SimVars.NosewheelMaxSteeringAngle.Unit));
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

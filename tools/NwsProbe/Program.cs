@@ -21,6 +21,25 @@ void Log(string text)
     }
 }
 
+// 2026-12-22 (rc.22): "NwsProbe.exe steering-write-test" runs the write test of
+// NOSEWHEEL MAX STEERING ANGLE (SteeringWriteTest.cs) and ends. With no argument: the probe.
+if (args.Length > 0)
+{
+    if (string.Equals(args[0], "steering-write-test", StringComparison.OrdinalIgnoreCase))
+    {
+        return SteeringWriteTest.Run(Log);
+    }
+
+    // EA2: only the restore of 180 degrees, with read-back (the first test left 3.142 deg).
+    if (string.Equals(args[0], "steering-restore", StringComparison.OrdinalIgnoreCase))
+    {
+        return SteeringWriteTest.Run(Log, restoreOnly: true);
+    }
+
+    Log($"Unknown argument '{args[0]}'. Use no argument (the probe) or: steering-write-test, steering-restore");
+    return 1;
+}
+
 // What ProSim could be mirroring: the simulator's pushback, freeze and steering state, and
 // GSX's own pushback LVARs for the timeline.
 (string Name, string Unit)[] vars =

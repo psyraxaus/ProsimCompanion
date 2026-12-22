@@ -29,9 +29,14 @@ internal sealed class TableSimVars : ISimVars
         return _table.Subscribe(simVarName, tier);
     }
 
-    /// <summary>A write in a unit. <see cref="Writes"/> gets the value in the unit the SimVar
-    /// is read in (degrees and radians are converted, to 12 decimals), so a test reads what
-    /// an MSFS that obeys the unit would send back.</summary>
+    /// <summary>The SimVars MSFS 2024 stores as the raw number in degrees, whatever the unit
+    /// of the definition (rig test of 2026-12-22, see SteeringCapCore.WriteRawDegrees).</summary>
+    public HashSet<string> StoredAsRawDegrees { get; } = new(StringComparer.OrdinalIgnoreCase) { "NOSEWHEEL MAX STEERING ANGLE" };
+
+    /// <summary>A write in a unit. <see cref="Writes"/> gets the value MSFS sends back in the
+    /// unit the SimVar is read in (to 12 decimals). Degrees and radians are converted as
+    /// SimConnect does. A name in <see cref="StoredAsRawDegrees"/> is as on the rig: the
+    /// number that arrives in radians is stored as degrees.</summary>
     public Task WriteAsync(string simVarName, string unit, double value, CancellationToken cancellationToken = default)
     {
         string? readUnit;
@@ -41,14 +46,24 @@ internal sealed class TableSimVars : ISimVars
         }
 
         var degrees = unit.StartsWith("degree", StringComparison.OrdinalIgnoreCase);
+        var radians = unit.StartsWith("radian", StringComparison.OrdinalIgnoreCase);
         var readInRadians = readUnit?.StartsWith("radian", StringComparison.OrdinalIgnoreCase) ?? false;
         var readInDegrees = readUnit?.StartsWith("degree", StringComparison.OrdinalIgnoreCase) ?? false;
-        var asRead = degrees && readInRadians ? Math.Round(value * Math.PI / 180.0, 12)
-            : !degrees && unit.StartsWith("radian", StringComparison.OrdinalIgnoreCase) && readInDegrees ? Math.Round(value * 180.0 / Math.PI, 12)
-            : value;
+        double asRead;
+        if (StoredAsRawDegrees.Contains(simVarName) && (degrees || radians))
+        {
+            var storedDeg = degrees ? value * Math.PI / 180.0 : value;
+            asRead = readInDegrees ? storedDeg : Math.Round(storedDeg / 180.0 * Math.PI, 12);
+        }
+        else
+        {
+            asRead = degrees && readInRadians ? Math.Round(value * Math.PI / 180.0, 12)
+                : radians && readInDegrees ? Math.Round(value * 180.0 / Math.PI, 12)
+                : value;
+        }
+
         // 180 degrees is pi itself for a test that compares with Math.PI.
-        asRead = Math.Abs(asRead - Math.PI) < 1e-9 ? Math.PI : asRead;
-        lock (Writes)
+        asRead = Math.Abs(asRead - Math.PI) < 1e-9 ? Math.PI : asRead;        lock (Writes)
         {
             UnitWrites.Add((simVarName, unit, value));
             Writes.Add((simVarName, asRead));
