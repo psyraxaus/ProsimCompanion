@@ -22,6 +22,14 @@ public static class TypedSubscriptionExtensions
         return new TypedDataRefSubscription<T>(simVars.SubscribeDynamic(simVar.Name, simVar.Unit, simVar.Tier), simVar.Fallback);
     }
 
+    /// <summary>Writes a value to a catalog-declared SimVar/LVAR in the unit of its
+    /// descriptor (rc.22, EA; same allow-list gate as the string path).</summary>
+    public static Task WriteAsync<T>(this ISimVars simVars, SimVarRef<T> simVar, double value, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(simVars);
+        return simVars.WriteAsync(simVar.Name, simVar.Unit, value, cancellationToken);
+    }
+
     /// <summary>Writes a value through a typed descriptor (same allow-list gate as the string path).</summary>
     public static Task WriteAsync<T>(this IProsimDataRefs dataRefs, DataRef<T> dataRef, T value, CancellationToken cancellationToken = default)
     {

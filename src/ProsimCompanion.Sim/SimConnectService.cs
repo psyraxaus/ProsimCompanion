@@ -27,6 +27,11 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
     private readonly ILogger<SimConnectService> _logger;
     private readonly object _gate = new();
     private readonly Dictionary<string, RegisteredVar> _registered = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The definitions that only write (rc.22, EA), by name and unit: a write in
+    /// another unit than the one the SimVar is read in, or to a SimVar nobody reads. They have
+    /// no data request. Pump thread only.</summary>
+    private readonly Dictionary<string, RegisteredVar> _writeOnly = new(StringComparer.OrdinalIgnoreCase);
     private SimConnect? _simConnect;
     private EventWaitHandle? _messageSignal;
     private readonly SimPumpDispatcher _pump;
@@ -181,7 +186,7 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
         _pump.Post(() => RegisterWithSim(entry));
     }
 
-    Task ISimVarBackend.WriteValueAsync(string simVarName, double value, CancellationToken cancellationToken)
+    Task ISimVarBackend.WriteValueAsync(string simVarName, string unit, double value, CancellationToken cancellationToken)
     {
         if (cancellationToken.IsCancellationRequested)
         {
@@ -196,7 +201,7 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
             {
                 try
                 {
-                    WriteOnPump(simVarName, value);
+                    WriteOnPump(simVarName, unit, value);
                     done.TrySetResult();
                 }
                 catch (Exception ex)
@@ -218,10 +223,45 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
     private static InvalidOperationException NotConnected()
         => new("MSFS is not connected — the SimVar write cannot be delivered.");
 
-    /// <summary>SetDataOnSimObject needs an existing data definition; writes register on demand
-    /// at a relaxed cadence (the write echo arrives through the subscription stream
-    /// regardless). Pump thread only.</summary>
-    private void WriteOnPump(string simVarName, double value)
+    /// <summary>Which SimConnect definition a write goes through.</summary>
+    internal enum WriteRoute
+    {
+        /// <summary>The definition the SimVar is read with: it has the unit of the write.</summary>
+        Registered,
+
+        /// <summary>An LVAR nobody reads: registered on demand as "number", as before rc.22.</summary>
+        RegisterLvar,
+
+        /// <summary>A definition of its own, in the unit of the write, with no data request.</summary>
+        WriteOnly,
+    }
+
+    /// <summary>
+    /// The route of one write (rc.22, EA). Before, a write went through whatever definition
+    /// the name had - in the unit of the first subscriber - and a name with none was
+    /// registered as "number", for any SimVar. Now the unit of the write decides: the read
+    /// definition only when it has that unit; an LVAR with no definition as before; any other
+    /// case a write-only definition in the unit of the write. Pure.
+    /// </summary>
+    /// <param name="registeredUnit">The unit of the read definition of the name; null = none.</param>
+    internal static WriteRoute RouteOf(string simVarName, string unit, string? registeredUnit)
+    {
+        if (registeredUnit is not null)
+        {
+            return string.Equals(registeredUnit.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase)
+                ? WriteRoute.Registered
+                : WriteRoute.WriteOnly;
+        }
+
+        return SimVarService.WriteUnitOf(simVarName, null) is not null
+            && string.Equals(unit.Trim(), SimVarService.LvarUnit, StringComparison.OrdinalIgnoreCase)
+                ? WriteRoute.RegisterLvar
+                : WriteRoute.WriteOnly;
+    }
+
+    /// <summary>SetDataOnSimObject needs an existing data definition, and the unit of that
+    /// definition is the unit MSFS reads the number in (<see cref="RouteOf"/>). Pump thread only.</summary>
+    private void WriteOnPump(string simVarName, string unit, double value)
     {
         if (!_connected || _simConnect is not { } simConnect)
         {
@@ -229,22 +269,72 @@ public sealed class SimConnectService : BackgroundService, ISimVarBackend
         }
 
         RegisteredVar entry;
+        WriteRoute route;
         lock (_gate)
         {
-            if (!_registered.TryGetValue(simVarName, out entry!))
+            _registered.TryGetValue(simVarName, out var registered);
+            route = RouteOf(simVarName, unit, registered?.Unit);
+            switch (route)
             {
-                entry = new RegisteredVar(_nextDefinitionId++, simVarName, "number", 2000);
-                _registered[simVarName] = entry;
+                case WriteRoute.Registered:
+                    entry = registered!;
+                    break;
+
+                case WriteRoute.RegisterLvar:
+                    // The write echo arrives through the subscription stream at a relaxed cadence.
+                    entry = new RegisteredVar(_nextDefinitionId++, simVarName, SimVarService.LvarUnit, 2000);
+                    _registered[simVarName] = entry;
+                    break;
+
+                default:
+                    var id = simVarName + "\n" + unit.Trim();
+                    if (!_writeOnly.TryGetValue(id, out entry!))
+                    {
+                        entry = new RegisteredVar(_nextDefinitionId++, simVarName, unit.Trim(), 0);
+                        _writeOnly[id] = entry;
+                    }
+
+                    break;
             }
         }
 
-        RegisterWithSim(entry);
+        if (route == WriteRoute.WriteOnly)
+        {
+            DefineWriteOnly(simConnect, entry);
+        }
+        else
+        {
+            RegisterWithSim(entry);
+        }
+
         simConnect.SetDataOnSimObject(
             (DefinitionId)entry.Id,
             SimConnect.SIMCONNECT_OBJECT_ID_USER,
             SIMCONNECT_DATA_SET_FLAG.DEFAULT,
             new DoubleValue { Value = value });
-        _logger.LogDebug("Wrote {Value} to SimVar {SimVar}", value, simVarName);
+        _logger.LogDebug("Wrote {Value} {Unit} to SimVar {SimVar} ({Route})", value, entry.Unit, simVarName, route);
+    }
+
+    /// <summary>Defines a write-only definition in the current session: one FLOAT64 field in
+    /// the unit of the write, no data request. A new session defines it again with the same
+    /// unit. A refused definition throws: the write fails and its caller sees it. Pump thread only.</summary>
+    private void DefineWriteOnly(SimConnect simConnect, RegisteredVar entry)
+    {
+        if (entry.RegisteredSession == _session)
+        {
+            return;
+        }
+
+        simConnect.AddToDataDefinition(
+            (DefinitionId)entry.Id,
+            entry.Name,
+            entry.Unit,
+            SIMCONNECT_DATATYPE.FLOAT64,
+            0f,
+            SimConnect.SIMCONNECT_UNUSED);
+        simConnect.RegisterDataDefineStruct<DoubleValue>((DefinitionId)entry.Id);
+        entry.RegisteredSession = _session;
+        _logger.LogDebug("Defined SimVar {SimVar} ({Unit}) for writes only", entry.Name, entry.Unit);
     }
 
     void ISimVarBackend.Unregister(string simVarName)

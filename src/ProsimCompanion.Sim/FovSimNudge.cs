@@ -34,8 +34,9 @@ public sealed class FovSimNudge : IFovSimNudge
         try
         {
             EnsureSubscribed();
-            await _simVars.WriteAsync(ProsimDataRefNames.SimVars.CockpitCameraZoom.Name, 50, cancellationToken).ConfigureAwait(false);
-            await _simVars.WriteAsync(ProsimDataRefNames.SimVars.CameraActionCockpitViewReset.Name, 1, cancellationToken).ConfigureAwait(false);
+            // In the unit of each descriptor (rc.22, EA).
+            await _simVars.WriteAsync(ProsimDataRefNames.SimVars.CockpitCameraZoom, 50, cancellationToken).ConfigureAwait(false);
+            await _simVars.WriteAsync(ProsimDataRefNames.SimVars.CameraActionCockpitViewReset, 1, cancellationToken).ConfigureAwait(false);
             _logger.LogInformation("FOV nudge sent: cockpit zoom 50 % and cockpit view reset");
             return true;
         }

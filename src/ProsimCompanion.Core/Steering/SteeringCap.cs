@@ -107,6 +107,26 @@ public sealed class SteeringCapCore
     /// <summary>What goes back when no session value is known: 180 degrees.</summary>
     public const double NormalRad = Math.PI;
 
+    /// <summary>
+    /// The unit of the one write of the cap. The one place for it (rc.22, EA).
+    /// <b>Provisional: degrees.</b> The cap reads <c>NOSEWHEEL MAX STEERING ANGLE</c> in
+    /// radians. On the flight of 2026-12-22 it wrote 3.14159 through that radians definition
+    /// and MSFS 2024 had 0.05483 rad after it - 3.14159 degrees: MSFS took the number as
+    /// degrees. Why is not proven (the rig test of tools/NwsProbe decides it). 180 written
+    /// through a degrees definition is 180 degrees when MSFS obeys the unit of the definition
+    /// and also when it takes each write of this SimVar as degrees. Each write is read back
+    /// in radians (EB), so a wrong unit here is seen at the first write.
+    /// </summary>
+    public const string WriteUnit = "degrees";
+
+    /// <summary>A value of the cap (radians) in a write unit. Pure.</summary>
+    public static double InUnit(double valueRad, string unit) => unit.Trim().ToLowerInvariant() switch
+    {
+        "degrees" or "degree" => valueRad * 180.0 / Math.PI,
+        "radians" or "radian" => valueRad,
+        _ => throw new ArgumentOutOfRangeException(nameof(unit), unit, "The steering limit is written in degrees or in radians."),
+    };
+
     public const string StateCapped = "capped";
     public const string StateReleased = "released";
     public const string StateRestored = "restored";
@@ -818,9 +838,14 @@ public sealed class SteeringCapService : IHostedService, ISteeringCapStatus, ISt
         }
     }
 
-    /// <summary>The one write to MSFS this class has. Radians.</summary>
+    /// <summary>The one write to MSFS this class has. The value is in radians here and goes
+    /// out in <see cref="SteeringCapCore.WriteUnit"/>; the read-back is in radians.</summary>
     private Task WriteAngleAsync(double valueRad, CancellationToken cancellationToken)
-        => _simVars!.WriteAsync(ProsimDataRefNames.SimVars.NosewheelMaxSteeringAngle.Name, valueRad, cancellationToken);
+        => _simVars!.WriteAsync(
+            ProsimDataRefNames.SimVars.NosewheelMaxSteeringAngle.Name,
+            SteeringCapCore.WriteUnit,
+            SteeringCapCore.InUnit(valueRad, SteeringCapCore.WriteUnit),
+            cancellationToken);
 
     private bool SimConnected
         => _simVars is not null

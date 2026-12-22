@@ -109,9 +109,15 @@ public sealed class SteeringCapReadBackRc22Tests : IDisposable
         {
             for (; _applied < Sim.Writes.Count; _applied++)
             {
-                SimValue = SimTakes(Sim.Writes[_applied].Value);
+                SimValue = SimTakesSent is { } sent
+                    ? sent(Sim.UnitWrites[_applied].Unit, Sim.UnitWrites[_applied].Value)
+                    : SimTakes(Sim.Writes[_applied].Value);
             }
         }
+
+        /// <summary>What MSFS stores (radians) for a write as it was sent: the unit and the
+        /// number. Null = <see cref="SimTakes"/> over an MSFS that obeys the unit.</summary>
+        public Func<string, double, double>? SimTakesSent { get; set; }
 
         /// <summary>One tick at this speed, 0.2 s later. MSFS sends what it has, then takes a new write.</summary>
         public async Task StepAsync(double groundSpeedKt, bool onGround = true)
@@ -202,6 +208,45 @@ public sealed class SteeringCapReadBackRc22Tests : IDisposable
         Assert.Equal(3.14159, mismatch.GetProperty("wroteRad").GetDouble());
         Assert.Equal(0.05483, mismatch.GetProperty("readRad").GetDouble());
         Assert.Equal(1, mismatch.GetProperty("attempt").GetInt32());
+    }
+
+    /// <summary>rc.22, EA: the sequence of the flight with the write in the unit of the cap.
+    /// MSFS is modelled as the flight showed it: the number of a write is degrees, whatever
+    /// the unit of the definition.</summary>
+    [Fact]
+    public async Task TheFlight_WithTheWriteUnitOfTheCap_PutsThe180DegreesBack_AtTheFirstWrite()
+    {
+        await using var rig = new Rig(_dir);
+        rig.SimTakesSent = (_, number) => number * Math.PI / 180.0;
+        await rig.FlyToTheLandingRollAsync();
+
+        await rig.StepAsync(119.9);
+        await rig.StepAsync(118.7);
+        await rig.StepsAsync(10, 60);
+
+        Assert.Equal(Math.PI, rig.SimValue, 9);     // 180 degrees: the flight had 3.14
+        Assert.Equal("armed", rig.Service.Status.State);
+        Assert.False(rig.Service.LimitNotNormal);
+        Assert.Equal(
+            [("degrees", 0.0), ("degrees", 180.0)],
+            rig.Sim.UnitWrites.Select(write => (write.Unit, Math.Round(write.Value, 9))));
+        Assert.Empty(await rig.PayloadsAsync(SteeringCapCore.MismatchEvent));
+    }
+
+    /// <summary>The same sequence over an MSFS that obeys the unit of the definition: the
+    /// degrees write is right there too.</summary>
+    [Fact]
+    public async Task TheFlight_OverAnMsfsThatObeysTheUnit_IsRightToo()
+    {
+        await using var rig = new Rig(_dir);
+        rig.SimTakesSent = (unit, number) => unit == "degrees" ? number * Math.PI / 180.0 : number;
+        await rig.FlyToTheLandingRollAsync();
+
+        await rig.StepAsync(119.9);
+        await rig.StepsAsync(5, 60);
+
+        Assert.Equal(Math.PI, rig.SimValue, 9);
+        Assert.False(rig.Service.LimitNotNormal);
     }
 
     [Fact]
